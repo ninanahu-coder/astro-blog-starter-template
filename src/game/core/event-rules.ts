@@ -66,12 +66,16 @@ export function needMet(ev: GameEvent, state: PlayerState): boolean {
 	return true;
 }
 
+/** 解锁记录是否已过期（只有写了 unlockDays 的才会过期；正好第 N 天整仍有效） */
+const openExpired = (ev: GameEvent | undefined, at: number, clock: number): boolean =>
+	ev?.unlockDays !== undefined && clock - at > ev.unlockDays * MIN_PER_DAY;
+
 /** 冷却、每日次数、总次数、链式解锁、不重复：这个事件此刻能不能进池（mem 要先 memoryOn 换过日） */
 export function eventReady(ev: GameEvent, mem: EventMemory, clock: number, policy: EventPolicy = EVENT_POLICY): boolean {
 	if (ev.locked) {
 		const at = mem.open[ev.id];
 		if (at === undefined) return false;
-		if (ev.unlockDays !== undefined && clock - at > ev.unlockDays * MIN_PER_DAY) return false;
+		if (openExpired(ev, at, clock)) return false;
 	}
 	if (ev.cooldown !== undefined && mem.last[ev.id] !== undefined && clock - mem.last[ev.id] < ev.cooldown * 60) return false;
 	if (ev.daily !== undefined && (mem.today[ev.id] ?? 0) >= ev.daily) return false;
@@ -124,11 +128,18 @@ export function noteTriggered(mem0: EventMemory, ev: GameEvent, clock: number, s
 	return out;
 }
 
-/** 结算到某个结果时记一笔：解锁后续事件（已经解锁的不刷新时间，免得反复选同一项把它一直续着） */
-export function noteResolved(mem: EventMemory, outcome: Outcome, clock: number): EventMemory {
+/**
+ * 结算到某个结果时记一笔：解锁后续事件（还解锁着的不刷新时间，免得反复选同一项把它一直续着）。
+ * 已过期的记录按新解锁处理（过期项不会被 noteTriggered 消耗，不覆盖就永远解不开）。
+ * events 必填：要查 unlockDays 才知道过没过期，漏传会让过期的再也解不开。
+ */
+export function noteResolved(mem: EventMemory, outcome: Outcome, clock: number, events: readonly GameEvent[]): EventMemory {
 	if (!outcome.unlocks?.length) return mem;
 	const open = { ...mem.open };
-	for (const id of outcome.unlocks) if (!(id in open)) open[id] = clock;
+	for (const id of outcome.unlocks) {
+		const at = open[id];
+		if (at === undefined || openExpired(events.find((e) => e.id === id), at, clock)) open[id] = clock;
+	}
 	return { ...mem, open };
 }
 

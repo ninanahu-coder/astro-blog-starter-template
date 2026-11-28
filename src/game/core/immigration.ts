@@ -223,12 +223,14 @@ export function visaWorkBlocked(s: PlayerState, a: { t: string; op?: string; id?
  * 动作结算后的签证收尾（原地修改 after，after 是 applyAction 新建的存档）：
  * 上了一天清单职业的班就记一天经验（担保签证另记担保天数）；课程到期毕业；快到期提醒一次；过期改状态。
  * 返回要追加到提示里的话（没有为空串）。
+ * worked 为 false 表示这次动作途中晕倒、班没上完：不记经验和担保天数（workShift 在晕倒前就写了 workDay，光看 workDay 分不出来）；
+ * 毕业、到期提醒、过期照常结算（晕倒住院会跨时间，可能正好跨过毕业日或到期日）。
  */
-export function settleVisa(before: PlayerState, after: PlayerState): string {
+export function settleVisa(before: PlayerState, after: PlayerState, worked = true): string {
 	const v = after.visa;
 	if (v.kind === 'none' || v.kind === 'pr') return '';
 	const notes: string[] = [];
-	if (after.job && after.workDay > before.workDay) {
+	if (worked && after.job && after.workDay > before.workDay) {
 		const o = occupationFor(after.job.career, after.job.level);
 		if (o) {
 			v.exp += 1;

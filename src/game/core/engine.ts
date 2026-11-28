@@ -58,7 +58,7 @@ import { settleLoss } from './insurance.ts';
 import { applyCare, careAvailableAt, careOutcome, currentIllness, getCare, getCondition, illnessBlock, illnessTick, injure, loadOfActivity, loadOfEffect, startIllness, type CareOutcome } from './health.ts';
 import { CARE, type CareKind } from '../data/health.ts';
 import { modeNeeds, transitOptions, WALK_STAMINA_PER_KM, withRouteFare } from './transport.ts';
-import { holdingsValue } from './market.ts';
+import { drawSavings, holdingsValue } from './market.ts';
 import { bodyScaled, gainNeed, passTime } from './vitals.ts';
 import { NEED_KEYS, SKILL_KEYS } from './types.ts';
 import { activeMates, afterSleepFlat, emptyFlatshare, fillAutoMates, flatRentDue, homeKey, settleFlatWeek } from './flatmates.ts';
@@ -621,7 +621,7 @@ export function resolveEvent(prev: PlayerState, region: Region, choiceIdx: numbe
 		if (!passed && choice.fail) outcome = choice.fail;
 	}
 	if (choice.risk !== undefined && choice.fail && roll(state) < choice.risk) outcome = choice.fail;
-	state.evMem = noteResolved(state.evMem, outcome, state.clock);
+	state.evMem = noteResolved(state.evMem, outcome, state.clock, EVENTS);
 	// 法律后果在晕倒之前记下：拒绝吹气、逃跑时正好晕倒，罚款、停驾、定罪照样算（合并 main 后复核）
 	const collapsed = applyEffect(state, outcome.fx, region);
 	const law = outcome.law ? applyLawOutcome(state, outcome.law) : '';
@@ -1301,7 +1301,7 @@ function weeklyTick(state: PlayerState, region: Region) {
 		tallyCash(state, 'social', flatCash); // 生涯统计：室友还的钱记「社交」，和借出去时一致（合并 main 时复核）
 		c0 += flatCash;
 		const before = state.properties.map((p) => ({ id: p.id, loan: p.loan }));
-		settleProperties(state, region);
+		c0 += settleProperties(state, region); // 报修时从储蓄取的钱已在 drawSavings 里记成「其他」收入，这里不算进「住房」
 		tallyCash(state, 'housing', state.cash - c0);
 		const c1 = state.cash;
 		const v = getVehicle(state.vehicle);
@@ -2036,8 +2036,9 @@ export function netWorth(state: PlayerState): number {
 }
 
 /** 每周结算里的房产部分。顺序：租金收入 → 维修 → 物业费与还款 → 断供处理 */
-function settleProperties(state: PlayerState, region: Region) {
+function settleProperties(state: PlayerState, region: Region): number {
 	const day = state.nextWeek - 7; // 正在结算的这个结算日（weeklyTick 已经把 nextWeek 推到下一个）
+	let drawnSum = 0; // 这次结算从高息储蓄里取了多少（返回给调用方，记生涯统计用）
 	for (const p of [...state.properties]) {
 		const def = getProperty(p.id);
 		if (!def) continue;
@@ -2055,10 +2056,14 @@ function settleProperties(state: PlayerState, region: Region) {
 			}
 			if (roll(state) < FINANCE.repairChance) {
 				const [lo, hi] = repairRange(def);
-				const cost = Math.min(state.cash, Math.round(lo + roll(state) * (hi - lo)));
+				// 现金不够先从高息储蓄补（不然把现金存进储蓄就躲得掉），再不够先付能付的
+				const want = Math.round(lo + roll(state) * (hi - lo));
+				const drawn = drawSavings(state, want);
+				drawnSum += drawn;
+				const cost = Math.min(state.cash, want);
 				state.cash -= cost;
 				recordRentCost(state, cost);
-				log(state, `${def.name}的租客报修，花了 $${cost}。`);
+				log(state, `${def.name}的租客报修，花了 $${cost}${drawn ? `（其中 $${drawn} 从高息储蓄里取）` : ''}。`);
 			}
 		}
 		const interest = weeklyInterest(p.loan, loanRateMult(day)); // 世界事件：利率
@@ -2084,6 +2089,7 @@ function settleProperties(state: PlayerState, region: Region) {
 		log(state, `连续欠款，${def.name}被强制卖出，${saleNote(def, p.loan, FINANCE.forecloseShare)}。`);
 	}
 	void region;
+	return drawnSum;
 }
 
 /** 每周结算里的银行部分（信用卡、贷款、先买后付、房贷的信用记录、催收），规则在 credit.ts */
@@ -2145,7 +2151,13 @@ export function buyProperty(prev: PlayerState, region: Region, id: string, withL
 	const paid = withLoan ? offer.down : def.price;
 	state.cash -= paid;
 	state.properties.push({ id, loan: def.price - paid, rented: false, missed: 0 });
-	state.respect += 5;
+	// 买房声望每套房只给一次：卖房不花时间也不扣声望，不记的话可以买了卖、卖了买反复刷。
+	// 记在存档顶层而不是 OwnedProperty 上，因为卖房会把那条记录整个删掉
+	const deeds = state.deeds ?? [];
+	if (!deeds.includes(id)) {
+		state.respect += 5;
+		state.deeds = [...deeds, id];
+	}
 	if (advance(state, 120, region)) return collapsedResult(state);
 	const msg = withLoan
 		? `付了 $${paid} 首付买下${def.name}，贷款 $${def.price - paid}，每周还款约 $${loanPayment(def, def.price - paid, loanRateMult(dayOf(prev.clock)))}。`

@@ -9,7 +9,7 @@ export const BLOCK_MAX = 50;
 export const REPORTS_PER_DAY = 5;
 /** 每个被举报的人最多留多少条举报记录 */
 export const REPORT_KEEP = 50;
-/** 最近 REPORT_WINDOW_DAYS 个现实日里有 REPORT_HIDE_BY 个不同的人举报，这个人的留言先自动隐藏，等人工处理（待平衡） */
+/** 最近 REPORT_WINDOW_DAYS 个现实日里有 REPORT_HIDE_BY 个不同的人举报了这个人的留言，这个人的留言先自动隐藏，等人工处理（待平衡） */
 export const REPORT_HIDE_BY = 3; // 待平衡
 export const REPORT_WINDOW_DAYS = 7; // 待平衡
 export const REPORT_QUOTE_MAX = 120;
@@ -63,17 +63,30 @@ export interface ReportRec {
 	quote: string;
 }
 
-/** 记一条举报：同一个人同一天对同一人只算一次。返回新列表（不改入参），或不能举报的原因 */
+/**
+ * 记一条举报：同一个人同一天对同一人只算一次（不分 ctx）。返回新列表（不改入参），或不能举报的原因。
+ * 超过 REPORT_KEEP 条时先丢最旧的非留言举报，全是留言举报才丢最旧的留言举报：
+ * 只有留言举报计入自动隐藏，不能让随手可发的「举报这个人」把它们挤出列表。
+ */
 export function addReport(list: ReportRec[], rec: ReportRec): ReportRec[] | string {
 	if (list.some((r) => r.by === rec.by && r.day === rec.day)) return '今天已经举报过这位玩家了，我们会处理。';
 	const quote = String(rec.quote ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, REPORT_QUOTE_MAX);
-	return [...list, { ...rec, quote }].slice(-REPORT_KEEP);
+	const next = [...list, { ...rec, quote }];
+	while (next.length > REPORT_KEEP) {
+		const i = next.findIndex((r) => r.ctx !== 'note');
+		next.splice(i < 0 ? 0 : i, 1);
+	}
+	return next;
 }
 
-/** 最近有没有足够多的不同的人举报，需要先隐藏这个人的留言 */
+/**
+ * 最近有没有足够多的不同的人举报了这个人的留言，需要先隐藏这个人的留言。
+ * 只数 ctx 为 'note' 的记录：留言举报的目标和原话都由服务端从举报人所在地点的留言板查实；
+ * 举报人本身或聊天（'player' / 'chat'）只要对方有存档就能发，照常落盘留给人工处理，不触发自动隐藏。
+ */
 export function reportHidden(list: ReportRec[] | undefined, today: number): boolean {
 	if (!list?.length) return false;
-	const by = new Set(list.filter((r) => r.day > today - REPORT_WINDOW_DAYS && r.day <= today).map((r) => r.by));
+	const by = new Set(list.filter((r) => r.ctx === 'note' && r.day > today - REPORT_WINDOW_DAYS && r.day <= today).map((r) => r.by));
 	return by.size >= REPORT_HIDE_BY;
 }
 

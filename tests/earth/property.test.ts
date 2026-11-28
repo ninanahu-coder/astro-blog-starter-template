@@ -199,6 +199,62 @@ test('「乔迁之喜」每套房只给一次：搬出再搬回不能反复刷',
 	assert.equal(sanitizeState({ ...listed, properties: [{ ...listed.properties[0], rented: false }] }, locs)!.properties[0].fresh, undefined);
 });
 
+test('买房声望每套房只给一次：卖了再买不能反复刷', () => {
+	const start = make({ cash: 400000, clock: at(10) });
+	assert.deepEqual(start.deeds, [], '新建角色就带空的 deeds');
+	const a = buyProperty(start, WA, flat.id, false).state;
+	assert.equal(a.respect, start.respect + 5, '第一次买照样 +5');
+	assert.deepEqual(a.deeds, [flat.id]);
+	assert.deepEqual(start.deeds, [], '不改入参');
+	const b = sellProperty(a, flat.id).state;
+	assert.deepEqual(b.deeds, [flat.id], '卖房不清记录');
+	const c = buyProperty(b, WA, flat.id, false);
+	assert.ok(c.ok, c.msg);
+	assert.equal(c.state.respect, a.respect, '全款买回同一套不再给');
+	assert.deepEqual(c.state.deeds, [flat.id]);
+	// 贷款买回走的是同一处：必须真成交了再比声望
+	const d = buyProperty(b, WA, flat.id, true);
+	assert.ok(d.ok, d.msg);
+	assert.ok(ownedProperty(d.state, flat.id)!.loan > 0);
+	assert.equal(d.state.respect, a.respect, '贷款买回同一套也不给');
+	// 没买过的另一套照样 +5（珀斯只有一套房，换到玛格丽特河）
+	const e = buyProperty({ ...c.state, loc: townhouse.loc }, WA, townhouse.id, false);
+	assert.ok(e.ok, e.msg);
+	assert.equal(e.state.respect, a.respect + 5);
+	assert.deepEqual(e.state.deeds, [flat.id, townhouse.id]);
+});
+
+test('deeds 清洗：旧存档名下的房算发过；坏值不抛异常；幂等', () => {
+	const locs = new Set(WA.locations.map((l) => l.id));
+	const a = buyProperty(make({ cash: 400000, clock: at(10) }), WA, flat.id, false).state;
+	const b = sellProperty(a, flat.id).state;
+	const without = (st: PlayerState) => { const { deeds: _d, ...rest } = st; return rest; };
+	// 旧存档没有这个字段：名下现有的房算发过，卖掉再买回不涨声望
+	const old = sanitizeState(without(a), locs)!;
+	assert.deepEqual(old.deeds, [flat.id]);
+	const again = buyProperty(sellProperty(old, flat.id).state, WA, flat.id, false);
+	assert.ok(again.ok, again.msg);
+	assert.equal(again.state.respect, old.respect);
+	// 没有房、没有字段：空
+	assert.deepEqual(sanitizeState(without(make()), locs)!.deeds, []);
+	// 坏值用已经卖掉房的 b 做底（还持有的话名下的房会被并进来，看不出过滤有没有生效）
+	for (const bad of [null, 'x', {}, 7, NaN, [], [1, null, 'no-such-id', '__proto__', { id: flat.id }]]) {
+		assert.deepEqual(sanitizeState({ ...b, deeds: bad }, locs)!.deeds, [], JSON.stringify(bad));
+	}
+	assert.deepEqual(sanitizeState({ ...b, deeds: [1, null, 'no-such-id', flat.id, flat.id] }, locs)!.deeds, [flat.id]);
+	assert.deepEqual(sanitizeState({ ...b, deeds: Array.from({ length: 1e4 }, (_, i) => (i % 2 ? flat.id : `x${i}`)) }, locs)!.deeds, [flat.id]);
+	// 顺序按 PROPERTIES，不按存档里写的顺序
+	const ids = PROPERTIES.map((p) => p.id);
+	assert.deepEqual(sanitizeState({ ...b, deeds: [...ids].reverse() }, locs)!.deeds, ids);
+	// 名下的房 id 坏了也不抛
+	assert.deepEqual(sanitizeState({ ...b, deeds: [], properties: [null, 3, { id: 9 }, { id: 'no-such-id' }] }, locs)!.deeds, []);
+	// 幂等
+	for (const st of [a, b, without(a), { ...b, deeds: [townhouse.id, 'zzz', flat.id] }]) {
+		const once = sanitizeState(st, locs)!;
+		assert.deepEqual(sanitizeState(once, locs), once);
+	}
+});
+
 test('晕倒住院跨过结算日也要结算：醒来不能抢在断供前卖房', () => {
 	let s = buyProperty(make({ cash: 9000, clock: at(10) }), WA, flat.id, true).state;
 	s = moveIntoProperty(s, flat.id).state;

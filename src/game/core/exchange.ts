@@ -360,6 +360,17 @@ export function pushMail(box: Mail[], mail: Mail): Mail[] {
 	return out;
 }
 
+/**
+ * 交易所替这名玩家保管的现金：邮箱里没领的钱 + 他当前领先的拍卖出价。只给榜单身家用（见 leaderboard.md §2）：
+ * 出价当场从存档扣现金、被超过退到邮箱，不算进去的话身家会在出价期间变少，下个赛季领回又算成增长。
+ */
+export function parkedCash(id: string, box: Mail[], lots: Iterable<Lot>): number {
+	let n = 0;
+	for (const m of box) if (m && Number.isFinite(m.cash) && m.cash > 0) n += m.cash;
+	for (const l of lots) if (l && l.bidder === id && Number.isFinite(l.bid) && l.bid > 0) n += l.bid;
+	return Math.max(0, Math.round(n));
+}
+
 /** 领邮箱：钱全领；东西按背包空位领，放不下的留在邮箱。不改入参 */
 export function claimMail(state: PlayerState, box: Mail[]): { state: PlayerState; left: Mail[]; cash: number; items: number } | string {
 	if (!box.length) return '邮箱是空的。';

@@ -6,6 +6,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { ORIGINS } from '../../src/game/core/character.ts';
+import { CAREERS } from '../../src/game/data/careers.ts';
 import { CERTS } from '../../src/game/data/certs.ts';
 import { COURSES } from '../../src/game/data/courses.ts';
 import { PROGRAMS } from '../../src/game/data/education.ts';
@@ -23,6 +25,10 @@ const SHORT = ['--days=21', '--runs=2', '--only=barista,drifter'];
 const simulate = (...extra: string[]): SimResult => runSim([...SHORT, ...extra]);
 const sim = (...args: string[]) => spawnSync(process.execPath, ['tools/earth/balance/sim.ts', ...args], { cwd: ROOT, encoding: 'utf8' });
 const base = simulate();
+// 部门清单以 data/careers.ts 为准：sim.ts 的 MATRIX_IDS 是手写的（每个部门要配一条手写代表路线，没法自动派生），
+// 下面 --matrix / --long / --housing 三个测试都拿跑出来的路线和 CAREERS 对账，加了新职业而没补 sim.ts 时会红。
+const CAREER_IDS = CAREERS.map((c) => c.id).sort();
+const CAREER_HINT = 'data/careers.ts 的职业和 sim.ts 的 MATRIX_IDS 对不上：新职业要在 sim.ts 的 PLANS 加同名代表路线并写进 MATRIX_IDS（docs/earth-game/balance-tools.md「部门 × 出身矩阵」一条）';
 const PLAN_IDS = [...readFileSync(join(ROOT, 'tools/earth/balance/sim.ts'), 'utf8').split('const PLANS: Plan[] = [')[1].split('\n];')[0].matchAll(/(?<!npc: \{ )\bid: '([\w-]+)'/g)].map((m) => m[1]);
 
 // ---------- 系统开关 ----------
@@ -252,9 +258,16 @@ test('第十七轮 --matrix：十个部门 × 四种出身恰好 40 条 mx-* 路
 	const all = sim('--matrix', '--days=1', '--runs=1', '--format=json');
 	assert.equal(all.status, 0, all.stderr);
 	const ids = JSON.parse(all.stdout).plans.map((p: { id: string }) => p.id) as string[];
-	assert.equal(ids.length, 40);
-	assert.equal(new Set(ids).size, 40);
-	assert.ok(ids.every((id) => id.startsWith('mx-')), ids.join());
+	assert.equal(new Set(ids).size, ids.length);
+	assert.deepEqual([...ids].sort(), CAREERS.flatMap((c) => ORIGINS.map((o) => `mx-${c.id}-${o.id}`)).sort(), CAREER_HINT);
+	assert.equal(ids.length, 40); // 现在是十个部门 × 四种出身；加职业或出身时连同标题、文档里的数字一起改
+	// 代表路线的 id 和它上的班是同一个职业：PLANS 源码里 id: '<职业>' 那一行必须带 career: '<职业>'（十条现在都在同一行）
+	const planSrc = readFileSync(join(ROOT, 'tools/earth/balance/sim.ts'), 'utf8').split('const PLANS: Plan[] = [')[1].split('\n];')[0].split('\n');
+	for (const id of CAREER_IDS) {
+		const line = planSrc.find((l) => new RegExp(`(?<!npc: \\{ )\\bid: '${id}',`).test(l));
+		assert.ok(line, `sim.ts 的 PLANS 里没有 id 为 ${id} 的代表路线。${CAREER_HINT}`);
+		assert.ok(line.includes(`career: '${id}'`), `sim.ts 里代表路线 ${id} 上的不是 ${id} 这个班（同一行找不到 career: '${id}'）`);
+	}
 	const one = sim('--matrix', '--only=mx-it-support-backpacker', '--days=1', '--runs=1', '--format=json');
 	const plans = JSON.parse(one.stdout).plans;
 	assert.deepEqual(plans.map((p: { id: string }) => p.id), ['mx-it-support-backpacker']);
@@ -269,9 +282,10 @@ test('第二十三轮 --housing：十部门 + 库伯佩迪 × 七种住法，同
 	assert.equal(run.status, 0, run.stderr);
 	const plans = JSON.parse(run.stdout).plans;
 	assert.equal(plans.length, 77);
+	assert.equal(plans.length, (CAREERS.length + 1) * 7, CAREER_HINT); // 每个部门 + 库伯佩迪，各七种住法
 	const variants = ['room', 'upgrade', 'cash-home', 'loan-home', 'rental', 'second', 'savings'];
 	assert.deepEqual([...new Set(plans.map((p: { housing: { variant: string } }) => p.housing.variant))].sort(), [...variants].sort());
-	assert.equal(new Set(plans.map((p: { housing: { pair: string } }) => p.housing.pair)).size, 11);
+	assert.equal(new Set(plans.map((p: { housing: { pair: string } }) => p.housing.pair)).size, CAREERS.length + 1, CAREER_HINT);
 	assert.equal(plans.find((p: { id: string }) => p.id === 'housing-guide-loan-home').housing.property, 'margaret-townhouse');
 	for (const p of plans) {
 		assert.deepEqual(p.housing.seeds.map((s: { seed: number }) => s.seed), [1, 2], p.id);
@@ -404,7 +418,8 @@ test('第十八轮 --long：无 --only 时恰好十部门代表路线；--only �
 	const all = sim('--long', '--days=1', '--runs=1', '--format=json');
 	assert.equal(all.status, 0, all.stderr);
 	const ids = JSON.parse(all.stdout).plans.map((p: { id: string }) => p.id) as string[];
-	assert.deepEqual([...ids].sort(), ['barista', 'bartender', 'builder', 'carer', 'farmhand', 'guide', 'it-support', 'lifeguard', 'miner', 'trucker']);
+	assert.deepEqual([...ids].sort(), CAREER_IDS, CAREER_HINT);
+	assert.equal(ids.length, 10); // 现在是十个部门
 	const one = sim('--long', '--only=guide', '--days=1', '--runs=1', '--format=json');
 	assert.deepEqual(JSON.parse(one.stdout).plans.map((p: { id: string }) => p.id), ['guide']);
 	assert.equal(PLAN_IDS.length, 39);

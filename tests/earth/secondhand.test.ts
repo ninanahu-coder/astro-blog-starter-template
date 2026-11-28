@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { applyAction, parseAction } from '../../src/game/core/actions.ts';
 import { cleanSwap, createCharacter, sanitizeState } from '../../src/game/core/character.ts';
+import { assetPrice, getAsset } from '../../src/game/core/market.ts';
 import { buyBlocked, exitRatio, floorPrice, kmFactor, newPrice, scamChance, sellOffers, swapBoard, swapSeason, swapToday, type SwapListing } from '../../src/game/core/secondhand.ts';
 import { SEASON_DAYS } from '../../src/game/core/time.ts';
 import type { PlayerState } from '../../src/game/core/types.ts';
@@ -222,6 +223,41 @@ test('卖东西：没红旗的买家一定付钱；等到账再交货永远不�
 	const f = mk({ home: { type: 'room', loc: 'fremantle', furniture: { bed: 'mattress' } } });
 	assert.match(sellOffers(f, WA, 'furniture', 'mattress')!.blocked!, /住处/);
 	assert.equal(sellOffers({ ...f, loc: 'fremantle' }, WA, 'furniture', 'mattress')!.blocked, undefined);
+});
+
+test('假付款「退差价」：现金不够先从高息储蓄取，不能靠把现金存进储蓄躲掉', () => {
+	const refund = BUYER_FLAGS.find((x) => x.id === 'overpay')!.refund!;
+	const base = mk({ inventory: { surfboard: 1 } });
+	let hit = 0;
+	for (let d = 1; d < 200; d++) {
+		const st = { ...base, clock: at(10, d), seed: d };
+		const price = assetPrice(st, getAsset('savings')!);
+		// 现金 0，钱全在储蓄里（按当天单价折成 $50,000）
+		const hid = { ...st, cash: 0, holdings: { savings: { units: 50_000 / price, cost: 50_000 } } };
+		sellOffers(st, WA, 'item', 'surfboard')!.offers.forEach((o, i) => {
+			if (o.flags[0] !== 'overpay') return;
+			const act = { t: 'swap', op: 'sell', kind: 'item', ref: 'surfboard', buyer: i, verify: false } as const;
+			const plain = applyAction(st, WA, act);
+			if (plain.state.cash >= st.cash) return; // 这次不是骗局，或没被退差价
+			hit++;
+			const want = Math.round(o.amount * refund);
+			assert.equal(st.cash - plain.state.cash, want, '现金够时照旧');
+			assert.doesNotMatch(plain.msg, /高息储蓄/);
+			const r = applyAction(hid, WA, act);
+			assert.ok(r.ok, r.msg);
+			assert.equal(r.state.cash, 0);
+			assert.ok(r.msg.includes(`「退了差价」$${want}（其中 $${want} 从高息储蓄里取）`), r.msg);
+			assert.ok(Math.abs(r.state.holdings.savings.units - (50_000 - want) / price) < 1e-6, '储蓄少了 want / 单价 份');
+			// 生涯统计：取出的记「其他」收入，被骗的钱足额记「吃喝购物」支出
+			assert.equal((r.state.tally.out.shop ?? 0) - (hid.tally.out.shop ?? 0), want);
+			assert.equal((r.state.tally.in.other ?? 0) - (hid.tally.in.other ?? 0), want);
+			// 没有储蓄、没有现金：和以前一样，赔不出钱
+			const none = applyAction({ ...st, cash: 0 }, WA, act);
+			assert.equal(none.state.cash, 0);
+			assert.doesNotMatch(none.msg, /退了差价/);
+		});
+	}
+	assert.ok(hit > 0, '199 天里至少遇到一次「退差价」骗局');
 });
 
 test('卖车按里程打折，有下限', () => {

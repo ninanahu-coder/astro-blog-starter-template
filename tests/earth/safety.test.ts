@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { addReport, BLOCK_MAX, blockPlayer, isBlocked, REPORT_HIDE_BY, REPORT_WINDOW_DAYS, REPORTS_PER_DAY, reportHidden, unblockPlayer, type ReportRec } from '../../src/game/core/safety.ts';
+import { addReport, BLOCK_MAX, blockPlayer, isBlocked, REPORT_HIDE_BY, REPORT_KEEP, REPORT_WINDOW_DAYS, REPORTS_PER_DAY, reportHidden, unblockPlayer, type ReportRec } from '../../src/game/core/safety.ts';
 import { contactError } from '../../src/game/core/notes.ts';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import { EarthWorld } from '../../src/game/server/world.ts';
@@ -50,6 +50,40 @@ test('举报：同一人同一天对同一人只算一次；原话截断；最�
 	assert.equal(reportHidden([r('aaaaaaaaaaaa', edge - 1), two[1], r('cccccccccccc', today)], today), false, '窗口外的那次不算');
 	assert.equal(reportHidden([r('aaaaaaaaaaaa', edge), two[1], r('cccccccccccc', today)], today), true, '窗口最早一天算');
 	assert.equal(reportHidden(undefined, today), false);
+});
+
+test('举报：只有留言举报计入自动隐藏；举报人本身或聊天的照常记录但不计入', () => {
+	const today = 200;
+	const r = (by: string, ctx: ReportRec['ctx'], day = today): ReportRec => ({ by, reason: 'spam', ctx, day, quote: '' });
+	const A = 'aaaaaaaaaaaa', B = 'bbbbbbbbbbbb', C = 'cccccccccccc';
+	assert.equal(reportHidden([r(A, 'player'), r(B, 'chat'), r(C, 'player')], today), false, '3 个人都只举报了人或聊天');
+	assert.equal(reportHidden([r(A, 'note'), r(B, 'note'), r(C, 'player')], today), false, '2 条留言举报加 1 条举报人');
+	assert.equal(reportHidden([r(A, 'note'), r(B, 'note'), r(C, 'note')], today), true, '3 条留言举报');
+	assert.equal(reportHidden([r(A, 'note'), r(B, 'note'), { ...r(C, 'note'), ctx: undefined } as never], today), false, '缺 ctx 的脏记录不计入');
+});
+
+test('举报记录上限：非留言举报挤不掉留言举报；全是留言举报时才丢最旧的留言举报', () => {
+	const today = 200;
+	const h = (i: number) => i.toString(16).padStart(12, '0');
+	const r = (by: string, ctx: ReportRec['ctx'], day = today): ReportRec => ({ by, reason: 'spam', ctx, day, quote: '' });
+	let list: ReportRec[] = [];
+	for (let i = 0; i < 3; i++) list = addReport(list, r(h(i), 'note')) as ReportRec[];
+	// 刷屏的人用小号往自己名下灌「举报这个人」，想把那 3 条留言举报挤出去
+	for (let i = 3; i < REPORT_KEEP + 30; i++) list = addReport(list, r(h(i), i % 2 ? 'player' : 'chat')) as ReportRec[];
+	assert.equal(list.length, REPORT_KEEP);
+	assert.deepEqual(list.filter((x) => x.ctx === 'note').map((x) => x.by), [h(0), h(1), h(2)], '3 条留言举报都还在');
+	assert.equal(reportHidden(list, today), true);
+	assert.equal(list.at(-1)!.by, h(REPORT_KEEP + 29), '非留言举报之间仍是丢最旧的、留最新的');
+	// 全是留言举报：丢最旧的留言举报
+	let notes: ReportRec[] = [];
+	for (let i = 0; i < REPORT_KEEP + 2; i++) notes = addReport(notes, r(h(i), 'note')) as ReportRec[];
+	assert.equal(notes.length, REPORT_KEEP);
+	assert.equal(notes[0].by, h(2));
+	assert.equal(notes.at(-1)!.by, h(REPORT_KEEP + 1));
+	// 列表已满且全是留言举报时，新来的非留言举报不占位
+	const full = addReport(notes, r(h(999), 'player')) as ReportRec[];
+	assert.equal(full.length, REPORT_KEEP);
+	assert.ok(full.every((x) => x.ctx === 'note'));
 });
 
 test('联系方式检测：聊天和留言共用；坐标、电话、网址不能发，正常的话照发', () => {
@@ -129,6 +163,24 @@ test('服务端：举报留言顺手屏蔽；3 个不同的人举报后这人的
 	assert.deepEqual(results, [200, 200, 200, 200, 200, 429].slice(0, REPORTS_PER_DAY + 1));
 });
 
+test('服务端：3 个人只举报人或聊天（不针对留言），举报照收、照样屏蔽、记录落盘，但对方的留言不隐藏', async () => {
+	const { call, data } = world();
+	const target = P('z');
+	await call({ action: 'create', ...target, profile: profile('被盯上的') });
+	assert.ok((await call({ action: 'notes', op: 'post', ...target, text: '今天天气不错' })).data.ok);
+	const reporters = ['c', 'd', 'e'].map(P);
+	const bystander = P('f');
+	for (const r of [...reporters, bystander]) await call({ action: 'create', ...r, profile: profile('路人') });
+	for (const [i, r] of reporters.entries()) {
+		const res = await call({ action: 'safety', op: 'report', ...r, peer: hashOf(target.id), reason: 'spam', ...(i === 1 ? { quote: '他说了句话' } : {}), rev: await rev(call, r) });
+		assert.ok(res.data.ok, res.data.msg);
+		assert.ok(isBlocked(res.data.state, hashOf(target.id)), '举报的人顺手屏蔽了');
+	}
+	assert.equal((await call({ action: 'notes', op: 'list', ...bystander })).data.notes.length, 1, '旁观者仍看得到');
+	const rec = data.get('report:' + hashOf(target.id));
+	assert.deepEqual(rec.map((x: ReportRec) => x.ctx), ['player', 'chat', 'player'], '记录照常落盘');
+});
+
 test('服务端：对方屏蔽了我，送不了礼；我屏蔽的人的二手摊我看不到', async () => {
 	const { call, data } = world();
 	const A = P('n'), B = P('o');
@@ -152,6 +204,128 @@ test('服务端：对方屏蔽了我，送不了礼；我屏蔽的人的二手�
 	const un = await call({ action: 'safety', op: 'unblock', ...B, hash: hashOf(A.id), rev: blk.data.state.rev });
 	assert.ok(un.data.ok);
 	assert.equal((await call({ action: 'trade', op: 'list', ...B })).data.offers.length, 1, '解除后又看得到');
+});
+
+// ---- 二手摊 / 定向单接单时双向查屏蔽，屏蔽时撤掉双方之间的定向单 ----
+const invOf = (data: Map<string, any>, who: { id: string }) => data.get('save:' + who.id).state.inventory;
+const mineCount = async (call: ReturnType<typeof world>['call'], who: { id: string; key: string }) =>
+	(await call({ action: 'trade', op: 'list', ...who })).data.offers.filter((o: any) => o.mine).length;
+
+test('服务端：卖家屏蔽了我，他的二手摊我买不下、也不进他的「常遇见的人」，摊还在；解除后能买；我屏蔽了卖家同样买不了', async () => {
+	const { call, data } = world();
+	const A = P('n'), B = P('o'), C = P('p');
+	await call({ action: 'create', ...A, profile: profile('摊主') });
+	await call({ action: 'create', ...B, profile: profile('买家') });
+	await call({ action: 'create', ...C, profile: profile('路人') });
+	invOf(data, A).snack = 3;
+	const b0 = invOf(data, B).snack ?? 0;
+	const blk = await call({ action: 'safety', op: 'block', ...A, peer: hashOf(B.id), rev: await rev(call, A) });
+	assert.ok(blk.data.ok, blk.data.msg);
+	const price = saleRange('snack')!.min;
+	const sale = await call({ action: 'trade', op: 'sale', ...A, item: 'snack', price });
+	assert.ok(sale.data.ok, sale.data.msg);
+	const oid = sale.data.offers[0].id;
+	assert.equal((await call({ action: 'trade', op: 'list', ...B })).data.offers.length, 1, 'B 仍看得到这张单（只是买不了）');
+	const no = await call({ action: 'trade', op: 'accept', ...B, offer: oid, rev: await rev(call, B) });
+	assert.equal(no.data.ok, false);
+	assert.equal(no.status, 400);
+	assert.match(no.data.msg, /买不了/);
+	assert.equal(invOf(data, A).snack, 3, '东西没卖出去');
+	assert.equal(invOf(data, B).snack ?? 0, b0, 'B 没拿到');
+	assert.ok(!Object.hasOwn(data.get('save:' + A.id).state.met ?? {}, hashOf(B.id)), 'B 没进 A 的常遇见的人');
+	assert.equal(await mineCount(call, A), 1, '二手摊不删单，别人还能买');
+	// 对照：解除屏蔽后同一张单能买，说明上面拦住它的只有屏蔽（不是钱、地点、次数）
+	const un = await call({ action: 'safety', op: 'unblock', ...A, hash: hashOf(B.id), rev: await rev(call, A) });
+	assert.ok(un.data.ok, un.data.msg);
+	const yes = await call({ action: 'trade', op: 'accept', ...B, offer: oid, rev: await rev(call, B) });
+	assert.ok(yes.data.ok, yes.data.msg);
+	assert.equal(invOf(data, A).snack, 2);
+	assert.equal(invOf(data, B).snack, b0 + 1);
+	// 反方向：C 屏蔽了 A，再拿着单号去买 A 的摊
+	const sale2 = await call({ action: 'trade', op: 'sale', ...A, item: 'snack', price });
+	assert.ok(sale2.data.ok, sale2.data.msg);
+	const oid2 = sale2.data.offers.find((o: any) => o.mine).id;
+	assert.ok((await call({ action: 'safety', op: 'block', ...C, peer: hashOf(A.id), rev: await rev(call, C) })).data.ok);
+	const no2 = await call({ action: 'trade', op: 'accept', ...C, offer: oid2, rev: await rev(call, C) });
+	assert.equal(no2.data.ok, false);
+	assert.match(no2.data.msg, /买不了/);
+	assert.equal(no2.data.msg, no.data.msg, '两个方向同一句话，看不出是谁屏蔽了谁');
+	assert.equal(invOf(data, A).snack, 2);
+	assert.equal(await mineCount(call, A), 1, '摊还在');
+});
+
+test('服务端：礼物挂出后出现屏蔽关系（任一方向），收件人收不下，这张定向单被撤掉', async () => {
+	// 屏蔽接口本身会撤掉双方之间的定向单（见下一条），这里直接往存档里写屏蔽名单，单独检验接单时的那道检查
+	for (const dir of ['发起人屏蔽收件人', '收件人屏蔽发起人'] as const) {
+		const { call, data } = world();
+		const A = P('n'), B = P('o');
+		await call({ action: 'create', ...A, profile: profile('送礼的') });
+		await call({ action: 'create', ...B, profile: profile('收礼的') });
+		invOf(data, A).snack = 2;
+		const b0 = invOf(data, B).snack ?? 0;
+		const gift = await call({ action: 'trade', op: 'gift', ...A, to: hashOf(B.id), item: 'snack' });
+		assert.ok(gift.data.ok, gift.data.msg);
+		const oid = gift.data.offers[0].id;
+		const [who, other] = dir === '发起人屏蔽收件人' ? [A, B] : [B, A];
+		data.get('save:' + who.id).state.blocked = { [hashOf(other.id)]: { name: 'x', avatar: '🧑', day: 1 } };
+		const no = await call({ action: 'trade', op: 'accept', ...B, offer: oid, rev: await rev(call, B) });
+		assert.equal(no.data.ok, false, dir);
+		assert.equal(no.status, 400, dir);
+		assert.match(no.data.msg, /收不了/, dir);
+		assert.equal(invOf(data, A).snack, 2, dir);
+		assert.equal(invOf(data, B).snack ?? 0, b0, dir);
+		assert.equal(await mineCount(call, A), 0, `${dir}：定向单撤掉，不再占名额`);
+	}
+});
+
+test('服务端：屏蔽时撤掉双方之间的定向单（对方发给我的、我发给对方的），别人发给我的和我摆的摊不动', async () => {
+	const { call, data } = world();
+	const A = P('n'), B = P('o'), C = P('p'), D = P('q');
+	for (const [who, name] of [[A, '阿甲'], [B, '阿乙'], [C, '阿丙'], [D, '阿丁']] as const) await call({ action: 'create', ...who, profile: profile(name) });
+	for (const who of [A, B, C, D]) invOf(data, who).snack = 3;
+	const giftTo = (from: typeof A, to: typeof A) => call({ action: 'trade', op: 'gift', ...from, to: hashOf(to.id), item: 'snack' });
+	// B 送 2 份、D 送 1 份，把 A 的 3 份待收名额占满
+	for (const from of [B, B, D]) { const g = await giftTo(from, A); assert.ok(g.data.ok, g.data.msg); }
+	const full = await giftTo(C, A);
+	assert.equal(full.data.ok, false);
+	assert.match(full.data.msg, /没收/, '前置条件：名额确实满了');
+	// A 自己也挂着：给 B 的一份礼物、给 D 的一份礼物、一个二手摊
+	for (const to of [B, D]) { const g = await giftTo(A, to); assert.ok(g.data.ok, g.data.msg); }
+	assert.ok((await call({ action: 'trade', op: 'sale', ...A, item: 'snack', price: saleRange('snack')!.min })).data.ok);
+	assert.equal(await mineCount(call, A), 3);
+	// 第三人 D 也给 B 送了一份：A 屏蔽 B 不该动别人发给 B 的
+	{ const g = await giftTo(D, B); assert.ok(g.data.ok, g.data.msg); }
+	const blk = await call({ action: 'safety', op: 'block', ...A, peer: hashOf(B.id), rev: await rev(call, A) });
+	assert.ok(blk.data.ok, blk.data.msg);
+	assert.equal(await mineCount(call, B), 0, 'B 发给 A 的 2 份撤掉了');
+	assert.equal(await mineCount(call, D), 2, 'D 发给 A 的、发给 B 的都还在');
+	const mine = (await call({ action: 'trade', op: 'list', ...A })).data.offers.filter((o: any) => o.mine);
+	assert.deepEqual(mine.map((o: any) => `${o.kind}:${o.toName}`).sort(), ['gift:阿丁', 'sale:'], 'A 发给 B 的撤掉，发给 D 的和二手摊还在');
+	const again = await giftTo(C, A);
+	assert.ok(again.data.ok, `名额放出来了：${again.data.msg}`);
+	assert.equal(invOf(data, B).snack, 3, '撤单不动背包');
+});
+
+test('服务端：收件人正在收下时发起人屏蔽了他，这张单不被屏蔽接口撤走，由接单检查拒绝并撤单', async () => {
+	const { call, data } = world();
+	const A = P('n'), B = P('o');
+	await call({ action: 'create', ...A, profile: profile('送礼的') });
+	await call({ action: 'create', ...B, profile: profile('收礼的') });
+	invOf(data, A).snack = 1;
+	const gift = await call({ action: 'trade', op: 'gift', ...A, to: hashOf(B.id), item: 'snack' });
+	assert.ok(gift.data.ok, gift.data.msg);
+	const [ra, rb] = [await rev(call, A), await rev(call, B)];
+	// 两个请求同时到：屏蔽先排上 A 的存档锁，接单到达时把挂单冻结（taking），再排在屏蔽后面
+	const [blk, acc] = await Promise.all([
+		call({ action: 'safety', op: 'block', ...A, peer: hashOf(B.id), rev: ra }),
+		call({ action: 'trade', op: 'accept', ...B, offer: gift.data.offers[0].id, rev: rb }),
+	]);
+	assert.ok(blk.data.ok, blk.data.msg);
+	assert.equal(acc.data.ok, false);
+	assert.equal(acc.status, 400, '不是 404：冻结中的单没有被屏蔽接口删掉');
+	assert.match(acc.data.msg, /收不了/);
+	assert.equal(invOf(data, A).snack, 1);
+	assert.equal(await mineCount(call, A), 0);
 });
 
 test('在线频道：屏蔽了谁就收不到他的聊天和表情；带联系方式的聊天不转发、只告诉发的人', () => {

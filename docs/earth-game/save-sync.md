@@ -10,7 +10,7 @@
 | `src/game/server/world.ts` | Durable Object `EarthWorld`，保留实例 `@SAVES` 负责云存档：`handleSave`、`handleSaveLocked`、`persistMany`、`exportOf`、`deleteAccount` |
 | `src/game/core/character.ts` | `sanitizeState()`：清洗不可信存档；`nextRev()`、`CAPS` |
 | `src/game/core/save.ts` | 格式版本 `SAVE_VERSION`、迁移表 `MIGRATIONS`、`migrateSave()`、未知字段保留 `carryUnknown()`、`RETIRED_KEYS` |
-| `src/game/ui/queue.ts` | 离线排队：`enqueue`、`parseQueue`、`flushSummary` |
+| `src/game/ui/queue.ts` | 离线排队：`enqueue`、`parseQueue`、`flushSummary`；补交一步怎么走 `flushStep`；服务器出错（5xx 且不是 JSON）和断网分开 `readReply`、`srvErrWait` |
 | `src/game/ui/transfer.ts` | 同步码：`parseSyncCode`、`readSyncHash`、`hashAction`、`parseCred`、`parsePendingKey`、`exportName` |
 | `src/pages/earth.astro` | 页面：`api`、`adopt`、`pullCloud`、`act`/`actOnce`/`flushQueue`、`restoreFrom`、`fromSyncLink`、`finishRekey`、`recode`、`exportSave`、`deleteAccount` |
 | `tests/earth/save-sync.test.ts` | 本批的 core 和服务端测试；页面端测试在 `tests/earth/ui.test.ts` 末尾 |
@@ -133,7 +133,11 @@ sequenceDiagram
 3. `v > SAVE_VERSION` → 比这版代码新：不判损坏，按现在的格式尽量读。
 
 升级到 v2 的做法和例子见 §5.3。服务端读到旧格式的存档时，第一次 `get` 就会把迁移后的结果写回（`migrated`），
-之后不再重复迁移；客户端缓存里的旧格式存档同样在读出时迁移。
+之后不再重复迁移（`sanitizeState` 写出的 `v` 取 `SAVE_VERSION`，库里的版本号跟着升上来）；客户端缓存里的旧格式存档同样在读出时迁移。
+「不再重复迁移」只对服务端成立：页面写本机缓存不经过 `carryUnknown`，还开着的旧页面（或切回旧分支的页面）会把缓存写回旧版本号，
+新页面读到时会再迁移一遍，所以迁移必须幂等。服务端是权威，缓存只是副本，影响限于这一次重复迁移。
+`migrated` 这条写回路径在升级方向上没有经过 `EarthWorld` 的测试（测试里的假版本号传不进 world），只有 `sanitizeState` + `carryUnknown` 的断言间接代表；
+回滚方向（库里版本号比代码新）由「来回部署」那条测试直接覆盖。真升 v2 时按 §5.3 第 2 步补一条经过 world 的测试。
 
 ### 3.4 损坏恢复
 
@@ -270,6 +274,7 @@ sequenceDiagram
 | R6 | 数据回滚后动作可能重复结算 | 见 §3.2 | 恢复前公告；恢复时保留 `ops:` 键的最新值 |
 | R7 | 其他设备不会被推送存档变化 | 两台设备同时开着，另一台的画面要等切回前台或下次动作（409）才更新 | 可以在在线频道里给同一 id 哈希的其他连接发无内容的「存档变了」提醒（和共同事件提醒同一做法） |
 | R8 | 未知字段只在服务端保留 | 新分支的字段在旧分支页面上不显示（预期如此）；客户端缓存也不带这些字段，但缓存只用于显示 | 无需处理 |
+| R9 | 页面和服务端没有版本握手 | 页面比服务端旧（发版瞬间、线上在分支之间切换），服务器存档里的待处理事件或所在地点这版页面不认识：页面清洗时把事件清成空、不弹事件卡，服务端却拦着所有动作 | 只做了页面兜底（`ui/stale.ts` 的 `pageStale`，`adopt` 里每次判断）：弹「游戏更新了」卡，给「刷新页面」「稍后」两个按钮，不自动刷新（断网时 `sw.js` 会给回旧页面）；卡在不认识的事件上时，动作失败提示换成「页面是旧版本，刷新后才能继续」。没有做完整握手（每个回复带构建号）。有待处理事件时，离线排队的动作照旧会在补交时被取消（现有行为，刷新后不会接上）。没有这段代码的更旧页面仍是老问题，刷新一次后才有兜底 |
 
 ## 5. 给 PlayerState 加字段的规范（各分支必须遵守）
 
@@ -309,10 +314,14 @@ sequenceDiagram
 
 1. `save.ts`：`SAVE_VERSION = 2`；`MIGRATIONS[1] = (r) => ({ ...r, /* 把旧形状改成新形状 */ })`。迁移函数必须：
    - 纯函数、不改入参；
-   - **幂等**：存档可能被旧代码碰过（回滚期间旧代码按 v2 尽量读、落盘时版本号保持 2），再次升级时可能遇到已经是新形状的数据；
+   - **幂等**：同一份存档可能被迁移不止一次。页面写本机缓存不经过 `carryUnknown`，还开着的旧页面会把缓存写回 `v: 1`（其余字段已经是新形状），新页面读到时会再迁移一遍；
    - 能处理字段缺失和坏值（迁移后还会再过 `sanitizeState`）。
-2. 在 `save-sync.test.ts` 加测试：v1 存档迁移后的结果、重复迁移结果不变、迁移后过 `sanitizeState` 合格。
-3. 合并到 main 前确认没有正在跑的旧分支部署：v2 存档在旧代码上能读（不判损坏），但旧代码会按 v1 形状清洗那个字段。
+   `character.ts` 的 `createCharacter` 和 `sanitizeState` 写出的 `v` 直接取 `SAVE_VERSION`，不用另改。
+2. 在 `save-sync.test.ts` 加测试：v1 存档迁移后的结果、重复迁移结果不变、迁移后过 `sanitizeState` 合格；
+   再加一条经过 `EarthWorld` 的：库里放一份 v1 存档，第一次 `get` 写回 v2，第二次 `get` 不再写盘。
+3. 合并到 main 前确认没有正在跑的旧分支部署。这是服务端唯一的保障，幂等兜不住：v2 存档在旧代码上能读（不判损坏），
+   但旧代码按 v1 形状读写那个字段，落盘时版本号保持 2；新代码回来看到 `v: 2` 不会再迁移，旧代码期间写进旧形状字段的数据就留在旧字段里、不会进新形状
+   （下面的例子里：旧代码期间买的车写在 `vehicle`，回到新代码后 `vehicles` 里没有它）。做不到这一点就改用扩展—收缩。
 
 例子（假设要把 `vehicle: string` 改成 `vehicles: string[]`；这种情况其实更推荐扩展—收缩）：
 

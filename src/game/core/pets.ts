@@ -1,7 +1,8 @@
 // 宠物规则（v31 第一版）：纯函数，不改入参，随机数只来自存档（起名用哈希，不推进种子）。
 // 设计文档 docs/earth-game/pets-wildlife.md。原则：适合所有玩家——没照顾只会让好感度下降，宠物不会离开、受伤或死亡。
 import { addMoodlet, applyEffect, clone, collapsedResult, fail, getLocation, log } from './engine.ts';
-import { cleanName, clamp100 } from './character.ts';
+import { checkedName, clamp100 } from './character.ts';
+import { drawSavings } from './market.ts';
 import { dayOf, period } from './time.ts';
 import { unit, weatherAt } from './weather.ts';
 import { getPetKind, homeAllowsPet, PET, PET_ADOPT_KINDS, PET_KINDS, PET_NO_GO, PET_VET_TAG, type PetKindDef, type PetSource } from '../data/pets.ts';
@@ -111,7 +112,8 @@ export function adoptPet(prev: PlayerState, region: Region, kindId: string, from
 	const state = clone(prev);
 	const price = (from === 'shelter' ? kind.adopt : kind.buy!) + kind.register;
 	const picked = kind.names[Math.floor(unit(`${state.id}|${state.clock}|${kind.id}`) * kind.names.length)];
-	const petName = cleanName(name).slice(0, PET.nameMax) || picked;
+	// 起名过联系方式检测（checkedName）：带电话、网址、账号的名字不用，换成这个品种的默认名
+	const petName = checkedName(name).slice(0, PET.nameMax) || picked;
 	if (applyEffect(state, { cash: -price, minutes: PET.adoptMinutes, needs: { fun: 10 } }, region)) return collapsedResult(state);
 	const t = today(state);
 	state.pet = { kind: kind.id, name: petName, from, since: t, bond: PET.startBond, fedDay: t, playDay: -1, walkDay: -1, vetDay: t, board: null };
@@ -160,12 +162,15 @@ export function petAction(prev: PlayerState, region: Region, op: PetOp): ActionR
 			break;
 		}
 		case 'pickup': {
-			// 超期没接：寄养所照样照顾，接的时候补交超出的天数；钱不够先付能付的（游戏简化，不做惩罚）
+			// 超期没接：寄养所照样照顾，接的时候补交超出的天数；钱不够先从高息储蓄补，再不够先付能付的（游戏简化，不做惩罚）。
+			// 不取储蓄的话，接狗前把现金全存进储蓄就能白躲这笔钱
 			const over = Math.max(0, t - pet.board!.until);
-			const due = Math.min(state.cash, over * def.board);
+			const owe = over * def.board;
+			const drawn = drawSavings(state, owe);
+			const due = Math.min(state.cash, owe);
 			state.cash -= due;
 			state.pet = { ...pet, board: null, fedDay: t };
-			msg = `把${pet.name}从寄养所接回来了${due ? `，补交超期 ${over} 天的寄养费 $${due}` : ''}。`;
+			msg = `把${pet.name}从寄养所接回来了${due ? `，补交超期 ${over} 天的寄养费 $${due}${drawn ? `（其中 $${drawn} 从高息储蓄里取）` : ''}` : ''}。`;
 			break;
 		}
 		case 'rehome':

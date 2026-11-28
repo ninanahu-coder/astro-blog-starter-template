@@ -5,7 +5,9 @@ import { applyAction, parseAction, publicState } from '../../src/game/core/actio
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import { netWorth } from '../../src/game/core/engine.ts';
 import { buyAsset, marketQuotes, sellAsset } from '../../src/game/core/invest.ts';
-import { assetPrice, deriveMarketSeed, getAsset, holdingsValue, priceHistory, priceOn } from '../../src/game/core/market.ts';
+import { assetPrice, deriveMarketSeed, drawSavings, getAsset, holdingsValue, priceHistory, priceOn } from '../../src/game/core/market.ts';
+import { FINANCE, repairRange } from '../../src/game/core/finance.ts';
+import { PROPERTIES } from '../../src/game/data/properties.ts';
 import { ASSET_MIN_TRADE, ASSETS, MARKET_DAYS_MAX } from '../../src/game/data/assets.ts';
 import { WA } from '../../src/game/data/wa.ts';
 import type { PlayerState } from '../../src/game/core/types.ts';
@@ -114,6 +116,95 @@ test('卖出一部分：份数和成本按比例减少，到手 = 市值 × (1 �
 	assert.ok(Math.abs(r.state.holdings.gold.units - h.units * (1 - share)) < 1e-9);
 	assert.ok(Math.abs(r.state.holdings.gold.cost - h.cost * (1 - share)) < 1e-6);
 	assert.equal(r.state.cash, bought.cash + Math.floor(500 * (1 - gold.fee)), '卖出价值 $500，到手扣手续费');
+});
+
+test('drawSavings：现金不够时从高息储蓄取差额；够了不动；储蓄不够全取；别的资产不碰；不掷骰子不花时间', () => {
+	const hold = (units: number) => ({ savings: { units, cost: units } });
+	// 第 0 天储蓄单价正好是 1
+	const a = make({ cash: 100, holdings: hold(1000) });
+	const t0 = structuredClone(a.tally);
+	assert.equal(drawSavings(a, 300), 200);
+	assert.equal(a.cash, 300);
+	assert.ok(Math.abs(a.holdings.savings.units - 800) < 1e-9 && Math.abs(a.holdings.savings.cost - 800) < 1e-9);
+	assert.equal((a.tally.in.other ?? 0) - (t0.in.other ?? 0), 200, '取出的钱记「其他」收入，和手动卖储蓄一致');
+	// 现金已够、need 为 0 或负数：什么都不变
+	for (const need of [50, 100, 0, -5, NaN]) {
+		const b = make({ cash: 100, holdings: hold(1000) });
+		const before = structuredClone(b);
+		assert.equal(drawSavings(b, need), 0, `need ${need}`);
+		assert.deepEqual(b, before);
+	}
+	// 储蓄不够：全取，删掉这一项
+	const c = make({ cash: 0, holdings: { ...hold(50), gold: { units: 1, cost: 140 } } });
+	assert.equal(drawSavings(c, 300), 50);
+	assert.equal(c.cash, 50);
+	assert.deepEqual(c.holdings, { gold: { units: 1, cost: 140 } });
+	// 正好取光
+	const c2 = make({ cash: 0, holdings: hold(300) });
+	assert.equal(drawSavings(c2, 300), 300);
+	assert.ok(!('savings' in c2.holdings) && c2.cash === 300);
+	// 只有别的资产：不强卖（有手续费和波动，强卖会让玩家亏）
+	const d = make({ cash: 0, holdings: { 'asx-index': { units: 10, cost: 1000 }, gold: { units: 5, cost: 700 }, 'emu-coin': { units: 9, cost: 450 } } });
+	const dBefore = structuredClone(d);
+	assert.equal(drawSavings(d, 300), 0);
+	assert.deepEqual(d, dBefore);
+	// 不到 $1 的储蓄零头：取不出钱，也不删
+	const e = make({ cash: 0, holdings: hold(0.4) });
+	assert.equal(drawSavings(e, 300), 0);
+	assert.deepEqual(e.holdings, hold(0.4));
+	// 不掷骰子、不花时间、不写日志
+	const f = make({ cash: 0, holdings: hold(1000) });
+	const { seed, clock } = f, logs = f.journal.length;
+	drawSavings(f, 123);
+	assert.deepEqual([f.seed, f.clock, f.journal.length], [seed, clock, logs]);
+	// 单价不是 1 的日子：现金一侧分毫不差，取出的总是整数；市值向下取整，剩余市值和「原市值 − 取出额」最多差 $1（浮点）
+	let off = 0;
+	for (let day = 1; day < 400; day += 7) for (const [cash0, need] of [[4865, 540], [1234, 77], [20000, 19999], [333, 1]] as const) {
+		const bought = buyAsset(make({ cash: cash0, clock: day * 1440 + 600, nextWeek: 9999 }), WA, 'savings', cash0).state;
+		const worth = holdingsValue(bought);
+		const got = drawSavings(bought, need);
+		assert.equal(got, Math.min(need, worth), `第 ${day} 天 ${cash0}/${need}`);
+		assert.equal(bought.cash, got);
+		const gap = worth - got - holdingsValue(bought);
+		assert.ok(Math.abs(gap) <= 1, `第 ${day} 天 ${cash0}/${need}：差 ${gap}`);
+		off += Math.abs(gap);
+	}
+	assert.ok(off > 0, '这组数据里确实有差 $1 的情况（没有的话上面的容差该收紧）');
+});
+
+test('租客报修：现金不够先从高息储蓄取，不能靠把现金存进储蓄躲掉', () => {
+	const flat = PROPERTIES.find((p) => p.id === 'perth-apartment')!;
+	const [lo, hi] = repairRange(flat);
+	assert.ok(lo > flat.rentIncome, '前提：维修费下限比一周租金高，现金 0 时光靠当周租金付不起');
+	const week = (seed: number, holdings: PlayerState['holdings']) => {
+		const s = make({
+			seed, cash: 0, holdings, clock: 6 * 1440 + 20 * 60, nextWeek: 7,
+			needs: { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 },
+			properties: [{ id: flat.id, loan: 0, rented: true, missed: 0 }],
+		});
+		const r = applyAction(s, WA, { t: 'activity', id: 'sleep-camp' });
+		assert.ok(r.ok, r.msg);
+		const line = r.state.journal.map((j) => j.text).find((x) => x.includes('租客报修'));
+		return { s, state: r.state, line, cost: line ? Number(/花了 \$(\d+)/.exec(line)![1]) : 0 };
+	};
+	let hit = 0;
+	for (let seed = 1; seed < 400 && hit < 5; seed++) {
+		const none = week(seed, {});
+		if (!none.line) continue;
+		hit++;
+		assert.ok(none.cost < lo, `没有储蓄：和以前一样先付能付的（最多是当周租金），实际 ${none.cost}`);
+		assert.doesNotMatch(none.line, /高息储蓄/);
+		const w = week(seed, { savings: { units: 100_000, cost: 100_000 } });
+		assert.ok(w.line, '有没有储蓄不影响掷骰子：同一个种子照样报修');
+		assert.ok(w.cost >= lo && w.cost <= hi, `维修费应在 ${lo}–${hi}，实际 ${w.cost}`);
+		const drawn = Number(/其中 \$(\d+) 从高息储蓄里取/.exec(w.line)?.[1] ?? 0);
+		assert.ok(drawn > 0 && drawn <= w.cost, w.line);
+		assert.equal(w.state.seed, none.state.seed, '掷骰子的次数不变');
+		// 生涯统计：取出的记「其他」收入，不能混进「住房」把维修费抵掉
+		assert.equal((w.state.tally.in.other ?? 0) - (w.s.tally.in.other ?? 0), drawn);
+		assert.ok((w.state.tally.out.housing ?? 0) - (none.state.tally.out.housing ?? 0) >= drawn - 1, '「住房」支出比没储蓄时多记 drawn');
+	}
+	assert.ok(hit > 0, `399 个种子里应至少有一周报修（概率 ${FINANCE.repairChance}）`);
 });
 
 test('净资产算上持仓（按今天的卖出到手价）；报价列表对得上', () => {

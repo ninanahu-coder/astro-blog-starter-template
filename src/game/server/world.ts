@@ -7,9 +7,9 @@ import { applyAction, applyBlock, applyCoop, applyTrade, applyWeeklyClaim, parse
 import { addReport, BLOCK_MAX, isBlocked, isReportReason, REPORTS_PER_DAY, reportHidden, type ReportRec } from '../core/safety.ts';
 import { addWeekly, goalOfWeek, weekDaysLeft, weeklyMine, weekOf, type WeeklyMetric } from '../core/weekly.ts';
 import { giveBlocked, saleRange, TRADE_DAILY, tradesToday } from '../core/trade.ts';
-import { bidLot, buyLot, cancelLot, claimMail, createLot, EXCHANGE, lotView, newbieBlocked, parseSwapSide, pushMail, quotaAdd, quotaBlocked, quotaOf, resolveSwap, settleLot, swapCash, swapShapeBlocked, type Lot, type Mail, type SwapSide } from '../core/exchange.ts';
+import { bidLot, buyLot, cancelLot, claimMail, createLot, EXCHANGE, lotView, newbieBlocked, parkedCash, parseSwapSide, pushMail, quotaAdd, quotaBlocked, quotaOf, resolveSwap, settleLot, swapCash, swapShapeBlocked, type Lot, type Mail, type SwapSide } from '../core/exchange.ts';
 import { noteMet } from '../core/social.ts';
-import { cleanNote, contactError, NOTES_LOC_DAY, NOTES_PER_DAY, NOTES_PER_LOC } from '../core/notes.ts';
+import { cleanChat, cleanNote, NOTES_LOC_DAY, NOTES_PER_DAY, NOTES_PER_LOC } from '../core/notes.ts';
 import { EXPERIENCES } from '../data/experiences.ts';
 import { getItem } from '../core/attributes.ts';
 import { coopBlocked } from '../core/coop.ts';
@@ -17,7 +17,7 @@ import { getCoop } from '../data/coop.ts';
 import { claimDaily, DAILY, realDayOf } from '../core/daily.ts';
 import { noteReturn } from '../core/onboard.ts';
 import { refreshWishes } from '../core/wishes.ts';
-import { cleanName, createCharacter, sanitizeState } from '../core/character.ts';
+import { checkedName, cleanName, createCharacter, sanitizeState } from '../core/character.ts';
 import { RNG_KEY_RE } from '../core/prf.ts';
 import { carryUnknown, SAVE_VERSION } from '../core/save.ts';
 import {
@@ -44,6 +44,7 @@ const MAX_CONNS = 200;
 const CONNS_PER_IP = 6; // 同一来源在一个区域频道里最多同时连几个：不然一个人开 200 个连接就能把整个区域占满
 const CHAT_WINDOW_MS = 10_000;
 const CHAT_PER_IP = 6; // 同一来源 10 秒内最多发 6 句（多开几个连接也算在一起）；原来只有每个连接 5 秒 20 条的总消息限流，聊天能刷到每秒 4 句
+const EMOTE_PAIR_MS = 5000; // 同一来源对同一个人 5 秒内只转发一个表情（S-27）：提示条显示 2.6 秒，留出空档让对方看到自己的操作提示
 const CREATE_WINDOW_MS = 60 * 60 * 1000;
 const CREATE_PER_IP = 20; // 同一来源每小时最多新建 20 个角色：挡批量注册刷每日奖励、送礼养大号、灌榜和撑大存储；手机运营商共用出口地址，不能卡太死
 const MSG_WINDOW_MS = 5000;
@@ -189,6 +190,7 @@ export class EarthWorld {
 	private saveRate = new RateLimiter(SAVE_LIMIT, SAVE_WINDOW_MS);
 	private createRate = new RateLimiter(CREATE_PER_IP, CREATE_WINDOW_MS);
 	private chatRate = new RateLimiter(CHAT_PER_IP, CHAT_WINDOW_MS);
+	private emotePair = new RateLimiter(1, EMOTE_PAIR_MS); // 键是「来源>目标哈希」（S-27）
 	private knownRate = new RateLimiter(KNOWN_PER_IP, KNOWN_WINDOW_MS); // 在线频道握手前的存档查询（v106），和存档请求的名额分开
 	private rooms: { idFromName(n: string): unknown; get(id: unknown): { fetch(r: Request): Promise<Response> } } | null; // 其他实例（删号时通知各区域断开连接）
 	private kicked = new Map<string, number>(); // 刚删号的哈希 -> 到什么时候为止只能旁观（v106）
@@ -293,7 +295,7 @@ export class EarthWorld {
 		const guest = url.searchParams.get('known') !== '1' || (this.kicked.get(hid) ?? 0) > Date.now();
 		const me: Presence = {
 			id: hid,
-			name: guest ? '旅人' : cleanName(url.searchParams.get('name')) || '旅人',
+			name: guest ? '旅人' : checkedName(url.searchParams.get('name')) || '旅人', // 握手的名字过联系方式检测：存量的违规名字在频道里显示成「旅人」
 			avatar: guest ? '🧑' : (url.searchParams.get('avatar') || '🧑').replace(/[<>&"']/g, '').slice(0, 8),
 			loc: locs.has(loc) ? loc : region.spawn,
 		};
@@ -359,14 +361,15 @@ export class EarthWorld {
 					this.send(ws, { t: 'notice', msg: '没发出去：先创建角色才能聊天' });
 					break;
 				}
-				const text = String(m.text ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, CHAT_MAX);
-				if (!text) break;
-				// 在线频道不能发网址、联系方式和坐标（第 24 批）：不转发，只告诉发的人
-				const why = contactError(text);
-				if (why) {
-					this.send(ws, { t: 'notice', msg: '没发出去：聊天里' + why });
+				// 在线频道不能发网址、联系方式和坐标（第 24 批）：不转发，只告诉发的人。
+				// 清洗和检测都在 cleanChat 里（去不可见字符、文字倒转符；零宽字符拆开的号码照拦），这里只用它返回的 text
+				const chat = cleanChat(m.text, CHAT_MAX);
+				if ('error' in chat) {
+					this.send(ws, { t: 'notice', msg: '没发出去：' + chat.error });
 					break;
 				}
+				const text = chat.text;
+				if (!text) break;
 				this.broadcastAt(me.loc, { t: 'chat', id: me.id, name: me.name, avatar: me.avatar, text, at: now }, me.id);
 				break;
 			}
@@ -385,7 +388,10 @@ export class EarthWorld {
 				break;
 			}
 			case 'emote':
-				if (!this.guests.has(ws) && EMOTES.includes(m.kind) && typeof m.to === 'string') {
+				// 目标必须是合法哈希：乱填的 to 不占限流表。
+				// 同一来源（多开连接、换号都算在一起）对同一个人 5 秒只转发一个（S-27）；超出的直接丢，不回错误（同聊天限流）。
+				// 写在 && 最后：游客、无效表情、无效目标不占冷却
+				if (!this.guests.has(ws) && EMOTES.includes(m.kind) && typeof m.to === 'string' && HASH_RE.test(m.to) && this.emotePair.hit((this.sockIp.get(ws) ?? 'ws:' + me.id) + '>' + m.to, now)) {
 					// 只能对同一地点的玩家互动
 					for (const [sock, p] of this.sockets) {
 						if (p.id === m.to && p.loc === me.loc && !this.mutes.get(sock)?.has(me.id)) this.send(sock, { t: 'emote', from: me.id, name: me.name, kind: m.kind });
@@ -664,9 +670,30 @@ export class EarthWorld {
 	/**
 	 * 多个存档在同一次 put 里写入（Durable Object 存储对单次多键 put 保证全写或全不写）：共同事件不会出现一部分人拿到奖励。
 	 * week：这次要给全服周计数加几，和存档一起写（见 commitWeek）
+	 * inChain：调用方已经在 marketChain 里（handleMarket 的成交 / 拒绝、acceptSwap）必须传 true，不然会在队列里等自己，请求永远不返回
 	 */
-	private async persistMany(saves: { id: string; keyHash: string; state: PlayerState; at: number; raw?: unknown; contest?: number }[], week?: { week: number; k: number }, extra: Record<string, unknown> = {}): Promise<void> {
+	private async persistMany(saves: { id: string; keyHash: string; state: PlayerState; at: number; raw?: unknown; contest?: number }[], week?: { week: number; k: number }, extra: Record<string, unknown> = {}, inChain = false): Promise<void> {
 		const entries: Record<string, unknown> = { ...extra };
+		// 榜单身家另加交易所替他保管的现金（邮箱 + 领先出价）。两样必须是同一时刻的：别人超过他的出价时，
+		// 「邮箱多一笔退款」和「拍品换了领先者」是链内一次写入，所以这里也排进 marketChain 里读；
+		// 链外分开读会碰上读了旧邮箱、拍品却已经换人，少算整笔出价。
+		// extra 里这次要写的邮箱和拍品优先：成交时存档现金已经变了、存储和内存里的还是旧的，不然会多算或少算一笔
+		const snap = async () => {
+			const lots = await this.loadLots();
+			const cur = new Map<string, Lot>(lots);
+			for (const [k, v] of Object.entries(extra)) {
+				if (!k.startsWith('lot:')) continue;
+				if (v && typeof v === 'object' && !('gone' in v)) cur.set(k.slice(4), v as Lot);
+				else cur.delete(k.slice(4));
+			}
+			const out = new Map<string, number>();
+			for (const x of saves) {
+				const box = Object.hasOwn(extra, 'mail:' + x.id) && Array.isArray(extra['mail:' + x.id]) ? (extra['mail:' + x.id] as Mail[]) : await this.mailOf(x.id);
+				out.set(x.id, parkedCash(x.id, box, cur.values()));
+			}
+			return out;
+		};
+		const parked = inChain ? await snap() : await this.inMarket(snap);
 		const lbUpdates: [string, { entry: ReturnType<typeof lbEntry>; season: { sid: number; rec: ReturnType<typeof lbSeasonRec> } }][] = [];
 		for (const x of saves) {
 			const h = (await sha256Hex(x.id)).slice(0, 12);
@@ -683,7 +710,7 @@ export class EarthWorld {
 			// 在线状态里的 id 哈希 -> 真实 id：送礼时按哈希找到收件人。只存在服务端存储里，从不发给客户端
 			entries['h:' + h] = x.id;
 			// 榜单数值由服务端从刚结算完的存档算；涨得不正常就挂起复核（lbEntry 里的 lbAnomaly）
-			const entry = lbEntry(x.state, x.at, prev, { places: WORLD.pois.length });
+			const entry = lbEntry(x.state, x.at, prev, { places: WORLD.pois.length }, parked.get(x.id) ?? 0);
 			// 旧格式的 rank: 记录（排行榜之前的代码或别的分支部署写的）没有 stats：只有净资产可信，打卡、图鉴、声望按现在的值当赛季起点，
 			// 不然终身成绩会整个算进这一季（合并 main 后复核）
 			const pe = cleanLbEntry(prev);
@@ -892,7 +919,7 @@ export class EarthWorld {
 			const region = WORLD;
 			const state = createCharacter({
 				id,
-				name: cleanName(prof.name),
+				name: checkedName(prof.name), // 建档起名过联系方式检测，不合规回退成「旅人」（界面会先提示）
 				avatar: String(prof.avatar ?? ''),
 				origin: String(prof.origin ?? ''),
 				traits: Array.isArray(prof.traits) ? prof.traits.filter((t: unknown) => typeof t === 'string').slice(0, 4) : [],
@@ -1474,6 +1501,11 @@ export class EarthWorld {
 		if (!r.ok) return json({ ok: !!msg, msg: msg ? `${msg}${r.msg}` : r.msg, state: publicState(current), at: now });
 		const next = canon(r.state);
 		await this.persist(id, keyHash, next, now, raw);
+		// 屏蔽生效后，我和对方之间还挂着的定向单（送礼 / 换物，两个方向）一并撤掉，不再占名额；
+		// 二手摊的 to / toId 是 null，不会被撤；正在收下（taking）的不动。东西一直在挂单人背包里，撤单不丢物品
+		for (const [k, o] of this.offers) {
+			if (!o.taking && ((o.toId === id && o.fromHash === target.hash) || (o.from === id && o.to === target.hash))) this.offers.delete(k);
+		}
 		return json({ ok: true, msg: msg ? `${msg}${r.msg}` : r.msg, state: publicState(next), at: now });
 	}
 
@@ -1605,6 +1637,12 @@ export class EarthWorld {
 			if (fromState.loc !== o.loc) {
 				this.offers.delete(o.id);
 				return no(o.kind === 'gift' ? '对方已经离开这里了' : '摊主已经走了，这个摊收了');
+			}
+			// 屏蔽：我屏蔽了挂单人，或挂单人屏蔽了我，都接不了（两个方向同一句话，不告诉是谁屏蔽了谁；同送礼、交易所）。
+			// 二手摊不删单（别的买家还能买）；送礼 / 换物是定向单，屏蔽后没人能接，直接撤掉
+			if (isBlocked(live, o.fromHash) || isBlocked(fromState, hash)) {
+				if (o.kind !== 'sale') this.offers.delete(o.id);
+				return no(o.kind === 'sale' ? '这个摊现在买不了' : '这份现在收不了');
 			}
 			if (o.kind === 'swap') return this.acceptSwap(o, id, hash, keyHash, current, live, raw, rec, fromState, fNow, now, day, locs, region, view);
 			const r = applyTrade(fromState, live, o.item, o.price, day, { from: o.fromName, to: current.name });
@@ -1739,14 +1777,14 @@ export class EarthWorld {
 			const done = (ok: boolean, msg: string) => ({ ['mops:' + id]: [...mops, { op: nonce, ok, msg }].slice(-MOPS_KEEP) });
 			/** 规则拒绝：记下编号（重交得到同样的答复），校验时修过的存档顺带写回 */
 			const refuse = async (msg: string, status = 400) => {
-				if (migrated) await this.persistMany([{ id, keyHash, state: current, at: now, raw }], undefined, done(false, msg));
+				if (migrated) await this.persistMany([{ id, keyHash, state: current, at: now, raw }], undefined, done(false, msg), true);
 				else await this.ctx.storage.put(done(false, msg));
 				return no(msg, status);
 			};
 			/** 成交：本人存档、拍品、邮箱、额度、账本、回收的手续费一次写入；写成功后才改内存里的拍品 */
 			const commit = async (st: PlayerState, msg: string, extra: Record<string, unknown>, lotSet: [string, Lot | null][], mail: Mail[]) => {
 				const next = canon(st);
-				await this.persistMany([{ id, keyHash, state: next, at: now, raw }], undefined, { ...extra, ...done(true, msg) });
+				await this.persistMany([{ id, keyHash, state: next, at: now, raw }], undefined, { ...extra, ...done(true, msg) }, true);
 				for (const [k, l] of lotSet) {
 					if (l) lots.set(k, l);
 					else lots.delete(k);
@@ -1865,7 +1903,7 @@ export class EarthWorld {
 			await this.persistMany([
 				{ id: o.from, keyHash: rec.keyHash, state: theirs, at: fNow, raw: rec.state },
 				{ id, keyHash, state: mine, at: now, raw },
-			], undefined, extra);
+			], undefined, extra, true);
 		});
 		this.offers.delete(o.id);
 		return json({ ok: true, msg: `🤝 和${o.fromName}换好了`, state: publicState(mine), ...view(mine), at: now });

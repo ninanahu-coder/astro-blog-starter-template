@@ -164,12 +164,12 @@ export const visaCapped = (state) => state.visa.kind === 'student' && inSession(
 
 ### 3.8 签证到期和续签
 
-- 每个动作结算后（`applyAction` 收尾，`settleVisa`）：上了一天清单职业的班就记经验；课程到期当天毕业；到期前 7 天提醒一次；过了到期日改为 `expired`。
+- 每个动作结算后（`applyAction` 收尾，`settleVisa`）：上了一天清单职业的班就记经验（上班途中晕倒、班没上完的不记经验也不记担保天数，毕业和到期照常结算）；课程到期当天毕业；到期前 7 天提醒一次；过了到期日改为 `expired`。
 - 过期判定不等结算：`visaKindNow` 按当前游戏日算，所以过期后的第一个动作就会被拦。
 - 副业与小生意合并后：副业和自己看店也算工作——签证过期不能做，学生签证在读期间算进 48 小时（`core/business.ts` `workRules`）。
 - 过期后不能：应聘、上班（`job` 的 apply / work）、雇佣性质的零工（`work-cafe`、`work-mine`、`work-farm`）、真实地点打卡上班（`venue` 的 work）。街头表演、捡瓶子之类照常。
 - 过期后的出路：重新申请学生签证（续读硕士，$1,200）。现实中逾期滞留会被遣返并可能被禁止入境，界面和日志都写明了。
-- 共同事件、玩家交易不走 `applyAction`，不在那里结算签证；下一个普通动作会补上（经验只看 `workDay`，不会漏记）。
+- 共同事件、玩家交易不走 `applyAction`，不在那里结算签证；下一个普通动作会补上（经验看 `workDay` 有没有涨，这两条路径都不写 `workDay`，不会漏记）。例外是上班途中晕倒：`workShift` 在晕倒前就写了 `workDay`（当天不能再上班），`applyAction` 给 `settleVisa` 传 `worked = false`，这一天不记经验，之后也不会补记。
 
 ## 4. 存档字段（按 save-sync.md §5）
 

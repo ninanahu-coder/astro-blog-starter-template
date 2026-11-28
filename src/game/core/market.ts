@@ -11,6 +11,7 @@
 // rngDay 及以前仍按旧算法：老玩家已经看过的历史价格不变，走势在换算法那天不断档。
 import { ASSETS, MARKET_DAYS_MAX, QUOTE_DAYS } from '../data/assets.ts';
 import { keyOf, prf32, PRF_MARKET } from './prf.ts';
+import { tallyCash } from './tally.ts';
 import { dayOf } from './time.ts';
 import type { AssetDef, PlayerState } from './types.ts';
 
@@ -124,4 +125,41 @@ export function holdingsValue(state: PlayerState): number {
 		if (def && h.units > 0) sum += sellValue(def, h.units, assetPrice(state, def));
 	}
 	return sum;
+}
+
+/** 从某项持仓里减掉 units 份，成本按比例减；all 时把这一项整个删掉。原地修改（state 必须是 clone 出来的）。卖出和自动取储蓄共用 */
+export function cutHolding(state: PlayerState, id: string, units: number, all: boolean) {
+	const h = state.holdings[id];
+	if (!h) return;
+	if (all) {
+		state.holdings = Object.fromEntries(Object.entries(state.holdings).filter(([k]) => k !== id));
+		return;
+	}
+	const held = h.units;
+	h.cost = h.cost * (1 - units / held);
+	h.units = held - units;
+}
+
+/**
+ * 现金不够付 need 时，从高息储蓄里取出差额，返回取了多少（整数）。原地修改（state 必须是 clone 出来的）。
+ * 不花时间、不掷骰子、不写日志。只动储蓄：它没有手续费也不会跌；别的资产强卖会让玩家亏，属于惩罚，不碰。
+ * 取出的钱在生涯统计里记成「其他」收入，和玩家自己先卖储蓄再付钱记的一样，这样随后的那笔扣款才会按足额记进支出。
+ * 部分取出后，剩余持仓的市值（向下取整）可能因浮点误差比「原市值 − 取出额」少 $1，和手动卖出一部分的情况相同。
+ */
+export function drawSavings(state: PlayerState, need: number): number {
+	const short = Math.ceil(need - state.cash);
+	if (!(short > 0)) return 0;
+	const def = getAsset('savings');
+	const h = state.holdings?.savings;
+	// fee !== 0：以后谁给储蓄加了手续费，这里自动失效，不会悄悄亏玩家的钱
+	if (!def || def.fee !== 0 || !h || !(h.units > 0)) return 0;
+	const price = assetPrice(state, def);
+	const total = sellValue(def, h.units, price); // 全取能到手多少
+	if (!(total > 0)) return 0;
+	const all = short >= total;
+	const got = all ? total : short;
+	cutHolding(state, 'savings', got / price, all);
+	state.cash += got;
+	tallyCash(state, 'other', got);
+	return got;
 }

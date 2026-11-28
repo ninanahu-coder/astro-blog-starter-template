@@ -122,6 +122,43 @@ test('S-06 聊天按来源限流：10 秒内 6 句，同一来源开几个连接
 	assert.equal(chats(), 8, '窗口过了恢复');
 });
 
+test('S-27 表情按来源限流：同一来源对同一个人 5 秒只送达一个（换连接、换号、换表情都算在一起）；别的来源、别的目标、心跳和聊天不受影响', (t) => {
+	let clock = 1_000_000;
+	t.mock.method(Date, 'now', () => clock);
+	const w = makeWorld();
+	const world = w.world as any;
+	const box = () => ({ got: [] as any[], send(m: string) { this.got.push(JSON.parse(m)); } });
+	const a1 = box(), a2 = box(), b = box(), v = box(), v2 = box();
+	for (const [ws, id, ip] of [[a1, 'aaaaaaaaaaaa', '203.0.113.1'], [a2, 'aaaaaaaaaaab', '203.0.113.1'], [b, 'bbbbbbbbbbbb', '203.0.113.2'], [v, 'cccccccccccc', '203.0.113.3'], [v2, 'dddddddddddd', '203.0.113.4']] as const) {
+		world.sockets.set(ws, { id, name: id, avatar: '🧑', loc: 'perth' });
+		world.sockIp.set(ws, ip);
+	}
+	const locs = new Set(WA.locations.map((l) => l.id));
+	const got = (x: { got: any[] }) => x.got.filter((m) => m.t === 'emote').length;
+	const emote = (from: unknown, to: string, kind = '👋') => world.onMessage(from, JSON.stringify({ t: 'emote', to, kind }), locs);
+	for (let i = 0; i < 5; i++) emote(a1, 'cccccccccccc');
+	for (let i = 0; i < 5; i++) emote(a2, 'cccccccccccc', '🍻');
+	assert.equal(got(v), 1, '同一来源换连接、换号、换表情也只到一个');
+	emote(b, 'cccccccccccc');
+	assert.equal(got(v), 2, '别的来源照常');
+	emote(a1, 'dddddddddddd');
+	assert.equal(got(v2), 1, '同一来源发给别的人照常');
+	world.onMessage(a1, JSON.stringify({ t: 'ping' }), locs);
+	assert.ok(a1.got.some((m) => m.t === 'pong'), '心跳不受表情限流影响');
+	world.onMessage(a1, JSON.stringify({ t: 'chat', text: 'hi' }), locs);
+	assert.equal(v.got.filter((m) => m.t === 'chat').length, 1, '聊天不受表情限流影响');
+	// 无效消息不占冷却、不占限流表：乱填的目标、不在表里的表情
+	const size = world.emotePair.size;
+	for (let i = 0; i < 3; i++) emote(a1, 'not-a-hash-' + i);
+	emote(b, 'dddddddddddd', '💣');
+	assert.equal(world.emotePair.size, size, '乱填的目标、无效的表情不占限流表');
+	emote(b, 'dddddddddddd');
+	assert.equal(got(v2), 2, '无效表情没占掉冷却');
+	clock += 5001;
+	emote(a2, 'cccccccccccc');
+	assert.equal(got(v), 3, '冷却过了恢复');
+});
+
 test('S-04 在线频道按来源限连接数：同一网络最多 6 个，断开一个就能再连；别的网络不受影响', async (t) => {
 	class FakeSock {
 		sent: string[] = [];

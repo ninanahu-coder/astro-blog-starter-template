@@ -833,7 +833,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 		</style>
 
 		<script>
-			import { AVATARS, NEED_META, ORIGINS, SKILL_META, formatClock, nextRev, sanitizeState } from '../game/core/character.ts';
+			import { AVATARS, NEED_META, ORIGINS, SKILL_META, checkedName, cleanName, formatClock, nextRev, sanitizeState } from '../game/core/character.ts';
 			import type { GameAction, RentalOp } from '../game/core/actions.ts';
 			import { npcStatus } from '../game/core/engine.ts';
 			import { ANIMALS, WILDLIFE_RULES } from '../game/data/wildlife.ts';
@@ -883,7 +883,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { photoHtml } from '../game/ui/char.ts';
 			import { parseStatsPref, STATS_PREF_KEY, Telemetry, type NavPrivacy } from '../game/ui/telemetry.ts';
 			import { isLocale, LOCALE_ORDER, LOCALES, t, type Params, type StrKey } from '../game/i18n/index.ts';
-			import { actLabel, enqueue, flushSummary, opId, parseQueue, QUEUE_KEY, QUEUE_MAX, queueable, queueJson, type Queued } from '../game/ui/queue.ts';
+			import { pageStale, staleHtml } from '../game/ui/stale.ts';
+			import { actLabel, enqueue, flushStep, flushSummary, opId, parseQueue, QUEUE_KEY, QUEUE_MAX, queueable, queueJson, readReply, SRV_ERR_MSG, SRV_ERR_NONE, SrvError, srvErrWait, type Queued } from '../game/ui/queue.ts';
 			import { codeOf, exportName, hashAction, makeQr, parseCred, parsePendingKey, parseSyncCode, qrSvg, readSyncHash, syncLink, type Cred } from '../game/ui/transfer.ts';
 			import { basemapBounds, canUseBasemap, createBasemap, exitPoint, mapLabel, webglSupported, type Basemap, type Pin } from '../game/ui/basemap.ts';
 			import { favorToday, isFading } from '../game/core/relations.ts';
@@ -1566,7 +1567,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				catch (e) { tm.track('err', 'net'); throw e; }
 				tm.track('perf', 'api', performance.now() - t0);
 				if (res.status >= 500) tm.track('err', 'api5xx');
-				const data = (await res.json()) as any;
+				// 5xx 而且不是 JSON（发版瞬间、边缘节点的错误页）：抛 SrvError，和断网分开处理
+				const data = await readReply(res);
 				// 冷却和上班卡都按服务器时间算：用服务器返回的时间校准，手机时钟不准也不影响
 				if (typeof data?.at === 'number' && Number.isFinite(data.at)) clockSkew = data.at - Date.now();
 				if (typeof data?.daily === 'string') dailyNote = data.daily;
@@ -1578,6 +1580,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function adopt(remote: unknown, why?: string) {
 				const clean = sanitizeState(remote, LOC_IDS, { fallbackLoc: region.spawn });
 				if (!clean) return false;
+				// 存档里有这版页面不认识的事件或地点：页面比服务端旧，提示刷新（见 renderEvent）。stalePage 只置真（刷新后清零），staleBlocked 每次重算
+				const st = pageStale(remote, clean, LOC_IDS);
+				staleBlocked = st === 'event';
+				if (st) stalePage = true;
 				const moved = !state || state.loc !== clean.loc;
 				if (state && clean.rev !== state.rev && !busy) { lastDelta = []; ringFx = {}; cashFx = 0; }
 				state = clean;
@@ -1619,8 +1625,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 						void flushQueue();
 						return; // render() 已经把顶栏和面板都画过了，不用再画一次
 					} else syncStatus = '同步失败：' + (data.msg || '');
-				} catch {
-					syncStatus = '离线：可以查看，联网后才能行动';
+				} catch (e) {
+					syncStatus = e instanceof SrvError ? SRV_ERR_MSG : '离线：可以查看，联网后才能行动';
 				}
 				if (tab === 'me') renderPanel();
 				else renderHud();
@@ -1683,7 +1689,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					store.set(CRED_KEY, JSON.stringify(c));
 					store.del(NEXT_KEY);
 					credBad = false;
-					adopt(clean, '同步码已更新');
+					adopt(data.state, '同步码已更新'); // 传原始存档（上面已核对过）：adopt 要拿它判断页面是不是旧了
 					render();
 					void flushQueue();
 				} catch { toast('网络错误，请稍后再试'); }
@@ -1797,6 +1803,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			// 断网时点的动作先记在本机（只排白名单里的），联网后按顺序补交；服务器照常一个个结算，哪个没通过就停下、后面全取消
 			let queue: Queued[] = [];
 			let flushing = false;
+			/** 队头连续遇到服务器出错的记录，和上次补交是不是因为服务器出错才停下（规则见 ui/queue.ts 的 flushStep） */
+			let srvErr = SRV_ERR_NONE;
+			let flushStop: 'offline' | 'error' | null = null;
 			const NAMES = {
 				activity: (id: string) => ACTIVITIES.find((x) => x.id === id)?.name,
 				loc: (id: string) => getLocation(region, id)?.name,
@@ -1834,19 +1843,19 @@ const cardLines = guilloche(400, 260, 14, 9);
 				let done = 0, cancelled = 0, retried = 0;
 				let failed: { label: string; msg: string } | undefined;
 				let retriedOp = '';
+				flushStop = null;
 				try {
 					while (queue.length) {
 						const it = queue[0];
+						// 这个队头刚遇到服务器出错：先不发，等一会儿（连点不会把重试次数耗光）
+						if (srvErrWait(srvErr, it.op, Date.now())) { flushStop = 'error'; break; }
 						const r = await actOnce(it.act, it.op, true);
-						if (r.kind === 'offline' || r.kind === 'skip') break; // 又断网了：留着下次再交
-						// 版本冲突：补交途中另一台设备动过存档。冲突的回复已经带回最新存档，用同一个动作编号按新版本重交一次
-						// （服务器按编号去重，不会做两遍）；同一个动作再冲突才算没通过
-						if (r.kind === 'conflict' && retriedOp !== it.op) { retriedOp = it.op; retried++; continue; }
-						queue = queue.slice(1);
-						if (r.kind === 'ok') { done++; continue; }
-						failed = { label: it.label, msg: r.msg };
-						cancelled = queue.length;
-						queue = [];
+						// 留着、重交、去掉队头、取消后面，都由 flushStep 决定（又断网、版本冲突、服务器出错的规则见那里）
+						const s = flushStep(queue, r, { srvErr, retriedOp }, Date.now());
+						queue = s.queue; srvErr = s.srvErr; retriedOp = s.retriedOp; flushStop = s.why;
+						done += s.done; retried += s.retried; cancelled += s.cancelled;
+						if (s.failed) failed = s.failed;
+						if (s.stop) break;
 					}
 				} finally {
 					flushing = false;
@@ -1871,6 +1880,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 还有排队的：先补交，保证顺序；补交不了（还离线）就接着排
 				if (queue.length) {
 					await flushQueue();
+					// 排队的因为服务器出错还留着：不是断网，新动作不再往后排
+					if (queue.length && flushStop === 'error') { toast(SRV_ERR_MSG, true); return null; }
 					if (queue.length) return queueable(a) ? queueUp(a, op) : (toast('网络断开了，这件事要联网才能做'), null);
 					if (!state) return null;
 				}
@@ -1879,7 +1890,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (r.kind === 'offline') return queueUp(a, op);
 				return null;
 			}
-			type Sent = { kind: 'ok'; msg: string } | { kind: 'fail'; msg: string } | { kind: 'conflict'; msg: string } | { kind: 'offline' } | { kind: 'skip' };
+			type Sent = { kind: 'ok'; msg: string } | { kind: 'fail'; msg: string } | { kind: 'conflict'; msg: string } | { kind: 'error'; msg: string } | { kind: 'offline' } | { kind: 'skip' };
 			/** 发一个动作给服务器结算。quiet：补交时不逐个弹失败提示（最后汇总） */
 			async function actOnce(a: GameAction, op: string, quiet = false): Promise<Sent> {
 				if (!state || !cred || busy || syncing || credBad) return { kind: 'skip' };
@@ -1908,9 +1919,16 @@ const cardLines = guilloche(400, 260, 14, 9);
 						if (cue) sfx(cue);
 					}
 					else { lastDelta = []; lastAch = []; }
-					if (!data.ok) { sfx('fail'); buzz([12, 50, 12]); if (!quiet) toast(data.msg || '操作失败', true); render(); return { kind: 'fail', msg: data.msg || '操作失败' }; }
+					if (!data.ok) { sfx('fail'); buzz([12, 50, 12]); if (!quiet) toast(staleBlocked ? '页面是旧版本，刷新后才能继续' : data.msg || '操作失败', true); render(); return { kind: 'fail', msg: data.msg || '操作失败' }; }
 					return { kind: 'ok', msg: data.msg };
-				} catch {
+				} catch (e) {
+					// 服务器出错不算断网：不排队，直接告诉玩家（补交时由 flushQueue 汇总）
+					if (e instanceof SrvError) {
+						syncStatus = SRV_ERR_MSG;
+						renderHud();
+						if (!quiet) { sfx('fail'); toast(SRV_ERR_MSG, true); }
+						return { kind: 'error', msg: SRV_ERR_MSG };
+					}
 					syncStatus = '离线：可以查看，联网后才能行动';
 					renderHud();
 					return { kind: 'offline' };
@@ -3526,6 +3544,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let eventResult: { title: string; icon: string; text: string; delta: { text: string; up: boolean }[]; ach: string[] } | null = null;
 			// 弹窗里现在显示的是哪一页（结果对象，或「事件 id@时刻」）：内容换了才移焦点，同一页重画（后台同步）不抢焦点
 			let modalShown: unknown = null;
+			// 页面比服务端旧（adopt 里判断）。stalePage：发现过，提示刷新；staleBlocked：现在这份存档卡在不认识的事件上；staleSnooze：玩家点了「稍后」
+			let stalePage = false;
+			let staleBlocked = false;
+			let staleSnooze = false;
 			function renderEvent() {
 				const ev = state ? getPendingEvent(state) : null;
 				const modal = $('modal');
@@ -3544,6 +3566,16 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 选完选项后原来聚焦的按钮被结果页替换掉了：焦点移到「继续」
 					if (modalShown !== r) modal.querySelector<HTMLElement>('button')?.focus();
 					modalShown = r;
+					return;
+				}
+				if (!ev && stalePage && !staleSnooze) {
+					// 页面比服务端旧：提示刷新。不自动刷新（断网时 sw.js 会给回旧页面，可能循环）。抽屉先收掉，免得 Esc 去关后面的抽屉
+					drawer = null;
+					paint(modal, staleHtml(staleBlocked));
+					modal.classList.remove('hidden');
+					game.inert = true;
+					if (modalShown !== 'stale') modal.querySelector<HTMLElement>('button')?.focus();
+					modalShown = 'stale';
 					return;
 				}
 				if (!ev && lbAsk) {
@@ -3689,7 +3721,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			});
 			document.addEventListener('click', (e) => {
 				gestured = true;
-				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-career],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost]');
+				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-career],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost]');
 				// 打开了环境音或音乐、但还没出过声：第一次点页面任何地方时解锁音频（浏览器的自动播放限制）
 				if (!audio && (prefs.ambience || prefs.music)) { try { ensureAudio(); } catch {} syncScene(); }
 				if (!t || !state || (t as HTMLButtonElement).disabled) return;
@@ -3806,6 +3838,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (d.pet === 'adopt') {
 						const name = prompt('给它起个名字（可以不填）', '');
 						if (name === null) return;
+						const petNameBad = nameProblem(name);
+						if (petNameBad) return toast(petNameBad);
 						a = { t: 'pet', op: 'adopt', kind: d.petKind!, from: d.petFrom === 'breeder' ? 'breeder' : 'shelter', ...(name.trim() ? { name: name.trim().slice(0, PET.nameMax) } : {}) };
 					} else if (d.pet === 'board') {
 						const days = Number(prompt(`寄养几天？（1–${PET.boardMaxDays}）`, '3'));
@@ -4041,6 +4075,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					});
 				}
 				else if ('resultClose' in d) { eventResult = null; renderEvent(); }
+				else if ('staleReload' in d) location.reload();
+				else if ('staleLater' in d) { staleSnooze = true; renderEvent(); }
 				else if ('gps' in d) checkIn();
 				else if ('locate' in d) locate().then((f) => { if (f) renderPanel(); });
 				else if (d.venue && d.venueOp) venueDo(d.venue, d.venueOp as VenueOp);
@@ -4324,8 +4360,17 @@ const cardLines = guilloche(400, 260, 14, 9);
 				renderCreate();
 			});
 			function begin() { loadQueue(); render(); connect(); }
+			/** 起名检查（角色、宠物共用，和服务端同一套规则）：没填返回空串（用默认名），填了但不能用返回提示 */
+			function nameProblem(raw: string): string {
+				if (!raw.trim()) return '';
+				if (!cleanName(raw)) return '名字里没有能显示的字，换一个吧';
+				return checkedName(raw) ? '' : '名字里不能带电话、网址或账号，换一个吧';
+			}
 			$('c-start').addEventListener('click', async () => {
 				const btn = $('c-start') as HTMLButtonElement;
+				// 名字不合规先提示，放在下面的确认框之前：不然玩家先确认了「替换旧角色」才被拦
+				const nameBad = nameProblem(($('c-name') as HTMLInputElement).value);
+				if (nameBad) return toast(nameBad);
 				// 本机还存着一个角色的同步码（缓存坏了还没从云端恢复）：新建会替换它，先问一句
 				if (parseCred(readJson(CRED_KEY)) && !confirm('这台设备上还保存着一个角色的同步码（本机缓存坏了，还没能从云端恢复）。新建角色会替换它，旧角色只能靠你记下的同步码找回。继续新建？')) return;
 				const c = { id: 'p' + randId(15), key: randId(24) };
@@ -4354,7 +4399,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					cred = c;
 					store.set(CRED_KEY, JSON.stringify(cred));
 					recoverCred = null;
-					adopt(clean, why);
+					adopt(data.state, why); // 传原始存档（上面已核对过）：adopt 要拿它判断页面是不是旧了
 					render();
 					begin();
 				} catch { toast(recoverCred ? '本机存档读不出来：联网后会自动从云端恢复' : '网络错误，请稍后再试'); }
