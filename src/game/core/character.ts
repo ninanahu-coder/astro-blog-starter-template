@@ -1,7 +1,7 @@
 // 角色创建与存档校验。初始属性参考开放世界动作游戏的“能力条”思路：
 // 体能/力量/驾驶/游泳/魅力/生存/街头，全部通过实际行为成长。
 import { cleanCooking, newCooking } from './cooking-save.ts';
-import { migrateSave } from './save.ts';
+import { MIGRATIONS, migrateSave, SAVE_VERSION } from './save.ts';
 import { cleanBiz, emptyBiz } from './business-save.ts';
 import { cleanTally, newTally } from './tally.ts';
 import { cleanVisa, cleanVisaExp, newVisa } from './visa-save.ts';
@@ -9,6 +9,7 @@ import { NEED_KEYS, SKILL_KEYS } from './types.ts';
 import type { HobbyState, Home, Job, OwnedProperty, Needs, Pet, PlayerState, Relation, Skills, Vehicle } from './types.ts';
 import { getPetKind, PET } from '../data/pets.ts';
 import { dayOf } from './time.ts';
+import { hasVisible, nameContactError, stripForDisplay } from './notes.ts';
 import { ITEMS } from '../data/items.ts';
 import { MAX_TRAITS } from '../data/traits.ts';
 import { NPCS } from '../data/npcs.ts';
@@ -147,7 +148,7 @@ export function createCharacter(opts: {
 	const skills = originSkills(origin);
 	const needs = Object.fromEntries(NEED_KEYS.map((k) => [k, START_NEED])) as Needs;
 	return {
-		v: 1,
+		v: SAVE_VERSION,
 		id: opts.id,
 		name: cleanName(opts.name) || '旅人',
 		avatar: AVATARS.includes(opts.avatar) ? opts.avatar : AVATARS[0],
@@ -184,6 +185,7 @@ export function createCharacter(opts: {
 		home: null,
 		rental: emptyRental(),
 		properties: [],
+		deeds: [],
 		flatshare: emptyFlatshare(),
 		bank: emptyBank(),
 		holdings: {},
@@ -243,10 +245,27 @@ export function createCharacter(opts: {
 	};
 }
 
+/** 名字的展示清洗（读档、建档、握手都走）：去不可见字符、文字倒转符、空白和 HTML 特殊字符，截 12 位；没有能看见的字就返回空串 */
 export function cleanName(s: unknown): string {
-	return String(s ?? '')
-		.replace(/[<>&"'\s\u0000-\u001f]/g, '')
+	const name = stripForDisplay(String(s ?? ''))
+		.replace(/[<>&"'\s]/g, '')
 		.slice(0, 12);
+	return hasVisible(name) ? name : '';
+}
+
+/**
+ * 起名入口用（建档、在线频道握手、给宠物起名）：在 cleanName 之上再查联系方式，带电话、网址、@、「平台名:账号」的返回空串，调用方回退到默认名。
+ * 读档（sanitizeState）故意不走这个：游戏里没有改名入口，读档时改掉老玩家的名字无法恢复；存量的违规名字靠举报处理。
+ * 先对没截断的原文判定再清洗，防止靠超长把号码截掉一半。
+ */
+/** 起名原文的长度上限（UTF-16 单位） */
+export const NAME_RAW_MAX = 96;
+
+export function checkedName(s: unknown, strict = true): string {
+	const raw = String(s ?? '');
+	// 超长的整体拒绝（不是截断后再判，所以不会重开「靠超长蒙混」的口子）：正常名字最多 12 个字，留足组合表情的余量
+	if (raw.length > NAME_RAW_MAX) return '';
+	return nameContactError(raw, strict) ? '' : cleanName(raw);
 }
 
 const num = (v: unknown, lo: number, hi: number, dflt: number) =>
@@ -281,6 +300,8 @@ export interface SanitizeOpts {
 	fallbackLoc?: string;
 	/** 可信的当前现实时间（毫秒，服务端传）：晚于它的定位、冷却、上班卡时间和每日奖励日期都是坏数据，清掉 */
 	now?: number;
+	/** 只给测试用：假装这版代码的格式版本和迁移表是别的值。线上调用方都不传 */
+	format?: { target: number; steps: typeof MIGRATIONS };
 }
 
 /** 存档里的下一个结算日：旧存档没有 nextWeek 就沿用旧的房租到期日，否则从今天起算一周；钳在今天 ±7 天 */
@@ -291,7 +312,10 @@ function cleanNextWeek(r: any): number {
 }
 export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: SanitizeOpts = {}): PlayerState | null {
 	// 先认格式版本：旧版本按迁移表升上来，比这版代码新的尽量读（规范见 save.ts、docs/earth-game/save-sync.md §5）
-	const r0 = migrateSave(raw) as Record<string, any> | null;
+	// 写出的版本号一律是这版代码的版本（target），不是原存档的：旧档迁移后标成新版本，下次读取就不再迁移；
+	// 比这版代码新的存档，落盘时由 save.ts 的 withVersion 抬回原来更大的版本号
+	const target = opts.format?.target ?? SAVE_VERSION;
+	const r0 = migrateSave(raw, target, opts.format?.steps ?? MIGRATIONS) as Record<string, any> | null;
 	if (!r0 || typeof r0.id !== 'string' || typeof r0.loc !== 'string') return null;
 	if (!/^[a-zA-Z0-9_-]{6,40}$/.test(r0.id)) return null;
 	// 寄存的未知 id 先接回原处，让这版的数据表重新认一遍（core/held.ts）
@@ -322,7 +346,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 	const cleanDay = Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440);
 	const visa = cleanVisa(r.visa, cleanOrigin, cleanDay, knownCareers);
 	const out: PlayerState = {
-		v: 1,
+		v: target,
 		id: r.id,
 		name: cleanName(r.name) || '旅人',
 		avatar: AVATARS.includes(r.avatar) ? r.avatar : AVATARS[0],
@@ -360,6 +384,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		visa,
 		visaExp: cleanVisaExp(r.visaExp, visa, knownCareers),
 		...cleanEstate(r, knownLocs),
+		deeds: cleanDeeds(r.deeds, r.properties),
 		flatshare: cleanFlatshare(r.flatshare, cleanEstate(r, knownLocs).home, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440)), // 对不上现在住处的室友记录清空（合并 main 时复核）
 		bank: cleanBank(r.bank, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440), Array.isArray(r.properties) && r.properties.some((p: any) => p && typeof p.loan === 'number' && p.loan > 0), new Set(VEHICLES.map((v) => v.id)), new Set(FURNITURE.map((f) => f.id))),
 		tax: cleanTax(r.tax, num(r.clock, 0, CAPS.clock, START_CLOCK)),
@@ -749,6 +774,13 @@ function cleanCareerLevels(raw: unknown, currentRaw?: unknown, knownLocs?: Set<s
 	const current = cleanJob(currentRaw, knownLocs);
 	if (current && current.level > (out[current.career] ?? 0)) out[current.career] = current.level;
 	return out;
+}
+
+/** 发过买房声望的房产：只留已知 id，按 PROPERTIES 顺序、不重复；现在名下的房一律算发过（旧存档没有这个字段，或是在不认识它的旧代码上买的房） */
+function cleanDeeds(raw: unknown, props: unknown): string[] {
+	const had = new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
+	const own = new Set(Array.isArray(props) ? props.map((p: any) => (p && typeof p.id === 'string' ? p.id : '')) : []);
+	return PROPERTIES.filter((d) => had.has(d.id) || own.has(d.id)).map((d) => d.id);
 }
 
 /** 房产与住处要一起校验：住在自有房里时，那套房必须确实拥有、地点一致、且没有出租 */

@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { applyAction, parseAction } from '../../src/game/core/actions.ts';
 import { cleanPet, createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import { animalActive, animalHint, animalsAt, getLocation, homesAt, seasonAnimals } from '../../src/game/core/engine.ts';
+import { assetPrice, getAsset, holdingsValue } from '../../src/game/core/market.ts';
 import { adoptPet, boardPet, dogJoinsRun, neglectDays, petAction, petOffers, petOpBlocked, petStatus, petTravelBlocked } from '../../src/game/core/pets.ts';
 import { weatherOn } from '../../src/game/core/weather.ts';
 import { EVENTS } from '../../src/game/data/events.ts';
@@ -154,6 +155,51 @@ test('寄养：先付清；寄养中不能喂玩遛；只能在寄养地接；�
 	assert.equal(b.state.cash - late.state.cash, 2 * getPetKind('dog')!.board);
 	const broke = petAction({ ...b.state, cash: 7, clock: at(10, 20) }, WA, 'pickup');
 	assert.ok(broke.ok && broke.state.cash === 0 && broke.state.pet, '钱不够也能接回来');
+});
+
+test('寄养超期补交：现金不够先从高息储蓄取，不能靠把现金存进储蓄躲掉；储蓄也不够就先付能付的', () => {
+	const board = getPetKind('dog')!.board;
+	const owe = 12 * board;
+	const savings = getAsset('savings')!;
+	// 寄养到第 8 天，第 20 天才来接：超期 12 天。nextWeek 调远，免得周结算的房租混进来
+	const boarded = { ...boardPet(make({ clock: at(10, 5), pet: pet({}, 5) }), WA, 3).state, clock: at(10, 20), nextWeek: 99 };
+	// 接狗前把现金全存进储蓄
+	const hid = applyAction(boarded, WA, { t: 'asset', op: 'buy', id: 'savings', amount: boarded.cash });
+	assert.ok(hid.ok && hid.state.cash === 0, hid.msg);
+	const price = assetPrice(hid.state, savings);
+	const units0 = hid.state.holdings.savings.units;
+	const worth0 = holdingsValue(hid.state);
+	const r = applyAction(hid.state, WA, { t: 'pet', op: 'pickup' });
+	assert.ok(r.ok && r.state.pet!.board === null, r.msg);
+	assert.equal(r.state.cash, 0, '取出来的正好付掉');
+	assert.match(r.msg, new RegExp(`寄养费 \\$${owe}（其中 \\$${owe} 从高息储蓄里取）`));
+	assert.ok(Math.abs(r.state.holdings.savings.units - (units0 - owe / price)) < 1e-6, '储蓄少了 owe / 单价 份');
+	// 市值向下取整，部分取出后可能因浮点差 $1
+	const lost = worth0 - holdingsValue(r.state);
+	assert.ok(Math.abs(lost - owe) <= 1, `现金 + 储蓄合计应少 ${owe}（允许差 1），实际 ${lost}`);
+	// 生涯统计：和玩家自己先卖储蓄再付钱一样，取出的记「其他」收入，寄养费足额记「日常」支出
+	assert.equal((r.state.tally.out.daily ?? 0) - (hid.state.tally.out.daily ?? 0), owe);
+	assert.equal((r.state.tally.in.other ?? 0) - (hid.state.tally.in.other ?? 0), owe);
+	// 现金够一部分：只取差额
+	const part = petAction({ ...hid.state, cash: 100 }, WA, 'pickup');
+	assert.equal(part.state.cash, 0);
+	assert.match(part.msg, new RegExp(`寄养费 \\$${owe}（其中 \\$${owe - 100} 从高息储蓄里取）`));
+	// 现金本来就够：不动储蓄，消息里不提
+	const rich = petAction({ ...hid.state, cash: owe + 50 }, WA, 'pickup');
+	assert.equal(rich.state.cash, 50);
+	assert.deepEqual(rich.state.holdings, hid.state.holdings);
+	assert.doesNotMatch(rich.msg, /高息储蓄/);
+	// 储蓄加现金也不够：储蓄取光、现金归零、狗照样接回来（不做惩罚）
+	const poor = petAction({ ...hid.state, cash: 7, holdings: { savings: { units: 50 / price, cost: 50 } } }, WA, 'pickup');
+	assert.ok(poor.ok && poor.state.pet!.board === null);
+	assert.equal(poor.state.cash, 0);
+	assert.ok(!('savings' in poor.state.holdings));
+	// 别的资产不强卖：只有指数基金时和以前一样先付能付的
+	const idx = { 'asx-index': { units: 30, cost: 3000 } };
+	const other = petAction({ ...hid.state, cash: 7, holdings: idx }, WA, 'pickup');
+	assert.ok(other.ok && other.state.cash === 0);
+	assert.deepEqual(other.state.holdings, idx);
+	assert.deepEqual(hid.state.holdings.savings.units, units0, '不修改入参');
 });
 
 test('出行：带着宠物不能坐飞机、不能上罗特内斯特岛；寄养后可以；界面和服务端（applyAction）一致', () => {

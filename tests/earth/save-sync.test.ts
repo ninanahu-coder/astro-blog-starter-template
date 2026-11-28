@@ -2,9 +2,10 @@
 // 更换同步码（含回复丢失重交、两台设备同时换）、导出、删除账号、限流表不会被刷空。
 // 设计和问题清单见 docs/earth-game/save-sync.md。
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { EarthWorld } from '../../src/game/server/world.ts';
-import { sanitizeState } from '../../src/game/core/character.ts';
+import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import { carryUnknown, FOREIGN_MAX_CHARS, migrateSave, SAVE_VERSION } from '../../src/game/core/save.ts';
 import { WA } from '../../src/game/data/wa.ts';
 
@@ -58,7 +59,43 @@ test('存档版本：没有版本号或不是正整数的不是存档；比这�
 	// 新版本存档用这版的 sanitizeState 也能读（回滚、正式环境切到旧分支时不会整份判损坏）
 	const st = sanitizeState({ v: SAVE_VERSION + 1, id: 'newer-save', loc: WA.spawn, cash: 77 })!;
 	assert.equal(st.cash, 77);
-	assert.equal(st.v, 1);
+	assert.equal(st.v, SAVE_VERSION);
+});
+
+test('格式升到 2：清洗后的版本号是 2，第二次读取不再迁移；比代码新的存档清洗后是这版的版本号', () => {
+	let calls = 0;
+	const fmt = { target: 2, steps: { 1: (r: Record<string, unknown>) => { calls++; return { ...r }; } } };
+	const a = sanitizeState({ v: 1, id: 'fmt-up-1', loc: WA.spawn, cash: 5 }, undefined, { format: fmt })!;
+	assert.equal(a.v, 2, '迁移后标成新版本');
+	assert.equal(calls, 1);
+	const b = sanitizeState(a, undefined, { format: fmt })!;
+	assert.equal(calls, 1, '已经是新版本，不再迁移');
+	assert.equal(b.v, 2);
+	assert.deepEqual(b, a);
+	// 落盘形式也是 2：world.ts 拿它和库里的 v:1 比，判为「修过」并写回
+	assert.equal(carryUnknown({ v: 1, id: 'fmt-up-1' }, a).v, 2);
+	// 回滚方向：比代码新的存档清洗后是这版的版本号（落盘时由 withVersion 抬回 3，见下面「未知字段」和「来回部署」两条）
+	const newer = sanitizeState({ v: 3, id: 'fmt-up-2', loc: WA.spawn }, undefined, { format: fmt })!;
+	assert.equal(newer.v, 2);
+	assert.equal(calls, 1, '新版本存档不跑迁移');
+	assert.equal(carryUnknown({ v: 3, id: 'fmt-up-2' }, newer).v, 3);
+});
+
+test('新建角色和清洗写出的版本号取 SAVE_VERSION，不写死数字（源码守卫）', () => {
+	// SAVE_VERSION 现在是 1，光断言值相等拦不住写死的 v: 1，所以直接看源码
+	const src = readFileSync(new URL('../../src/game/core/character.ts', import.meta.url), 'utf8');
+	const body = (name: string) => {
+		const from = src.indexOf('export function ' + name + '(');
+		assert.ok(from >= 0, name);
+		const to = src.indexOf('\nexport function ', from + 1);
+		return src.slice(from, to < 0 ? undefined : to);
+	};
+	// 用 ok 而不是 doesNotMatch：失败时不把整份源码打进报告
+	assert.ok(!/\bv:\s*\d+\s*(,|\}|as\b)/.test(src), 'character.ts 里不能有写死的 v: 数字');
+	assert.match(body('createCharacter'), /^\s*v: SAVE_VERSION,$/m);
+	assert.match(body('sanitizeState'), /^\s*v: target,$/m);
+	assert.match(body('sanitizeState'), /const target = opts\.format\?\.target \?\? SAVE_VERSION;/);
+	assert.equal(createCharacter({ id: 'fmt-new-1', name: '版', avatar: '🧑', origin: 'student', region: 'wa', spawn: WA.spawn, seed: 3 }).v, SAVE_VERSION);
 });
 
 test('存档迁移：按迁移表一步步升上来；缺一步就判损坏；迁移函数拿到的是拷贝', () => {

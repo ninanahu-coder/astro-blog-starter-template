@@ -241,6 +241,61 @@ test('学徒的班不算清单职业经验', () => {
 	assert.equal(v.visa.exp, 1, '直接调用：换日上过班、等级够就记');
 });
 
+test('上班途中晕倒：不记签证经验和担保天数，当天也不能再上班', () => {
+	const faint = (visa: Partial<VisaState> = {}) =>
+		make({ loc: 'perth', clock: at(7, 3), health: 3, needs: { hunger: 0, energy: 90, hygiene: 90, fun: 90, social: 90 }, job: { career: 'barista', loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: -1 } }, visa);
+	const r = applyAction(faint(), WA, { t: 'job', op: 'work' });
+	// 前置：这组数值确实会在上班途中晕倒，班没算（否则下面的断言是空转）
+	assert.ok(r.ok, r.msg);
+	assert.equal(r.collapsed, true);
+	assert.equal(r.state.job!.shifts, 0);
+	assert.equal(r.state.visa.exp, 0, '晕倒的班不记经验');
+	assert.deepEqual(r.state.visaExp, {});
+	assert.equal(r.state.visa.occ, null);
+	// 不是靠挪 workDay/lastDay 赋值修的：晕倒当天仍然算上过班，不能再上一次
+	assert.equal(r.state.job!.lastDay, 3);
+	assert.equal(r.state.workDay, 3);
+	// 之后也不补记：下一个普通动作 workDay 没再涨
+	const next = applyAction(r.state, WA, { t: 'activity', id: 'rest' });
+	assert.ok(next.ok && !next.collapsed, next.msg);
+	assert.equal(next.state.visa.exp, 0, '晕倒那天之后不补记');
+	// 担保签证：担保天数同样不记
+	const sp = applyAction(faint({ kind: 'sponsored', sponsor: { career: 'barista', days: 0 } }), WA, { t: 'job', op: 'work' });
+	assert.ok(sp.ok && sp.collapsed, sp.msg);
+	assert.equal(sp.state.visa.sponsor!.days, 0, '晕倒的班不记担保天数');
+	assert.equal(sp.state.visa.exp, 0);
+	// 对照：同一份存档吃饱了、健康正常，上完班就记（证明上面的 0 来自晕倒，不是别的条件没满足）
+	const okRun = applyAction({ ...faint({ kind: 'sponsored', sponsor: { career: 'barista', days: 0 } }), health: 90, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 } }, WA, { t: 'job', op: 'work' });
+	assert.ok(okRun.ok && !okRun.collapsed, okRun.msg);
+	assert.equal(okRun.state.visa.exp, 1);
+	assert.equal(okRun.state.visa.sponsor!.days, 1);
+});
+
+test('settleVisa 的 worked 参数：false 不记经验和担保天数，默认照记；毕业和过期不受影响', () => {
+	const s = make({ loc: 'perth', clock: at(7, 3), job: { career: 'barista', loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: -1 } }, { kind: 'sponsored', sponsor: { career: 'barista', days: 0 } });
+	const after = { ...s, workDay: 3 };
+	const off = structuredClone(after);
+	settleVisa(s, off, false);
+	assert.equal(off.visa.exp, 0);
+	assert.deepEqual(off.visaExp, {});
+	assert.equal(off.visa.sponsor!.days, 0);
+	const on = structuredClone(after);
+	settleVisa(s, on);
+	assert.equal(on.visa.exp, 1, '不传第三个参数仍然记');
+	assert.equal(on.visaExp.barista, 1);
+	assert.equal(on.visa.sponsor!.days, 1);
+	// worked 为 false 只挡经验：课程到期照常毕业、签证过了到期日照常改状态
+	const stu = make({ clock: at(7, 3) }, { kind: 'student', course: { end: 3, award: 'bachelor' }, degree: 'none', until: 2 });
+	const g = structuredClone(stu);
+	const note = settleVisa(stu, g, false);
+	assert.equal(g.visa.degree, 'bachelor');
+	assert.equal(g.visa.course, null);
+	assert.ok(g.certs.includes('bachelor'));
+	assert.equal(g.visa.kind, 'expired');
+	assert.match(note, /毕业/);
+	assert.match(note, /过期/);
+});
+
 test('打分类：要技术移民清单职业的经验、45 岁以下、雅思 6、分数够；491 担保清单职业也行', () => {
 	const g = graduate({}, { ielts: 6, exp: Y, occ: 'barista' });
 	assert.match(routeUnmet(g, WA, 'skilled')!, /技术移民清单/);

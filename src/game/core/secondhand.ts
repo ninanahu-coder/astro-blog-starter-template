@@ -5,6 +5,7 @@
 import { carLoanBlocks } from './bank.ts';
 import { advance, atHome, campBlocks, clone, collapsedResult, fail, getFurniture, getLocation, getVehicle, growSkill, log, roll } from './engine.ts';
 import { getItem } from './attributes.ts';
+import { drawSavings } from './market.ts';
 import { dayOf, hoursLabel, inSpan, isOpen } from './time.ts';
 import type { ActionResult, PlayerState, Region } from './types.ts';
 import { FURNITURE_RESALE } from '../data/furniture.ts';
@@ -375,10 +376,13 @@ export function sellToBuyer(prev: PlayerState, region: Region, kind: SwapKind, r
 		log(state, `${msg}（${tip}）`);
 	} else if (fake) {
 		takeAway(state, so.good);
-		const loss = flag?.refund ? Math.min(state.cash, Math.round(offer.amount * flag.refund)) : 0;
+		// 「退差价」现金不够时先从高息储蓄补（不然把现金存进储蓄就躲得掉），再不够先付能付的
+		const want = flag?.refund ? Math.round(offer.amount * flag.refund) : 0;
+		const drawn = drawSavings(state, want);
+		const loss = Math.min(state.cash, want);
 		state.cash -= loss;
 		sw.lost++;
-		msg = `💸 没等钱到账就交了${name}${loss ? `，还「退了差价」$${loss}` : ''}。那笔付款根本不存在。`;
+		msg = `💸 没等钱到账就交了${name}${loss ? `，还「退了差价」$${loss}${drawn ? `（其中 $${drawn} 从高息储蓄里取）` : ''}` : ''}。那笔付款根本不存在。`;
 		log(state, `${msg}（${tip}）`);
 	} else {
 		takeAway(state, so.good);
