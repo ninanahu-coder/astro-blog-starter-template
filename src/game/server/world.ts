@@ -295,7 +295,7 @@ export class EarthWorld {
 		const guest = url.searchParams.get('known') !== '1' || (this.kicked.get(hid) ?? 0) > Date.now();
 		const me: Presence = {
 			id: hid,
-			name: guest ? '旅人' : checkedName(url.searchParams.get('name')) || '旅人', // 握手的名字过联系方式检测：存量的违规名字在频道里显示成「旅人」
+			name: guest ? '旅人' : checkedName(url.searchParams.get('name'), false) || '旅人', // 握手的名字过联系方式检测（宽松档：不查数字个数，生日、编号式的老名字照常显示）：带 @、网址、「平台名:账号」的存量名字在频道里显示成「旅人」
 			avatar: guest ? '🧑' : (url.searchParams.get('avatar') || '🧑').replace(/[<>&"']/g, '').slice(0, 8),
 			loc: locs.has(loc) ? loc : region.spawn,
 		};

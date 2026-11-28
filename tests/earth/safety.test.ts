@@ -80,10 +80,20 @@ test('举报记录上限：非留言举报挤不掉留言举报；全是留言�
 	assert.equal(notes.length, REPORT_KEEP);
 	assert.equal(notes[0].by, h(2));
 	assert.equal(notes.at(-1)!.by, h(REPORT_KEEP + 1));
-	// 列表已满且全是留言举报时，新来的非留言举报不占位
+	// 列表已满且全是窗口内的留言举报：新来的举报一定留下（否则回了「举报收到了」却没落盘），挤掉最旧的一条留言举报
 	const full = addReport(notes, r(h(999), 'player')) as ReportRec[];
 	assert.equal(full.length, REPORT_KEEP);
-	assert.ok(full.every((x) => x.ctx === 'note'));
+	assert.equal(full.at(-1)!.by, h(999));
+	assert.equal(full[0].by, h(3));
+	assert.equal(typeof addReport(full, r(h(999), 'chat')), 'string', '同人同日去重仍然有效');
+	// 已出统计窗口的旧记录先丢（不分 ctx）：很久以前的留言举报不能永久占满名额
+	let old: ReportRec[] = [];
+	for (let i = 0; i < REPORT_KEEP; i++) old = addReport(old, r(h(i), 'note', today - 300)) as ReportRec[];
+	old = addReport(old, r(h(500), 'player', today - 1)) as ReportRec[];
+	const kept = addReport(old, r(h(501), 'chat')) as ReportRec[];
+	assert.equal(kept.length, REPORT_KEEP);
+	assert.deepEqual(kept.slice(-2).map((x) => x.by), [h(500), h(501)], '丢的是出窗口的旧留言举报，不是窗口内的非留言举报');
+	assert.equal(kept[0].by, h(2));
 });
 
 test('联系方式检测：聊天和留言共用；坐标、电话、网址不能发，正常的话照发', () => {
@@ -278,31 +288,81 @@ test('服务端：礼物挂出后出现屏蔽关系（任一方向），收件�
 	}
 });
 
+test('服务端：换物请求发出后出现屏蔽关系（任一方向），对方同意不了，东西不动，这张单被撤掉；没有屏蔽时同一张单换得成', async () => {
+	// 换物也是定向单，和送礼走同一道接单检查；夹具同 market-server.test.ts 的 body()。屏蔽名单直接写进存档，绕开屏蔽接口的撤单
+	for (const dir of ['对照：没有屏蔽', '发起人屏蔽收件人', '收件人屏蔽发起人'] as const) {
+		const { call, data } = world();
+		const A = P('n'), B = P('o');
+		await call({ action: 'create', ...A, profile: profile('想换的') });
+		await call({ action: 'create', ...B, profile: profile('被问的') });
+		invOf(data, A).snack = 2;
+		invOf(data, B).swag = 1;
+		const [aSwag, bSnack] = [invOf(data, A).swag ?? 0, invOf(data, B).snack ?? 0];
+		const sent = await call({ action: 'trade', op: 'swap', ...A, to: hashOf(B.id), give: { items: [{ item: 'snack', n: 1 }] }, want: { items: [{ item: 'swag', n: 1 }] } });
+		assert.ok(sent.data.ok, sent.data.msg);
+		const mine = sent.data.offers.filter((o: any) => o.mine);
+		assert.deepEqual(mine.map((o: any) => o.kind), ['swap'], '前置条件：挂上的是换物单');
+		const oid = mine[0].id;
+		if (dir !== '对照：没有屏蔽') {
+			const [who, other] = dir === '发起人屏蔽收件人' ? [A, B] : [B, A];
+			data.get('save:' + who.id).state.blocked = { [hashOf(other.id)]: { name: 'x', avatar: '🧑', day: 1 } };
+		}
+		const res = await call({ action: 'trade', op: 'accept', ...B, offer: oid, rev: await rev(call, B) });
+		if (dir === '对照：没有屏蔽') {
+			// 同一套夹具不加屏蔽就换得成：下面两个方向被拒只能是因为屏蔽
+			assert.ok(res.data.ok, res.data.msg);
+			assert.equal(invOf(data, A).snack, 1);
+			assert.equal(invOf(data, A).swag, aSwag + 1);
+			assert.equal(invOf(data, B).snack, bSnack + 1);
+			assert.equal(invOf(data, B).swag ?? 0, 0);
+			continue;
+		}
+		assert.equal(res.data.ok, false, dir);
+		assert.equal(res.status, 400, dir);
+		assert.match(res.data.msg, /收不了/, dir);
+		assert.equal(invOf(data, A).snack, 2, dir);
+		assert.equal(invOf(data, A).swag ?? 0, aSwag, dir);
+		assert.equal(invOf(data, B).snack ?? 0, bSnack, dir);
+		assert.equal(invOf(data, B).swag, 1, dir);
+		assert.equal(await mineCount(call, A), 0, `${dir}：换物单撤掉，不再占名额`);
+		assert.equal((await call({ action: 'trade', op: 'accept', ...B, offer: oid, rev: await rev(call, B) })).status, 404, `${dir}：单子确实不在了`);
+	}
+});
+
 test('服务端：屏蔽时撤掉双方之间的定向单（对方发给我的、我发给对方的），别人发给我的和我摆的摊不动', async () => {
 	const { call, data } = world();
 	const A = P('n'), B = P('o'), C = P('p'), D = P('q');
 	for (const [who, name] of [[A, '阿甲'], [B, '阿乙'], [C, '阿丙'], [D, '阿丁']] as const) await call({ action: 'create', ...who, profile: profile(name) });
 	for (const who of [A, B, C, D]) invOf(data, who).snack = 3;
 	const giftTo = (from: typeof A, to: typeof A) => call({ action: 'trade', op: 'gift', ...from, to: hashOf(to.id), item: 'snack' });
-	// B 送 2 份、D 送 1 份，把 A 的 3 份待收名额占满
-	for (const from of [B, B, D]) { const g = await giftTo(from, A); assert.ok(g.data.ok, g.data.msg); }
+	// 换物单（纯物品互换，不带钱，不受新号限制）：给 1 个能量棒，要对方 1 个能量棒
+	const swapTo = (from: typeof A, to: typeof A) => call({ action: 'trade', op: 'swap', ...from, to: hashOf(to.id), give: { items: [{ item: 'snack', n: 1 }] }, want: { items: [{ item: 'snack', n: 1 }] } });
+	// B 送 1 份礼物、发 1 张换物单，D 发 1 张换物单，把 A 的 3 份待收名额占满（送礼和换物合用这个名额）
+	for (const send of [() => giftTo(B, A), () => swapTo(B, A), () => swapTo(D, A)]) { const g = await send(); assert.ok(g.data.ok, g.data.msg); }
 	const full = await giftTo(C, A);
 	assert.equal(full.data.ok, false);
 	assert.match(full.data.msg, /没收/, '前置条件：名额确实满了');
-	// A 自己也挂着：给 B 的一份礼物、给 D 的一份礼物、一个二手摊
-	for (const to of [B, D]) { const g = await giftTo(A, to); assert.ok(g.data.ok, g.data.msg); }
+	const fullSwap = await swapTo(C, A);
+	assert.equal(fullSwap.data.ok, false);
+	assert.match(fullSwap.data.msg, /没处理/, '前置条件：换物单也占同一个名额');
+	// A 自己也挂着（每人最多 3 件）：给 B 的一份礼物、给 B 的一张换物单、一个二手摊
+	for (const send of [() => giftTo(A, B), () => swapTo(A, B)]) { const g = await send(); assert.ok(g.data.ok, g.data.msg); }
 	assert.ok((await call({ action: 'trade', op: 'sale', ...A, item: 'snack', price: saleRange('snack')!.min })).data.ok);
-	assert.equal(await mineCount(call, A), 3);
+	const mineOf = async (who: typeof A) => (await call({ action: 'trade', op: 'list', ...who })).data.offers.filter((o: any) => o.mine).map((o: any) => `${o.kind}:${o.toName}`).sort();
+	assert.deepEqual(await mineOf(A), ['gift:阿乙', 'sale:', 'swap:阿乙'], '前置条件：A 挂着礼物、换物、二手摊各一');
+	assert.deepEqual(await mineOf(B), ['gift:阿甲', 'swap:阿甲'], '前置条件：B 发给 A 的礼物和换物单都挂着');
 	// 第三人 D 也给 B 送了一份：A 屏蔽 B 不该动别人发给 B 的
 	{ const g = await giftTo(D, B); assert.ok(g.data.ok, g.data.msg); }
 	const blk = await call({ action: 'safety', op: 'block', ...A, peer: hashOf(B.id), rev: await rev(call, A) });
 	assert.ok(blk.data.ok, blk.data.msg);
-	assert.equal(await mineCount(call, B), 0, 'B 发给 A 的 2 份撤掉了');
-	assert.equal(await mineCount(call, D), 2, 'D 发给 A 的、发给 B 的都还在');
-	const mine = (await call({ action: 'trade', op: 'list', ...A })).data.offers.filter((o: any) => o.mine);
-	assert.deepEqual(mine.map((o: any) => `${o.kind}:${o.toName}`).sort(), ['gift:阿丁', 'sale:'], 'A 发给 B 的撤掉，发给 D 的和二手摊还在');
-	const again = await giftTo(C, A);
-	assert.ok(again.data.ok, `名额放出来了：${again.data.msg}`);
+	assert.deepEqual(await mineOf(B), [], 'B 发给 A 的礼物和换物单都撤掉了');
+	assert.deepEqual(await mineOf(D), ['gift:阿乙', 'swap:阿甲'], 'D 发给 A 的换物单、发给 B 的礼物都还在');
+	assert.deepEqual(await mineOf(A), ['sale:'], 'A 发给 B 的礼物和换物单撤掉，二手摊还在');
+	// 名额正好放出 2 个（B 的两张），D 那张还占着 1 个
+	for (const send of [() => giftTo(C, A), () => swapTo(C, A)]) { const again = await send(); assert.ok(again.data.ok, `名额放出来了：${again.data.msg}`); }
+	const stillFull = await giftTo(C, A);
+	assert.equal(stillFull.data.ok, false);
+	assert.match(stillFull.data.msg, /没收/, 'D 发给 A 的换物单还占着 1 个名额');
 	assert.equal(invOf(data, B).snack, 3, '撤单不动背包');
 });
 

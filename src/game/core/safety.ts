@@ -65,17 +65,20 @@ export interface ReportRec {
 
 /**
  * 记一条举报：同一个人同一天对同一人只算一次（不分 ctx）。返回新列表（不改入参），或不能举报的原因。
- * 超过 REPORT_KEEP 条时先丢最旧的非留言举报，全是留言举报才丢最旧的留言举报：
- * 只有留言举报计入自动隐藏，不能让随手可发的「举报这个人」把它们挤出列表。
+ * 列表满了要腾位置时只在旧记录里挑（新记录一定留下，否则「举报收到了」却没落盘，同人同日去重也失效）：
+ * 先丢已出统计窗口的最旧一条（不分 ctx，它已经不计入自动隐藏），再丢最旧的非留言举报，全是窗口内的留言举报才丢最旧的留言举报。
+ * 只有留言举报计入自动隐藏，不能让随手可发的「举报这个人」把窗口内的留言举报挤出列表。
  */
 export function addReport(list: ReportRec[], rec: ReportRec): ReportRec[] | string {
 	if (list.some((r) => r.by === rec.by && r.day === rec.day)) return '今天已经举报过这位玩家了，我们会处理。';
 	const quote = String(rec.quote ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, REPORT_QUOTE_MAX);
-	const next = [...list, { ...rec, quote }];
-	while (next.length > REPORT_KEEP) {
-		const i = next.findIndex((r) => r.ctx !== 'note');
+	const next = [...list];
+	while (next.length >= REPORT_KEEP) {
+		let i = next.findIndex((r) => r.day <= rec.day - REPORT_WINDOW_DAYS);
+		if (i < 0) i = next.findIndex((r) => r.ctx !== 'note');
 		next.splice(i < 0 ? 0 : i, 1);
 	}
+	next.push({ ...rec, quote });
 	return next;
 }
 

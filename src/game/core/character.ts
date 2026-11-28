@@ -258,9 +258,14 @@ export function cleanName(s: unknown): string {
  * 读档（sanitizeState）故意不走这个：游戏里没有改名入口，读档时改掉老玩家的名字无法恢复；存量的违规名字靠举报处理。
  * 先对没截断的原文判定再清洗，防止靠超长把号码截掉一半。
  */
-export function checkedName(s: unknown): string {
+/** 起名原文的长度上限（UTF-16 单位） */
+export const NAME_RAW_MAX = 96;
+
+export function checkedName(s: unknown, strict = true): string {
 	const raw = String(s ?? '');
-	return nameContactError(raw) ? '' : cleanName(raw);
+	// 超长的整体拒绝（不是截断后再判，所以不会重开「靠超长蒙混」的口子）：正常名字最多 12 个字，留足组合表情的余量
+	if (raw.length > NAME_RAW_MAX) return '';
+	return nameContactError(raw, strict) ? '' : cleanName(raw);
 }
 
 const num = (v: unknown, lo: number, hi: number, dflt: number) =>

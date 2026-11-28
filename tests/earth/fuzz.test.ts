@@ -334,6 +334,7 @@ test('随机动作序列（合并世界 WORLD）：南澳和跨区域路线也�
 	let saSteps = 0;
 	let cross = 0;
 	let saEvents = 0;
+	let randSa = 0;
 	for (let run = 0; run < RUNS; run++) {
 		const r = rng(5000 + run);
 		const origin = ORIGINS[run % ORIGINS.length].id;
@@ -352,7 +353,9 @@ test('随机动作序列（合并世界 WORLD）：南澳和跨区域路线也�
 		for (let step = 0; step < STEPS; step++) {
 			const where = `seed ${5000 + run} 第 ${step} 步`;
 			now += Math.floor(r() * 3 * 3_600_000);
-			const a = r() < 0.75 ? smartAction(s, r, now, WORLD) : randomAction(s, r, now, WORLD);
+			const fromRandom = !(r() < 0.75);
+			const a = fromRandom ? randomAction(s, r, now, WORLD) : smartAction(s, r, now, WORLD);
+			if (fromRandom && ((a.t === 'gps' && !WA.locations.some((l) => l.lat === a.lat && l.lon === a.lon)) || (a.t === 'venue' && !WA.venues.some((v) => v.id === a.venue)))) randSa++;
 			const parsed = parseAction(JSON.parse(JSON.stringify(a)));
 			assert.ok(parsed, `${where}: parseAction 拒绝了合法格式 ${JSON.stringify(a)}`);
 			const before = structuredClone(s);
@@ -376,7 +379,7 @@ test('随机动作序列（合并世界 WORLD）：南澳和跨区域路线也�
 		}
 	}
 	// 下面四条是防这条用例退化的，阈值故意留了余量（括号里是写这条用例时多组种子的实测范围）。
-	// 成功率：正常 0.76–0.77；候选或结算有一处误用了西澳单区域时掉到 0.38–0.51。
+	// 成功率：正常 0.76–0.77；smartAction 或结算误用了西澳单区域时掉到 0.38–0.51。randomAction 传错区域这条拦不住（只占四分之一的步数），由最后一条断言管。
 	assert.ok(ok >= RUNS * STEPS * 0.6, `成功的动作太少：${ok}（是不是有哪处没用 WORLD）`);
 	// 南澳步数占比：正常 0.46–0.62；全部从珀斯开局时最高 0.26。这条防的是「南澳开局丢了」，不是「南澳零覆盖」
 	// （全珀斯开局照样能碰到十几个南澳事件）。
@@ -385,4 +388,6 @@ test('随机动作序列（合并世界 WORLD）：南澳和跨区域路线也�
 	assert.ok(cross >= 1, `跨区域出行一次都没成功：${cross}`);
 	// 南澳专属事件：正常 87–105 次；结算用西澳单区域时为 0。
 	assert.ok(saEvents >= 10, `走到的南澳事件太少：${saEvents}`);
+	// randomAction 取到的南澳定位 / 真实地点：传成 WA 时必为 0。
+	assert.ok(randSa >= 1, `randomAction 一次都没取到南澳的地点（是不是传成了 WA）：${randSa}`);
 });

@@ -17,9 +17,9 @@ export const DISPLAY_STRIP_RANGES: [number, number][] = [
 	[0xad, 0xad], // 软连字符
 	[0x61c, 0x61c], [0x200e, 0x200f], [0x202a, 0x202e], [0x2066, 0x2069], // 文字方向控制符
 	[0x180e, 0x180e], [0x200b, 0x200b], [0x2060, 0x2065], [0xfeff, 0xfeff], // 零宽空格类
-	[0x115f, 0x1160], [0x2800, 0x2800], [0x3164, 0x3164], [0xffa0, 0xffa0], // 看不见的填充符（韩文填充符、盲文空白）
+	[0x115f, 0x1160], [0x2800, 0x2800], [0x3164, 0x3164], [0xffa0, 0xffa0], [0xfffc, 0xfffc], [0x1d159, 0x1d159], // 看不见的填充符（韩文填充符、盲文空白、对象替换符、音乐空符头）
 ];
-const INVISIBLE_FILLERS: [number, number][] = [[0x115f, 0x1160], [0x2800, 0x2800], [0x3164, 0x3164], [0xffa0, 0xffa0]];
+const INVISIBLE_FILLERS: [number, number][] = [[0x115f, 0x1160], [0x2800, 0x2800], [0x3164, 0x3164], [0xffa0, 0xffa0], [0xfffc, 0xfffc], [0x1d159, 0x1d159]];
 const classOf = (ranges: [number, number][]) => ranges.map(([a, b]) => `\\u{${a.toString(16)}}-\\u{${b.toString(16)}}`).join('');
 const DISPLAY_STRIP = new RegExp(`[${classOf(DISPLAY_STRIP_RANGES)}]`, 'gu');
 export function stripForDisplay(s: string): string {
@@ -57,13 +57,15 @@ export function cleanChat(raw: unknown, max: number): { text: string } | { error
  * 名字不能直接套用。入参是没截断的原始名字（先判定再截断，防止靠超长把号码截掉一半蒙混过去）。
  * 已知不拦：「vxabcde123」这种平台名和账号之间没有分隔符的写法、用连字符分隔的写法——靠屏蔽和举报兜底。
  */
-export function nameContactError(name: string): boolean {
+export function nameContactError(name: string, strict = true): boolean {
 	const p = stripForDetect(name).toLowerCase().replace(/\s/g, '');
 	// 数字一共 6 个以上（名字最多 12 个字，放 6 个数字基本就是号码；「小明2026」放行）
-	if ((p.match(/\p{Nd}/gu)?.length ?? 0) >= 6) return true;
+	// strict=false（在线频道握手，面对的是改不了名的存量名字）跳过这条：「张三19950101」「user123456」这类生日、编号式名字很常见
+	if (strict && (p.match(/\p{Nd}/gu)?.length ?? 0) >= 6) return true;
 	if (p.includes('@')) return true;
+	// 量词写成恰好 {2} / {3} 而不是 {2,} / {3,}：正则没有锚点，两种写法判定相同，但后者在一长串字母数字上是平方级回溯
 	// 网址：http、www.、带斜杠的域名（t.me/、wa.me/）、常见后缀。后缀前要有 2–3 个以上字母数字，「Mr.Top」「J.Link」「x.com」不算；不含 .me，「Mr.Me」不算
-	if (/https?[:/]|www\.|[a-z0-9]\.[a-z]{2,6}\/|[a-z0-9]{2,}\.(com|net|org|cn)(?![a-z])|[a-z0-9]{3,}\.(au|io|xyz|top|link)(?![a-z])/.test(p)) return true;
+	if (/https?[:/]|www\.|[a-z0-9]\.[a-z]{2,6}\/|[a-z0-9]{2}\.(com|net|org|cn)(?![a-z])|[a-z0-9]{3}\.(au|io|xyz|top|link)(?![a-z])/.test(p)) return true;
 	// 平台名 + 冒号 / 等号 + 像账号的一串：平台名左边不能是字母（「Craig:)」「Online:)」不算），冒号后要有 3 个以上字母数字（「Line:)」不算）
 	if (/(?<![a-z])(微信|wechat|weixin|vx|wx|qq|whatsapp|telegram|电报|tg|ig|ins|instagram|line)(号|id)?[:：=][a-z0-9_-]{3,}/.test(p)) return true;
 	return /(微信|qq|电报)号/.test(p);

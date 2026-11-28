@@ -30,7 +30,7 @@ test('展示清洗的字符表：表里每个码位都去掉；零宽连接符�
 	for (const [a, b] of DISPLAY_STRIP_RANGES) {
 		for (let cp = a; cp <= b; cp++, n++) assert.equal(stripForDisplay('a' + U(cp) + 'b'), 'ab', 'U+' + cp.toString(16));
 	}
-	assert.equal(n, 32 + 33 + 1 + 1 + 2 + 5 + 4 + 1 + 1 + 6 + 1 + 2 + 1 + 1 + 1, '表的大小变了要同步改这里和文档');
+	assert.equal(n, 32 + 33 + 1 + 1 + 2 + 5 + 4 + 1 + 1 + 6 + 1 + 2 + 1 + 1 + 1 + 1 + 1, '表的大小变了要同步改这里和文档');
 	// 必须在表里的：软连字符、文字倒转符、零宽空格、词连接符、BOM、韩文填充符、盲文空白
 	for (const cp of [0x07, 0x7f, 0xad, 0x61c, 0x115f, 0x1160, 0x180e, ZWSP, 0x200e, 0x200f, 0x202a, RLO, WJ, 0x2066, 0x2069, 0x2800, 0x3164, 0xfeff, 0xffa0]) {
 		assert.equal(stripForDisplay(U(cp)), '', 'U+' + cp.toString(16));
@@ -124,7 +124,7 @@ test('服务端建档：带联系方式的名字变成「旅人」，正常名�
 
 test('握手：在线频道的名字过 checkedName（没有 WebSocket 夹具，只能钉源码）', () => {
 	const src = readFileSync(new URL('../../src/game/server/world.ts', import.meta.url), 'utf8');
-	assert.match(src, /name: guest \? '旅人' : checkedName\(url\.searchParams\.get\('name'\)\) \|\| '旅人'/);
+	assert.match(src, /name: guest \? '旅人' : checkedName\(url\.searchParams\.get\('name'\), false\) \|\| '旅人'/);
 	assert.match(src, /name: checkedName\(prof\.name\)/);
 });
 
@@ -205,4 +205,30 @@ test('在线频道：聊天走 cleanChat——倒转符去掉后转发，组合�
 	say(U(0x3164));
 	assert.equal(chats().length, 2, '空白消息不转发');
 	assert.equal(a.got.length, notices, '也不提示');
+});
+
+test('握手用宽松档：生日、编号式的老名字照常显示，明确的联系方式仍然匿名', () => {
+	for (const ok of ['张三19950101', 'user123456']) {
+		assert.equal(checkedName(ok), '', '起名入口（严格档）仍然不收 ' + ok);
+		assert.equal(checkedName(ok, false), ok, '握手（宽松档）照常显示 ' + ok);
+	}
+	for (const bad of ['a@b.co', 'www.abc.com', 'wx:abc12345', 't.me/abc']) assert.equal(checkedName(bad, false), '', bad);
+});
+
+test('起名检测不会被超长输入拖慢（正则不做平方级回溯），超长的整体拒绝', () => {
+	// 直接测判定函数：checkedName 另有长度上限挡在前面，测它看不出正则有没有退化
+	for (const s of ['a'.repeat(48000), 'line'.repeat(12000), 'ab.c'.repeat(12000)]) {
+		const t0 = performance.now();
+		nameContactError(s);
+		assert.ok(performance.now() - t0 < 200, `判定 ${s.slice(0, 8)}… 用了 ${Math.round(performance.now() - t0)}ms`);
+	}
+	assert.equal(checkedName('小' + 'a'.repeat(200)), '');
+	assert.equal(checkedName('阿'.repeat(12)), '阿'.repeat(12));
+});
+
+test('不显示字形的符号（对象替换符、音乐空符头）不算可见字', () => {
+	for (const cp of [0xfffc, 0x1d159]) {
+		assert.equal(cleanName(String.fromCodePoint(cp).repeat(3)), '', cp.toString(16));
+		assert.deepEqual(cleanChat(String.fromCodePoint(cp), 80), { text: '' });
+	}
 });
