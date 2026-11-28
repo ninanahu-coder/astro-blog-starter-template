@@ -94,6 +94,15 @@ test('举报记录上限：非留言举报挤不掉留言举报；全是留言�
 	assert.equal(kept.length, REPORT_KEEP);
 	assert.deepEqual(kept.slice(-2).map((x) => x.by), [h(500), h(501)], '丢的是出窗口的旧留言举报，不是窗口内的非留言举报');
 	assert.equal(kept[0].by, h(2));
+	// 窗口边界：窗口里最早一天的留言举报还在计数，不能当成出窗口先丢；再早一天的才是
+	const edge = (day: number) => {
+		const l: ReportRec[] = [];
+		for (let i = 0; i < REPORT_KEEP - 1; i++) l.push(r(h(i), 'note', day));
+		l.push(r(h(600), 'player', today - 1));
+		return addReport(l, r(h(601), 'chat')) as ReportRec[];
+	};
+	assert.equal(edge(today - REPORT_WINDOW_DAYS + 1).some((x) => x.by === h(600)), false, '窗口内最早一天：丢的是非留言举报');
+	assert.equal(edge(today - REPORT_WINDOW_DAYS).some((x) => x.by === h(600)), true, '刚出窗口：丢的是那天的留言举报');
 });
 
 test('联系方式检测：聊天和留言共用；坐标、电话、网址不能发，正常的话照发', () => {

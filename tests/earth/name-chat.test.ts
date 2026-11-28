@@ -124,7 +124,7 @@ test('服务端建档：带联系方式的名字变成「旅人」，正常名�
 
 test('握手：在线频道的名字过 checkedName（没有 WebSocket 夹具，只能钉源码）', () => {
 	const src = readFileSync(new URL('../../src/game/server/world.ts', import.meta.url), 'utf8');
-	assert.match(src, /name: guest \? '旅人' : checkedName\(url\.searchParams\.get\('name'\), false\) \|\| '旅人'/);
+	assert.match(src, /name: guest \? '旅人' : checkedName\(url\.searchParams\.get\('name'\)\) \|\| '旅人'/);
 	assert.match(src, /name: checkedName\(prof\.name\)/);
 });
 
@@ -207,12 +207,16 @@ test('在线频道：聊天走 cleanChat——倒转符去掉后转发，组合�
 	assert.equal(a.got.length, notices, '也不提示');
 });
 
-test('握手用宽松档：生日、编号式的老名字照常显示，明确的联系方式仍然匿名', () => {
+test('宽松档只放开数字个数这一条，而且握手不用它（握手的名字是客户端自己填的）', () => {
 	for (const ok of ['张三19950101', 'user123456']) {
-		assert.equal(checkedName(ok), '', '起名入口（严格档）仍然不收 ' + ok);
-		assert.equal(checkedName(ok, false), ok, '握手（宽松档）照常显示 ' + ok);
+		assert.equal(checkedName(ok), '', '严格档不收 ' + ok);
+		assert.equal(checkedName(ok, false), ok, '宽松档照常显示 ' + ok);
 	}
 	for (const bad of ['a@b.co', 'www.abc.com', 'wx:abc12345', 't.me/abc']) assert.equal(checkedName(bad, false), '', bad);
+	// 握手那一行不能带 false：否则有存档的人自己拼连接地址，就能顶着电话号码出现在频道里
+	const src = readFileSync(new URL('../../src/game/server/world.ts', import.meta.url), 'utf8');
+	assert.doesNotMatch(src, /checkedName\([^)]*,\s*false\)/);
+	for (const tel of ['0412345678', '13800138000', 'QQ1234567890']) assert.equal(checkedName(tel), '', tel);
 });
 
 test('起名检测不会被超长输入拖慢（正则不做平方级回溯），超长的整体拒绝', () => {
@@ -230,5 +234,10 @@ test('不显示字形的符号（对象替换符、音乐空符头）不算可�
 	for (const cp of [0xfffc, 0x1d159]) {
 		assert.equal(cleanName(String.fromCodePoint(cp).repeat(3)), '', cp.toString(16));
 		assert.deepEqual(cleanChat(String.fromCodePoint(cp), 80), { text: '' });
+		// 检测侧另有一张表（INVISIBLE_FILLERS），上面两条走不到它
+		const c = String.fromCodePoint(cp);
+		assert.equal(hasVisible(c), false, cp.toString(16));
+		assert.equal(stripForDetect('a' + c + 'b'), 'ab');
+		assert.equal(nameContactError('www' + c + '.abc' + c + '.com'), true);
 	}
 });

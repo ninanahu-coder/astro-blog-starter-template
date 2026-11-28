@@ -833,7 +833,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 		</style>
 
 		<script>
-			import { AVATARS, NEED_META, ORIGINS, SKILL_META, checkedName, cleanName, formatClock, nextRev, sanitizeState } from '../game/core/character.ts';
+			import { AVATARS, NAME_RAW_MAX, NEED_META, ORIGINS, SKILL_META, checkedName, cleanName, formatClock, nextRev, sanitizeState } from '../game/core/character.ts';
 			import type { GameAction, RentalOp } from '../game/core/actions.ts';
 			import { npcStatus } from '../game/core/engine.ts';
 			import { ANIMALS, WILDLIFE_RULES } from '../game/data/wildlife.ts';
@@ -4363,6 +4363,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			/** 起名检查（角色、宠物共用，和服务端同一套规则）：没填返回空串（用默认名），填了但不能用返回提示 */
 			function nameProblem(raw: string): string {
 				if (!raw.trim()) return '';
+				if (raw.length > NAME_RAW_MAX) return '名字太长了，短一点吧';
 				if (!cleanName(raw)) return '名字里没有能显示的字，换一个吧';
 				return checkedName(raw) ? '' : '名字里不能带电话、网址或账号，换一个吧';
 			}
