@@ -1,5 +1,5 @@
 {
-	"note": "AI 生成示意内容（视频：远程 ComfyUI MiniMax H3；语音：MiniMax TTS），不是实拍、不是真人录音。",
+	"note": "AI 生成示意内容（视频：远程 ComfyUI MiniMax H3，汉多夫为 Google Gemini；语音：MiniMax TTS），不是实拍、不是真人录音。",
 	"loc": {
 		"adelaide": {
 			"src": "/earth/media/loc/adelaide.mp4",
@@ -50,7 +50,8 @@
 		},
 		"hahndorf": {
 			"src": "/earth/media/loc/hahndorf.mp4",
-			"poster": "/earth/media/loc/hahndorf.webp"
+			"poster": "/earth/media/loc/hahndorf.webp",
+			"once": true
 		},
 		"kalbarri": {
 			"src": "/earth/media/loc/kalbarri.mp4",
