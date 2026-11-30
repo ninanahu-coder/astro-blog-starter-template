@@ -305,17 +305,27 @@ test('打分类：要技术移民清单职业的经验、45 岁以下、雅思 6
 		assert.match(routeUnmet(blocked, WA, 'regional')!, /州担保偏远地区清单/);
 		assert.equal(routeUnmet(blocked, WA, 'sponsored'), undefined, `${career} 仍可走 482`);
 	}
-	const m = graduate({}, { ielts: 6, exp: Y, occ: 'miner' });
-	assert.match(routeUnmet(graduate({}, { ielts: 6, exp: Y - 1, occ: 'miner' }), WA, 'skilled')!, /经验要 1 年/);
+	// v110 按 WA 完整清单收紧（visa.md §3.5 2026-11-30）：导游、矿工两州都不在列，只走 482；农场、建筑只给 491
+	for (const career of ['guide', 'miner', 'farmhand', 'builder']) {
+		const s2 = graduate({ job: { career, loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: -1 }, visaExp: { [career]: Y } }, { ielts: 6, exp: Y, occ: career });
+		assert.match(routeUnmet(s2, WA, 'skilled')!, /技术移民清单/, `${career} 不走 189`);
+		assert.match(routeUnmet(s2, WA, 'state')!, /技术移民清单/, `${career} 不走 190`);
+		const only482 = career === 'guide' || career === 'miner';
+		if (only482) assert.match(routeUnmet(s2, WA, 'regional')!, /州担保偏远地区清单/, `${career} 不走 491`);
+		else assert.equal(routeUnmet(s2, WA, 'regional'), undefined, `${career} 仍可走 491`);
+		assert.equal(routeUnmet(s2, WA, 'sponsored'), undefined, `${career} 仍可走 482`);
+	}
+	const m = graduate({}, { ielts: 6, exp: Y, occ: 'it-support' });
+	assert.match(routeUnmet(graduate({}, { ielts: 6, exp: Y - 1, occ: 'it-support' }), WA, 'skilled')!, /经验要 1 年/);
 	assert.equal(visaPoints(m).total, 65, '60 + 一年经验 5 分');
 	assert.equal(routeUnmet(m, WA, 'skilled'), undefined);
-	assert.match(routeUnmet(graduate({}, { ielts: 5.5, exp: Y, occ: 'miner' }), WA, 'state')!, /雅思要 6/);
-	assert.match(routeUnmet(graduate({}, { ielts: 8, exp: Y, occ: 'miner', age0: 50 }), WA, 'state')!, /45 岁以下/);
-	const a45 = (age: number) => graduate({}, { ielts: 8, exp: Y, occ: 'miner', age0: age - Math.floor(95 / Y) });
+	assert.match(routeUnmet(graduate({}, { ielts: 5.5, exp: Y, occ: 'it-support' }), WA, 'state')!, /雅思要 6/);
+	assert.match(routeUnmet(graduate({}, { ielts: 8, exp: Y, occ: 'it-support', age0: 50 }), WA, 'state')!, /45 岁以下/);
+	const a45 = (age: number) => graduate({}, { ielts: 8, exp: Y, occ: 'it-support', age0: age - Math.floor(95 / Y) });
 	assert.match(routeUnmet(a45(45), WA, 'skilled')!, /45 岁以下/);
 	assert.equal(routeUnmet(a45(44), WA, 'state'), undefined);
 	// 60 分不及格：40 岁 15 + 经验 3 年 10 + 学历 15 + 两项学习 10 + 单身 10
-	const sixty = graduate({}, { ielts: 6, exp: 3 * Y, occ: 'miner', age0: 40 - Math.floor(95 / Y) });
+	const sixty = graduate({}, { ielts: 6, exp: 3 * Y, occ: 'it-support', age0: 40 - Math.floor(95 / Y) });
 	assert.equal(visaPoints(sixty).total, 60);
 	assert.match(routeUnmet(sixty, WA, 'skilled')!, /打分 60，要 65/);
 	assert.equal(routeUnmet(sixty, WA, 'state'), undefined, '州提名 +5 刚好及格');
@@ -339,7 +349,7 @@ test('第二十四轮：签证经验按职业分开，上一班 IT 不能把咖�
 });
 
 test('491 → 191：住满 3 年、期间一半日子在上班才能转永居', () => {
-	const g = graduate({ loc: 'kalgoorlie' }, { ielts: 6, exp: Y, occ: 'miner' });
+	const g = graduate({ loc: 'kalgoorlie' }, { ielts: 6, exp: Y, occ: 'builder' });
 	const r = applyVisa(g, WA, 'regional');
 	assert.ok(r.ok, r.msg);
 	assert.equal(r.state.visa.until, 95 + 5 * Y);
