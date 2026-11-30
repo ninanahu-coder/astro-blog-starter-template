@@ -138,6 +138,25 @@ WA / SA 口径：技术职业两州都按 491 可用处理；咖啡保留 491；
 
 **核实记录（2026-11-28）：** SA 官方完整职业页确认 141111 Cafe or Restaurant Manager 可走 Skilled Employment in SA / Outer Regional 的 491，141311 Hotel or Motel Manager 可走 491；两者在现有页面均未开放 190。423111 Aged or Disabled Carer、733111 Truck Driver (General)、452413 Lifeguard、141211 Licensed Club Manager 均不在该页。WA 官方 2026 年 11 月邀请轮次只证明 141111、141311 当轮在 WASMOL Schedule 2 获邀，不能据此拆分 190 / 491；WA 职业搜索对包括 141111 在内的查询均返回 0 条，因此 423111 等职业的 WA 列入状态记为“无法核实”，不写成在列或不在列。ANZSCO 没有独立的“酒吧经理”；141211 最接近但 SA 不在列，141311 是酒店 / 汽车旅馆经理，不对应游戏里的酒吧职业。
 
+**核实记录（2026-11-30，WA 完整清单）：** WA 职业搜索要勾上筛选项才出结果，上次查询返回 0 条是这个原因。WA 页面「Download CSV」在勾选全部四个 Stream 时返回完整清单：669 行，384 个 ANZSCO 代码，每行都有 190 / 491 两列。地址是 `https://migration.wa.gov.au/v2_occupation_search/occupation-search?_format=csv`，四个参数为 `field_v2_stream_target_id[11595|6424|6412|6416]`。结果如下（「—」表示 WA 清单没有这个代码）：
+
+| 游戏职业 | 最接近的 ANZSCO | WA 190 | WA 491 | SA（11-28 存档） | 游戏现在 |
+| --- | --- | --- | --- | --- | --- |
+| 咖啡 `barista` | 141111 Cafe or Restaurant Manager | ✓（Schedule 2） | ✓ | 491 | 只有 491 |
+| 酒吧 `bartender` | 141411 Licensed Club Manager | — | — | — | 只有 482 |
+| 救生 `lifeguard` | 452413 Lifeguard | — | — | — | 只有 482 |
+| 导游 `guide` | 451412 Tour Guide | — | — | — | **189/190 和 491 都开** |
+| 矿工 `miner` | 7122 钻探工 / 7211–7219 机械操作员 | — | — | — | **189/190 和 491 都开** |
+| 卡车 `trucker` | 733111 Truck Driver (General) | — | — | — | 只有 482 |
+| 农场 `farmhand` | 1212–1214 各类农场主（ANZSCO 没有独立的“农场主管”） | 多数 —，只有 121321 家禽 ✓ | ✓（Schedule 2 / Graduate） | — | **189/190 和 491 都开** |
+| 建筑 `builder` | 133112 Project Builder | — | ✓（Schedule 2） | 491 | **189/190 和 491 都开** |
+| 护理 `carer` | 423111 Aged or Disabled Carer | — | — | — | 只有 482 |
+| IT `it-support` | 263212 ICT Support Engineer / 313199 | ✓ | ✓ | 190、491 | 189/190 和 491 都开 |
+
+更正：以前文档里把 Licensed Club Manager 写成 141211，这个代码不对。141211 是 Caravan Park and Camping Ground Manager（WA 只在 Graduate 里给 491）。Licensed Club Manager 是 141411，WA、SA 都没有。结论不变：酒吧保持只走 482。
+
+和现实对不上的有四个职业：导游、矿工两州都没有；农场、建筑在两州都只给 491，不给 190。游戏把 189 和 190 合成一个 `skilled` 标记，改这些标记会改变签证路线的平衡，所以本次只记下差异，没有改代码，要不要改等决定。
+
 ### 3.6 偏远地区
 
 - 西澳、南澳全境都是 designated regional area（没有第一类），所以本游戏的所有留学生都满足「在偏远地区读书」，打分都有偏远地区学习 5 分，
