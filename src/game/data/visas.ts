@@ -129,12 +129,12 @@ export const OCCUPATIONS: OccupationDef[] = [
 	{ career: 'barista', title: '咖啡馆经理', minLevel: 2, skilled: false, regional: true, sponsor: true }, // 141111：SA 491；WA 190 / 491 都在列（2026-11-30 WA 完整清单，见 visa.md §3.5）
 	{ career: 'bartender', title: '酒吧经理', minLevel: 2, skilled: false, regional: false, sponsor: true }, // ANZSCO 无独立“酒吧经理”；最接近的 141411 Licensed Club Manager 在 WA、SA 都不在列；141311 酒店经理两州都有，但不对应本职业
 	{ career: 'lifeguard', title: '水上安全主管', minLevel: 2, skilled: false, regional: false, sponsor: true },
-	{ career: 'guide', title: '旅游团领队', minLevel: 2, skilled: true, regional: true, sponsor: true },
-	{ career: 'miner', title: '矿山设备操作员', minLevel: 1, skilled: true, regional: true, sponsor: true },
+	{ career: 'guide', title: '旅游团领队', minLevel: 2, skilled: false, regional: false, sponsor: true }, // 451412 Tour Guide：WA、SA 都不在列（2026-11-30 核实，v110 起只走 482→186）
+	{ career: 'miner', title: '矿山设备操作员', minLevel: 1, skilled: false, regional: false, sponsor: true }, // 钻探工 / 机械操作员（7122、7211–7219）：WA、SA 都不在列（2026-11-30 核实，v110 起只走 482→186）
 	{ career: 'trucker', title: '重型卡车司机', minLevel: 1, skilled: false, regional: false, sponsor: true }, // WA / SA 游戏中改走雇主担保；SA 现实可见 DAMA 路径
-	{ career: 'farmhand', title: '农场主管', minLevel: 2, skilled: true, regional: true, sponsor: true },
+	{ career: 'farmhand', title: '农场主管', minLevel: 2, skilled: false, regional: true, sponsor: true }, // 各类农场主（1212–1214）：WA 491 在列、190 基本不在列；SA 不在列（2026-11-30，v110 起不走 189/190）
 	// 合并 main 时补上 main 的三个持证职业（visa.md §9 原本就列为合并时要做）。等级和能走哪条路是游戏取值，待平衡
-	{ career: 'builder', title: '建筑工长', minLevel: 1, skilled: true, regional: true, sponsor: true },
+	{ career: 'builder', title: '建筑工长', minLevel: 1, skilled: false, regional: true, sponsor: true }, // 133112 Project Builder：WA、SA 都只给 491（2026-11-30，v110 起不走 189/190）
 	{ career: 'carer', title: '养老护理员', minLevel: 1, skilled: false, regional: false, sponsor: true }, // 423111：WA、SA 都不在列（2026-11-30 核实），保留 482→186 路
 	{ career: 'it-support', title: 'ICT 支持工程师', minLevel: 0, skilled: true, regional: true, sponsor: true },
 ];
