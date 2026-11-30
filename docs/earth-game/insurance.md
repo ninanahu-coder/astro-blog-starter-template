@@ -116,7 +116,7 @@
 
 - 新动作 `{ t: 'insure', id }`（`core/actions.ts` 校验 id 形状，规则在 `core/insure.ts` `buyInsurance()`）。走 `applyAction()`，服务端结算。
 - 「我 · 资产」在「工作与住处」和「背包」之间加了一张保险卡（`src/game/ui/insurance.ts`，页面只加了 import、一行卡片、一行点击分发）。每种保险显示状态（保障中到第几天 / 第几天起生效 / 未投保）、保期和保费（出过险显示已加价）、免赔额、等待期、赔什么；买不了的按钮禁用并写原因。卡片里所有文字都经过页面传入的 `esc()`。
-- 新事件的插图：`tools/earth/comfyui/prompts.mjs` 加了 6 条提示词；`manifest.json` 暂时借用相近的旧图（追尾 → 路边临检、撬车 → 城市夜景、冰雹 → 冬季大浪、被撬 → 警察、漏水 → 躲雨、丢行李 → 搭便车）。**还没出图**，见 §9。
+- 新事件的插图：`tools/earth/comfyui/prompts.mjs` 加了 6 条提示词；`manifest.json` 暂时借用相近的旧图（追尾 → 路边临检、撬车 → 城市夜景、冰雹 → 冬季大浪、被撬 → 警察、漏水 → 躲雨、丢行李 → 搭便车）。2026-11-30（v109）已用 GPT image 2 出图，manifest 改指 `event-ins-*.webp`。
 
 ## 6. 模拟结果变化（下面是合并前对 main `4f9c9e5` 的结果；合并后重跑和 main 一字不差，见 §10）
 
@@ -165,7 +165,7 @@
 | `earth-economy` | `weeklyBudget()` 没算保险 | 保险是预付一期，不进每周结算；如果要在预算里显示，按「保费 ÷ 保期天数 × 7」折算 |
 | `earth-initial-stats` | 出身表 | 只按出身 id 查 `START_COVER`，没改 `Origin`；新出身（比如打工度假）要不要自带 OVHC 由那边定 |
 | `earth-health`（进行中） | 可能会改医疗、住院 | 本分支改了 `collapse()` 的医药费扣款（走 `settleLoss`）；那边如果改账单公式，保留 `settleLoss(state, { kind: 'medical', amount: bill }, …)` 这一行即可 |
-| `earth-cg-screens` / CGI | 7 个新事件借用旧图 | 出图后把 manifest 里 7 项改成 `event-ins-*.webp` |
+| `earth-cg-screens` / CGI | ~~7 个新事件借用旧图~~ 2026-11-30（v109）`prompts.mjs` 里的 6 张 `event-ins-*` 都已出图（§119 列的就是这 6 项，这里原写 7 个） | — |
 | `earth-weather` | 风暴天有 `road` 路况 | 冰雹、漏水事件按到达地当天天气抽，不依赖那边的字段 |
 | 改 `engine.ts` 的分支 | 本分支在 `engine.ts` 只改了 4 处：import 一行、`collapse()` 两行、`applyEffect()` 一行、`pickArrivalEvent()` 一个条件 + 新函数 `exposedTo()` | `pickArrivalEvent` 那行如果别的分支也加了过滤条件，两边条件都保留 |
 | `changelog.ts` | 用了 v43 | 合并时按顺序重新编号 |
