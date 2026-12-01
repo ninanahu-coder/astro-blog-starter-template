@@ -178,6 +178,28 @@ test('存档校验：旧存档没有 workDay，用当前工作的 lastDay 补上
 	assert.equal(sanitizeState({ ...make(), workDay: 7 } as never, locs)!.workDay, 7);
 });
 
+test('存档校验（v112）：shiftDay 旧存档按 workDay 补，不会比 workDay 晚，晕倒状态不被抬回去', () => {
+	const locs = new Set(WA.locations.map((l) => l.id));
+	const san = (o: Record<string, unknown>) => sanitizeState(o as never, locs)!.shiftDay;
+	const old = { ...make(), workDay: 3 } as Record<string, unknown>;
+	delete old.shiftDay;
+	assert.equal(san(old), 3, '旧存档没有这个字段：沿用 workDay');
+	const older = { ...make({ job: { career: 'barista', loc: 'perth', level: 0, shifts: 1, good: 0, lastDay: 3 } }) } as Record<string, unknown>;
+	delete older.shiftDay;
+	delete older.workDay;
+	assert.equal(san(older), 3, '两个字段都没有：用工作的 lastDay');
+	assert.equal(san({ ...make(), workDay: 3, shiftDay: 'x' }), -1);
+	assert.equal(san({ ...make(), workDay: 3, shiftDay: 9 }), 3, '不超过 workDay');
+	assert.equal(san({ ...make(), workDay: 3, shiftDay: -1 }), -1, '第一班晕倒的状态校验后保持');
+	assert.equal(san({ ...make(), workDay: 3, shiftDay: 2.7 }), 2);
+	// 在不认识这个字段的旧代码上完的班：workDay、班次都有，shiftDay 还是带过来的 −1 → 按 workDay 补
+	const viaOld = { ...make({ job: { career: 'barista', loc: 'perth', level: 0, shifts: 2, good: 0, lastDay: 4 } }), workDay: 4, shiftDay: -1 };
+	assert.equal(san(viaOld), 4, '已经算过班次的工作，shiftDay 不会停在 −1');
+	assert.equal(san({ ...viaOld, job: { ...viaOld.job!, shifts: 0 } }), -1, '班次是 0（第一班晕倒）保持 −1');
+	assert.equal(make().shiftDay, -1, '新角色');
+	assert.equal(san({ ...make() }), -1);
+});
+
 test('存档校验：职业与住房', () => {
 	const locs = new Set(WA.locations.map((l) => l.id));
 	const dirty = make({

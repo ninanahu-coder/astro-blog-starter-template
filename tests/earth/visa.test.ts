@@ -255,6 +255,7 @@ test('上班途中晕倒：不记签证经验和担保天数，当天也不能�
 	// 不是靠挪 workDay/lastDay 赋值修的：晕倒当天仍然算上过班，不能再上一次
 	assert.equal(r.state.job!.lastDay, 3);
 	assert.equal(r.state.workDay, 3);
+	assert.equal(r.state.shiftDay, -1, '没上完的班不写 shiftDay（v112：新手指南和漏斗看它）');
 	// 之后也不补记：下一个普通动作 workDay 没再涨
 	const next = applyAction(r.state, WA, { t: 'activity', id: 'rest' });
 	assert.ok(next.ok && !next.collapsed, next.msg);
@@ -413,9 +414,20 @@ test('签证卡片：数据文字都经过 esc；有出处和免责声明；按�
 	const s = graduate({ loc: 'perth', clock: at(10, 95) }, { ielts: 6 });
 	const html = visaCardHtml(s, WA, esc);
 	for (const o of visaOptions(s, WA)) {
+		if (o.route.id === 'skilled') continue; // v112：没有职业能走 189 时不占按钮行，下面单独查
 		assert.ok(html.includes(`⟦${o.route.name}⟧`), o.route.id);
 		assert.ok(html.includes(`data-visa="⟦${o.route.id}⟧"`), o.route.id);
 	}
+	// v112：189 改成末尾一句说明，没有按钮、价格和分数；以后有职业上了 189 清单，这里会报错提醒恢复成普通行
+	assert.ok(OCCUPATIONS.every((o) => !o.skilled), '有职业能走 189 了：签证卡会恢复成普通行，改这段断言');
+	const o189 = visaOptions(s, WA).find((o) => o.route.id === 'skilled')!;
+	assert.ok(o189 && o189.blocked, '学生 / 毕业生的路线里仍有 189，只是界面不画按钮');
+	assert.ok(!html.includes('data-visa="⟦skilled⟧"'), '189 没有按钮');
+	const note = `⟦${o189.route.name}（${o189.route.sub}）：${o189.blocked}⟧`;
+	assert.ok(html.includes(note), '189 的说明过 esc');
+	assert.match(note, /189 的长期技术清单/);
+	assert.ok(html.indexOf(note) > html.lastIndexOf('data-visa'), '说明排在所有路线和雅思之后');
+	assert.ok(html.indexOf(note) < html.indexOf('⟦Home Affairs⟧'), '说明排在免责声明之前');
 	assert.ok(html.includes('⟦Home Affairs⟧'));
 	assert.ok(marks.some((m) => m.includes('以官方为准、游戏简化')));
 	assert.ok(html.includes('data-visa-ielts'));

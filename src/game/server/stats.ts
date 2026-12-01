@@ -37,7 +37,7 @@ const isEmpty = (o: object) => Object.keys(o).length === 0;
 export function funnelSteps(before: PlayerState, after: PlayerState): FunnelStep[] {
 	const out: FunnelStep[] = [];
 	if (distinct(before.visited) <= 1 && distinct(after.visited) > distinct(before.visited)) out.push('travel');
-	if (before.workDay === -1 && after.workDay !== -1) out.push('work');
+	if (before.shiftDay === -1 && after.shiftDay !== -1) out.push('work'); // 看上完的班：第一班途中晕倒不算，之后真上完那天记
 	const realBefore = before.checkins.length > 0 || !isEmpty(before.venueCd);
 	const realAfter = after.checkins.length > 0 || !isEmpty(after.venueCd);
 	if (!realBefore && realAfter) out.push('real');

@@ -85,9 +85,9 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
  *   - 第十九轮职业履历：同职业换城 / 回聘保留最高职级，未压缩 877,996 → 878,302（+306B），gzip 283,790 → 283,870（+80B）；
  *     按本文件约定留余量，上限调到 881,400 / 284,900。
  */
-export const FIRST_SCREEN_MAX = 900_100; // v107 一批小修正（旧页面提示 ui/stale.ts、服务器出错分类 ui/queue.ts、起名检测 core/notes.ts、储蓄补扣）：实测 892,784 → 897,097（+4.3KB），按约定留 3KB。此前： v106 检查修复（随机数密钥 core/prf.ts、未知 id 寄存 core/held.ts、事件校验、在线频道重连退避）：实测 889,449 → 892,784（+3.3KB），按本文件约定留 3KB
+export const FIRST_SCREEN_MAX = 902_700; // v112 改名入口和几处小修正（改名卡片、表情冷却 emoteGate、189 说明行）：实测 897,097 → 899,609（+2.5KB），按约定留 3KB。此前： v107 一批小修正（旧页面提示 ui/stale.ts、服务器出错分类 ui/queue.ts、起名检测 core/notes.ts、储蓄补扣）：实测 892,784 → 897,097（+4.3KB），按约定留 3KB。此前： v106 检查修复（随机数密钥 core/prf.ts、未知 id 寄存 core/held.ts、事件校验、在线频道重连退避）：实测 889,449 → 892,784（+3.3KB），按本文件约定留 3KB
 /** 首屏 gzip 后的上限（玩家实际下载的量），临时值，见上 */
-export const FIRST_SCREEN_GZIP_MAX = 291_800; // v107 实测 289,063 → 290,768（+1.7KB），按约定留 1KB。此前： v106 实测 287,811 → 289,063（+1.3KB），按约定留 1KB
+export const FIRST_SCREEN_GZIP_MAX = 292_500; // v112 实测 290,768 → 291,446（+0.7KB），按约定留 1KB。此前： v107 实测 289,063 → 290,768（+1.7KB），按约定留 1KB。此前： v106 实测 287,811 → 289,063（+1.3KB），按约定留 1KB
 
 async function split() {
 	const astro = readFileSync(join(ROOT, 'src/pages/earth.astro'), 'utf8');

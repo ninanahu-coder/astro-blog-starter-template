@@ -1382,6 +1382,7 @@ function shopForDish(b: Bot): boolean {
  * 第 43 批的签证策略（简单、贪心）：能批的路线按 PR > 491 > 482 > 第二次 485 > 485 的顺序申请（过期了才续读学生签）；
  * 毕业生签证只差雅思时在城市里考雅思，钱留够申请费 + $300。
  */
+// v111 起没有职业在 189 清单上，'skilled' 目前空转；留着是为了以后加了在列职业时机器人会自动走 189
 const VISA_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'graduate2', 'graduate', 'student'];
 /** --visa 使用最快拿 PR 的顺序：直接 PR 优先；同样满足 1 年经验时，482→186 比 491→191 少 60 个担保工作日且少 $350。 */
 const VISA_FOCUS_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'sponsored', 'regional', 'graduate2', 'graduate', 'student'];

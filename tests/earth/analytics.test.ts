@@ -134,8 +134,11 @@ test('漏斗判定只看结算前后的存档：第一次出行、第一次算�
 	assert.deepEqual(funnelSteps(base, { ...base, visited: { ...base.visited, fremantle: 1 } }), ['travel']);
 	const been = { ...base, visited: { ...base.visited, fremantle: 1 } };
 	assert.deepEqual(funnelSteps(been, { ...been, visited: { ...been.visited, rottnest: 1 } }), [], '第二次去新地方不算第一次出行');
-	assert.deepEqual(funnelSteps(base, { ...base, workDay: 0 }), ['work']);
-	assert.deepEqual(funnelSteps({ ...base, workDay: 3 }, { ...base, workDay: 4 }), []);
+	assert.deepEqual(funnelSteps(base, { ...base, workDay: 0, shiftDay: 0 }), ['work']);
+	assert.deepEqual(funnelSteps({ ...base, workDay: 3, shiftDay: 3 }, { ...base, workDay: 4, shiftDay: 4 }), []);
+	// v112：看上完的班（shiftDay）。第一班途中晕倒只写 workDay，不算；之后第一次上完班那天照样记
+	assert.deepEqual(funnelSteps(base, { ...base, workDay: 0 }), [], '只晕倒不算');
+	assert.deepEqual(funnelSteps({ ...base, workDay: 0 }, { ...base, workDay: 1, shiftDay: 1 }), ['work'], '晕倒过，之后第一次上完班仍然记');
 	assert.deepEqual(funnelSteps(base, { ...base, checkins: ['p1'] }), ['real']);
 	assert.deepEqual(funnelSteps(base, { ...base, venueCd: { meal: 1 } }), ['real']);
 	assert.deepEqual(funnelSteps({ ...base, venueCd: { meal: 1 } }, { ...base, venueCd: { meal: 1 }, checkins: ['p1'] }), [], '已经真实打过卡');

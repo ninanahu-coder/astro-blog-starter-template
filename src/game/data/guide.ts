@@ -20,7 +20,7 @@ export const GUIDE_STEPS: GuideStep[] = [
 	{ id: 'night', day: 1, title: '找地方过第一夜', hint: '精力低了就去睡，青旅、营地或者车里都行', tab: 'place', done: (s, start) => Math.floor(s.clock / 1440) > Math.floor(start / 1440) },
 	{ id: 'travel', day: 2, title: '到「出行」去一个新地方', hint: '第一次到一个地方常有事件，路费和时间在出发前就写着', tab: 'go', done: (s) => count(s.visited) > 1 },
 	{ id: 'job', day: 2, title: '找一份工作', hint: '今天页的「工作」里能应聘，不同地方招的人不一样', tab: 'place', done: (s) => !!s.job },
-	{ id: 'shift', day: 2, title: '上一个班', hint: '到了上班地点、在开工时段里就能上班，拿到的是这一班的工资', tab: 'place', done: (s) => s.workDay >= 0 },
+	{ id: 'shift', day: 2, title: '上一个班', hint: '到了上班地点、在开工时段里就能上班，拿到的是这一班的工资', tab: 'place', done: (s) => s.shiftDay >= 0 },
 	{ id: 'home', day: 3, title: '有个落脚的地方', hint: '租个房间或买辆能睡的露营车，每周结算一次房租和保险', tab: 'place', done: (s) => !!s.home || s.properties.length > 0 || !!VEHICLES.find((v) => v.id === s.vehicle)?.sleep },
 	{ id: 'places', day: 3, title: '去过 3 个地方', hint: '出行页的地图上能看到哪些地方还没去过', tab: 'go', done: (s) => count(s.visited) >= 3 },
 	{ id: 'sync', day: 3, title: '记下同步码', hint: '「我 · 设置」里复制同步码或显示二维码；换手机、在电脑上玩都靠它找回存档', tab: 'me', done: (s) => s.onboard.tips.includes('sync-kept') },

@@ -1186,6 +1186,7 @@ export function workShift(prev: PlayerState, region: Region): ActionResult {
 	recordWage(state, pay, w.withheld);
 	logWork(state, c.minutes, prev.clock);
 	job.shifts++;
+	state.shiftDay = state.workDay; // 上完了才记（晕倒在上面已经返回）：新手指南和漏斗看这个
 	if (good) job.good++;
 	const msg = `${lv.title}上班 ${Math.round(c.minutes / 60)} 小时，收入 $${pay}${good ? '（表现出色，有奖金）' : ''}${w.withheld ? `，预扣税 $${w.withheld}，到手 $${w.net}` : ''}。` + tryPromote(state);
 	log(state, msg);
@@ -2150,10 +2151,11 @@ export function buyProperty(prev: PlayerState, region: Region, id: string, withL
 	const state = clone(prev);
 	const paid = withLoan ? offer.down : def.price;
 	state.cash -= paid;
-	state.properties.push({ id, loan: def.price - paid, rented: false, missed: 0 });
 	// 买房声望每套房只给一次：卖房不花时间也不扣声望，不记的话可以买了卖、卖了买反复刷。
 	// 记在存档顶层而不是 OwnedProperty 上，因为卖房会把那条记录整个删掉
 	const deeds = state.deeds ?? [];
+	// 以前买过的房再买回来不算新家（v112）：卖房会删掉记录上的 lived，不带上的话「卖掉→买回→再搬入」每轮都能再领一次乔迁之喜
+	state.properties.push({ id, loan: def.price - paid, rented: false, missed: 0, ...(deeds.includes(id) ? { lived: true } : {}) });
 	if (!deeds.includes(id)) {
 		state.respect += 5;
 		state.deeds = [...deeds, id];

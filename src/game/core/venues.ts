@@ -305,7 +305,7 @@ function work(prev: PlayerState, region: Region, venue: Venue, type: VenueTypeDe
 		applyEffect(state, { skills: c.shift.skills }, region);
 		job.shifts++;
 		if (w.perf >= 1) job.good++;
-		job.lastDay = state.workDay = dayOf(prev.clock);
+		job.lastDay = state.workDay = state.shiftDay = dayOf(prev.clock);
 		msg += ` 算作一个班次${w.perf >= 1 ? '（表现出色）' : ''}。` + tryPromote(state);
 	}
 	log(state, msg);
