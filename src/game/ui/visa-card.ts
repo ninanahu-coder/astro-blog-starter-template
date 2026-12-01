@@ -26,7 +26,7 @@ export function visaCardHtml(s: PlayerState, region: Region, esc: (s: unknown) =
 		shown.length ? `清单职业经验：${shown.join(' · ')}` : `清单职业经验 ${years(v.exp)} 年${occ ? `（${occ.title}）` : ''}`,
 		...(v.sponsor ? [`担保：${getCareer(v.sponsor.career)?.name ?? ''} ${years(v.sponsor.days)} 年`] : []),
 	];
-	const skilledDays = OCCUPATIONS.filter((o) => o.skilled).reduce((best, o) => Math.max(best, visaExperienceDays(s, o.career)), 0);
+	const skilledDays = OCCUPATIONS.filter((o) => o.skilled || o.state || o.regional).reduce((best, o) => Math.max(best, visaExperienceDays(s, o.career)), 0);
 	const pts = visaPoints(s, undefined, skilledDays);
 	const ptsHtml = kind === 'pr' ? '' : `<details style="margin-top:6px"><summary>技术移民打分：${pts.total} 分（及格 ${VISA_RULES.points.pass}）</summary>${pts.lines.map((l) => `<p class="muted">${esc(l.label)}：+${l.pts}</p>`).join('')}<p class="muted">州政府提名另加：190 +5，491 +15。</p></details>`;
 	const routes = visaOptions(s, region).map(({ route, blocked, points }) =>

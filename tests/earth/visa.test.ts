@@ -40,8 +40,8 @@ test('数据：路线 id 唯一、起止状态存在、费用为正；职业对�
 		const c = CAREERS.find((x) => x.id === o.career);
 		assert.ok(c, o.career);
 		assert.ok(o.minLevel >= 0 && o.minLevel < c!.levels.length, o.career);
-		assert.ok(o.skilled || o.regional || o.sponsor, o.career);
-		if (o.skilled) assert.equal(o.regional, true, `${o.career} 的技术职业也能走偏远提名`);
+		assert.ok(o.skilled || o.state || o.regional || o.sponsor, o.career);
+		if (o.skilled || o.state) assert.equal(o.regional, true, `${o.career} 的技术职业也能走偏远提名`);
 	}
 	for (let i = 1; i < POINTS.age.length; i++) assert.equal(POINTS.age[i][0], POINTS.age[i - 1][1] + 1);
 	assert.equal(POINTS.age.at(-1)![1], R.points.maxAge - 1, '45 岁起不能打分');
@@ -297,53 +297,59 @@ test('settleVisa 的 worked 参数：false 不记经验和担保天数，默认�
 });
 
 test('打分类：要技术移民清单职业的经验、45 岁以下、雅思 6、分数够；491 担保清单职业也行', () => {
+	// v111 起 189 / 190 分开：游戏职业都不在 189 的 MLTSSL 上；咖啡、IT 在 STSOL，能走 190 / 491（visa.md §3.5 2026-12-01）
 	const g = graduate({}, { ielts: 6, exp: Y, occ: 'barista' });
-	assert.match(routeUnmet(g, WA, 'skilled')!, /技术移民清单/);
+	assert.match(routeUnmet(g, WA, 'skilled')!, /189 的长期技术清单/);
+	assert.equal(routeUnmet(g, WA, 'state'), undefined, '咖啡馆经理能走 190');
 	assert.equal(routeUnmet(g, WA, 'regional'), undefined, '咖啡馆经理能走 491');
 	for (const career of ['bartender', 'lifeguard', 'trucker', 'carer']) {
 		const blocked = graduate({ job: { career, loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: -1 }, visaExp: { [career]: Y } }, { ielts: 6, exp: Y, occ: career });
+		assert.match(routeUnmet(blocked, WA, 'state')!, /州担保（190）清单/);
 		assert.match(routeUnmet(blocked, WA, 'regional')!, /州担保偏远地区清单/);
 		assert.equal(routeUnmet(blocked, WA, 'sponsored'), undefined, `${career} 仍可走 482`);
 	}
 	// v110 按 WA 完整清单收紧（visa.md §3.5 2026-11-30）：导游、矿工两州都不在列，只走 482；农场、建筑只给 491
 	for (const career of ['guide', 'miner', 'farmhand', 'builder']) {
 		const s2 = graduate({ job: { career, loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: -1 }, visaExp: { [career]: Y } }, { ielts: 6, exp: Y, occ: career });
-		assert.match(routeUnmet(s2, WA, 'skilled')!, /技术移民清单/, `${career} 不走 189`);
-		assert.match(routeUnmet(s2, WA, 'state')!, /技术移民清单/, `${career} 不走 190`);
+		assert.match(routeUnmet(s2, WA, 'skilled')!, /189 的长期技术清单/, `${career} 不走 189`);
+		assert.match(routeUnmet(s2, WA, 'state')!, /州担保（190）清单/, `${career} 不走 190`);
 		const only482 = career === 'guide' || career === 'miner';
 		if (only482) assert.match(routeUnmet(s2, WA, 'regional')!, /州担保偏远地区清单/, `${career} 不走 491`);
 		else assert.equal(routeUnmet(s2, WA, 'regional'), undefined, `${career} 仍可走 491`);
 		assert.equal(routeUnmet(s2, WA, 'sponsored'), undefined, `${career} 仍可走 482`);
 	}
+	assert.ok(OCCUPATIONS.every((o) => !o.skilled), '游戏职业都不在 MLTSSL 上');
 	const m = graduate({}, { ielts: 6, exp: Y, occ: 'it-support' });
-	assert.match(routeUnmet(graduate({}, { ielts: 6, exp: Y - 1, occ: 'it-support' }), WA, 'skilled')!, /经验要 1 年/);
+	assert.match(routeUnmet(m, WA, 'skilled')!, /189 的长期技术清单/, 'IT 在 STSOL，不走 189');
+	assert.match(routeUnmet(graduate({}, { ielts: 6, exp: Y - 1, occ: 'it-support' }), WA, 'state')!, /经验要 1 年/);
 	assert.equal(visaPoints(m).total, 65, '60 + 一年经验 5 分');
-	assert.equal(routeUnmet(m, WA, 'skilled'), undefined);
+	assert.equal(visaPoints(m, 'state').total, 70, '州提名 +5');
 	assert.match(routeUnmet(graduate({}, { ielts: 5.5, exp: Y, occ: 'it-support' }), WA, 'state')!, /雅思要 6/);
 	assert.match(routeUnmet(graduate({}, { ielts: 8, exp: Y, occ: 'it-support', age0: 50 }), WA, 'state')!, /45 岁以下/);
 	const a45 = (age: number) => graduate({}, { ielts: 8, exp: Y, occ: 'it-support', age0: age - Math.floor(95 / Y) });
-	assert.match(routeUnmet(a45(45), WA, 'skilled')!, /45 岁以下/);
+	assert.match(routeUnmet(a45(45), WA, 'state')!, /45 岁以下/);
 	assert.equal(routeUnmet(a45(44), WA, 'state'), undefined);
-	// 60 分不及格：40 岁 15 + 经验 3 年 10 + 学历 15 + 两项学习 10 + 单身 10
+	// 60 分：40 岁 15 + 经验 3 年 10 + 学历 15 + 两项学习 10 + 单身 10；州提名 +5 刚好及格
 	const sixty = graduate({}, { ielts: 6, exp: 3 * Y, occ: 'it-support', age0: 40 - Math.floor(95 / Y) });
 	assert.equal(visaPoints(sixty).total, 60);
-	assert.match(routeUnmet(sixty, WA, 'skilled')!, /打分 60，要 65/);
 	assert.equal(routeUnmet(sixty, WA, 'state'), undefined, '州提名 +5 刚好及格');
 	const pr = applyVisa(m, WA, 'state');
 	assert.ok(pr.ok && pr.state.visa.kind === 'pr', pr.msg);
 	assert.equal(pr.state.respect, m.respect + 10);
+	const fast = applyVisa(g, WA, 'state');
+	assert.ok(fast.ok && fast.state.visa.kind === 'pr', '咖啡馆经理走 190 直接拿永居');
 });
 
-test('第二十四轮：签证经验按职业分开，上一班 IT 不能把咖啡经验变成 189 经验', () => {
+test('第二十四轮：签证经验按职业分开，上一班 IT 不能把咖啡经验变成 IT 经验', () => {
 	const s = graduate({
 		job: { career: 'it-support', loc: 'perth', level: 0, shifts: 1, good: 0, lastDay: 95 },
 		visaExp: { barista: Y, 'it-support': 1 },
 	}, { ielts: 6, exp: Y + 1, occ: 'it-support' });
 	assert.equal(visaExperienceDays(s, 'barista'), Y);
 	assert.equal(visaExperienceDays(s, 'it-support'), 1);
-	assert.match(routeUnmet(s, WA, 'skilled')!, /经验要 1 年/);
 	assert.equal(visaPoints(s, undefined, visaExperienceDays(s, 'it-support')).lines.find((l) => l.label.includes('本行经验'))!.pts, 0);
-	assert.match(visaCardHtml(s, WA), /技术移民打分：60 分/, '签证卡总分也只能用最好的技术职业经验，不能混入咖啡经验');
+	assert.match(visaCardHtml(s, WA), /技术移民打分：65 分/, '签证卡按最好的一行清单经验（咖啡 1 年）算，不把两行加在一起');
+	assert.equal(routeUnmet(s, WA, 'state'), undefined, '咖啡经验可用来申请 190（v111 起咖啡在 190 清单）');
 	assert.equal(routeUnmet(s, WA, 'regional'), undefined, '旧咖啡经验仍可用来申请 491');
 	assert.match(routeUnmet(s, WA, 'sponsored')!, /经验要 1 年/, '482 也只认当前 IT 经验');
 });
