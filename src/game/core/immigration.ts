@@ -47,7 +47,7 @@ export function visaExperienceDays(s: PlayerState, career: string): number {
 
 function bestOccupation(s: PlayerState, route: 'skilled' | 'state' | 'regional'): { occupation: OccupationDef; days: number } | undefined {
 	return OCCUPATIONS
-		.filter((o) => route === 'regional' ? (o.skilled || o.regional) : o.skilled)
+		.filter((o) => (route === 'regional' ? o.regional : route === 'state' ? o.state : o.skilled))
 		.map((occupation) => ({ occupation, days: visaExperienceDays(s, occupation.career) }))
 		.sort((a, b) => b.days - a.days || a.occupation.career.localeCompare(b.occupation.career))[0];
 }
@@ -111,7 +111,12 @@ export function routeUnmet(s: PlayerState, region: Region, id: VisaRoute): strin
 		case 'state':
 		case 'regional': {
 			const best = bestOccupation(s, id);
-			if (!best?.days) return id === 'regional' ? '这份职业不在州担保偏远地区清单上（可以走 482 雇主担保）' : '要有技术移民清单职业的工作经验';
+			if (!best?.days) {
+				if (id === 'regional') return '这份职业不在州担保偏远地区清单上（可以走 482 雇主担保）';
+				if (id === 'state') return '要有州担保（190）清单职业的工作经验';
+				// v111：游戏里没有职业在 189 用的长期技术清单（MLTSSL）上；以后加了在列的职业，会走上面的 bestOccupation
+				return OCCUPATIONS.some((o) => o.skilled) ? '要有技术移民（189）清单职业的工作经验' : '游戏里的职业都不在 189 的长期技术清单上（可以走 190 / 491 州担保）';
+			}
 			if (age >= R.points.maxAge) return `年龄要在 ${R.points.maxAge} 岁以下`;
 			const why = exp(R.points.minExpYears, best.days) ?? ielts(R.points.minIelts);
 			if (why) return why;

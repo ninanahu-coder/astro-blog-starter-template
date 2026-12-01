@@ -113,7 +113,8 @@ export const POINTS = {
  * 职业对应的「移民职业」（游戏简化，**不代表真实职业清单**）。
  * 现实里是 Home Affairs 的技术移民职业清单（MLTSSL 等）和担保用的 Core Skills Occupation List，需要职业评估；
  * 这里只按游戏里的职业和等级粗略对应，用来演示「要在清单职业里攒经验」这条规则。待平衡。
- * skilled：能走 189/190；regional：能被西澳 / 南澳州担保走 491；sponsor：能被雇主担保（482/186）。minLevel：到这一级才算本行经验。
+ * skilled：能走 189（联邦 MLTSSL）；state：能被州担保走 190；regional：能被西澳 / 南澳州担保走 491；sponsor：能被雇主担保（482/186）。minLevel：到这一级才算本行经验。
+ * v111 起 189 和 190 分开（原来一个 skilled 管两条）：按 LIN 19/051 2026-03-28 汇编版，游戏的 10 个职业没有一个在 MLTSSL 上，所以 skilled 全是 false（见 visa.md §3.5 2026-12-01）。
  * regional 是两州合并后的游戏简化标记：WA / SA 现实清单不同，不代表任一州的官方完整清单。
  */
 export interface OccupationDef {
@@ -121,22 +122,23 @@ export interface OccupationDef {
 	title: string;
 	minLevel: number;
 	skilled: boolean;
+	state: boolean;
 	regional: boolean;
 	sponsor: boolean;
 }
 
 export const OCCUPATIONS: OccupationDef[] = [
-	{ career: 'barista', title: '咖啡馆经理', minLevel: 2, skilled: false, regional: true, sponsor: true }, // 141111：SA 491；WA 190 / 491 都在列（2026-11-30 WA 完整清单，见 visa.md §3.5）
-	{ career: 'bartender', title: '酒吧经理', minLevel: 2, skilled: false, regional: false, sponsor: true }, // ANZSCO 无独立“酒吧经理”；最接近的 141411 Licensed Club Manager 在 WA、SA 都不在列；141311 酒店经理两州都有，但不对应本职业
-	{ career: 'lifeguard', title: '水上安全主管', minLevel: 2, skilled: false, regional: false, sponsor: true },
-	{ career: 'guide', title: '旅游团领队', minLevel: 2, skilled: false, regional: false, sponsor: true }, // 451412 Tour Guide：WA、SA 都不在列（2026-11-30 核实，v110 起只走 482→186）
-	{ career: 'miner', title: '矿山设备操作员', minLevel: 1, skilled: false, regional: false, sponsor: true }, // 钻探工 / 机械操作员（7122、7211–7219）：WA、SA 都不在列（2026-11-30 核实，v110 起只走 482→186）
-	{ career: 'trucker', title: '重型卡车司机', minLevel: 1, skilled: false, regional: false, sponsor: true }, // WA / SA 游戏中改走雇主担保；SA 现实可见 DAMA 路径
-	{ career: 'farmhand', title: '农场主管', minLevel: 2, skilled: false, regional: true, sponsor: true }, // 各类农场主（1212–1214）：WA 491 在列、190 基本不在列；SA 不在列（2026-11-30，v110 起不走 189/190）
+	{ career: 'barista', title: '咖啡馆经理', minLevel: 2, skilled: false, state: true, regional: true, sponsor: true }, // 141111：联邦 STSOL（190、491）；WA 190 / 491 都在列、SA 只有 491（v111 起开 190）
+	{ career: 'bartender', title: '酒吧经理', minLevel: 2, skilled: false, state: false, regional: false, sponsor: true }, // ANZSCO 无独立“酒吧经理”；最接近的 141411 Licensed Club Manager 在 WA、SA 都不在列；141311 酒店经理两州都有，但不对应本职业
+	{ career: 'lifeguard', title: '水上安全主管', minLevel: 2, skilled: false, state: false, regional: false, sponsor: true },
+	{ career: 'guide', title: '旅游团领队', minLevel: 2, skilled: false, state: false, regional: false, sponsor: true }, // 451412 Tour Guide：WA、SA 都不在列（2026-11-30 核实，v110 起只走 482→186）
+	{ career: 'miner', title: '矿山设备操作员', minLevel: 1, skilled: false, state: false, regional: false, sponsor: true }, // 钻探工 / 机械操作员（7122、7211–7219）：WA、SA 都不在列（2026-11-30 核实，v110 起只走 482→186）
+	{ career: 'trucker', title: '重型卡车司机', minLevel: 1, skilled: false, state: false, regional: false, sponsor: true }, // WA / SA 游戏中改走雇主担保；SA 现实可见 DAMA 路径
+	{ career: 'farmhand', title: '农场主管', minLevel: 2, skilled: false, state: false, regional: true, sponsor: true }, // 各类农场主（1212–1214）：WA 491 在列、190 基本不在列；SA 不在列（2026-11-30，v110 起不走 189/190）
 	// 合并 main 时补上 main 的三个持证职业（visa.md §9 原本就列为合并时要做）。等级和能走哪条路是游戏取值，待平衡
-	{ career: 'builder', title: '建筑工长', minLevel: 1, skilled: false, regional: true, sponsor: true }, // 133112 Project Builder：WA、SA 都只给 491（2026-11-30，v110 起不走 189/190）
-	{ career: 'carer', title: '养老护理员', minLevel: 1, skilled: false, regional: false, sponsor: true }, // 423111：WA、SA 都不在列（2026-11-30 核实），保留 482→186 路
-	{ career: 'it-support', title: 'ICT 支持工程师', minLevel: 0, skilled: true, regional: true, sponsor: true },
+	{ career: 'builder', title: '建筑工长', minLevel: 1, skilled: false, state: false, regional: true, sponsor: true }, // 133112 Project Builder：WA、SA 都只给 491（2026-11-30，v110 起不走 189/190）
+	{ career: 'carer', title: '养老护理员', minLevel: 1, skilled: false, state: false, regional: false, sponsor: true }, // 423111：WA、SA 都不在列（2026-11-30 核实），保留 482→186 路
+	{ career: 'it-support', title: 'ICT 支持工程师', minLevel: 0, skilled: false, state: true, regional: true, sponsor: true }, // 263212 / 313199：联邦 STSOL（190、491），不在 MLTSSL（v111 起不走 189）；WA、SA 都给 190、491
 ];
 
 /**
