@@ -4,7 +4,7 @@
 // 权威结算：客户端只发送动作（create / act），由本实例调用规则引擎结算并保存；
 // 客户端不能上传存档，改本地数据不会影响服务器上的进度。
 import { applyAction, applyBlock, applyCoop, applyTrade, applyWeeklyClaim, parseAction, publicState } from '../core/actions.ts';
-import { addReport, BLOCK_MAX, isBlocked, isReportReason, REPORTS_PER_DAY, reportHidden, type ReportRec } from '../core/safety.ts';
+import { addReport, BLOCK_MAX, EMOTE_PAIR_MS, isBlocked, isReportReason, REPORTS_PER_DAY, reportHidden, type ReportRec } from '../core/safety.ts';
 import { addWeekly, goalOfWeek, weekDaysLeft, weeklyMine, weekOf, type WeeklyMetric } from '../core/weekly.ts';
 import { giveBlocked, saleRange, TRADE_DAILY, tradesToday } from '../core/trade.ts';
 import { bidLot, buyLot, cancelLot, claimMail, createLot, EXCHANGE, lotView, newbieBlocked, parkedCash, parseSwapSide, pushMail, quotaAdd, quotaBlocked, quotaOf, resolveSwap, settleLot, swapCash, swapShapeBlocked, type Lot, type Mail, type SwapSide } from '../core/exchange.ts';
@@ -17,7 +17,7 @@ import { getCoop } from '../data/coop.ts';
 import { claimDaily, DAILY, realDayOf } from '../core/daily.ts';
 import { noteReturn } from '../core/onboard.ts';
 import { refreshWishes } from '../core/wishes.ts';
-import { checkedName, cleanName, createCharacter, sanitizeState } from '../core/character.ts';
+import { checkedName, cleanName, createCharacter, renamePlayer, sanitizeState } from '../core/character.ts';
 import { RNG_KEY_RE } from '../core/prf.ts';
 import { carryUnknown, SAVE_VERSION } from '../core/save.ts';
 import {
@@ -44,7 +44,6 @@ const MAX_CONNS = 200;
 const CONNS_PER_IP = 6; // 同一来源在一个区域频道里最多同时连几个：不然一个人开 200 个连接就能把整个区域占满
 const CHAT_WINDOW_MS = 10_000;
 const CHAT_PER_IP = 6; // 同一来源 10 秒内最多发 6 句（多开几个连接也算在一起）；原来只有每个连接 5 秒 20 条的总消息限流，聊天能刷到每秒 4 句
-const EMOTE_PAIR_MS = 5000; // 同一来源对同一个人 5 秒内只转发一个表情（S-27）：提示条显示 2.6 秒，留出空档让对方看到自己的操作提示
 const CREATE_WINDOW_MS = 60 * 60 * 1000;
 const CREATE_PER_IP = 20; // 同一来源每小时最多新建 20 个角色：挡批量注册刷每日奖励、送礼养大号、灌榜和撑大存储；手机运营商共用出口地址，不能卡太死
 const MSG_WINDOW_MS = 5000;
@@ -388,6 +387,8 @@ export class EarthWorld {
 				break;
 			}
 			case 'emote':
+				// 游客的表情一律不转发（下面的条件）：回一句说明，不然页面那边一直以为发出去了（v112）。只说自己的状态，不透露对方在不在
+				if (this.guests.has(ws)) { this.send(ws, { t: 'notice', msg: '没发出去：先创建角色才能发表情' }); break; }
 				// 目标必须是合法哈希：乱填的 to 不占限流表。
 				// 同一来源（多开连接、换号都算在一起）对同一个人 5 秒只转发一个（S-27）；超出的直接丢，不回错误（同聊天限流）。
 				// 写在 && 最后：游客、无效表情、无效目标不占冷却
@@ -1074,6 +1075,23 @@ export class EarthWorld {
 			return json({ ok: false, msg: '请求无效' }, 400);
 		}
 		if (action === 'safety') return this.handleSafety(body, id, keyHash, current, live, now, canon, raw);
+		if (action === 'rename') {
+			// rename { name, rev }：只有名字过不了现行起名规则的玩家能改，改一次（core/character.ts renamePlayer）
+			if (body.rev !== current.rev) return json({ ok: false, conflict: true, msg: CONFLICT_MSG, state: publicState(current), at: now }, 409);
+			const r = renamePlayer(live, body.name);
+			if (!r.ok) return json({ ok: false, msg: r.msg, state: publicState(current), at: now }, 400);
+			const next = canon(r.state);
+			// 先改别处留着的旧名字，最后才落存档：中途失败的话存档里还是旧名字，可以再改一次把剩下的补上
+			await this.renameEverywhere(id, next.name);
+			await this.persist(id, keyHash, next, now, raw);
+			// 内存里的面交挂单、共同事件队伍：存档落盘之后才改（中间没有 await）。改早了的话，落盘前别人新挂的定向单还会抄到旧名字
+			for (const o of this.offers.values()) {
+				if (o.from === id) o.fromName = next.name;
+				if (o.toId === id) o.toName = next.name;
+			}
+			for (const l of this.lobbies.values()) for (const m of l.members) if (m.id === id) m.name = next.name;
+			return json({ ok: true, msg: r.msg, state: publicState(next), at: now });
+		}
 		if (action === 'weekly') {
 			// weekly { op: 'status' }：这周的目标、全服进度、我出了几份力；{ op: 'claim', rev }：达成后领奖
 			const day = realDayOf(now);
@@ -1112,6 +1130,29 @@ export class EarthWorld {
 		// 真实 id 是同步码的一半：导出文件可能被转给别人，只放哈希前缀（和在线状态、榜单里一样）
 		const { id: _id, ...state } = carryUnknown(raw, publicState(current)) as PlayerState & Record<string, unknown>;
 		return { format: 'earth-save-export', v: SAVE_VERSION, exportedAt: wall, player: h, state, notes, rank: rank ?? null, leaderboard: lb };
+	}
+
+	/** 改名时把别处落盘的名字一起换掉：各地点的留言、交易所的拍品。内存里的挂单和队伍由调用方在存档落盘后改。调用方持有这个存档的锁 */
+	private async renameEverywhere(id: string, name: string): Promise<void> {
+		const h = (await sha256Hex(id)).slice(0, 12);
+		const locs = [...(await this.ctx.storage.list<Note[]>({ prefix: 'notes:' })).entries()]
+			.filter(([, list]) => Array.isArray(list) && list.some((n) => n && n.author === h && n.name !== name))
+			.map(([k]) => k.slice(6));
+		for (const loc of locs) {
+			await this.inNotes(loc, async () => {
+				const list = await this.notesAt(loc);
+				const next = list.map((n) => (n.author === h ? { ...n, name } : n));
+				await this.ctx.storage.put('notes:' + loc, next);
+				list.splice(0, list.length, ...next); // 写成功才改内存
+			});
+		}
+		await this.inMarket(async () => {
+			const lots = await this.loadLots();
+			const mine = [...lots.values()].filter((l) => l.seller === id && l.sellerName !== name).map((l) => ({ ...l, sellerName: name }));
+			if (!mine.length) return;
+			await this.ctx.storage.put(Object.fromEntries(mine.map((l) => ['lot:' + l.id, l])));
+			for (const l of mine) lots.set(l.id, l);
+		});
 	}
 
 	/** 删除账号：调用方已经持有这个存档的锁。同一次 delete 删掉所有按 id、id 哈希记的键；留言按地点排队改；内存里的挂单和队伍一起清 */

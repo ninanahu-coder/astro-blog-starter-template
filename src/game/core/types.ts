@@ -266,7 +266,7 @@ export interface OwnedProperty {
 	rented: boolean; // 是否出租中
 	missed: number; // 连续欠款周数
 	fresh?: boolean; // 这个结算期内才挂牌出租：到下个结算日不计租
-	lived?: boolean; // 自己搬进去住过：「搬了新家」每套房只给一次
+	lived?: boolean; // 自己搬进去住过：「搬了新家」每套房只给一次。以前买过（deeds 里有）的房买回来时直接带 true（v112）
 }
 
 /** 银行里的一笔贷款（个人贷款或车贷）。金额都是整数美元，利率是每周利率 */
@@ -884,7 +884,7 @@ export interface PlayerState {
 	home: Home | null;
 	rental: RentalState; // 租房市场（rental 批次）：租约、看房、退租记录、待处理的押金扣款
 	properties: OwnedProperty[];
-	deeds: string[]; // 发过「买房 +5 声望」的房产 id：每套只给一次，卖掉再买不再给。按 PROPERTIES 顺序、不重复，条数上限 = PROPERTIES 的数量
+	deeds: string[]; // 发过「买房 +5 声望」的房产 id：每套只给一次，卖掉再买不再给；买回来的房也不再给「搬了新家」（v112，见 engine.ts buyProperty）。按 PROPERTIES 顺序、不重复，条数上限 = PROPERTIES 的数量
 	holdings: Record<string, Holding>; // 资产 id -> 持仓（第 25 批）
 	quotes?: Record<string, number[]>; // 只在发给客户端的副本里有（publicState 填）：每种资产最近几天的价格，客户端没有行情种子，靠它显示行情
 	marketSeed: number; // 行情种子：创建时由服务端随机种子派生，不发给客户端（publicState 清零），否则能推算未来价格
@@ -926,7 +926,8 @@ export interface PlayerState {
 	venueEvAt: number; // 最近一次真实地点事件的服务端时间（毫秒），0 为从未
 	clockIn: { venue: string; at: number; career?: string } | null; // 真实打卡上班：哪个地点、几点打的卡；career 是按哪份职业打的卡，没有就是零工
 	realWork: { day: number; min: number }; // 当天（现实日，珀斯时间）已计薪的真实上班分钟
-	workDay: number; // 最近一次上班的游戏日，−1 表示还没上过；跟人走，不随换工作重置。上班途中晕倒也会写（当天不能再上班），那一班不计班次，签证经验由 settleVisa 的 worked 参数挡住
+	workDay: number; // 最近一次上班的游戏日，−1 表示还没上过；跟人走，不随换工作重置。上班途中晕倒也会写（当天不能再上班），那一班不计班次，签证经验由 settleVisa 的 worked 参数挡住；上没上完看 shiftDay
+	shiftDay: number; // 最近一次上完班（算了一个班次）的游戏日，−1 表示还没上完过；途中晕倒的班不写。新手指南「上一个班」和漏斗 fn.work 看它（v112）
 	volunteer: VolunteerState; // 志愿者：今天做了哪些、各种做过几次、拿到的推荐信（docs/earth-game/volunteer.md）
 	tax: TaxState; // 税务：TFN、ABN、本财年账目、待申报的上一财年、欠税（见 docs/earth-game/tax.md）
 	hobby: HobbyState; // 爱好与收集

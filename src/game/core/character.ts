@@ -227,6 +227,7 @@ export function createCharacter(opts: {
 		clockIn: null,
 		realWork: { day: 0, min: 0 },
 		workDay: -1,
+		shiftDay: -1,
 		volunteer: emptyVolunteer(),
 		tax: newTaxState(START_CLOCK),
 		hobby: emptyHobby(),
@@ -255,7 +256,7 @@ export function cleanName(s: unknown): string {
 
 /**
  * 起名入口用（建档、在线频道握手、给宠物起名）：在 cleanName 之上再查联系方式，带电话、网址、@、「平台名:账号」的返回空串，调用方回退到默认名。
- * 读档（sanitizeState）故意不走这个：游戏里没有改名入口，读档时改掉老玩家的名字无法恢复；存量的违规名字靠举报处理。
+ * 读档（sanitizeState）故意不走这个：读档时改掉老玩家的名字无法恢复；存量的违规名字靠举报处理，本人也可以自己改一次（v112，renamePlayer）。
  * 先对没截断的原文判定再清洗，防止靠超长把号码截掉一半。
  */
 /** 起名原文的长度上限（UTF-16 单位） */
@@ -265,7 +266,26 @@ export function checkedName(s: unknown, strict = true): string {
 	const raw = String(s ?? '');
 	// 超长的整体拒绝（不是截断后再判，所以不会重开「靠超长蒙混」的口子）：正常名字最多 12 个字，留足组合表情的余量
 	if (raw.length > NAME_RAW_MAX) return '';
-	return nameContactError(raw, strict) ? '' : cleanName(raw);
+	// 清洗后的结果再判一次（v112）：清洗会删掉 < > & " ' 和空白、截到 12 个字，原文里用这些字符隔开的账号、网址会被拼回来
+	//（'vx<:abc123' → 'vx:abc123'，'abcdefgh.community' → 'abcdefgh.com'）。两次都过才算数，所以被接受的名字再判一遍仍然被接受
+	const out = cleanName(raw);
+	return nameContactError(raw, strict) || (out && nameContactError(out, strict)) ? '' : out;
+}
+
+/** 名字过不过得了现在的起名规则。过不了的老名字在在线频道显示成「旅人」，可以改一次（renamePlayer） */
+export const nameNeedsFix = (name: unknown): boolean => !checkedName(name);
+
+/**
+ * 改名（v112）：只对「现在的名字过不了起名规则」的玩家开放。改完的新名字一定合规，所以自然只能改一次，不需要冷却和存档字段。
+ * 举报、屏蔽都按 id 哈希认人，改名逃不掉。纯函数，不改入参。
+ */
+export function renamePlayer(state: PlayerState, raw: unknown): { ok: boolean; state: PlayerState; msg: string } {
+	if (!nameNeedsFix(state.name)) return { ok: false, state, msg: '现在的名字没问题，不用改。' };
+	if (typeof raw !== 'string' || !raw.trim()) return { ok: false, state, msg: '先填一个新名字。' };
+	const name = checkedName(raw);
+	// 「改完一定合规、所以只能改一次」由这里保证，不靠 checkedName 的实现细节
+	if (!name || nameNeedsFix(name)) return { ok: false, state, msg: '这个名字不能用：别带电话、网址或账号，也别太长。' };
+	return { ok: true, state: { ...state, name, rev: nextRev(state.rev) }, msg: `名字改成「${name}」了。` };
 }
 
 const num = (v: unknown, lo: number, hi: number, dflt: number) =>
@@ -345,6 +365,8 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 	const cleanOrigin = ORIGINS.some((o) => o.id === r.origin) ? r.origin : ORIGINS[0].id;
 	const cleanDay = Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440);
 	const visa = cleanVisa(r.visa, cleanOrigin, cleanDay, knownCareers);
+	const wd = Math.floor(Math.max(num(r.workDay, -1, 1e7, -1), num(r.job?.lastDay, -1, 1e7, -1)));
+	const job = cleanJob(r.job, knownLocs);
 	const out: PlayerState = {
 		v: target,
 		id: r.id,
@@ -375,10 +397,13 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		})(),
 		inventory: cleanInventory(r.inventory),
 		relations: cleanRelations(r.relations),
-		job: cleanJob(r.job, knownLocs),
+		job,
 		careerLevels: cleanCareerLevels(r.careerLevels, r.job, knownLocs),
 		// 旧存档没有这个字段：用当前工作的 lastDay 补上
-		workDay: Math.floor(Math.max(num(r.workDay, -1, 1e7, -1), num(r.job?.lastDay, -1, 1e7, -1))),
+		workDay: wd,
+		// 最近一次上完班的日子（v112）。旧存档没有这个字段：按 workDay 补（分不出那一班有没有上完，按上完算）；不会比 workDay 晚。
+		// 现在这份工作已经算过班次、这里却还是 −1：是在不认识这个字段的旧代码上完的班（线上在几个分支之间切换时会有），也按 workDay 补
+		shiftDay: r.shiftDay === undefined || (job && job.shifts > 0 && num(r.shiftDay, -1, 1e7, -1) < 0) ? wd : Math.min(wd, Math.floor(num(r.shiftDay, -1, 1e7, -1))),
 		volunteer: cleanVolunteer(r.volunteer, num(r.clock, 0, CAPS.clock, START_CLOCK), opts.now === undefined ? undefined : realDayOf(opts.now)),
 		illness: cleanIllness(r.illness, num(r.clock, 0, CAPS.clock, START_CLOCK)),
 		visa,

@@ -54,6 +54,7 @@ test('到了第 2 天解开第 2 组（前面没做完的也留着）；第 1 �
 		visited: { perth: 1, fremantle: 1 },
 		job: { career: 'barista', level: 0 } as never,
 		workDay: 1,
+		shiftDay: 1,
 	});
 	const g = guideView(busy)!;
 	assert.equal(g.day, 3, '第 1、2 组都做完，提前解开第 3 组');
@@ -70,6 +71,7 @@ test('过了第三天、或者十步全做完就不显示', () => {
 		visited: { perth: 1, fremantle: 1, rottnest: 1 },
 		job: { career: 'barista', level: 0 } as never,
 		workDay: 1,
+		shiftDay: 1,
 		home: { type: 'room', loc: 'perth', furniture: {} } as never,
 		venueCd: { meal: 1 },
 		onboard: { feats: [], tips: ['sync-kept'], back: null, off: false },
@@ -83,4 +85,25 @@ test('指南只读存档，不改入参', () => {
 	const before = structuredClone(s);
 	guideView(s);
 	assert.deepEqual(s, before);
+});
+
+test('v112：上班途中晕倒不算「上一个班」；上完的班才算', () => {
+	const job = { career: 'barista', loc: 'perth', level: 0, shifts: 0, good: 0, lastDay: -1 };
+	const faint = make({ loc: 'perth', clock: 1440 + 7 * 60, health: 3, needs: { hunger: 0, energy: 90, hygiene: 90, fun: 90, social: 90 }, job } as never);
+	const r = applyAction(faint, WA, { t: 'job', op: 'work' });
+	// 前置：这组数值确实在上班途中晕倒、班没算（否则下面是空转）
+	assert.ok(r.ok, r.msg);
+	assert.equal(r.collapsed, true);
+	assert.equal(r.state.job!.shifts, 0);
+	assert.equal(r.state.workDay, 1, '晕倒当天仍记 workDay（当天不能再上班）');
+	assert.equal(r.state.shiftDay, -1);
+	const g = guideView(r.state);
+	assert.ok(g, '第 2 天还在指南期内');
+	assert.equal(g!.steps.find((x) => x.id === 'shift')!.done, false, '晕倒的班不算上过第一班');
+	// 对照：同一个人身体好的时候上完班
+	const fine = applyAction({ ...faint, health: 100, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 } }, WA, { t: 'job', op: 'work' });
+	assert.ok(fine.ok && !fine.collapsed, fine.msg);
+	assert.equal(fine.state.job!.shifts, 1);
+	assert.equal(fine.state.shiftDay, 1);
+	assert.equal(guideView(fine.state)!.steps.find((x) => x.id === 'shift')!.done, true);
 });

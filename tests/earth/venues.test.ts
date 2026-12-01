@@ -192,6 +192,8 @@ test('有对应职业时按职业工资计，上满半个班算一个班次', ()
 	assert.ok(out.ok, out.msg);
 	assert.equal(out.state.job!.shifts, 1);
 	assert.match(out.msg, /算作一个班次/);
+	assert.equal(inn.state.shiftDay, -1, '只打上班卡不算上完班');
+	assert.ok(out.state.shiftDay >= 0 && out.state.shiftDay === out.state.workDay, '真实打卡上满半个班也写 shiftDay（v112：新手指南和漏斗看它）');
 	const gig = venueAction(venueAction(make(), R, { op: 'work', ...at(cafe) }, T0).state, R, { op: 'work', ...at(cafe) }, T0 + 200 * MIN);
 	assert.ok(out.state.cash - s.cash > gig.state.cash - make().cash, '职业时薪（含到岗加成）高于零工');
 });

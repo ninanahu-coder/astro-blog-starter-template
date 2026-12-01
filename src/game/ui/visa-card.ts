@@ -29,11 +29,15 @@ export function visaCardHtml(s: PlayerState, region: Region, esc: (s: unknown) =
 	const skilledDays = OCCUPATIONS.filter((o) => o.skilled || o.state || o.regional).reduce((best, o) => Math.max(best, visaExperienceDays(s, o.career)), 0);
 	const pts = visaPoints(s, undefined, skilledDays);
 	const ptsHtml = kind === 'pr' ? '' : `<details style="margin-top:6px"><summary>技术移民打分：${pts.total} 分（及格 ${VISA_RULES.points.pass}）</summary>${pts.lines.map((l) => `<p class="muted">${esc(l.label)}：+${l.pts}</p>`).join('')}<p class="muted">州政府提名另加：190 +5，491 +15。</p></details>`;
-	const routes = visaOptions(s, region).map(({ route, blocked, points }) =>
+	// 没有任何职业在 189 清单上时（v111 起），189 不占一行点不了的按钮，改成卡片末尾一句说明；过滤只在界面层，visaOptions 仍返回它
+	const offers = visaOptions(s, region);
+	const o189 = OCCUPATIONS.some((o) => o.skilled) ? undefined : offers.find(({ route }) => route.id === 'skilled');
+	const closedHtml = o189 ? `<p class="muted" style="margin-top:8px">${esc(`${o189.route.name}（${o189.route.sub}）：${o189.blocked ?? ''}`)}</p>` : '';
+	const routes = offers.filter((o) => o !== o189).map(({ route, blocked, points }) =>
 		`<div class="row" style="margin-top:8px"><span class="body">${esc(route.name)}（${esc(route.sub)}）· $${route.fee}<small>${esc(blocked ?? route.desc)}${points !== undefined ? ` · ${points} 分` : ''}</small></span><button data-visa="${esc(route.id)}" ${blocked ? 'disabled' : ''}>申请</button></div>`).join('');
 	const t = ieltsAt(s, region);
 	const ieltsHtml = t ? `<div class="row" style="margin-top:8px"><span class="body">考雅思 · $${t.fee}<small>${esc(t.blocked ?? `${Math.round(VISA_RULES.ielts.minutes / 60)} 小时，约 ${Math.round(t.chance * 100)}% 的几率涨半分（魅力越高越容易）`)}</small></span><button data-visa-ielts ${t.blocked ? 'disabled' : ''}>报名</button></div>` : '';
 	return `<div class="card"><h3>${def.icon} 签证：${esc(def.name)}${def.sub ? `（${esc(def.sub)}）` : ''}</h3>
-		<p>${esc(status)} · ${facts.map(esc).join(' · ')}</p><p class="muted">${esc(def.desc)}</p>${ptsHtml}${routes}${ieltsHtml}
+		<p>${esc(status)} · ${facts.map(esc).join(' · ')}</p><p class="muted">${esc(def.desc)}</p>${ptsHtml}${routes}${ieltsHtml}${closedHtml}
 		<p class="muted" style="margin-top:8px">${esc(VISA_DISCLAIMER)}真实规定见 <a href="${esc(VISA_SOURCE.url)}" target="_blank" rel="noopener">${esc(VISA_SOURCE.name)}</a>。</p></div>`;
 }

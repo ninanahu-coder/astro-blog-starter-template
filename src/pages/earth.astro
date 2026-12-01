@@ -833,7 +833,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 		</style>
 
 		<script>
-			import { AVATARS, NAME_RAW_MAX, NEED_META, ORIGINS, SKILL_META, checkedName, cleanName, formatClock, nextRev, sanitizeState } from '../game/core/character.ts';
+			import { AVATARS, NAME_RAW_MAX, NEED_META, ORIGINS, SKILL_META, checkedName, cleanName, formatClock, nameNeedsFix, nextRev, sanitizeState } from '../game/core/character.ts';
 			import type { GameAction, RentalOp } from '../game/core/actions.ts';
 			import { npcStatus } from '../game/core/engine.ts';
 			import { ANIMALS, WILDLIFE_RULES } from '../game/data/wildlife.ts';
@@ -930,7 +930,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import type { SwapSide } from '../game/core/exchange.ts';
 			import { metList } from '../game/core/social.ts';
 			import { liveBlocked, liveCalendar, liveDateLabel } from '../game/core/live.ts';
-			import { isBlocked, REPORT_REASONS } from '../game/core/safety.ts';
+			import { emoteGate, isBlocked, REPORT_REASONS } from '../game/core/safety.ts';
 			import type { WeeklyGoal } from '../game/core/weekly.ts';
 			import { cleanNote, NOTE_MAX, NOTES_PER_LOC } from '../game/core/notes.ts';
 			import { realDayOf } from '../game/core/daily.ts';
@@ -1065,6 +1065,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let media: MediaManifest = EMPTY_MEDIA;
 			let voicePlayer: HTMLAudioElement | null = null;
 			let ws: WebSocket | null = null;
+			let emoteLast: Record<string, number> = {}; // 表情的本地冷却：目标哈希 → 上次发送时刻
 			// 在线频道断线重连（v106）：只留一个定时器，间隔从 5 秒起每次翻倍、最长 60 秒，连上后复位。
 			// 以前每次切回前台都会多出一条并行的重试链，被拒的连接会把同一网络的握手名额耗光
 			let wsRetry: ReturnType<typeof setTimeout> | null = null;
@@ -1491,6 +1492,35 @@ const cardLines = guilloche(400, 260, 14, 9);
 			/** 把屏蔽名单告诉在线频道：服务器不再把这些人的聊天、表情转过来 */
 			function sendMute() {
 				if (state && ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'mute', ids: Object.keys(state.blocked ?? {}) }));
+			}
+			/** 改名（只有名字不合规的玩家看得到入口）：服务端说了算；成功后在线频道用新名字重连 */
+			async function renameMe(name: string) {
+				if (!state || !cred || busy) return;
+				busy = true;
+				actGen++;
+				document.body.classList.add('busy');
+				let ok = false;
+				try {
+					const { data } = await api({ action: 'rename', id: cred.id, key: cred.key, rev: state.rev, name });
+					if (data?.state) adopt(data.state);
+					ok = !!data?.ok;
+					if (data?.msg) toast(data.msg);
+				} catch {
+					toast('网络断开了，联网后才能改名');
+				} finally {
+					busy = false;
+					document.body.classList.remove('busy');
+				}
+				if (ok) { notesAt = 0; marketAt = 0; } // 留言板和交易所里自己的署名换了：下次打开重新拉
+				if (ok && ws) {
+					// 在线频道的名字是连接时带上的：断开重连（照换区域那段，先置空再关，不走断线重连的等待）
+					const old = ws;
+					ws = null;
+					peers.clear();
+					old.close();
+					connect();
+				}
+				render();
 			}
 			async function safetyOp(op: 'block' | 'unblock' | 'report', extra: Record<string, unknown>) {
 				if (!state || !cred || busy) return;
@@ -3116,13 +3146,15 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}
 				const sections: Record<string, string[]> = { overview: ['mood', 'me', 'visa', 'skills', 'derived'], assets: ['assets', 'invest', 'bank', 'life', 'ins', 'bag', 'world'], people: ['rels'] };
 				const head = `<div class="card me-head"><span class="avatar">${s.avatar}</span><span class="name"><b>${esc(s.name)}</b><span>${esc(origin.name)}${s.traits.length ? ' · ' + s.traits.map((id) => esc(getTrait(id)?.name ?? '')).join(' · ') : ''} · 第 ${dayOf(s.clock) + 1} 天</span></span></div>`;
+				// 名字过不了现在的起名规则（多半是带了一长串数字）：在线频道里别人看到的是「旅人」，给一次改名的机会（v112）
+				const renameHtml = nameNeedsFix(s.name) ? `<div class="card"><div class="row"><span class="body">改个名字<small>你的名字带了一长串数字或账号，在线频道里别人看到的是「旅人」。可以改一次。</small></span><button data-rename="1">改名</button></div></div>` : '';
 				// 「更新」页（第 48 轮）：打开时记下已读；没看过的批次在标签上标「新」
 				void loadNews();
 				if (news && meTab === 'news') store.set(news.NEWS_SEEN_KEY, String(news.CHANGELOG_LATEST));
 				const fresh = news ? news.unseenNews(news.parseNewsSeen(store.get(news.NEWS_SEEN_KEY))) : 0;
 				const seg = `<div class="seg" role="tablist">${ME_TABS.map(([id, label]) => `<button role="tab" data-metab="${id}" class="${meTab === id ? 'on' : ''}" aria-selected="${meTab === id}">${tx(label)}${id === 'news' && fresh ? `<span class="new-tag">${tx('me.news.new')}</span>` : ''}</button>`).join('')}</div>`;
 				const bodyHtml = meTab === 'career' ? panelCareer() : meTab === 'log' ? panelLog() : meTab === 'sync' ? panelSync() : meTab === 'news' ? panelNews() : (sections[meTab] ?? sections.overview).map((k) => card[k as keyof typeof card]).join('');
-				return head + seg + bodyHtml;
+				return head + renameHtml + seg + bodyHtml;
 			}
 
 			/** 共同事件：这里的队伍（加入/开始/退出）和这里能发起的事 */
@@ -3721,7 +3753,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			});
 			document.addEventListener('click', (e) => {
 				gestured = true;
-				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-career],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost]');
+				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-rename],[data-career],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost]');
 				// 打开了环境音或音乐、但还没出过声：第一次点页面任何地方时解锁音频（浏览器的自动播放限制）
 				if (!audio && (prefs.ambience || prefs.music)) { try { ensureAudio(); } catch {} syncScene(); }
 				if (!t || !state || (t as HTMLButtonElement).disabled) return;
@@ -4083,7 +4115,23 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.trail) trailDo(d.trail);
 				else if (d.redeem) void redeemDo(d.redeem);
 				else if (d.redeemConfirm) void redeemConfirm(d.redeemConfirm);
-				else if (d.emote && d.to) { ws?.send(JSON.stringify({ t: 'emote', to: d.to, kind: d.emote })); toast(`你向对方 ${d.emote}`); }
+				else if (d.rename) {
+					const name = prompt('新名字（最多 12 个字，不要带电话、网址或账号）', '');
+					if (name === null) return;
+					const bad = name.trim() ? nameProblem(name) : '先填一个新名字';
+					if (bad) return toast(bad);
+					void renameMe(name);
+				}
+				else if (d.emote && d.to) {
+					// 服务端同一个人 5 秒只转发一个、多的直接丢不回话：这里自己记冷却，冷却内不发也不提示成功
+					if (ws?.readyState !== WebSocket.OPEN) toast('在线频道还没连上，稍后再试');
+					else {
+						const g = emoteGate(emoteLast, d.to, Date.now());
+						emoteLast = g.last;
+						if (!g.ok) toast('稍等一下再发');
+						else { ws.send(JSON.stringify({ t: 'emote', to: d.to, kind: d.emote })); toast(`你向对方 ${d.emote}`); }
+					}
+				}
 				else if ('qr' in d) {
 					if (qrHtml) { qrHtml = ''; renderPanel(); }
 					else {

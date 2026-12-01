@@ -224,6 +224,43 @@ test('买房声望每套房只给一次：卖了再买不能反复刷', () => {
 	assert.deepEqual(e.state.deeds, [flat.id, townhouse.id]);
 });
 
+test('v112 乔迁之喜：卖掉再买回同一套、再搬进去不能反复领', () => {
+	const has = (st: PlayerState) => st.moodlets.some((m) => m.id === 'new-home');
+	const strip = (st: PlayerState): PlayerState => ({ ...st, moodlets: st.moodlets.filter((m) => m.id !== 'new-home') });
+	const start = make({ cash: 600000, clock: at(10) });
+	const bought = buyProperty(start, WA, flat.id, false).state;
+	assert.equal(ownedProperty(bought, flat.id)!.lived, undefined, '第一次买的房没住过');
+	const in1 = moveIntoProperty(bought, flat.id);
+	assert.ok(in1.ok && has(in1.state), '第一次搬进去照样给');
+	// 卖掉 → 买回 → 再搬入：全款和贷款两条买入路径
+	const sold = sellProperty(strip(in1.state), flat.id);
+	assert.ok(sold.ok, sold.msg);
+	assert.equal(ownedProperty(sold.state, flat.id), undefined, '卖房删掉整条记录（lived 跟着没了）');
+	for (const withLoan of [false, true]) {
+		const back = buyProperty(sold.state, WA, flat.id, withLoan);
+		assert.ok(back.ok, back.msg);
+		assert.equal(ownedProperty(back.state, flat.id)!.lived, true, `买回来的房不算新家（${withLoan ? '贷款' : '全款'}）`);
+		const in2 = moveIntoProperty(back.state, flat.id);
+		assert.ok(in2.ok, in2.msg);
+		assert.ok(!has(in2.state), `买回再搬入不再给（${withLoan ? '贷款' : '全款'}）`);
+	}
+	assert.equal(ownedProperty(sold.state, flat.id), undefined, '不改入参');
+	// 没买过的另一套照样给
+	const other = buyProperty({ ...sold.state, loc: townhouse.loc }, WA, townhouse.id, false);
+	assert.ok(other.ok, other.msg);
+	const in3 = moveIntoProperty(other.state, townhouse.id);
+	assert.ok(in3.ok && has(in3.state), '另一套没买过的房照样给');
+	// 旧存档（没有 deeds）：名下没住过的房经清洗算买过，卖掉再买回也不给；不卖直接搬进去仍然给
+	const locs = new Set(WA.locations.map((l) => l.id));
+	const { deeds: _d, ...old } = bought;
+	const clean = sanitizeState(old, locs)!;
+	assert.deepEqual(clean.deeds, [flat.id]);
+	assert.ok(has(moveIntoProperty(clean, flat.id).state), '旧存档名下没住过的房，直接搬进去仍然给');
+	const reb = buyProperty(sellProperty(clean, flat.id).state, WA, flat.id, false);
+	assert.ok(reb.ok, reb.msg);
+	assert.ok(!has(moveIntoProperty(reb.state, flat.id).state), '旧存档卖掉再买回不给');
+});
+
 test('deeds 清洗：旧存档名下的房算发过；坏值不抛异常；幂等', () => {
 	const locs = new Set(WA.locations.map((l) => l.id));
 	const a = buyProperty(make({ cash: 400000, clock: at(10) }), WA, flat.id, false).state;

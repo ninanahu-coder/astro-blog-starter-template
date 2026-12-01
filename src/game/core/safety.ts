@@ -109,3 +109,21 @@ export function cleanBlocked(raw: unknown, cleanName: (v: unknown) => string): R
 	}
 	return out;
 }
+
+/** 同一来源对同一个人多久只转发一个表情（S-27）。服务端限流和页面的本地冷却共用 */
+export const EMOTE_PAIR_MS = 5000;
+/** 页面比服务端多等这么久：两次点击的网络延迟不同，卡着 5 秒整发出去仍可能被服务端丢 */
+export const EMOTE_CLIENT_PAD_MS = 500;
+
+/**
+ * 页面本地的表情冷却（v112）：服务端冷却内的表情直接丢、不回消息，页面不自己记就会提示「发出去了」。
+ * last 是「目标哈希 → 上次发送时刻」；返回能不能发和新的表（不改入参，顺手丢掉过期的记录）。
+ * 时钟往回拨时（now 比记录早）当作已过冷却，不会卡死。
+ */
+export function emoteGate(last: Record<string, number>, to: string, now: number, wait = EMOTE_PAIR_MS + EMOTE_CLIENT_PAD_MS): { ok: boolean; last: Record<string, number> } {
+	const next: Record<string, number> = Object.create(null);
+	for (const [k, t] of Object.entries(last)) if (now >= t && now - t < wait) next[k] = t;
+	if (Object.hasOwn(next, to)) return { ok: false, last: next };
+	next[to] = now;
+	return { ok: true, last: next };
+}

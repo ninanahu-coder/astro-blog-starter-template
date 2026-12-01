@@ -1,8 +1,9 @@
 // 屏蔽与举报（第 24 批）：纯函数规则、服务端的屏蔽 / 举报 / 自动隐藏 / 送礼拦截、在线频道的屏蔽和联系方式过滤
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { addReport, BLOCK_MAX, blockPlayer, isBlocked, REPORT_HIDE_BY, REPORT_KEEP, REPORT_WINDOW_DAYS, REPORTS_PER_DAY, reportHidden, unblockPlayer, type ReportRec } from '../../src/game/core/safety.ts';
+import { addReport, BLOCK_MAX, blockPlayer, EMOTE_CLIENT_PAD_MS, EMOTE_PAIR_MS, emoteGate, isBlocked, REPORT_HIDE_BY, REPORT_KEEP, REPORT_WINDOW_DAYS, REPORTS_PER_DAY, reportHidden, unblockPlayer, type ReportRec } from '../../src/game/core/safety.ts';
 import { contactError } from '../../src/game/core/notes.ts';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import { EarthWorld } from '../../src/game/server/world.ts';
@@ -420,4 +421,79 @@ test('在线频道：屏蔽了谁就收不到他的聊天和表情；带联系�
 	w.onMessage(b, JSON.stringify({ t: 'mute', ids: [] }), locs);
 	w.onMessage(a, JSON.stringify({ t: 'chat', text: '又见面了' }), locs);
 	assert.equal(b.got.filter((m) => m.t === 'chat').length, 1, '解除后又能收到');
+});
+
+test('v112 在线频道：游客发表情不转发、回一句说明，也不占别人的冷却', () => {
+	const w = new EarthWorld({ storage: {} } as never, {}) as any;
+	const box = () => ({ got: [] as any[], send(m: string) { this.got.push(JSON.parse(m)); } });
+	const g = box(), a = box(), b = box();
+	w.sockets.set(g, { id: 'gggggggggggg'.replace(/g/g, 'd'), name: '旅人', avatar: '🧑', loc: 'perth' });
+	w.sockets.set(a, { id: 'aaaaaaaaaaaa', name: 'A', avatar: '🧑', loc: 'perth' });
+	w.sockets.set(b, { id: 'bbbbbbbbbbbb', name: 'B', avatar: '🧑', loc: 'perth' });
+	w.guests.add(g);
+	const locs = new Set(WA.locations.map((l) => l.id));
+	w.onMessage(g, JSON.stringify({ t: 'emote', to: 'bbbbbbbbbbbb', kind: '👋' }), locs);
+	assert.equal(b.got.length, 0, '游客的表情不转发');
+	assert.deepEqual(g.got.map((m) => m.t), ['notice'], '游客自己收到一句说明');
+	assert.match(g.got[0].msg, /先创建角色/);
+	assert.ok(!/B|bbbbbbbbbbbb/.test(g.got[0].msg), '说明里不透露对方的信息');
+	// 目标不存在时说明一样：不能用来探测谁在线
+	w.onMessage(g, JSON.stringify({ t: 'emote', to: 'ffffffffffff', kind: '👋' }), locs);
+	assert.deepEqual(g.got[1], g.got[0]);
+	// 游客那两次没占冷却：同一来源的真实玩家紧接着发，照常送达
+	w.onMessage(a, JSON.stringify({ t: 'emote', to: 'bbbbbbbbbbbb', kind: '👋' }), locs);
+	assert.equal(b.got.filter((m) => m.t === 'emote').length, 1);
+});
+
+test('v112 表情本地冷却 emoteGate：同一个人 5.5 秒内只放一个；不同的人互不影响；不改入参；时钟回拨不卡死', () => {
+	const t0 = 1_000_000;
+	const a = emoteGate({}, 'aaaaaaaaaaaa', t0);
+	assert.equal(a.ok, true);
+	assert.deepEqual({ ...a.last }, { aaaaaaaaaaaa: t0 });
+	// 冷却内（含服务端的 5 秒整和页面多等的 0.5 秒之内）不放
+	for (const dt of [0, 1, EMOTE_PAIR_MS, EMOTE_PAIR_MS + EMOTE_CLIENT_PAD_MS - 1]) {
+		const b = emoteGate(a.last, 'aaaaaaaaaaaa', t0 + dt);
+		assert.equal(b.ok, false, `+${dt}ms`);
+		assert.equal(b.last.aaaaaaaaaaaa, t0, '被拦的那次不刷新冷却');
+	}
+	const c = emoteGate(a.last, 'aaaaaaaaaaaa', t0 + EMOTE_PAIR_MS + EMOTE_CLIENT_PAD_MS);
+	assert.equal(c.ok, true, '到点放行');
+	assert.equal(c.last.aaaaaaaaaaaa, t0 + EMOTE_PAIR_MS + EMOTE_CLIENT_PAD_MS);
+	// 页面等的时间必须比服务端长，否则卡着点发仍会被丢
+	assert.ok(EMOTE_CLIENT_PAD_MS > 0);
+	// 另一个人不受影响；过期的记录顺手清掉
+	const d = emoteGate(a.last, 'bbbbbbbbbbbb', t0 + 1);
+	assert.equal(d.ok, true);
+	assert.deepEqual(Object.keys(d.last).sort(), ['aaaaaaaaaaaa', 'bbbbbbbbbbbb']);
+	const e = emoteGate(d.last, 'cccccccccccc', t0 + 60_000);
+	assert.deepEqual(Object.keys(e.last), ['cccccccccccc'], '过期的记录不留');
+	// 不改入参
+	const frozen = Object.freeze({ aaaaaaaaaaaa: t0 });
+	emoteGate(frozen, 'aaaaaaaaaaaa', t0 + 10);
+	emoteGate(frozen, 'bbbbbbbbbbbb', t0 + 10);
+	assert.deepEqual(frozen, { aaaaaaaaaaaa: t0 });
+	// 时钟往回拨：当作已过冷却
+	assert.equal(emoteGate(a.last, 'aaaaaaaaaaaa', t0 - 1).ok, true);
+	// 怪键不抛异常
+	assert.equal(emoteGate({}, '__proto__', t0).ok, true);
+});
+
+test('v112 表情接线：页面先看连接、再过本地冷却，通过了才发送并提示成功；服务端对游客回一句说明', () => {
+	const page = readFileSync('src/pages/earth.astro', 'utf8');
+	const i = page.indexOf('else if (d.emote && d.to) {');
+	const j = page.indexOf("else if ('qr' in d)", i);
+	assert.ok(i > 0 && j > i);
+	const seg = page.slice(i, j);
+	const gate = seg.indexOf('emoteGate('), send = seg.indexOf('ws.send('), okToast = seg.indexOf('你向对方');
+	assert.ok(seg.indexOf('readyState') >= 0 && seg.indexOf('readyState') < gate, '先看连接：没连上不占冷却');
+	assert.ok(gate > 0 && gate < send && send < okToast, '过了冷却才发送，发了才提示成功');
+	assert.equal(seg.split('你向对方').length, 2, '成功提示只有一处');
+	assert.match(seg, /稍等一下再发/);
+	assert.match(seg, /emoteLast = g\.last;/, '过闸后要把冷却记下来');
+	assert.match(seg, /if \(!g\.ok\) toast\([^)]*\);\s*else \{ ws\.send\(/, '被冷却拦下不发送');
+	const world = readFileSync('src/game/server/world.ts', 'utf8');
+	const k = world.indexOf("case 'emote':");
+	const block = world.slice(k, world.indexOf('break;', k));
+	assert.match(block, /this\.guests\.has\(ws\)[^\n]*t: 'notice'/, '游客发表情有回话');
+	assert.doesNotMatch(world, /const EMOTE_PAIR_MS/, '冷却时长只在 safety.ts 定义一处');
 });
