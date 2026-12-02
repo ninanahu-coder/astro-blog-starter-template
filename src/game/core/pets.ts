@@ -164,22 +164,32 @@ export function petAction(prev: PlayerState, region: Region, op: PetOp): ActionR
 		case 'pickup': {
 			// 超期没接：寄养所照样照顾，接的时候补交超出的天数；钱不够先从高息储蓄补，再不够先付能付的（游戏简化，不做惩罚）。
 			// 不取储蓄的话，接狗前把现金全存进储蓄就能白躲这笔钱
-			const over = Math.max(0, t - pet.board!.until);
-			const owe = over * def.board;
-			const drawn = drawSavings(state, owe);
-			const due = Math.min(state.cash, owe);
-			state.cash -= due;
+			const note = settleBoardOverdue(state, pet, def, t);
 			state.pet = { ...pet, board: null, fedDay: t };
-			msg = `把${pet.name}从寄养所接回来了${due ? `，补交超期 ${over} 天的寄养费 $${due}${drawn ? `（其中 $${drawn} 从高息储蓄里取）` : ''}` : ''}。`;
+			msg = `把${pet.name}从寄养所接回来了${note ? `，${note}` : ''}。`;
 			break;
 		}
-		case 'rehome':
+		case 'rehome': {
+			// 寄养超期的也要先结清（v117）：以前直接送走不收，超期久了「送走再领一只」比回去接便宜
+			const note = settleBoardOverdue(state, pet, def, t);
 			state.pet = null;
-			msg = `把${pet.name}送回了救助站，工作人员会给它找一个新家。`;
+			msg = `把${pet.name}送回了救助站，工作人员会给它找一个新家${note ? `；${note}` : ''}。`;
 			break;
+		}
 	}
 	log(state, msg);
 	return { ok: true, state, msg };
+}
+
+/** 结清超期没接的寄养费（原地修改）：接回和送走共用。返回一句说明，没有超期返回空串 */
+function settleBoardOverdue(state: PlayerState, pet: Pet, def: PetKindDef, t: number): string {
+	if (!pet.board) return '';
+	const over = Math.max(0, t - pet.board.until);
+	const owe = over * def.board;
+	const drawn = drawSavings(state, owe);
+	const due = Math.min(state.cash, owe);
+	state.cash -= due;
+	return due ? `补交超期 ${over} 天的寄养费 $${due}${drawn ? `（其中 $${drawn} 从高息储蓄里取）` : ''}` : '';
 }
 
 /** 寄养 days 天：先付清，宠物留在当地寄养所 */

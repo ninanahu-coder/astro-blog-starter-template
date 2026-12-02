@@ -146,6 +146,14 @@ export function cutHolding(state: PlayerState, id: string, units: number, all: b
  * 取出的钱在生涯统计里记成「其他」收入，和玩家自己先卖储蓄再付钱记的一样，这样随后的那笔扣款才会按足额记进支出。
  * 部分取出后，剩余持仓的市值（向下取整）可能因浮点误差比「原市值 − 取出额」少 $1，和手动卖出一部分的情况相同。
  */
+/** 高息储蓄现在全取能到手多少（只读；储蓄有手续费时按 0 算，和 drawSavings 同一口径） */
+export function savingsAvailable(state: PlayerState): number {
+	const def = getAsset('savings');
+	const h = state.holdings?.savings;
+	if (!def || def.fee !== 0 || !h || !(h.units > 0)) return 0;
+	return Math.max(0, sellValue(def, h.units, assetPrice(state, def)));
+}
+
 export function drawSavings(state: PlayerState, need: number): number {
 	const short = Math.ceil(need - state.cash);
 	if (!(short > 0)) return 0;

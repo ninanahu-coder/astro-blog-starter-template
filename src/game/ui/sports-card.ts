@@ -2,7 +2,7 @@
 // 只拼 HTML，不改存档；所有文字插值经过调用方传入的 esc()。规则见 core/sports.ts。
 import type { PlayerState, Region } from '../core/types.ts';
 import { getLocation } from '../core/engine.ts';
-import { clubBonusFor, clubSessionBlocked, clubsAt, fmtSecs, formOf, getClub, getRace, getSport, raceOdds, racesSoon } from '../core/sports.ts';
+import { clubBonusFor, clubRenewBlocked, clubSessionBlocked, clubsAt, fmtSecs, formOf, getClub, getRace, getSport, raceOdds, racesSoon } from '../core/sports.ts';
 import { dateLabel, dayOf, hoursLabel } from '../core/time.ts';
 import { MEDALS, SPORT_RULES, SPORTS } from '../data/sports.ts';
 import { progressRow } from './growth.ts';
@@ -48,7 +48,7 @@ export function sportsCard(s: PlayerState, region: Region, esc: Esc): string {
 		const why = clubSessionBlocked(s, region);
 		const bonus = clubBonusFor(s, clubDef.sport);
 		clubHtml = `<p style="margin-top:10px">${clubDef.icon} ${esc(clubDef.name)} · ${esc(left > 0 ? `会员还剩 ${left} 天` : '会费已到期')} · 训练课 ${hoursLabel(clubDef.meet)} 在${esc(locName(clubDef.loc))}。队友：${clubDef.mates.map((m) => `${m.icon} ${esc(m.name)}`).join('、')}。${bonus ? esc(`最近练过，同项目比赛 +${bonus}。`) : ''}</p>
-			<div class="inline" style="margin-top:6px">${btn('club', clubDef.id, '上训练课', why)}${clubDef.loc === s.loc ? btn('join', clubDef.id, `续费 $${clubDef.fee}`, s.cash < clubDef.fee ? '钱不够' : undefined, clubDef.fee) : ''}${btn('quit', clubDef.id, '退出')}</div>${why && left > 0 ? `<p class="muted">${esc(why)}</p>` : ''}`;
+			<div class="inline" style="margin-top:6px">${btn('club', clubDef.id, '上训练课', why)}${clubDef.loc === s.loc ? btn('join', clubDef.id, `续费 $${clubDef.fee}`, clubRenewBlocked(s, clubDef.id) ?? (s.cash < clubDef.fee ? '钱不够' : undefined), clubDef.fee) : ''}${btn('quit', clubDef.id, '退出')}</div>${why && left > 0 ? `<p class="muted">${esc(why)}</p>` : ''}`;
 	}
 	const joinable = clubsHere.filter((c) => c.id !== club?.id);
 	if (joinable.length) {

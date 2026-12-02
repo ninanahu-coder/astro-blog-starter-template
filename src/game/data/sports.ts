@@ -69,6 +69,8 @@ export const SPORT_RULES = {
 	entriesMax: 10,
 	/** 俱乐部：会费管多少天；训练课准备度倍率；近几天上过课比赛有队友加成 */
 	clubDays: 28,
+	/** 会费最多预付到今天之后几期（v117：续费和存档清洗共用；以前续费不设限，清洗却只留 13 期，多续的白扣钱） */
+	clubAhead: 13,
 	clubFormMult: 1.5,
 	clubBonusDays: 7,
 	clubBonus: 4,

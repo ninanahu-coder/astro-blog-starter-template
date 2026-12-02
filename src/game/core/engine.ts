@@ -25,7 +25,7 @@ import { CAREERS, GOOD_BONUS, PROMOTE_GOOD, PROMOTE_SHIFTS, SHIFT_DC } from '../
 import { BOND_WEEKS, HOMES } from '../data/housing.ts';
 import { areaOf } from '../data/areas-base.ts';
 import { ODDS, RENTAL, RENTAL_BODIES, SCAM_TIP } from '../data/rental.ts';
-import { applicantsFor, applyOdds, claimOutcome, endLease, leaseMatches, moveOutSplit, needsLease, oddsLabel, paidAhead, rejectReason, rejectedToday, renew, renewBlocked, rentalTick, rentalWeek, rentDue, scamAd, startLease, viewedOk, type OddsInput, type ScamAd } from './rental.ts';
+import { addRejected, applicantsFor, applyOdds, claimOutcome, endLease, leaseMatches, moveOutSplit, needsLease, oddsLabel, paidAhead, rejectReason, rejectedToday, renew, renewBlocked, rentalTick, rentalWeek, rentDue, scamAd, startLease, viewedOk, type OddsInput, type ScamAd } from './rental.ts';
 import { PROPERTIES } from '../data/properties.ts';
 import { careerPayMult, fuelMult, hiringFrozen, loanRateMult, rentOn, type FareKind } from './world.ts';
 import { downPayment, FINANCE, loanCap, loanPayment, propertyEquity, repairRange, saleNote, saleProceeds, vehicleDuty, weeklyInterest, weeklyPrincipal } from './finance.ts';
@@ -58,7 +58,7 @@ import { settleLoss } from './insurance.ts';
 import { applyCare, careAvailableAt, careOutcome, currentIllness, getCare, getCondition, illnessBlock, illnessTick, injure, loadOfActivity, loadOfEffect, startIllness, type CareOutcome } from './health.ts';
 import { CARE, type CareKind } from '../data/health.ts';
 import { modeNeeds, transitOptions, WALK_STAMINA_PER_KM, withRouteFare } from './transport.ts';
-import { drawSavings, holdingsValue } from './market.ts';
+import { drawSavings, holdingsValue, savingsAvailable } from './market.ts';
 import { bodyScaled, gainNeed, passTime } from './vitals.ts';
 import { NEED_KEYS, SKILL_KEYS } from './types.ts';
 import { activeMates, afterSleepFlat, emptyFlatshare, fillAutoMates, flatRentDue, homeKey, settleFlatWeek } from './flatmates.ts';
@@ -1322,8 +1322,8 @@ function weeklyTick(state: PlayerState, region: Region) {
 		const c2 = state.cash;
 		for (const line of lawWeekly(state)) log(state, line);
 		tallyCash(state, 'other', state.cash - c2); // 生涯统计：自动扣的罚款（合并 main 后）
-		const c3 = state.cash;
-		for (const m of taxTick(state)) log(state, m);
+		let c3 = state.cash;
+		for (const m of taxTick(state, (n) => { c3 += n; })) log(state, m);
 		tallyCash(state, 'other', state.cash - c3); // 生涯统计：自动扣的分期欠税（税务合并 main 后）
 	}
 }
@@ -1503,8 +1503,7 @@ export function applyForHome(prev: PlayerState, region: Region, homeId: string, 
 		const r = rentHome(state, region, homeId, term);
 		return r.ok ? { ...r, msg: `申请通过！${r.msg}` } : r;
 	}
-	const rj = state.rental.rejected;
-	state.rental.rejected = rj && rj.loc === state.loc && rj.day === day ? { ...rj, homes: rj.homes.includes(homeId) ? rj.homes : [...rj.homes, homeId] } : { loc: state.loc, day, homes: [homeId] }; // 同一天被拒的每套都记下，换一套再试也挡不住重抽（合并 main 后复核）
+	state.rental.rejected = addRejected(state.rental.rejected, state.loc, homeId, day); // 同一天被拒的每套都记下，换一套、换个地方再回来都挡不住重抽（v117）
 	if (advance(state, RENTAL.applyMin, region)) return collapsedResult(state);
 	const msg = `${offer.home.name}的申请没通过：${rejectReason(input)}。明天可以再试，或者换一套。`;
 	log(state, msg);
@@ -1897,7 +1896,7 @@ export function experiencesAt(state: PlayerState, region: Region): ExperienceOff
 	return EXPERIENCES.filter((e) => e.loc === state.loc && (!e.festival || festivalActive(e.festival, state.clock))).map((exp) => ({
 		exp,
 		first: !state.collected.includes(exp.id),
-		blocked: !isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : state.cash < exp.price ? `需要 $${exp.price}` : undefined,
+		blocked: !isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : exp.exposed === 'sea' && weatherAt(state).closesSea ? '今天有风暴，出海的项目取消了' : state.cash < exp.price ? `需要 $${exp.price}` : undefined,
 	}));
 }
 
@@ -2027,13 +2026,13 @@ export function relaxAtHome(prev: PlayerState, region: Region): ActionResult {
 export const getProperty = (id: string): PropertyDef | undefined => PROPERTIES.find((p) => p.id === id);
 export const ownedProperty = (state: PlayerState, id: string): OwnedProperty | undefined => state.properties.find((p) => p.id === id);
 
-/** 净资产 = 现金 + 车辆残值（按里程折旧）+ 住处家具折现 + 租房押金 + 各房产（按正常卖出到手价，已扣贷款）+ 金融资产（按今天价格卖出的到手价）− 欠银行的钱（信用卡、贷款、先买后付） */
+/** 净资产 = 现金 + 车辆残值（按里程折旧）+ 住处家具折现 + 租房押金 + 各房产（按正常卖出到手价，已扣贷款）+ 金融资产（按今天价格卖出的到手价）− 欠银行的钱（信用卡、贷款、先买后付）− 欠税和没交的罚款（v117：以前不扣，欠着税身家和榜单照算） */
 export function netWorth(state: PlayerState): number {
 	const estate = state.properties.reduce((sum, p) => {
 		const def = getProperty(p.id);
 		return sum + (def ? propertyEquity(def, p.loan) : 0);
 	}, 0);
-	return state.cash + resaleValue(state.vehicle, state.car.km) + furnitureValue(state) + (state.home?.bond ?? 0) + paidAhead(state) + estate + holdingsValue(state) - bankDebt(state.bank);
+	return state.cash + resaleValue(state.vehicle, state.car.km) + furnitureValue(state) + (state.home?.bond ?? 0) + paidAhead(state) + estate + holdingsValue(state) - bankDebt(state.bank) - (state.tax?.debt ?? 0) - (state.law?.owed ?? 0);
 }
 
 /** 每周结算里的房产部分。顺序：租金收入 → 维修 → 物业费与还款 → 断供处理 */
@@ -2070,12 +2069,16 @@ function settleProperties(state: PlayerState, region: Region): number {
 		const interest = weeklyInterest(p.loan, loanRateMult(day)); // 世界事件：利率
 		const principal = weeklyPrincipal(def, p.loan);
 		const due = def.weekly + (p.loan > 0 ? interest + principal : 0);
+		// 现金不够先从高息储蓄补（v117）：以前只看现金，没付的物业费不追缴，结算前把钱存进储蓄、隔两期付一期就能少交三分之二。
+		// 这一期不能只付一部分，所以加上储蓄也凑不够就不动储蓄（不然取空了照样记欠款）
+		const drawnDue = state.cash < due && state.cash + savingsAvailable(state) >= due ? drawSavings(state, due) : 0;
+		drawnSum += drawnDue;
 		if (state.cash >= due) {
 			state.cash -= due;
 			if (p.rented) recordRentCost(state, def.weekly + (p.loan > 0 ? interest : 0)); // 出租期间的物业费和利息可抵扣，本金不行
 			p.loan -= principal;
 			p.missed = 0;
-			log(state, `周结算：${def.name}物业费 $${def.weekly}${interest + principal ? `，还款 $${interest + principal}（剩余贷款 $${p.loan}）` : ''}。`);
+			log(state, `周结算：${def.name}物业费 $${def.weekly}${interest + principal ? `，还款 $${interest + principal}（剩余贷款 $${p.loan}）` : ''}${drawnDue ? `（其中 $${drawnDue} 从高息储蓄里取）` : ''}。`);
 			continue;
 		}
 		p.missed++;

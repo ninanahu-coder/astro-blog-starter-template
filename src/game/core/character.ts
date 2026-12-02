@@ -644,7 +644,7 @@ export function cleanSport(raw: unknown, clock: number): PlayerState['sport'] {
 	out.hday = day(r.hday, 0) ?? -1;
 	const c = r.club;
 	if (c && typeof c === 'object' && CLUBS.some((x) => x.id === c.id)) {
-		const until = typeof c.until === 'number' && Number.isFinite(c.until) ? Math.floor(Math.max(0, Math.min(c.until, today + SPORT_RULES.clubDays * 13))) : 0;
+		const until = typeof c.until === 'number' && Number.isFinite(c.until) ? Math.floor(Math.max(0, Math.min(c.until, today + SPORT_RULES.clubDays * SPORT_RULES.clubAhead))) : 0;
 		out.club = { id: c.id, until, last: day(c.last, 0) ?? -1 };
 	}
 	const keyOk = (k: unknown): k is string => {

@@ -223,7 +223,7 @@ export interface RentalState {
 	refs: number; // 好的退租记录（推荐人）0–9
 	marks: number; // 被收房记录 0–9
 	viewed: { loc: string; home: string; day: number; n: number } | null; // 最近一次看房；n 是来看房的组数
-	rejected: { loc: string; day: number; homes: string[] } | null; // 今天在这个地点被拒的房型（合并 main 后复核：原来只记一套，换一套就能当天重抽）
+	rejected: { day: number; homes: string[] } | null; // 今天被拒的房，每条是「地点|房型」（v117：以前只记一个地点，在别处被拒会盖掉）；更早的说明：今天在这个地点被拒的房型（合并 main 后复核：原来只记一套，换一套就能当天重抽）
 	claim: { amount: number; prior: number; day: number } | null; // 退房时房东申请扣、还在托管机构的押金；prior 是申诉能要回的部分（交过入住检查报告时 = 原有损坏那部分，没交为 0）
 	scam: number; // 最近一次处理骗租广告（转了钱或识破）的游戏日，−1 为从未；当天不再显示那条广告
 }
@@ -455,6 +455,7 @@ export interface ExperienceDef {
 	respect: number; // 第一次体验的声望
 	festival?: string; // 只在这个节日期间开放
 	hours?: Hours;
+	exposed?: 'sea'; // 要出海或坐船：风暴天取消（v117）
 	fx: Effect;
 	desc: string;
 }
