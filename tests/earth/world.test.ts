@@ -159,7 +159,9 @@ test('引擎：周结算的出租收入和房贷还款按结算日的租金行�
 });
 
 test('引擎：房贷利息按利率系数；未传系数时与原公式一致', () => {
-	assert.equal(weeklyInterest(72000), 72);
+	assert.equal(weeklyInterest(72000), 83); // 72000 × 0.06 / 52
+	// 房贷基准利率 = 现金利率中心值 + 利差：finance.ts 写的是字面量，这里钉住两边相等
+	assert.ok(Math.abs(FINANCE.weeklyRate * 52 * 100 - (getIndicator('rate').center + WORLD_FX.mortgageSpread)) < 1e-9);
 	const pr = PROPERTIES[0];
 	const rHi = firstDay((d) => indicatorOn(getIndicator('rate'), d) >= 5);
 	assert.ok(weeklyInterest(72000, loanRateMult(rHi)) > 72);

@@ -27,8 +27,9 @@ export const NPC_LEAVE: NpcLeave[] = [
 
 /** 病假：每位 NPC 每天按季节有一个小概率开始生病，一病 1–maxDays 天。概率用「NPC + 游戏日」的哈希决定。【待平衡】 */
 export const NPC_SICK = {
-	rate: { spring: 0.01, summer: 0.008, autumn: 0.012, winter: 0.02 } as Record<SeasonId, number>,
-	maxDays: 2,
+	// v119：原来 1%/0.8%/1.2%/2%、最长 2 天，折合每游戏年约 2 天病假，冬夏差 2.5 倍；现在约 3.8 天、冬夏差约 1.7 倍，和玩家自己生病的量级对上
+	rate: { spring: 0.016, summer: 0.014, autumn: 0.018, winter: 0.024 } as Record<SeasonId, number>,
+	maxDays: 3,
 	note: '病了，请假在家',
 };
 

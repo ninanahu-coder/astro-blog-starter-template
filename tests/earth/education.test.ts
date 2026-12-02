@@ -21,6 +21,7 @@ const make = (over: Partial<PlayerState> = {}, origin = 'student'): PlayerState 
 	loc: 'perth',
 	cash: 5000,
 	needs: { ...rested },
+	certs: [], // v119 起留学生开局带英语学历；这里的用例从没有任何学历开始
 	...over,
 });
 const hourly = (minutes: number, pay: number) => pay / (minutes / 60);

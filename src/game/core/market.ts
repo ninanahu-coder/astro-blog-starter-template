@@ -9,7 +9,8 @@
 // 行情种子不发给客户端，所以玩家没法从前端代码推算明天的价格。
 // v106：行情种子只有 32 位，能从发给客户端的行情价穷举出来。有密钥的存档（state.rngKey，见 prf.ts）从 rngDay 的后一天起改用带密钥的 z，
 // rngDay 及以前仍按旧算法：老玩家已经看过的历史价格不变，走势在换算法那天不断档。
-import { ASSETS, MARKET_DAYS_MAX, QUOTE_DAYS } from '../data/assets.ts';
+import { ASSETS, MARKET_DAYS_MAX, QUOTE_DAYS, SAVINGS_SPREAD } from '../data/assets.ts';
+import { getIndicator, indicatorOn } from './world.ts';
 import { keyOf, prf32, PRF_MARKET } from './prf.ts';
 import { tallyCash } from './tally.ts';
 import { dayOf } from './time.ts';
@@ -63,6 +64,9 @@ export const deriveMarketSeed = (seed: number) => mix((seed ^ 0x5bd1e995) >>> 0)
 const cache = new Map<string, number[]>();
 const CACHE_MAX = 512;
 
+/** 高息储蓄第 day 天的年利率（小数）：现金利率减利差，不会是负的（v119） */
+export const savingsRateOn = (day: number) => Math.max(0, indicatorOn(getIndicator('rate'), day) - SAVINGS_SPREAD) / 100;
+
 function logLevels(seed: number, def: AssetDef, upTo: number, mk?: MarketKey): number[] {
 	const key = mk ? `${seed}:${def.id}:${mk.key}:${mk.from}` : `${seed}:${def.id}`;
 	let arr = cache.get(key);
@@ -75,6 +79,10 @@ function logLevels(seed: number, def: AssetDef, upTo: number, mk?: MarketKey): n
 	const sigma = def.vol / Math.sqrt(365);
 	while (arr.length <= upTo) {
 		const d = arr.length;
+		if (def.kind === 'cash') {
+			arr.push(arr[d - 1] + savingsRateOn(d) / 365); // 储蓄：按当天的利率连续计息，和种子无关
+			continue;
+		}
 		arr.push(arr[d - 1] + mu - (sigma * sigma) / 2 + (sigma ? sigma * shock(seed, def.id, d, mk && d > mk.from ? mk.key : '') : 0));
 	}
 	return arr;

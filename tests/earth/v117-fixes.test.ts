@@ -204,7 +204,7 @@ test('店铺口碑（v117）：存档清洗留一位小数，每天 +0.5 不再�
 });
 
 test('心愿「想学点新东西」（v117）：上学历课也算', () => {
-	const s = make({ wishes: ['learn'], wishDay: 5 } as never);
+	const s = make({ wishes: ['learn'], wishDay: 5, certs: [] } as never); // certs: []：v119 起留学生开局带英语，这里要能报英语班
 	const r = applyAction(s, WA, { t: 'study', id: 'english-class' } as never);
 	assert.ok(r.ok, r.msg);
 	assert.ok(!(r.state as unknown as { wishes: string[] }).wishes.includes('learn'), '心愿达成后从清单里去掉');

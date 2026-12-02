@@ -16,6 +16,7 @@ const at = (hour: number, day = 0) => day * 1440 + hour * 60;
 const make = (over: Partial<PlayerState> = {}): PlayerState => ({
 	...createCharacter({ id: 'cert-player', name: '证', avatar: '🧑', origin: 'student', region: 'wa', spawn: WA.spawn, seed: 7 }),
 	needs: { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 },
+	certs: [], // v119 起留学生开局带英语学历；这里的用例从没有任何证书开始
 	...over,
 });
 
