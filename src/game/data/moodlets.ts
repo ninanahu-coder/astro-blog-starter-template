@@ -70,3 +70,5 @@ export const MOODLETS: MoodletDef[] = [
 
 /** 存档里最多保留的状态数 */
 export const MOODLET_MAX = 12;
+/** 「乔迁之喜」（租房签约）和「家里多了一位成员」（领养）各自两次之间至少隔这么多天（v115）：以前每次签约、每次领养都给，换着租、领了送走再领可以一直续 */
+export const JOY_COOLDOWN_DAYS = 14;

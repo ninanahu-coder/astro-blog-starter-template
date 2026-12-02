@@ -1,6 +1,6 @@
 // 宠物规则（v31 第一版）：纯函数，不改入参，随机数只来自存档（起名用哈希，不推进种子）。
 // 设计文档 docs/earth-game/pets-wildlife.md。原则：适合所有玩家——没照顾只会让好感度下降，宠物不会离开、受伤或死亡。
-import { addMoodlet, applyEffect, clone, collapsedResult, fail, getLocation, log } from './engine.ts';
+import { addJoy, addMoodlet, applyEffect, clone, collapsedResult, fail, getLocation, log } from './engine.ts';
 import { checkedName, clamp100 } from './character.ts';
 import { drawSavings } from './market.ts';
 import { dayOf, period } from './time.ts';
@@ -117,7 +117,7 @@ export function adoptPet(prev: PlayerState, region: Region, kindId: string, from
 	if (applyEffect(state, { cash: -price, minutes: PET.adoptMinutes, needs: { fun: 10 } }, region)) return collapsedResult(state);
 	const t = today(state);
 	state.pet = { kind: kind.id, name: petName, from, since: t, bond: PET.startBond, fedDay: t, playDay: -1, walkDay: -1, vetDay: t, board: null };
-	addMoodlet(state, 'new-pet');
+	addJoy(state, 'pet', 'new-pet'); // 两次之间隔 JOY_COOLDOWN_DAYS 天：领了送走再领不再续（v115）
 	const msg = `${from === 'shelter' ? '从救助站领养了' : '从繁育者那里买了'}${kind.icon}${kind.name}「${petName}」，$${price}${kind.register ? `（含登记费 $${kind.register}）` : ''}。`;
 	log(state, msg);
 	return { ok: true, state, msg };

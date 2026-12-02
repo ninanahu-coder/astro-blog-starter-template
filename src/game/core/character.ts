@@ -186,6 +186,7 @@ export function createCharacter(opts: {
 		rental: emptyRental(),
 		properties: [],
 		deeds: [],
+		joyDay: { home: -1, pet: -1 },
 		flatshare: emptyFlatshare(),
 		bank: emptyBank(),
 		holdings: {},
@@ -410,6 +411,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		visaExp: cleanVisaExp(r.visaExp, visa, knownCareers),
 		...cleanEstate(r, knownLocs),
 		deeds: cleanDeeds(r.deeds, r.properties),
+		joyDay: cleanJoyDay(r.joyDay, num(r.clock, 0, CAPS.clock, START_CLOCK), r.moodlets),
 		flatshare: cleanFlatshare(r.flatshare, cleanEstate(r, knownLocs).home, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440)), // 对不上现在住处的室友记录清空（合并 main 时复核）
 		bank: cleanBank(r.bank, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440), Array.isArray(r.properties) && r.properties.some((p: any) => p && typeof p.loan === 'number' && p.loan > 0), new Set(VEHICLES.map((v) => v.id)), new Set(FURNITURE.map((f) => f.id))),
 		tax: cleanTax(r.tax, num(r.clock, 0, CAPS.clock, START_CLOCK)),
@@ -806,6 +808,32 @@ function cleanCareerLevels(raw: unknown, currentRaw?: unknown, knownLocs?: Set<s
 }
 
 /** 发过买房声望的房产：只留已知 id，按 PROPERTIES 顺序、不重复；现在名下的房一律算发过（旧存档没有这个字段，或是在不认识它的旧代码上买的房） */
+/**
+ * 上次给乔迁 / 领养好心情的日子：整数，−1（没给过）到今天；写成将来的日子按今天算（只会让自己等得更久）。
+ * 旧存档没有这个字段：身上还挂着没过期的「乔迁之喜」/「家里多了一位成员」的，按那份心情的到期时间倒推出发放日（否则升级后可以马上再领一次）；
+ * 没挂着的按没给过。倒推只会让日子更晚，不会更早
+ */
+function cleanJoyDay(raw: unknown, clock: number, moodlets: unknown): PlayerState['joyDay'] {
+	const today = Math.floor(clock / 1440);
+	const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+	const one = (k: 'home' | 'pet', moodlet: string) => {
+		const v = Object.prototype.hasOwnProperty.call(r, k) ? r[k] : -1;
+		const saved = typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(today, Math.floor(v)) : -1;
+		const hours = MOODLETS.find((m) => m.id === moodlet)?.hours ?? 0;
+		let seen = -1;
+		if (Array.isArray(moodlets)) {
+			for (const m of moodlets) {
+				if (!m || typeof m !== 'object' || (m as { id?: unknown }).id !== moodlet) continue;
+				const until = (m as { until?: unknown }).until;
+				if (typeof until !== 'number' || !Number.isFinite(until) || until <= clock) continue;
+				seen = Math.max(seen, Math.min(today, Math.max(0, Math.floor((until - hours * 60) / 1440))));
+			}
+		}
+		return Math.max(saved, seen);
+	};
+	return { home: one('home', 'new-home'), pet: one('pet', 'new-pet') };
+}
+
 function cleanDeeds(raw: unknown, props: unknown): string[] {
 	const had = new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
 	const own = new Set(Array.isArray(props) ? props.map((p: any) => (p && typeof p.id === 'string' ? p.id : '')) : []);
