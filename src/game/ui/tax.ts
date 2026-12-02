@@ -4,6 +4,7 @@ import { TAX_GAME } from '../data/tax.ts';
 import { assess, fyOf, hasAbn, RESIDENCY_LABEL, returnPreview, taxStatusOf, tfnState } from '../core/tax.ts';
 import { dayOf, YEAR_DAYS } from '../core/time.ts';
 import type { PlayerState } from '../core/types.ts';
+import { lu } from './lu.ts';
 
 const money = (n: number) => `$${Math.round(n).toLocaleString()}`;
 
@@ -44,5 +45,5 @@ export function taxCard(s: PlayerState, esc: (v: unknown) => string): string {
 	if (t.debt) rows.push(`<p>欠税 ${esc(money(t.debt))}，每周结算时分期扣。</p>`);
 	if (t.last) rows.push(`<p><small>上次申报（第 ${esc(t.last.fy)} 财年）：${esc(dueText(t.last.due))}${t.last.penalty ? `，罚款 ${esc(money(t.last.penalty))}` : ''}。</small></p>`);
 	rows.push(`<p><small>规则参照 ATO 2026–27 年度税率，游戏里一年一结、金额按比例缩小。报税期是每年开头 ${esc(TAX_GAME.lodgeDays)} 天（现实是 7 月 1 日到 10 月 31 日）。</small></p>`);
-	return `<div class="card"><h3>🧾 税务 · 第 ${esc(fyOf(day))} 财年</h3>${rows.join('')}</div>`;
+	return `<div class="card"><h3>${lu('receipt')}税务 · 第 ${esc(fyOf(day))} 财年</h3>${rows.join('')}</div>`;
 }

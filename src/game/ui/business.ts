@@ -4,6 +4,7 @@ import { gigsAt, licenseOffers, openBudget, shopActions, shopOffersAt, shopSumma
 import { dayOf } from '../core/time.ts';
 import { GST, SHOP_RULES, type ShopSiteDef, type ShopTypeDef } from '../data/business.ts';
 import type { PlayerState, Region } from '../core/types.ts';
+import { lu } from './lu.ts';
 
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const dis = (why: string | undefined, esc: (s: unknown) => string) => (why ? `disabled title="${esc(why)}"` : '');
@@ -54,5 +55,5 @@ export function bizCard(s: PlayerState, region: Region, esc: (s: unknown) => str
 		<button data-biz="license" data-biz-id="${esc(l.id)}" data-cash-cost="${l.fee}" data-cash-label="办理证照" ${dis(blocked, esc)}>${valid ? '已办' : s.biz.lic[l.id] !== undefined ? '续办' : '办理'}</button></div>`).join('')}</details>`;
 	const book = s.biz.book;
 	const bookHtml = `<p class="muted" style="margin-top:8px">今年生意营业额 ${money(book.gross)}，净 ${book.net >= 0 ? '' : '−'}${money(Math.abs(book.net))}。${s.biz.gst ? '已登记 GST。' : `营业额到 ${money(GST.threshold)} 要登记 GST。`}</p>`;
-	return `<div class="card"><h3>💼 副业与生意</h3>${gigHtml}${shopHtml}${licHtml}${bookHtml}</div>`;
+	return `<div class="card"><h3>${lu('briefcase-business')}副业与生意</h3>${gigHtml}${shopHtml}${licHtml}${bookHtml}</div>`;
 }
