@@ -782,6 +782,9 @@ test('送礼（v113）：收件人走开后，留在原地的单子不占他「�
 	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 0, '走开后看不到原地的单子');
 	const sent = await w.call({ action: 'trade', op: 'gift', ...D, to: toB, item: 'water' });
 	assert.ok(sent.data.ok, sent.data.msg);
+	// 面交换物的名额同样只数当前地点
+	const swap = await w.call({ action: 'trade', op: 'swap', ...D, to: toB, give: { items: [{ item: 'water', n: 1 }] }, want: { items: [{ item: 'water', n: 1 }] } });
+	assert.ok(swap.data.ok, swap.data.msg);
 });
 
 test('送礼：收下和撤回同时到，只有一个生效', async () => {
@@ -1188,4 +1191,26 @@ test('南澳（第 9 批审查问题 6）：双方都在南澳时，共同事件
 		assert.equal(st.loc, 'adelaide', `${id} 还在阿德莱德`);
 		assert.equal(st.region, 'sa');
 	}
+});
+
+test('二手摊接单失败（v113）：摊主没货了摊子收掉，摊主只是有事件没处理摊子留着；都不把写给摊主的提示说给买家', async () => {
+	const w = makeWorld();
+	const { A, B, b0 } = await twoPlayers(w, 33, { firstaid: 2 });
+	const up = await w.call({ action: 'trade', op: 'sale', ...A, item: 'firstaid', price: 40 });
+	assert.ok(up.data.ok, up.data.msg);
+	const lot = up.data.offers[0].id;
+	const recB = w.data.get('save:' + B.id);
+	recB.state.cash = 500;
+	w.data.set('save:' + B.id, recB);
+	const setA = (f: (st: any) => void) => { const rec = w.data.get('save:' + A.id); f(rec.state); w.data.set('save:' + A.id, rec); };
+	setA((st) => { st.pending = { eventId: 'rain-shelter' }; });
+	const busy = await w.call({ action: 'trade', op: 'accept', ...B, offer: lot, rev: b0.rev });
+	assert.equal(busy.data.ok, false);
+	assert.equal(busy.data.msg, '摊主现在卖不了这件东西，稍后再试');
+	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 1, '摊子还在');
+	setA((st) => { st.pending = null; delete st.inventory.firstaid; });
+	const gone = await w.call({ action: 'trade', op: 'accept', ...B, offer: lot, rev: b0.rev });
+	assert.equal(gone.data.msg, '摊主现在卖不了这件东西，这个摊收了');
+	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 0, '摊子收了');
+	assert.equal(w.data.get('save:' + B.id).state.cash, 500, '买家没花钱');
 });

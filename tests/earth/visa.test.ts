@@ -355,7 +355,7 @@ test('第二十四轮：签证经验按职业分开，上一班 IT 不能把咖�
 	assert.match(routeUnmet(s, WA, 'sponsored')!, /经验要 1 年/, '482 也只认当前 IT 经验');
 });
 
-test('491 → 191：住满 3 年、期间一半日子在上班才能转永居', () => {
+test('491 → 191：住满 3 年、期间一半日子在做清单职业的工作才能转永居', () => {
 	const g = graduate({ loc: 'kalgoorlie' }, { ielts: 6, exp: Y, occ: 'builder' });
 	const r = applyVisa(g, WA, 'regional');
 	assert.ok(r.ok, r.msg);
@@ -363,7 +363,9 @@ test('491 → 191：住满 3 年、期间一半日子在上班才能转永居', 
 	assert.equal(r.state.visa.expAt, Y);
 	const later = (days: number, worked: number) => ({ ...r.state, clock: at(10, 95 + days), visa: { ...r.state.visa, exp: Y + worked } });
 	assert.match(routeUnmet(later(3 * Y - 1, 3 * Y), WA, 'regionalPr')!, /要满 3 年/);
-	assert.match(routeUnmet(later(3 * Y, 3 * Y * R.regionalPr.workShare - 1), WA, 'regionalPr')!, /上班的日子/);
+	assert.match(routeUnmet(later(3 * Y, 3 * Y * R.regionalPr.workShare - 1), WA, 'regionalPr')!, /做清单职业上班的日子要有 \d+ 天/);
+	assert.match(VISA_ROUTES.find((x) => x.id === 'regionalPr')!.desc, /清单职业/);
+	assert.match(VISA_KINDS.find((x) => x.id === 'regional')!.desc, /清单职业/);
 	assert.equal(routeUnmet(later(3 * Y, 3 * Y * R.regionalPr.workShare), WA, 'regionalPr'), undefined);
 });
 

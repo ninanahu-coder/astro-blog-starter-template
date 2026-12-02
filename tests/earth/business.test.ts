@@ -218,6 +218,12 @@ test('开店：要人在街区所在地点、证照齐、钱够；扣装修和�
 		const fresh = JSON.parse(JSON.stringify(s));
 		delete fresh.biz.opened;
 		assert.equal(sanitizeState(fresh)!.biz.opened, false, '旧存档没开过店：还能领一次');
+		// 开店途中晕倒：店开着、没拿到声望，但也算领过，之后关了再开不给
+		const faint = openShop({ ...s, health: 1, needs: { ...s.needs, hunger: 0 } }, R, 'milk-tea', 'northbridge');
+		assert.ok(faint.collapsed, '这次开店途中晕倒');
+		assert.ok(faint.state.biz.shop);
+		assert.equal(faint.state.biz.opened, true);
+		assert.ok(faint.state.respect <= s.respect, '晕倒这次没加声望');
 	}
 	assert.equal(openShop(r.state, R, 'grocery', 'cannington').ok, false, '每人一家');
 	assert.equal(openShop(s, R, 'milk-tea', 'jetty-road').ok, false, '不在格莱内尔格');

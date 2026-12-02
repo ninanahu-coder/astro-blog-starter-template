@@ -27,7 +27,7 @@ export const VISA_KINDS: VisaKindDef[] = [
 	{ id: 'graduate', sub: '485', name: '毕业生工作签证', icon: '📜', desc: '毕业后全职工作的过渡签证，攒经验、考英语、找担保。', years: 2 },
 	{ id: 'graduate2', sub: '485', name: '第二次毕业生签证（偏远地区）', icon: '🏞️', desc: '在偏远地区读书、生活过的毕业生多留一段时间，要继续住在偏远地区。', years: 0 },
 	{ id: 'sponsored', sub: '482', name: '雇主担保工作签证（Skills in Demand）', icon: '🧑‍💼', desc: '跟着担保雇主做本行；做满两年可以转雇主担保永居。', years: 4 },
-	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', icon: '🌾', desc: '西澳或南澳州政府提名，在偏远地区住满三年、有工作收入可以转永居。', years: 5 },
+	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', icon: '🌾', desc: '西澳或南澳州政府提名，在偏远地区住满三年、其中一半的日子做清单职业的工作，可以转永居。', years: 5 },
 	{ id: 'pr', sub: 'PR', name: '永久居民', icon: '🏡', desc: '不再有签证到期和打工限制。', years: 0 },
 	{ id: 'expired', sub: '', name: '签证已过期', icon: '⛔', desc: '不能工作。游戏里可以重新申请学生签证接着留下（现实中逾期滞留会被遣返，并可能被禁止入境）。', years: 0 },
 ];

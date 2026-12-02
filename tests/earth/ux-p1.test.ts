@@ -45,3 +45,25 @@ test('复核修正：摘要数字——自己的房不算在售，「做事」�
 	assert.match(PAGE, /`现在能做 \$\{openActs\.length \+ \(vanHtml \? 1 : 0\)\} 项/);
 	assert.match(PAGE, /节日专属体验在「在这里 · 体验和爱好」里。/);
 });
+
+test('v113 页面修正（读源码）：两组 .quick 分开、换页点地点回顶部、禁用原因写出来、文案指对地方', () => {
+	// 今天页的快捷动作和聊天短语以前同叫 .quick，后写的把前面的网格盖掉
+	assert.equal(PAGE.match(/^\s*\.quick \{/gm)?.length, 1, '.quick 只定义一次');
+	assert.match(PAGE, /^\s*\.quick \{ display: grid;/m);
+	assert.equal(PAGE.match(/class="quick"/g)?.length, 1, '只有今天页用 .quick');
+	assert.equal(PAGE.match(/class="quick-chat"/g)?.length, 2, '聊天短语和举报理由用 .quick-chat');
+	assert.match(PAGE, /\.quick-chat \{ display: flex;/);
+	// 同地点玩家行：按钮组独占一行
+	assert.match(PAGE, /\.emotes \{ flex: 1 1 100%; display: flex; flex-wrap: wrap;/);
+	assert.match(PAGE, /<div class="row" style="flex-wrap:wrap"><span class="ico">\$\{esc\(p\.avatar\)\}/);
+	// 点地点：换了页才回顶部
+	const locBranch = PAGE.slice(PAGE.indexOf('else if (d.loc) {'), PAGE.indexOf('else if (d.choice) {'));
+	assert.match(locBranch, /if \(tab !== from\) \{\s*window\.scrollTo\(\{ top: 0 \}\);/);
+	// 禁用原因
+	assert.match(PAGE, /leaseWhy\.length \? `<p class="muted"/);
+	assert.match(PAGE, /现在卖不了：\$\{esc\(sellWhy\)\}/);
+	// 文案
+	assert.ok(!PAGE.includes('「角色」页'));
+	assert.ok(!PAGE.includes('我 · 同步'));
+	assert.ok(PAGE.includes('在「我 · 资产」页管理'));
+});

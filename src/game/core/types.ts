@@ -1012,7 +1012,7 @@ export interface VisaState {
 	exp: number; // 在清单职业里攒的工作日数（每个游戏日最多 1）
 	occ: string | null; // 最近一次算进经验的职业 id
 	sponsor: { career: string; days: number } | null; // 482：担保的职业、在担保下上了几天班
-	expAt: number; // 当前签证批下来时的 exp（191 看持 491 期间上了几天班）
+	expAt: number; // 当前签证批下来时的 exp（191 看持 491 期间上了几天清单职业的班）
 	had: VisaKind[]; // 拿过的签证（第二次 485 之类只能一次）
 	warned: boolean; // 这张签证到期前提醒过没有
 }

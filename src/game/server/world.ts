@@ -1192,10 +1192,12 @@ export class EarthWorld {
 				else lots.set(k.slice(4), v as Lot);
 			}
 		});
-		// 举报记录（别人举报这个号的，带着被举报内容的原文）和举报次数（v113）：和写入排同一个队，正在写的举报不会把它写回来。
+		await this.ctx.storage.delete([BORN_PREFIX + h, 'save:' + id, RK_PREFIX + id, 'ops:' + id, 'rank:' + h, 'h:' + h, 'notecd:' + h, 'mail:' + id, 'mops:' + id, 'since:' + id, 'xq:' + h, 'lbp:' + h, 'lbt:' + h, `lbs:${sid}:${h}`, `lbs:${sid - 1}:${h}`, `lbs:${sid + 1}:${h}`]);
+		// 举报记录（别人举报这个号的，带着被举报内容的原文）和举报次数（v113）。要放在上面删掉存档和 h: 之后：
+		// 之后新来的举报找不到目标；在那之前已经找到目标的举报，从读到目标到排进 '@report' 队列之间没有 await，一定排在这次删除前面，
+		// 它写下的记录会被这里带走。反过来先删举报记录的话，中间进来的举报会把 report: 写回来，永久留下。
 		// 别人名下记录里的 by: 哈希留着（反查不出是谁）
 		await this.inNotes('@report', () => this.ctx.storage.delete(['report:' + h, 'reportcd:' + h]));
-		await this.ctx.storage.delete([BORN_PREFIX + h, 'save:' + id, RK_PREFIX + id, 'ops:' + id, 'rank:' + h, 'h:' + h, 'notecd:' + h, 'mail:' + id, 'mops:' + id, 'since:' + id, 'xq:' + h, 'lbp:' + h, 'lbt:' + h, `lbs:${sid}:${h}`, `lbs:${sid - 1}:${h}`, `lbs:${sid + 1}:${h}`]);
 		// 断开这名玩家在各区域的在线连接：失败不影响删号（连接最多再活到下一次心跳清理或重连）
 		if (this.rooms) {
 			const rooms = this.rooms;
@@ -1991,7 +1993,7 @@ export function routeEarth(request: Request, env: any): Promise<Response> | null
 			} catch {}
 			if (typeof known !== 'boolean') return new Response('saves unavailable', { status: 503 });
 			url.searchParams.set('known', known ? '1' : '0');
-			// 名字、头像以存档为准（v113）：客户端自己带的一律覆盖，冒不了别人的名字
+			// 名字、头像以存档为准（v113）：客户端自己带的一律覆盖，握手参数冒不了名
 			url.searchParams.set('name', known && typeof who.name === 'string' ? who.name : '');
 			url.searchParams.set('avatar', known && typeof who.avatar === 'string' ? who.avatar : '');
 			return env.EARTH_WORLD.get(env.EARTH_WORLD.idFromName(region)).fetch(new Request(url.toString(), request));
