@@ -4,7 +4,7 @@ import { applyAction, parseAction } from '../../src/game/core/actions.ts';
 import { weeklyCosts } from '../../src/game/core/attributes.ts';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import {
-	buyFurniture, buyProperty, moveIntoProperty, netWorth, ownedProperty, propertiesAt, repayLoan, sellProperty, sleepHome,
+	buyFurniture, buyProperty, moveIntoProperty, netWorth, ownedProperty, propertiesAt, rentHome, repayLoan, sellProperty, sleepHome,
 	toggleRentOut,
 } from '../../src/game/core/engine.ts';
 import {
@@ -185,9 +185,17 @@ test('「乔迁之喜」每套房只给一次：搬出再搬回不能反复刷',
 	assert.ok(first.moodlets.some((m) => m.id === 'new-home'));
 	assert.equal(ownedProperty(first, flat.id)!.lived, true);
 	const out = applyAction({ ...first, moodlets: [] }, WA, { t: 'home', op: 'leave' }).state;
-	const again = moveIntoProperty(out, flat.id);
+	const again = moveIntoProperty({ ...out, clock: at(10, 5) }, flat.id); // 换一天：下面要看没给的那次不改 joyDay
 	assert.ok(again.ok, again.msg);
 	assert.ok(!again.state.moodlets.some((m) => m.id === 'new-home'), '第二次搬进同一套房不再给');
+	// v115：搬进自己的房不看间隔（刚租过房也给），但记下日子，接着去租房不再给一次
+	const justRented = moveIntoProperty({ ...s, joyDay: { home: 0, pet: -1 } }, flat.id).state;
+	assert.ok(justRented.moodlets.some((m) => m.id === 'new-home'), '自己的房每套一次，不看间隔');
+	assert.equal(first.joyDay.home, 0, '记下搬进自己房子的日子');
+	assert.equal(again.state.joyDay.home, 0, '没给的那次不改日子');
+	const rentedAfter = rentHome({ ...first, moodlets: [], clock: at(10, 2) }, WA, 'room');
+	assert.ok(rentedAfter.ok, rentedAfter.msg);
+	assert.ok(!rentedAfter.state.moodlets.some((m) => m.id === 'new-home'), '刚搬进自己的房，接着租房不再给');
 	// 旧存档没有 lived：正住在里面算住过，没住过的不算
 	const locs = new Set(WA.locations.map((l) => l.id));
 	const strip = (st: PlayerState) => ({ ...st, properties: st.properties.map(({ lived: _l, fresh: _f, ...rest }) => rest) });

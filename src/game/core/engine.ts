@@ -41,7 +41,7 @@ import { AREAS, EXPERIENCES, REPEAT_FUN_SHARE } from '../data/experiences.ts';
 import { dateOf, dayOf, hourOf, hoursLabel, inSpan, isOpen, period, SEASONS } from './time.ts';
 import { WEATHERS } from '../data/weather.ts';
 import { FESTIVALS } from '../data/festivals.ts';
-import { MOODLET_MAX, MOODLETS } from '../data/moodlets.ts';
+import { JOY_COOLDOWN_DAYS, MOODLET_MAX, MOODLETS } from '../data/moodlets.ts';
 import { SLEEP } from '../data/sleep.ts';
 import { debtNow, restOf, settleSleep, sleepFx, sleepNote, sleepQuality, type SleepQuality, type SleepSpot } from './sleep.ts';
 import { checkScore, costMult, gainMult, getItem, heatMult, homeComfort, hurtMult } from './attributes.ts';
@@ -1433,7 +1433,7 @@ export function rentHome(prev: PlayerState, region: Region, homeId: string, term
 	state.rental.viewed = null;
 	state.flatshare.home = homeKey(state.home);
 	const mates = fillAutoMates(state, 'rent'); // 合租房间自带室友
-	addMoodlet(state, 'new-home');
+	addJoy(state, 'home', 'new-home');
 	if (advance(state, 60, region)) return collapsedResult(state);
 	const body = getAreaBody(prev.loc);
 	const leaseNote = lease ? `；${lease.end ? `固定期限 ${RENTAL.fixedDays} 天` : '周期租约'}，押金交给${body.bond}托管，${RENTAL.reportDays} 天内记得交回入住检查报告` : '';
@@ -2197,7 +2197,11 @@ export function moveIntoProperty(prev: PlayerState, id: string): ActionResult {
 	Reflect.deleteProperty(mine, 'fresh');
 	state.home = { type: def.homeType, loc: def.loc, furniture: {}, owned: id };
 	// 「搬了新家」每套房只给一次：搬出再搬回不花钱也不花时间，不能拿来反复刷
-	if (!mine.lived) addMoodlet(state, 'new-home');
+	// 自己的房每套一次、不看冷却（买房不是能反复做的事），但记下日子：刚搬进自己的房，接着去租房不再给一次
+	if (!mine.lived) {
+		addMoodlet(state, 'new-home');
+		state.joyDay = { ...state.joyDay, home: dayOf(state.clock) };
+	}
 	mine.lived = true;
 	const msg = `搬进了自己的${def.name}，以后不用交房租了${sold ? `；旧家具折现 $${sold}` : ''}${back.bond ? `；租房押金退回 $${back.bond}` : ''}${back.ahead ? `；预收的下周房租退回 $${back.ahead}` : ''}${back.fee ? `；提前解约违约金 $${back.fee}` : ''}${back.notes?.length ? `。${back.notes.join('')}` : '。'}`;
 	log(state, msg);
@@ -2278,6 +2282,20 @@ export function addMoodlet(state: PlayerState, id: string) {
 	state.moodlets = state.moodlets.filter((m) => m.id !== id && m.until > state.clock && !def.relieves?.includes(m.id)); // relieves：顺带清掉它缓解的心事
 	state.moodlets.push({ id, until });
 	if (state.moodlets.length > MOODLET_MAX) state.moodlets.splice(0, state.moodlets.length - MOODLET_MAX);
+}
+
+/**
+ * 乔迁、领养的好心情（v115）：同一类两次之间要隔 JOY_COOLDOWN_DAYS 天，没隔够就不给（签约、领养本身照常）。
+ * 以前每次都给：房车营地没有押金和租约，隔几天换着签一次，或者领养了送回救助站再领，+10 心情可以一直挂着。
+ * 返回这次有没有给。原地修改
+ */
+export function addJoy(state: PlayerState, kind: 'home' | 'pet', id: string): boolean {
+	const day = dayOf(state.clock);
+	const last = state.joyDay?.[kind] ?? -1;
+	if (last >= 0 && day - last < JOY_COOLDOWN_DAYS) return false;
+	state.joyDay = { home: state.joyDay?.home ?? -1, pet: state.joyDay?.pet ?? -1, [kind]: day };
+	addMoodlet(state, id);
+	return true;
 }
 
 /** 清掉已过期的心情状态。原地修改 */

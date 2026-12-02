@@ -885,6 +885,7 @@ export interface PlayerState {
 	rental: RentalState; // 租房市场（rental 批次）：租约、看房、退租记录、待处理的押金扣款
 	properties: OwnedProperty[];
 	deeds: string[]; // 发过「买房 +5 声望」的房产 id：每套只给一次，卖掉再买不再给；买回来的房也不再给「搬了新家」（v112，见 engine.ts buyProperty）。按 PROPERTIES 顺序、不重复，条数上限 = PROPERTIES 的数量
+	joyDay: { home: number; pet: number }; // 上次给「乔迁之喜」/「家里多了一位成员」是第几天（−1 没给过）；隔够 JOY_COOLDOWN_DAYS 天才再给（v115，见 engine.ts addJoy）
 	holdings: Record<string, Holding>; // 资产 id -> 持仓（第 25 批）
 	quotes?: Record<string, number[]>; // 只在发给客户端的副本里有（publicState 填）：每种资产最近几天的价格，客户端没有行情种子，靠它显示行情
 	marketSeed: number; // 行情种子：创建时由服务端随机种子派生，不发给客户端（publicState 清零），否则能推算未来价格

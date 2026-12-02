@@ -12,6 +12,7 @@ import { EVENTS } from '../../src/game/data/events.ts';
 import { HOMES } from '../../src/game/data/housing.ts';
 import { MOODLETS } from '../../src/game/data/moodlets.ts';
 import { getPetKind, homeAllowsPet, HOME_PETS, PET, PET_KINDS, PET_NO_GO, PET_RULES } from '../../src/game/data/pets.ts';
+import { JOY_COOLDOWN_DAYS } from '../../src/game/data/moodlets.ts';
 import { ANIMALS, WILDLIFE_RULES } from '../../src/game/data/wildlife.ts';
 import { WA, WORLD } from '../../src/game/data/wa.ts';
 import type { Pet, PlayerState, Region, Venue } from '../../src/game/core/types.ts';
@@ -328,4 +329,24 @@ test('保护规则：有动物的事件里，自己喂或摸野生动物的选�
 		}
 	}
 	assert.ok(checked > 0, '至少检查到短尾矮袋鼠那一条');
+});
+
+test('领养好心情的间隔（v115）：送走再领，不到 14 天不再给「家里多了一位成员」，满 14 天再给；领养本身照常', () => {
+	const has = (st: PlayerState) => st.moodlets.some((m) => m.id === 'new-pet');
+	const first = adoptPet(make({ clock: at(10, 2) }), WA, 'dog', 'shelter');
+	assert.ok(first.ok && has(first.state));
+	assert.equal(first.state.joyDay.pet, 2);
+	const gone = petAction(first.state, WA, 'rehome');
+	assert.ok(gone.ok, gone.msg);
+	assert.equal(gone.state.pet, null);
+	const again = (day: number) => adoptPet({ ...gone.state, moodlets: [], clock: at(10, day) }, WA, 'cat', 'shelter');
+	const soon = again(2 + JOY_COOLDOWN_DAYS - 1);
+	assert.ok(soon.ok, soon.msg);
+	assert.equal(soon.state.pet!.kind, 'cat', '照样领到了');
+	assert.ok(!has(soon.state), '差一天不给');
+	assert.equal(soon.state.joyDay.pet, 2);
+	const later = again(2 + JOY_COOLDOWN_DAYS);
+	assert.ok(has(later.state), '满 14 天给');
+	assert.equal(later.state.joyDay.pet, 2 + JOY_COOLDOWN_DAYS);
+	assert.equal(later.state.joyDay.home, -1, '不动乔迁那一项');
 });
