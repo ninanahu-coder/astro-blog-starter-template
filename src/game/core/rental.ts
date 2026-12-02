@@ -72,7 +72,19 @@ export const viewedOk = (r: RentalState, loc: string, home: string, day: number)
 
 /** 今天在这里被这套房拒过 */
 export const rejectedToday = (r: RentalState, loc: string, home: string, day: number) =>
-	!!r.rejected && r.rejected.loc === loc && r.rejected.day === day && r.rejected.homes.includes(home);
+	!!r.rejected && r.rejected.day === day && r.rejected.homes.includes(rejectKey(loc, home));
+
+/** 拒租记录里的一条：「地点|房型」（v117：以前整条记录只属于一个地点，在别处被拒会盖掉前一处的） */
+export const rejectKey = (loc: string, home: string) => `${loc}|${home}`;
+/** 一天里最多记几条（清洗用；正常一天申请不了这么多） */
+export const REJECT_MAX = 40;
+
+/** 记下今天又被一套房拒了：同一天往后加，换了一天从头记 */
+export function addRejected(rj: RentalState['rejected'], loc: string, home: string, day: number): NonNullable<RentalState['rejected']> {
+	const k = rejectKey(loc, home);
+	if (!rj || rj.day !== day) return { day, homes: [k] };
+	return { day, homes: rj.homes.includes(k) ? rj.homes : [...rj.homes, k].slice(-REJECT_MAX) };
+}
 
 // ---------- 租约 ----------
 
@@ -327,11 +339,16 @@ export function cleanRental(raw: unknown, home: { type: string; loc: string; own
 		out.viewed = { loc: own(v, 'loc') as string, home: own(v, 'home') as string, day: vDay, n: int(own(v, 'n'), 1, 20, ODDS.crowdFree) };
 	}
 	const j = own(raw, 'rejected');
-	if (idOk(own(j, 'loc'), knownLocs) && own(j, 'day') === today) {
-		// 旧形状 { loc, home, day } 转成 homes: [home]
+	if (own(j, 'day') === today) {
+		// 现在的形状 { day, homes: ['地点|房型'] }；旧形状 { loc, day, homes: [房型] } 和更早的 { loc, home, day } 转过来
+		const oldLoc = own(j, 'loc');
 		const list = Array.isArray(own(j, 'homes')) ? (own(j, 'homes') as unknown[]) : [own(j, 'home')];
-		const homes = [...new Set(list.filter((h): h is string => knownHome(h)))].slice(0, HOMES.length);
-		if (homes.length) out.rejected = { loc: own(j, 'loc') as string, day: today, homes };
+		const keys = list.map((h) => (typeof h !== 'string' ? '' : h.includes('|') ? h : typeof oldLoc === 'string' ? rejectKey(oldLoc, h) : '')).filter((k) => {
+			const [loc, home, extra] = k.split('|');
+			return extra === undefined && idOk(loc, knownLocs) && knownHome(home);
+		});
+		const homes = [...new Set(keys)].slice(0, REJECT_MAX);
+		if (homes.length) out.rejected = { day: today, homes };
 	}
 	const c = own(raw, 'claim');
 	const amount = int(own(c, 'amount'), 0, 100000, 0);

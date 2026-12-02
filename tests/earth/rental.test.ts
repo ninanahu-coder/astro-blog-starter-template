@@ -118,7 +118,7 @@ test('申请：没看房不能申请；看房 7 天后过期；通过就签约�
 	assert.ok(pass && fail, '有通过也有被拒');
 	assert.equal(pass!.rental.lease!.end, pass!.rental.lease!.start + RENTAL.fixedDays, '选了固定期限');
 	assert.equal(pass!.rental.viewed, null, '签约后看房记录清掉');
-	assert.deepEqual(fail!.rental.rejected, { loc: 'perth', day: 0, homes: ['room'] });
+	assert.deepEqual(fail!.rental.rejected, { day: 0, homes: ['perth|room'] });
 	assert.match(homesAt(fail!, WA).find((o) => o.home.id === 'room')!.blocked!, /被拒/);
 	assert.ok(!homesAt(fail!, WA).find((o) => o.home.id === 'flat')!.blocked, '别的房还能申请');
 	assert.ok(!homesAt({ ...fail!, clock: at(9, 1) }, WA).find((o) => o.home.id === 'room')!.blocked, '第二天可以再试');
@@ -535,10 +535,10 @@ test('复核修正：同一天被拒的每套都记下；旧形状读档转换�
 	// 被拒记录的旧形状 { loc, home, day } 转成 homes
 	const s = make({ clock: at(9, 3) });
 	const old = sanitizeState({ ...s, rental: { ...s.rental, rejected: { loc: 'perth', home: 'room', day: 3 } } } as never, locs)!;
-	assert.deepEqual(old.rental.rejected, { loc: 'perth', day: 3, homes: ['room'] });
+	assert.deepEqual(old.rental.rejected, { day: 3, homes: ['perth|room'] });
 	assert.deepEqual(sanitizeState(old, locs)!.rental.rejected, old.rental.rejected, '幂等');
 	// 两套都被拒过：两套都挡
-	const two = { ...s, rental: { ...s.rental, rejected: { loc: 'perth', day: 3, homes: ['room', 'flat'] } } };
+	const two = { ...s, rental: { ...s.rental, rejected: { day: 3, homes: ['perth|room', 'perth|flat'] } } };
 	for (const id of ['room', 'flat']) if (homesAt(two, WA).some((o) => o.home.id === id)) assert.match(homesAt(two, WA).find((o) => o.home.id === id)!.blocked ?? '', /被拒/, id);
 	// 过期的看房读档后丢掉
 	const stale = sanitizeState({ ...s, clock: at(9, 40), rental: { ...s.rental, viewed: { loc: 'perth', home: 'room', day: 40 - RENTAL.viewDays - 5, n: 3 } } }, locs)!;

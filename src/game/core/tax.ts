@@ -4,6 +4,7 @@ import { ACTIVITY_INCOME, LITO, MEDICARE, NO_TFN_RATE, ORIGIN_TAX, TAX_BANDS, TA
 import { dateOf, dayOf, YEAR_DAYS } from './time.ts';
 import type { PlayerState, TaxBook, TaxState } from './types.ts';
 import { coverOf } from './health.ts';
+import { drawSavings } from './market.ts';
 
 // ---------- 身份 ----------
 export interface TaxStatus {
@@ -196,9 +197,9 @@ export function settle(state: PlayerState, forced: boolean): string {
 /**
  * 每周结算里的税务部分（原地修改）：
  * 1. 跨进新财年：上一份没申报的按默认评税结清；本年账目结转成待申报（没有任何收入就不用报）；
- * 2. 欠税分期扣款。返回要写进日志的文案。
+ * 2. 欠税分期扣款。返回要写进日志的文案。从高息储蓄里取了钱会告诉 onDrawn（drawSavings 已经把它记成「其他」收入，调用方记账时别再算一遍）。
  */
-export function taxTick(state: PlayerState): string[] {
+export function taxTick(state: PlayerState, onDrawn?: (amount: number) => void): string[] {
 	const out: string[] = [];
 	const fyNow = fyOf(dayOf(state.clock));
 	const t = state.tax;
@@ -217,11 +218,17 @@ export function taxTick(state: PlayerState): string[] {
 		t.book = emptyBook();
 		t.fy = fyNow;
 	}
-	if (t.debt > 0 && state.cash > 0) {
-		const pay = Math.min(state.cash, t.debt, Math.max(TAX_GAME.planMin, Math.ceil(t.debt * TAX_GAME.planShare)));
-		state.cash -= pay;
-		t.debt -= pay;
-		out.push(`周结算：分期补税 $${pay}${t.debt ? `（还欠 $${t.debt}）` : '，欠税还清'}。`);
+	if (t.debt > 0) {
+		// 这一期该扣的：现金不够先从高息储蓄补（v117：以前只看现金，结算前把钱存进储蓄，欠税就一直拖着不扣）
+		const want = Math.min(t.debt, Math.max(TAX_GAME.planMin, Math.ceil(t.debt * TAX_GAME.planShare)));
+		const drawn = drawSavings(state, want);
+		if (drawn) onDrawn?.(drawn);
+		const pay = Math.min(state.cash, want);
+		if (pay > 0) {
+			state.cash -= pay;
+			t.debt -= pay;
+			out.push(`周结算：分期补税 $${pay}${drawn ? `（其中 $${drawn} 从高息储蓄里取）` : ''}${t.debt ? `（还欠 $${t.debt}）` : '，欠税还清'}。`);
+		}
 	}
 	return out;
 }

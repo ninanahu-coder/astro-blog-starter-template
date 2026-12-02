@@ -199,10 +199,12 @@ test('租客报修：现金不够先从高息储蓄取，不能靠把现金存�
 		assert.ok(w.cost >= lo && w.cost <= hi, `维修费应在 ${lo}–${hi}，实际 ${w.cost}`);
 		const drawn = Number(/其中 \$(\d+) 从高息储蓄里取/.exec(w.line)?.[1] ?? 0);
 		assert.ok(drawn > 0 && drawn <= w.cost, w.line);
+		// v117：同一次结算里物业费不够也从储蓄取，统计按整次结算取出的总数对
+		const drawnAll = w.state.journal.map((j) => Number(/其中 \$(\d+) 从高息储蓄里取/.exec(j.text)?.[1] ?? 0)).reduce((a, b) => a + b, 0);
 		assert.equal(w.state.seed, none.state.seed, '掷骰子的次数不变');
 		// 生涯统计：取出的记「其他」收入，不能混进「住房」把维修费抵掉
-		assert.equal((w.state.tally.in.other ?? 0) - (w.s.tally.in.other ?? 0), drawn);
-		assert.ok((w.state.tally.out.housing ?? 0) - (none.state.tally.out.housing ?? 0) >= drawn - 1, '「住房」支出比没储蓄时多记 drawn');
+		assert.equal((w.state.tally.in.other ?? 0) - (w.s.tally.in.other ?? 0), drawnAll);
+		assert.ok((w.state.tally.out.housing ?? 0) - (none.state.tally.out.housing ?? 0) >= drawnAll - 1, '「住房」支出比没储蓄时多记取出的数');
 	}
 	assert.ok(hit > 0, `399 个种子里应至少有一周报修（概率 ${FINANCE.repairChance}）`);
 });

@@ -47,7 +47,11 @@ function cleanShop(raw: unknown, today: number): ShopState | null {
 			const t = int(own(raw, 'tend'), -1, today, -1);
 			return t > last ? t : -1; // 已经结算过的看店日没有用了
 		})(),
-		rep: int(own(raw, 'rep'), 0, 100, SHOP_RULES.repStart),
+		// 留一位小数（v117）：每个营业日 +0.5，以前取整，每次存档都被抹掉，口碑只降不升
+		rep: (() => {
+			const v = own(raw, 'rep');
+			return typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(100, Math.max(0, v)) * 10) / 10 : SHOP_RULES.repStart;
+		})(),
 		debt: int(own(raw, 'debt'), 0, MONEY, 0),
 		bond: int(own(raw, 'bond'), 0, MONEY, 0),
 		hist,

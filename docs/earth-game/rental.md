@@ -177,7 +177,7 @@ rental: {
   refs: number;   // 好的退租记录 0–9
   marks: number;  // 被收房记录 0–9
   viewed: { loc, home, day, n } | null;   // 最近一次看房，n = 来看房的组数
-  rejected: { loc, home, day } | null;
+  rejected: { day, homes: ['地点|房型'] } | null;   // 今天被拒的房（v117：跨地点都记；旧形状 { loc, home, day }、{ loc, day, homes } 读档时转换，最多 40 条）
   claim: { amount, prior, day } | null;   // 待处理的押金扣款
 }
 ```
