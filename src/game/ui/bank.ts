@@ -6,6 +6,7 @@ import { dayOf } from '../core/time.ts';
 import type { PlayerState } from '../core/types.ts';
 import { BANK, BNPL_WARNING } from '../data/credit.ts';
 import { FURNITURE } from '../data/furniture.ts';
+import { lu } from './lu.ts';
 
 type Esc = (s: unknown) => string;
 
@@ -33,7 +34,7 @@ export function bankCardHtml(s: PlayerState, esc: Esc): string {
 	const b = s.bank;
 	const foot = '<p style="margin-top:8px"><small>游戏机制参照澳洲公开的规则简化，不是理财建议。</small></p>';
 	if (!b.open) {
-		return `<div class="card"><h3>🏦 银行</h3><p>还没有银行账户。开户免费，用护照在手机上验证身份，送一张借记卡。有了账户才能申请信用卡、贷款（包括房贷、车贷）和先买后付。</p><div class="inline" style="margin-top:6px"><button data-bank="open">开户</button></div>${foot}</div>`;
+		return `<div class="card"><h3>${lu('landmark')}银行</h3><p>还没有银行账户。开户免费，用护照在手机上验证身份，送一张借记卡。有了账户才能申请信用卡、贷款（包括房贷、车贷）和先买后付。</p><div class="inline" style="margin-top:6px"><button data-bank="open">开户</button></div>${foot}</div>`;
 	}
 	const day = dayOf(s.clock);
 	const cap = bankCapacity(s);
@@ -59,7 +60,7 @@ export function bankCardHtml(s: PlayerState, esc: Esc): string {
 		rows.push(`<div class="row" style="margin-top:8px"><span class="body">🧾 先买后付 · ${esc(name)}<small>还剩 ${p.left} 期，每期 $${p.amt}${p.owe ? `，另欠逾期费 $${p.owe}` : ''}${warn(p)}</small></span></div>`);
 	}
 	const debt = bankDebt(b);
-	return `<div class="card"><h3>🏦 银行</h3>${scoreLine(s, esc)}<p>借记卡 ✅ · 欠银行合计 $${debt.toLocaleString()}${debt ? ` · 每周约还 $${bankWeekly(b)}（周结算自动扣，现金不够就算欠款）` : ''}</p>${rows.join('')}
+	return `<div class="card"><h3>${lu('landmark')}银行</h3>${scoreLine(s, esc)}<p>借记卡 ✅ · 欠银行合计 $${debt.toLocaleString()}${debt ? ` · 每周约还 $${bankWeekly(b)}（周结算自动扣，现金不够就算欠款）` : ''}</p>${rows.join('')}
 		<p style="margin-top:8px"><small>拖欠满 14 天记逾期（两年内扣分）；拖欠 60 天以上、$${BANK.defaultMin} 以上记违约（五年内扣分、银行不批新信用、转催收）；车贷违约通知 30 天后会收车。</small></p>${foot}</div>`;
 }
 

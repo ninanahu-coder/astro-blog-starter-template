@@ -649,7 +649,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		await click({ recapClose: String(today - 1) });
 		assert.ok(!panel().includes('昨天回顾'), '点知道了后收起');
 		// 附近页底部有留言板和输入框
-		assert.match((await placeAll()), /📝 留言板/);
+		assert.match((await placeAll()), /<h3><svg class="lu" aria-hidden="true" focusable="false"><use href="#lu-notebook-pen"\/><\/svg>留言板<\/h3>/);
 		assert.match((await placeAll()), /id="note-form"[\s\S]*maxlength="60"/);
 		// 夜里：根元素换成夜晚，出行页地图上有星星
 		assert.ok(rootClasses.contains('p-night') && !rootClasses.contains('p-day'), '夜里换成夜晚配色');
@@ -1520,7 +1520,7 @@ test('界面：新手引导（v36）——新角色先藏钓鱼等卡片并写�
 		},
 	});
 	assert.match(place, /<div class="later"><p><b>之后会出现<\/b>爱好（钓鱼、摄影、观鸟……）和星空（到第 2 天或去过第二个地方）/);
-	assert.doesNotMatch(place, /<h3>🎣 钓鱼/);
+	assert.doesNotMatch(place, /#lu-fish"\/><\/svg>钓鱼/);
 	assert.match(go, /<section class="slip" aria-labelledby="slip-go">/);
 	assert.match(go, /data-ob-tip="go" aria-label="关掉提示「出行：路费和时间出发前就写着」，以后不再出现">知道了/);
 	assert.deepEqual(a11yIssues(go), []);
