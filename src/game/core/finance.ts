@@ -3,7 +3,7 @@ import type { OwnedProperty, PropertyDef } from './types.ts';
 
 export const FINANCE = {
 	minDown: 0.1, // 最低首付比例（模拟后从 0.2 下调：上班族约 4 个月能付得起首付）
-	weeklyRate: 0.001, // 每周利率（年化约 5%）
+	weeklyRate: 0.06 / 52, // 每周利率，年化 6% = 现金利率中心值 4% + 房贷利差 2%（data/world.ts 的 rate.center + WORLD_FX.mortgageSpread，world.test.ts 钉住两边相等）。v119 前是 0.001（年化 5.2%），和新闻里报的房贷利率差 0.8 个百分点
 	weeklyPrincipal: 0.005, // 每周归还的本金 = 房价 × 该比例（九成贷款约 180 周还清）
 	sellShare: 0.95, // 正常卖房到手比例（扣中介费）
 	forecloseShare: 0.85, // 断供强制卖房到手比例

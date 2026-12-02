@@ -5,6 +5,7 @@ import { dayOf } from './time.ts';
 import type { PlayerState, Tally, TallyCard, TallyCat, TallySnap } from './types.ts';
 import type { GameAction } from './actions.ts';
 import { MILESTONES, type MilestoneDef } from '../data/milestones.ts';
+import { ORIGIN_CERTS } from '../data/origin-certs.ts';
 
 export const TALLY_CATS = ['work', 'transport', 'shop', 'housing', 'vehicle', 'study', 'fun', 'social', 'event', 'daily', 'reward', 'other'] as const satisfies readonly TallyCat[];
 
@@ -144,7 +145,10 @@ export function milestoneValue(s: PlayerState, kind: MilestoneDef['kind']): numb
 		case 'home': return s.home ? 1 : 0;
 		case 'property': return s.properties.length;
 		case 'vehicle': return s.vehicle && s.vehicle !== 'none' ? 1 : 0;
-		case 'cert': return s.certs.length;
+		case 'cert': { // 只算来了以后拿到的：开局自带的学历不是「考到」的（v119）
+			const start = ORIGIN_CERTS[s.origin] ?? [];
+			return s.certs.filter((id) => !start.includes(id)).length;
+		}
 	}
 }
 

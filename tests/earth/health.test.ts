@@ -76,8 +76,10 @@ test('发病概率：下雨和风暴加感冒、热天加热衰竭（带水减�
 	const spring = dayWith('sunny', 0);
 	const winter = dayWith('sunny', 84);
 	assert.ok(illnessRisk(s, winter).flu > illnessRisk(s, spring).flu, '冬季流感更多');
-	const tired = illnessRisk({ ...s, needs: { ...s.needs, energy: 10 } }, spring);
-	assert.equal(tired.cold, sunny.cold * HEALTH.fatigueMult);
+	// v119：看睡眠债，不看睡前精力
+	assert.equal(illnessRisk({ ...s, needs: { ...s.needs, energy: 1 } }, spring).cold, sunny.cold, '只是下班累了、不欠觉：不加');
+	const tired = illnessRisk({ ...s, rest: { ...s.rest, debt: 4 } }, spring);
+	assert.equal(tired.cold, sunny.cold * (1 + HEALTH.debtMult * 4));
 	const hungry = illnessRisk({ ...s, needs: { ...s.needs, hunger: 10 } }, spring);
 	assert.equal(hungry.cold, sunny.cold * HEALTH.hungryMult);
 	const weak = illnessRisk({ ...s, health: 30 }, spring);
@@ -257,14 +259,15 @@ test('就医动作：付自付部分、花时间、缩短病程；GP 开处方�
 	assert.equal(s1.illness!.rx, true);
 	assert.deepEqual(s1.illness!.care, ['gp']);
 	const left1 = s1.illness!.until - s1.clock;
-	assert.ok(left1 < left0 - 90, '看完病剩余病程变短');
+	assert.equal(left1, left0 - CARE.find((c) => c.id === 'gp')!.minutes, 'v119：看 GP 只是诊断开药，不缩短病程（只过了看病的时间）');
 	assert.match(s1.journal.at(-1)!.text, /Medicare/);
 
 	const r2 = applyAction(s1, WA, { t: 'care', kind: 'pharmacy' });
 	assert.ok(r2.ok, r2.msg);
 	assert.equal(r2.state.cash, s1.cash - REAL_FEES.pbsGeneral);
 	assert.deepEqual(r2.state.illness!.care, ['gp', 'pharmacy', 'rx']);
-	assert.ok(r2.state.illness!.until - r2.state.clock < left1 - 20);
+	const left2 = r2.state.illness!.until - r2.state.clock;
+	assert.ok(Math.abs(left2 - left1 * 0.85) <= 60, `发病 48 小时内取药：剩余病程 ×0.85，实际 ${left2} / ${left1}`);
 
 	// 再看一次 GP：只回健康，不再缩短
 	const again = careOutcome({ ...r2.state, health: 50 }, 'gp');

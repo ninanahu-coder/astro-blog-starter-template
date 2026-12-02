@@ -981,7 +981,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { EVENTS } from '../game/data/events.ts';
 			import { dateLabel, period, PERIOD_IDS, WEEKDAYS, weekdayOf } from '../game/core/time.ts';
 			import { getWish } from '../game/core/wishes.ts';
-			import { coverOf, currentIllness, hoursLeft } from '../game/core/health.ts';
+			import { coverOf, currentIllness, hoursLeft, rxPending } from '../game/core/health.ts';
 			import { premiumFor } from '../game/core/insurance.ts';
 			import type { CareKind } from '../game/data/health.ts';
 			import { achievements, achReward, newAchievements } from '../game/core/achievements.ts';
@@ -2334,7 +2334,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (!cur && s.health >= 70) return '';
 				const cover = coverOf(s);
 				const LOAD: Record<string, string> = { heavy: '剧烈运动', sea: '下海', work: '上班' };
-				const head = cur ? `<p>${cur.def.icon} <b>${esc(cur.def.name)}</b> · 还要约 ${hoursLeft(s)} 小时${cur.def.blocks.length ? ` · 期间不能${cur.def.blocks.map((b) => LOAD[b]).join('、')}` : ''}</p><p class="muted">${esc(cur.def.desc)}${cur.ill.rx && !cur.ill.care.includes('rx') ? ' 医生开了处方，去药房取药。' : ''}</p>` : `<p>健康 ${Math.round(s.health)}，可以看看医生。</p>`;
+				const head = cur ? `<p>${cur.def.icon} <b>${esc(cur.def.name)}</b> · 还要约 ${hoursLeft(s)} 小时${cur.def.blocks.length ? ` · 期间不能${cur.def.blocks.map((b) => LOAD[b]).join('、')}` : ''}</p><p class="muted">${esc(cur.def.desc)}${rxPending(s) ? ' 医生开了处方，尽快去药房取药。' : ''}</p>` : `<p>健康 ${Math.round(s.health)}，可以看看医生。</p>`;
 				const rows = careAt(s, region).map(({ care, out, blocked }) => `
 					<button class="row" data-care="${care.id}" ${blocked ? 'disabled' : ''}><span class="ico" aria-hidden="true">${care.icon}</span>
 					<span class="body">${esc(care.name)}<small>${esc(blocked ?? out.notes.join('，'))}</small></span><span class="meta"><b>${out.cost ? '$' + out.cost : '免费'}</b>${minutesLabel(out.minutes)}</span></button>`).join('');

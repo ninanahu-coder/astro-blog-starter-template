@@ -46,12 +46,12 @@ test('第二十四轮：玛格丽特河镇中心联排是可买的入门 flat', 
 test('贷款公式', () => {
 	// 河景公寓第十一轮：房价 70000、物业费 28
 	assert.equal(downPayment(flat), 7000);
-	assert.equal(weeklyInterest(56000), 56);
+	assert.equal(weeklyInterest(56000), 65); // 年化 6%（v119）：56000 × 0.06 / 52
 	assert.equal(weeklyPrincipal(flat, 56000), 350);
 	assert.equal(weeklyPrincipal(flat, 100), 100, '最后一期只还剩下的');
-	assert.equal(loanPayment(flat, 56000), 406);
+	assert.equal(loanPayment(flat, 56000), 415);
 	assert.equal(loanPayment(flat, 0), 0);
-	assert.equal(propertyDue(flat, { id: flat.id, loan: 56000, rented: false, missed: 0 }), 28 + 406);
+	assert.equal(propertyDue(flat, { id: flat.id, loan: 56000, rented: false, missed: 0 }), 28 + 415);
 	assert.equal(weeksToPayOff(flat, 56000), 160);
 	assert.equal(saleProceeds(flat, 56000), 66500 - 56000);
 	assert.equal(saleProceeds(flat, 70000), 0, '资不抵债时到手为 0，不会为负');
@@ -123,7 +123,7 @@ test('自住：不交房租，只交物业费；可以添家具、回家睡觉',
 test('每周还款：本金减少，还清后只剩物业费', () => {
 	let s = buyProperty(make({ cash: 30000, clock: at(10) }), WA, flat.id, true).state;
 	const w1 = passTo(s, 6);
-	assert.equal(w1.cash, s.cash - (28 + 63 + 350));
+	assert.equal(w1.cash, s.cash - (28 + 73 + 350));
 	assert.equal(ownedProperty(w1, flat.id)!.loan, 62650);
 	const paid = repayLoan(w1, flat.id, 5000);
 	assert.equal(ownedProperty(paid.state, flat.id)!.loan, 57650);
@@ -322,7 +322,7 @@ test('断供：宽限两周，第三次欠款强制卖房，现金不会为负',
 	assert.equal(s.cash, 0);
 	const w1 = passTo(s, 6);
 	assert.equal(ownedProperty(w1, flat.id)!.missed, 1);
-	assert.equal(ownedProperty(w1, flat.id)!.loan, 63063, '欠的利息计入本金');
+	assert.equal(ownedProperty(w1, flat.id)!.loan, 63073, '欠的利息计入本金');
 	const w2 = passTo(w1, 13);
 	assert.equal(ownedProperty(w2, flat.id)!.missed, 2);
 	assert.ok(w2.home, '宽限期内还住着');
@@ -390,5 +390,5 @@ test('第十一轮降价后的旧存档：按原价交的合租押金、按原�
 	assert.equal(ownedProperty(owner, flat.id)!.loan, 81000, '按 9 万房价贷的款不抹掉');
 	const broke = passTo({ ...owner, cash: 0 }, 6);
 	assert.equal(ownedProperty(broke, flat.id)!.missed, 1);
-	assert.equal(ownedProperty(broke, flat.id)!.loan, 81081, '欠款计息照常加到本金，不被新房价截断');
+	assert.equal(ownedProperty(broke, flat.id)!.loan, 81093, '欠款计息照常加到本金，不被新房价截断');
 });

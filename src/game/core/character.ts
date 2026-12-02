@@ -1,5 +1,6 @@
 // 角色创建与存档校验。初始属性参考开放世界动作游戏的“能力条”思路：
 // 体能/力量/驾驶/游泳/魅力/生存/街头，全部通过实际行为成长。
+import { ORIGIN_CERTS } from '../data/origin-certs.ts';
 import { cleanCooking, newCooking } from './cooking-save.ts';
 import { MIGRATIONS, migrateSave, SAVE_VERSION } from './save.ts';
 import { cleanBiz, emptyBiz } from './business-save.ts';
@@ -105,6 +106,8 @@ export interface Origin {
 	careers: string[];
 	/** 推荐的特质组合（合法的 MAX_TRAITS 个），只是提示，不限制选择 */
 	suggestTraits: string[];
+	/** 开局就有的证书或学历（v119）。留学生带英语：申请学生签证时就交过英语成绩，不该先上语言班才能读正课 */
+	certs?: string[];
 }
 
 /** 出身没写的能力从这个值开始 */
@@ -116,7 +119,7 @@ export const START_NEED = 80;
 export const ORIGINS: Origin[] = [
 	{ id: 'backpacker', name: '背包客', icon: '🎒', desc: '钱不多，但能走能扛，适应力强。', cash: 600, vehicle: 'none', skills: { stamina: 30, survival: 25, charisma: 15 }, role: '穷游 · 野外', careers: ['farmhand', 'guide'], suggestTraits: ['loner', 'frugal'] },
 	{ id: 'fifo', name: '矿区轮班工', icon: '⛏️', desc: '飞进飞出的矿工，力气大、存款厚。', cash: 2500, vehicle: 'none', skills: { strength: 35, stamina: 20, driving: 15 }, role: '体力 · 高薪', careers: ['miner', 'farmhand'], suggestTraits: ['athletic', 'tough'] },
-	{ id: 'student', name: '留学生', icon: '🎓', desc: '人缘好脑子快，开着一辆二手小车。', cash: 1200, vehicle: 'car', skills: { charisma: 30, street: 15, driving: 10 }, role: '城市 · 社交', careers: ['barista', 'bartender'], suggestTraits: ['charming', 'neat'] },
+	{ id: 'student', name: '留学生', icon: '🎓', desc: '人缘好脑子快，开着一辆二手小车。带着英语成绩来的，可以直接报需要英语的正课。', cash: 1200, vehicle: 'car', skills: { charisma: 30, street: 15, driving: 10 }, role: '城市 · 社交', careers: ['barista', 'bartender'], suggestTraits: ['charming', 'neat'], certs: ORIGIN_CERTS.student },
 	{ id: 'surfer', name: '冲浪手', icon: '🏄', desc: '为浪而生，海里比岸上自在。', cash: 800, vehicle: 'none', skills: { swimming: 40, stamina: 25, charisma: 10 }, role: '海岸 · 水上', careers: ['lifeguard', 'guide'], suggestTraits: ['waterborn', 'athletic'] },
 ];
 
@@ -204,7 +207,7 @@ export function createCharacter(opts: {
 		collected: [],
 		areas: [],
 		courseDays: {},
-		certs: [],
+		certs: [...(origin.certs ?? [])],
 		study: {},
 		workLog: { f: 0, min: 0 },
 		papers: {},

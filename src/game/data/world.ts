@@ -89,9 +89,9 @@ export type NewsDir = 'up' | 'down' | 'hold';
  */
 export const NEWS_TEXT: Record<IndicatorId, Partial<Record<NewsDir, { title: string; reasons: string[]; effect: string }>>> = {
 	rate: {
-		up: { title: '储备银行加息', reasons: ['通胀连续几个季度高于 2%–3% 的目标区间', '就业市场偏紧，工资涨得快', '服务价格居高不下'], effect: '房贷每周利息跟着涨。' },
-		down: { title: '储备银行降息', reasons: ['通胀回落到目标区间', '失业率上升，消费变弱', '海外经济放缓，出口订单减少'], effect: '房贷每周利息跟着降。' },
-		hold: { title: '储备银行按兵不动', reasons: ['通胀和就业都在预期之内', '想再观察几个月的数据'], effect: '房贷利息不变。' },
+		up: { title: '储备银行加息', reasons: ['通胀连续几个季度高于 2%–3% 的目标区间', '就业市场偏紧，工资涨得快', '服务价格居高不下'], effect: '房贷每周利息跟着涨，高息储蓄的利率也跟着涨。' },
+		down: { title: '储备银行降息', reasons: ['通胀回落到目标区间', '失业率上升，消费变弱', '海外经济放缓，出口订单减少'], effect: '房贷每周利息跟着降，高息储蓄的利率也跟着降。' },
+		hold: { title: '储备银行按兵不动', reasons: ['通胀和就业都在预期之内', '想再观察几个月的数据'], effect: '房贷利息和储蓄利率都不变。' },
 	},
 	oil: {
 		up: { title: '油价上涨', reasons: ['国际原油供应收紧', '新加坡炼厂检修，成品油进口变贵', '澳元走弱，进口油价变高', '周期性涨价日，加油站集体调价'], effect: '自驾、巴士、机票都跟着贵一点。' },

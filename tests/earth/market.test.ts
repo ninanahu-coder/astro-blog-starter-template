@@ -5,7 +5,7 @@ import { applyAction, parseAction, publicState } from '../../src/game/core/actio
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import { netWorth } from '../../src/game/core/engine.ts';
 import { buyAsset, marketQuotes, sellAsset } from '../../src/game/core/invest.ts';
-import { assetPrice, deriveMarketSeed, drawSavings, getAsset, holdingsValue, priceHistory, priceOn } from '../../src/game/core/market.ts';
+import { assetPrice, deriveMarketSeed, drawSavings, getAsset, holdingsValue, priceHistory, priceOn, savingsRateOn } from '../../src/game/core/market.ts';
 import { FINANCE, repairRange } from '../../src/game/core/finance.ts';
 import { PROPERTIES } from '../../src/game/data/properties.ts';
 import { ASSET_MIN_TRADE, ASSETS, MARKET_DAYS_MAX } from '../../src/game/data/assets.ts';
@@ -41,7 +41,13 @@ test('价格：第 0 天是起始价；同一种子同一天永远一样；不�
 
 test('储蓄没有波动，按天复利', () => {
 	const s = asset('savings');
-	for (const d of [1, 30, 365]) assert.ok(Math.abs(priceOn(s, 99, d) - s.start * Math.exp((s.drift * d) / 365)) < 1e-9, `第 ${d} 天`);
+	// v119：利率跟着现金利率走（savingsRateOn），和种子无关
+	for (const d of [1, 30, 365]) {
+		let log = 0;
+		for (let i = 1; i <= d; i++) log += savingsRateOn(i) / 365;
+		assert.ok(Math.abs(priceOn(s, 99, d) - s.start * Math.exp(log)) < 1e-9, `第 ${d} 天`);
+		assert.equal(priceOn(s, 99, d), priceOn(s, 12345, d), '和种子无关');
+	}
 });
 
 test('价格校准：一年的对数收益均值 ≈ drift − vol²/2，标准差 ≈ vol', () => {
