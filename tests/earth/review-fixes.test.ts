@@ -423,6 +423,13 @@ test('在线频道：没有存档的连接不能自己起名字，不能聊天�
 	assert.equal(g1[1].avatar, '🧑');
 	assert.equal(g2[1].name, '旅人');
 	assert.equal(real[1].name, '管理员');
+	assert.equal(real[1].avatar, '🧑', '头像只认白名单（v113）：不在名单里的回退成默认头像');
+	const openAs = (id: string, avatar: string) => world.fetch(new Request(`https://example.test/api/earth/ws?region=wa&id=${id}&name=x&avatar=${encodeURIComponent(avatar)}&loc=perth&known=1`, { headers: { Upgrade: 'websocket' } })).catch(() => null);
+	await openAs('saved-conn-000002', 'vx:ab123');
+	await openAs('saved-conn-000003', '😎');
+	const extra = ([...world.sockets.entries()] as [FakeSock, { avatar: string }][]).slice(3);
+	assert.deepEqual(extra.map((x) => x[1].avatar), ['🧑', '😎'], '头像里写不了账号；名单里的照常');
+	for (const [sock] of extra) world.onClose(sock);
 	const locs = new Set(WORLD.locations.map((l) => l.id));
 	const chatsAt = (s: FakeSock) => s.sent.map((m) => JSON.parse(m)).filter((m) => m.t === 'chat');
 	world.onMessage(g1[0], JSON.stringify({ t: 'chat', text: '大家好' }), locs);
@@ -445,6 +452,7 @@ test('routeEarth：转发在线频道连接前先向存档实例查有没有存�
 	const w = makeWorld();
 	await w.call({ action: 'create', ...A, profile });
 	const seen: string[] = [];
+	const who: string[] = [];
 	let asked = 0;
 	const env = {
 		EARTH_WORLD: {
@@ -453,14 +461,16 @@ test('routeEarth：转发在线频道连接前先向存档实例查有没有存�
 				fetch: async (req: Request) => {
 					if (name === '@SAVES') { asked++; return w.world.fetch(req); }
 					seen.push(`${name} ${new URL(req.url).searchParams.getAll('known').join(',')} ${req.headers.get('Upgrade')} ${req.headers.get('CF-Connecting-IP')}`);
+					who.push(`${new URL(req.url).searchParams.getAll('name').join(',')}|${new URL(req.url).searchParams.getAll('avatar').join(',')}`);
 					return new Response('ok');
 				},
 			}),
 		},
 	};
 	const ws = (id: string, extra = '', headers: Record<string, string> = { Upgrade: 'websocket', 'CF-Connecting-IP': '203.0.113.7' }) => routeEarth(new Request(`https://example.test/api/earth/ws?region=wa&id=${id}${extra}`, { headers }), env)!;
-	await ws(A.id);
-	await ws('never-created-0001', '&known=1&known=1');
+	await ws(A.id, `&name=${encodeURIComponent('别人的名字')}&avatar=vx:ab123&name=x`);
+	await ws('never-created-0001', '&known=1&known=1&name=abc&avatar=x');
+	assert.deepEqual(who, ['测试|🧑', '|'], '名字和头像以存档为准，客户端带的被覆盖；没有存档的给空（v113）');
 	assert.deepEqual(seen, ['wa 1 websocket 203.0.113.7', 'wa 0 websocket 203.0.113.7'], '来源和 Upgrade 头原样转给区域实例');
 	// 不合格的请求在查存档之前就挡掉
 	const n = asked;

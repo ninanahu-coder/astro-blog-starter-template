@@ -740,9 +740,48 @@ test('送礼：撤回、拒绝、同时最多挂 3 件、挂单数不超过背�
 	w.data.set('save:' + A.id, rec);
 	const late = await w.call({ action: 'trade', op: 'accept', ...B, offer: s1.data.offers[0].id, rev: b0.rev });
 	assert.equal(late.data.ok, false);
-	assert.match(late.data.msg, /没有这件/);
+	assert.equal(late.data.msg, '对方现在给不了这件东西', '挂单人那边的原因不原样说给接单的人（v113）');
 	assert.equal(w.data.get('save:' + B.id).state.rev, b0.rev);
 	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 0, '作废的单子撤下');
+});
+
+test('接单失败（v113）：挂单人有事件没处理时，不把写给他的提示说给接单的人，单子也留着；处理完还能成交', async () => {
+	const w = makeWorld();
+	const { A, B, b0 } = await twoPlayers(w, 31, { snack: 1 });
+	const s1 = await w.call({ action: 'trade', op: 'gift', ...A, to: await peerHash(B.id), item: 'snack' });
+	const rec = w.data.get('save:' + A.id);
+	rec.state.pending = { eventId: 'rain-shelter' };
+	w.data.set('save:' + A.id, rec);
+	const busy = await w.call({ action: 'trade', op: 'accept', ...B, offer: s1.data.offers[0].id, rev: b0.rev });
+	assert.equal(busy.data.ok, false);
+	assert.equal(busy.data.msg, '对方现在给不了这件东西，稍后再试');
+	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 1, '单子还在');
+	const rec2 = w.data.get('save:' + A.id);
+	rec2.state.pending = null;
+	w.data.set('save:' + A.id, rec2);
+	assert.equal((await w.call({ action: 'trade', op: 'accept', ...B, offer: s1.data.offers[0].id, rev: b0.rev })).data.ok, true, '对方处理完事件后照常收下');
+});
+
+test('送礼（v113）：收件人走开后，留在原地的单子不占他「最多 3 份待收」的名额', async () => {
+	const w = makeWorld();
+	const { A, B, b0 } = await twoPlayers(w, 32, { water: 5 });
+	await w.call({ action: 'get', ...B });
+	const toB = await peerHash(B.id);
+	for (let i = 0; i < 3; i++) assert.ok((await w.call({ action: 'trade', op: 'gift', ...A, to: toB, item: 'water' })).data.ok);
+	const D = { id: 'trade-also-32', key: 'd'.repeat(24) };
+	const d0 = (await w.call({ action: 'create', ...D, profile })).data.state;
+	assert.ok((await w.call({ action: 'act', ...D, rev: d0.rev, act: { t: 'travel', to: 'fremantle', mode: 'road' } })).data.ok);
+	const recD = w.data.get('save:' + D.id);
+	recD.state.inventory = { water: 2 };
+	recD.state.pending = null; // 路上可能碰到事件：这里只测名额
+	w.data.set('save:' + D.id, recD);
+	assert.ok((await w.call({ action: 'act', ...B, rev: b0.rev, act: { t: 'travel', to: 'fremantle', mode: 'road' } })).data.ok);
+	const recB = w.data.get('save:' + B.id);
+	recB.state.pending = null;
+	w.data.set('save:' + B.id, recB);
+	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 0, '走开后看不到原地的单子');
+	const sent = await w.call({ action: 'trade', op: 'gift', ...D, to: toB, item: 'water' });
+	assert.ok(sent.data.ok, sent.data.msg);
 });
 
 test('送礼：收下和撤回同时到，只有一个生效', async () => {

@@ -128,7 +128,7 @@ export function routeUnmet(s: PlayerState, region: Region, id: VisaRoute): strin
 			if (today - v.since < need) return `持 491 要满 ${R.regionalPr.years} 年（还差 ${need - (today - v.since)} 天）`;
 			const worked = v.exp - v.expAt;
 			const want = Math.ceil(need * R.regionalPr.workShare);
-			return worked < want ? `持 491 期间上班的日子要有 ${want} 天（现在 ${worked} 天）` : undefined;
+			return worked < want ? `持 491 期间做清单职业上班的日子要有 ${want} 天（现在 ${worked} 天）` : undefined;
 		}
 	}
 }

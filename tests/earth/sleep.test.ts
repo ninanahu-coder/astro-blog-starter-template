@@ -160,6 +160,9 @@ test('经引擎：补觉', () => {
 	assert.ok(r.state.needs.energy > s.needs.energy);
 	assert.ok(r.state.needs.energy < 60, '补觉回得比整觉少');
 	assert.ok(awakeMinutes(r.state) < awakeMinutes(s), '醒着的时间往回拨了');
+	// 线上每个动作后都清洗一遍：补觉日志不能被当成整觉把「醒了多久」清零（v113）
+	assert.ok(awakeMinutes(r.state) > 0, '补觉不是从头算');
+	assert.deepEqual(sanitizeState(JSON.parse(JSON.stringify(r.state)))!.rest, r.state.rest, '清洗后作息不变');
 	assert.equal(napHome({ ...s, loc: 'fremantle' }, WA).ok, false, '不在住处');
 	assert.equal(napHome({ ...s, home: null }, WA).ok, false, '没住处');
 	assert.equal(napHome({ ...s, pending: { eventId: 'x' } }, WA).ok, false);

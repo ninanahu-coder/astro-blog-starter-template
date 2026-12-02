@@ -17,7 +17,7 @@ import { getCoop } from '../data/coop.ts';
 import { claimDaily, DAILY, realDayOf } from '../core/daily.ts';
 import { noteReturn } from '../core/onboard.ts';
 import { refreshWishes } from '../core/wishes.ts';
-import { checkedName, cleanName, createCharacter, renamePlayer, sanitizeState } from '../core/character.ts';
+import { AVATARS, checkedName, cleanName, createCharacter, renamePlayer, sanitizeState } from '../core/character.ts';
 import { RNG_KEY_RE } from '../core/prf.ts';
 import { carryUnknown, SAVE_VERSION } from '../core/save.ts';
 import {
@@ -223,7 +223,7 @@ export class EarthWorld {
 	private marketChain: Promise<unknown> = Promise.resolve(); // 交易所的所有改动排队：拍品、邮箱、账本不会被两个请求交错改
 
 	private stats: StatsBuffer; // 统计计数（见 stats.ts）：内存里攒一会儿再合并落盘
-	private statsRate = new Map<string, { n: number; resetAt: number }>();
+	private statsRate = new RateLimiter(STATS_LIMIT, STATS_WINDOW_MS); // v113 换成和其他接口一样的限流：按 ipKey（IPv6 取 /64）计数，表满了按过期淘汰而不是整表清空
 
 	private sponsorToken: string; // 商户对账单接口的令牌（Workers 机密 EARTH_SPONSOR_TOKEN）；没配置就不开放这个接口
 	private redeemChain: Promise<unknown> = Promise.resolve(); // 核销计数排队写入：每天、每月的计数是所有玩家共用的
@@ -253,12 +253,16 @@ export class EarthWorld {
 			if (!ID_RE.test(kid)) return json({ ok: true, known: false });
 			const kh = (await sha256Hex(kid)).slice(0, 12);
 			let known = (await this.ctx.storage.get('h:' + kh)) === kid;
+			// 名字和头像一起从存档取（v113）：以前由客户端放在握手地址里，有存档的号可以顶着别人的名字进频道
+			const krec = await this.ctx.storage.get<{ state?: unknown }>('save:' + kid);
 			// 很早的存档可能还没有 h: 记录（落盘时才写）：以存档本身为准，顺手补上
-			if (!known && (await this.ctx.storage.get('save:' + kid))) {
+			if (!known && krec) {
 				known = true;
 				await this.ctx.storage.put('h:' + kh, kid);
 			}
-			return json({ ok: true, known });
+			// 原样给出去，由区域实例握手时清洗（名字过 checkedName，头像只认白名单）；存档读不到就给空的，那边回退成「旅人」
+			const kst = krec?.state as { name?: unknown; avatar?: unknown } | undefined;
+			return json({ ok: true, known, name: typeof kst?.name === 'string' ? kst.name.slice(0, 64) : '', avatar: typeof kst?.avatar === 'string' ? kst.avatar.slice(0, 16) : '' });
 		}
 		// 删号后断开这名玩家的在线连接（v106，存档实例发给各区域实例；外部请求到不了这个路径）：握手时核对过存档，删号后不能留着连接继续说话
 		if (url.pathname === KICK_PATH) {
@@ -287,6 +291,7 @@ export class EarthWorld {
 		const locs = new Set(region.locations.map((l) => l.id));
 		const loc = url.searchParams.get('loc') || '';
 		// 没有存档的连接（v106）：known 由 routeEarth 向存档实例查实后写上，客户端自己带的会被覆盖。
+		// name、avatar 同样由 routeEarth 用存档里的值覆盖（v113），这里再清洗一遍。
 		// 这种连接屏蔽不了也举报不了（屏蔽、举报都要按哈希找到存档），所以只让旁观：不能自己起名字，不能聊天、发表情
 		// 对外只暴露 id 的哈希前缀：真实 id 是存档凭证的一部分，不能广播
 		const hid = (await sha256Hex(id)).slice(0, 12);
@@ -294,8 +299,8 @@ export class EarthWorld {
 		const guest = url.searchParams.get('known') !== '1' || (this.kicked.get(hid) ?? 0) > Date.now();
 		const me: Presence = {
 			id: hid,
-			name: guest ? '旅人' : checkedName(url.searchParams.get('name')) || '旅人', // 握手的名字过联系方式检测（严格档：这个名字是客户端自己填在地址里的，不是从存档取的，放宽就等于谁都能顶着号码进频道）
-			avatar: guest ? '🧑' : (url.searchParams.get('avatar') || '🧑').replace(/[<>&"']/g, '').slice(0, 8),
+			name: guest ? '旅人' : checkedName(url.searchParams.get('name')) || '旅人', // 名字过联系方式检测（严格档，和「我」页改名卡片的判断一致：不合规的存量名字在频道里显示成「旅人」）
+			avatar: guest ? '🧑' : AVATARS.find((a) => a === url.searchParams.get('avatar')) ?? '🧑', // 只认白名单（v113）：以前是 8 个字符的自由文本，能写成「vx:ab123」绕过名字的检测
 			loc: locs.has(loc) ? loc : region.spawn,
 		};
 
@@ -480,13 +485,8 @@ export class EarthWorld {
 	/** 客户端上报一批事件（'@STATS' 实例）：限流、限大小、白名单校验后只记计数 */
 	private async handleStats(request: Request): Promise<Response> {
 		if (request.method !== 'POST') return json({ ok: false }, 405);
-		const ip = request.headers.get('CF-Connecting-IP') || 'local';
 		const now = Date.now();
-		const rate = this.statsRate.get(ip);
-		if (!rate || now > rate.resetAt) {
-			if (this.statsRate.size > 5000) this.statsRate.clear();
-			this.statsRate.set(ip, { n: 1, resetAt: now + STATS_WINDOW_MS });
-		} else if (++rate.n > STATS_LIMIT) return json({ ok: false }, 429);
+		if (!this.statsRate.hit(ipKey(request.headers.get('CF-Connecting-IP')), now)) return json({ ok: false }, 429);
 		const text = await request.text();
 		if (text.length > STATS_BODY_MAX) return json({ ok: false }, 413);
 		let raw: unknown;
@@ -1192,7 +1192,10 @@ export class EarthWorld {
 				else lots.set(k.slice(4), v as Lot);
 			}
 		});
-		await this.ctx.storage.delete(['save:' + id, RK_PREFIX + id, 'ops:' + id, 'rank:' + h, 'h:' + h, 'notecd:' + h, 'mail:' + id, 'mops:' + id, 'since:' + id, 'xq:' + h, 'lbp:' + h, 'lbt:' + h, `lbs:${sid}:${h}`, `lbs:${sid - 1}:${h}`, `lbs:${sid + 1}:${h}`]);
+		// 举报记录（别人举报这个号的，带着被举报内容的原文）和举报次数（v113）：和写入排同一个队，正在写的举报不会把它写回来。
+		// 别人名下记录里的 by: 哈希留着（反查不出是谁）
+		await this.inNotes('@report', () => this.ctx.storage.delete(['report:' + h, 'reportcd:' + h]));
+		await this.ctx.storage.delete([BORN_PREFIX + h, 'save:' + id, RK_PREFIX + id, 'ops:' + id, 'rank:' + h, 'h:' + h, 'notecd:' + h, 'mail:' + id, 'mops:' + id, 'since:' + id, 'xq:' + h, 'lbp:' + h, 'lbt:' + h, `lbs:${sid}:${h}`, `lbs:${sid - 1}:${h}`, `lbs:${sid + 1}:${h}`]);
 		// 断开这名玩家在各区域的在线连接：失败不影响删号（连接最多再活到下一次心跳清理或重连）
 		if (this.rooms) {
 			const rooms = this.rooms;
@@ -1595,7 +1598,8 @@ export class EarthWorld {
 				if (isBlocked(current, body.to)) return no('你屏蔽了对方，先解除屏蔽再送');
 				const tb = trec.state?.blocked;
 				if (tb && typeof tb === 'object' && Object.hasOwn(tb, hash)) return no('对方现在收不到礼物');
-				if ([...this.offers.values()].filter((o) => o.toId === target).length >= OFFER_PER_TARGET) return no('对方还有好几份礼物没收，等等再送');
+				// 只数这个地点的（v113）：收件人走开后，留在别处的定向单他看不见也拒不掉，不能一直占着名额（那些单 30 分钟过期，他走回去还能收）
+				if ([...this.offers.values()].filter((o) => o.toId === target && o.loc === current.loc).length >= OFFER_PER_TARGET) return no('对方还有好几份礼物没收，等等再送');
 				to = body.to;
 				toId = target;
 				toName = cleanName(trec.state?.name) || '旅人';
@@ -1637,7 +1641,7 @@ export class EarthWorld {
 			if (isBlocked(current, body.to)) return no('你屏蔽了对方，先解除屏蔽再换');
 			const tbs = trec.state?.blocked;
 			if (tbs && typeof tbs === 'object' && Object.hasOwn(tbs, hash)) return no('对方现在不能和你交换');
-			if ([...this.offers.values()].filter((x) => x.toId === target).length >= OFFER_PER_TARGET) return no('对方还有好几份没处理，等等再说');
+			if ([...this.offers.values()].filter((x) => x.toId === target && x.loc === current.loc).length >= OFFER_PER_TARGET) return no('对方还有好几份没处理，等等再说');
 			if (this.offers.size >= OFFER_MAX || [...this.offers.values()].filter((x) => x.loc === current.loc).length >= OFFER_PER_LOC) return no('现在挂单太多了，稍后再试');
 			const oid = newId();
 			const first = give.items[0]?.item ?? want.items[0].item;
@@ -1688,8 +1692,12 @@ export class EarthWorld {
 			if (o.kind === 'swap') return this.acceptSwap(o, id, hash, keyHash, current, live, raw, rec, fromState, fNow, now, day, locs, region, view);
 			const r = applyTrade(fromState, live, o.item, o.price, day, { from: o.fromName, to: current.name });
 			if (typeof r === 'string') {
-				// 对方已经没有这件东西（或今天给出去太多次）：这张单作废
-				if (giveBlocked(fromState, o.item, day)) this.offers.delete(o.id);
+				// 问题出在挂单人那边（v113）：原因是写给他本人看的（「先处理眼前的事件」「你背包里没有…」），不能原样说给来接单的人
+				if (giveBlocked(fromState, o.item, day)) {
+					// 对方已经没有这件东西（或今天给出去太多次）：这张单作废。对方只是有事件没处理的话是暂时的，单子留着
+					if (!fromState.pending) this.offers.delete(o.id);
+					return no(o.kind === 'gift' ? '对方现在给不了这件东西' + (fromState.pending ? '，稍后再试' : '') : '摊主现在卖不了这件东西' + (fromState.pending ? '，稍后再试' : '，这个摊收了'));
+				}
 				return no(r);
 			}
 			const canon = (st: PlayerState, t: number) => sanitizeState(st, locs, { fallbackLoc: region.spawn, now: t }) ?? st;
@@ -1972,13 +1980,20 @@ export function routeEarth(request: Request, env: any): Promise<Response> | null
 		// 明确没有存档：只能旁观（见 EarthWorld.fetch）。查询出错或被限流：503，页面过几秒自己重连——不能把真玩家当成旁观者留在线上
 		return (async () => {
 			let known: unknown;
+			let who: { name?: unknown; avatar?: unknown } = {};
 			try {
 				const ip = request.headers.get('CF-Connecting-IP');
 				const res = await env.EARTH_WORLD.get(env.EARTH_WORLD.idFromName(SAVES_ROOM)).fetch(new Request('https://internal' + KNOWN_PATH + '?id=' + encodeURIComponent(id), ip ? { headers: { 'CF-Connecting-IP': ip } } : undefined));
-				if (res.ok) known = ((await res.json()) as any)?.known;
+				if (res.ok) {
+					who = ((await res.json()) as any) ?? {};
+					known = (who as { known?: unknown }).known;
+				}
 			} catch {}
 			if (typeof known !== 'boolean') return new Response('saves unavailable', { status: 503 });
 			url.searchParams.set('known', known ? '1' : '0');
+			// 名字、头像以存档为准（v113）：客户端自己带的一律覆盖，冒不了别人的名字
+			url.searchParams.set('name', known && typeof who.name === 'string' ? who.name : '');
+			url.searchParams.set('avatar', known && typeof who.avatar === 'string' ? who.avatar : '');
 			return env.EARTH_WORLD.get(env.EARTH_WORLD.idFromName(region)).fetch(new Request(url.toString(), request));
 		})();
 	}

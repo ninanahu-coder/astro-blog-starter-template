@@ -54,7 +54,7 @@ export const VISA_ROUTES: VisaRouteDef[] = [
 	{ id: 'skilled', sub: '189', name: '独立技术移民', to: 'pr', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1300, desc: '按打分，不需要提名。' },
 	{ id: 'state', sub: '190', name: '州担保技术移民', to: 'pr', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1300, desc: '西澳或南澳州政府提名，加 5 分。' },
 	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', to: 'regional', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1100, desc: '州政府提名到偏远地区，加 15 分；先拿 5 年临时签证。' },
-	{ id: 'regionalPr', sub: '191', name: '偏远地区永居', to: 'pr', from: ['regional'], fee: 1300, desc: '持 491 在偏远地区住满 3 年、期间有足够的工作收入。' },
+	{ id: 'regionalPr', sub: '191', name: '偏远地区永居', to: 'pr', from: ['regional'], fee: 1300, desc: '持 491 在偏远地区住满 3 年、期间有一半的日子在做清单职业的工作。' },
 ];
 
 /** 游戏规则数值。标「现实」的来自 Home Affairs（简化）；其余是游戏自定，全部待平衡 */
@@ -83,7 +83,7 @@ export const VISA_RULES = {
 	ens: { maxAge: 45, minIelts: 6, sponsorYears: 2 },
 	/** 打分类（189/190/491）：现实及格线 65 分、受邀时 45 岁以下、英语 competent；游戏里要求本行经验至少 1 年代替职业评估（待平衡） */
 	points: { pass: 65, maxAge: 45, minIelts: 6, minExpYears: 1 },
-	/** 191：现实为持 491 满 3 年；收入门槛官方说法本批未核实，游戏用「至少一半的日子在上班」代替（待平衡） */
+	/** 191：现实为持 491 满 3 年；收入门槛官方说法本批未核实，游戏用「至少一半的日子在做清单职业的工作」代替（待平衡；和打分用的经验是同一个计数，非清单职业的班不算） */
 	regionalPr: { years: 3, workShare: 0.5 },
 	/** 考雅思（游戏价和几率，待平衡）：每次有 chance 的几率涨半分，chance = base + 魅力 / charismaDiv，最多 max */
 	ielts: { fee: 200, minutes: 180, base: 0.35, charismaDiv: 200, max: 0.8, kinds: ['city'] as string[] },

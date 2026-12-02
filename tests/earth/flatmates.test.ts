@@ -470,3 +470,33 @@ test('复核：室友的事要回住处处理；室友还钱记「社交」；�
 	assert.equal(rentShare(leased), Math.round((leased.rental.lease!.rent + FLAT_RULES.billsWeek.flat) / 2));
 });
 
+
+test('请室友被拒（v113 补）：满员、不在住处、转租中、不在本周名单里都请不了，室友数不变', () => {
+	const s = withMate();
+	const n = s.flatshare.mates.length;
+	const other = flatCandidates(s).find((c) => !s.flatshare.mates.some((m) => m.id === c.def.id))!;
+	assert.ok(other, '还有别的候选人');
+	const full = applyAction(s, WA, { t: 'flat', op: 'invite', mate: other.def.id });
+	assert.equal(full.ok, false);
+	assert.match(full.msg, /没有空床/);
+	assert.equal(full.state.flatshare.mates.length, n);
+	const empty = rentAt(fresh(42), 'flat');
+	const first = flatCandidates(empty)[0];
+	const away = applyAction({ ...empty, loc: 'fremantle' }, WA, { t: 'flat', op: 'invite', mate: first.def.id });
+	assert.equal(away.ok, false);
+	assert.equal(away.state.flatshare.mates.length, 0, '人不在住处');
+	const sublet = applyAction({ ...empty, flatshare: { ...empty.flatshare, sublet: true } }, WA, { t: 'flat', op: 'invite', mate: first.def.id });
+	assert.equal(sublet.ok, false);
+	assert.equal(sublet.state.flatshare.mates.length, 0, '转租中');
+	const stranger = FLATMATES.find((f) => !flatCandidates(empty).some((c) => c.def.id === f.id));
+	if (stranger) {
+		const r = applyAction(empty, WA, { t: 'flat', op: 'invite', mate: stranger.id });
+		assert.equal(r.ok, false);
+		assert.match(r.msg, /没有这个人/);
+	}
+	// 值日：不在家、家里已经很干净都做不了
+	assert.equal(applyAction({ ...s, loc: 'fremantle' }, WA, { t: 'flat', op: 'chore' }).ok, false, '不在住处不能值日');
+	const clean = applyAction({ ...s, flatshare: { ...s.flatshare, clean: 100 } }, WA, { t: 'flat', op: 'chore' });
+	assert.equal(clean.ok, false);
+	assert.match(clean.msg, /很干净/);
+});

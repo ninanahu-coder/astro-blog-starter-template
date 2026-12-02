@@ -438,6 +438,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.qr-box { margin-top: 10px; }
 			.qr-box .qr { display: block; width: min(240px, 70vw); height: auto; margin: 0 auto 8px; border-radius: 8px; }
 			.code { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; background: var(--soft); padding: 10px; border-radius: 10px; margin: 8px 0; user-select: all; }
+			/* 同地点玩家行的一排按钮（6 个表情 + 送礼、面交、屏蔽、举报）：独占一行并可换行（v113），不然一行排不下，会把左边的名字挤成 0 宽 */
+			.emotes { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px; }
 			.emotes button { padding: 4px 8px; font-size: 16px; min-height: 44px; min-width: 44px; }
 			.mood-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 			.mood-row:last-child { border-bottom: 0; }
@@ -679,8 +681,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.help dt { font-weight: 700; font-size: 14px; margin-top: 10px; }
 			.help dt:first-child { margin-top: 0; }
 			.help dd { margin: 2px 0 0; color: var(--dim); font-size: 13px; }
-			.quick { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; }
-			.quick button { flex: none; border-radius: 22px; font-size: 14px; padding: 6px 12px; }
+			/* 聊天快捷短语、举报理由：v113 起叫 .quick-chat。以前和今天页的四个快捷动作同叫 .quick，后写的这组把前面的网格盖成了横向滚动条 */
+			.quick-chat { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; }
+			.quick-chat button { flex: none; border-radius: 22px; font-size: 14px; padding: 6px 12px; }
 			.log-day { margin: 14px 0 4px; font-size: 13px; color: var(--dim); font-weight: 700; }
 			.log-row { display: flex; gap: 10px; font-size: 14px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 			.log-row .t { color: var(--dim); font-variant-numeric: tabular-nums; flex: none; width: 3.2em; }
@@ -1549,7 +1552,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const r = reportPick;
 				const reasons = Object.entries(REPORT_REASONS).map(([k, v]) => `<button data-report="${k}">${esc(v)}</button>`).join(' ');
 				return `<div class="card"><h3>举报${esc(r.name)}</h3>${r.quote ? `<p class="muted">「${esc(r.quote)}」</p>` : ''}<p class="muted">选一个原因。举报后会顺手屏蔽对方；举报记录只给管理员看，对方不会知道是谁举报的。</p>
-					<div class="quick" style="margin-top:8px">${reasons}</div><div class="inline" style="margin-top:8px"><button data-report="cancel">算了</button></div></div>`;
+					<div class="quick-chat" style="margin-top:8px">${reasons}</div><div class="inline" style="margin-top:8px"><button data-report="cancel">算了</button></div></div>`;
 			}
 			// 地点留言板：打开附近页时拉取（每个地点 30 秒内不重复拉）
 			type NoteView = { id: string; name: string; avatar: string; text: string; at: number; mine: boolean };
@@ -2654,8 +2657,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const lease = homeHere && !s.home!.owned ? s.rental.lease : null;
 				const claim = s.rental.claim;
 				const scam = scamHere(s, region);
+				// 灰掉的按钮把原因写在下面（v113）：手机上看不到 title
+				const leaseWhy = lease ? [lease.report === 0 && leaseBlocked(s, 'report') ? `检查报告：${leaseBlocked(s, 'report')}` : '', leaseBlocked(s, 'renew') ? `续约：${leaseBlocked(s, 'renew')}` : ''].filter(Boolean) : [];
 				const leaseHtml = lease ? `<div class="row" style="margin-top:8px"><span class="body">租约<small>${esc(`${lease.end ? `固定期限，还有 ${lease.end - today} 天到期` : '周期租约'} · 押金在${getAreaBody(lease.loc).bond}托管${lease.rise ? ` · ${lease.rise.at - today} 天后房租涨到 $${lease.rise.to}` : ''}${lease.fault ? ` · ${lease.fault.name}${lease.fault.asked >= 0 ? '（已报修）' : ''}` : ''}${lease.report === 0 ? ` · 入住检查报告还有 ${lease.start + RENTAL.reportDays - today} 天交回` : lease.report === -1 ? ' · 入住检查报告没交' : ''}`)}</small></span></div>
-					<div class="inline" style="margin-top:8px">${lease.report === 0 ? `<button data-rental="report" ${leaseBlocked(s, 'report') ? 'disabled' : ''}>交入住检查报告</button>` : ''}${lease.fault && lease.fault.asked < 0 ? `<button data-rental="repair">书面报修</button>` : ''}<button data-rental="renew" ${leaseBlocked(s, 'renew') ? 'disabled' : ''}>续约 ${RENTAL.fixedDays} 天</button></div>` : '';
+					<div class="inline" style="margin-top:8px">${lease.report === 0 ? `<button data-rental="report" ${leaseBlocked(s, 'report') ? 'disabled' : ''}>交入住检查报告</button>` : ''}${lease.fault && lease.fault.asked < 0 ? `<button data-rental="repair">书面报修</button>` : ''}<button data-rental="renew" ${leaseBlocked(s, 'renew') ? 'disabled' : ''}>续约 ${RENTAL.fixedDays} 天</button></div>${leaseWhy.length ? `<p class="muted" style="margin-top:4px">${esc(leaseWhy.join('；'))}</p>` : ''}` : '';
 				const claimHtml = claim ? `<div class="row" style="margin-top:8px"><span class="body">押金扣款 $${claim.amount}<small>${esc(`房东申请从押金里扣钱修损坏，钱还在托管机构。${claim.prior ? '你交过入住检查报告，申诉能要回入住时就有的损坏那部分。' : '申诉要不回钱：没交入住检查报告，或者入住时房子本来没有损坏。'}`)}</small></span><span class="inline"><button data-rental="accept">接受</button><button data-rental="dispute">申诉</button></span></div>` : '';
 				const scamHtml = scam ? `<div class="row" style="margin-top:8px"><span class="body">${esc(scam.home.name)} · $${scam.rent}/周<small>${esc(`房东在国外，不能看房；先转押金和 ${RENTAL.scamWeeks} 周房租共 $${scam.ask}，钥匙快递给你。`)}</small></span><span class="inline"><button data-rental="scam-pay" data-cash-cost="${scam.ask}" data-cash-label="预付租房款">先转钱订下</button><button data-rental="scam-check">核实一下</button></span></div>` : '';
 				const offerHtml = ({ home, blocked }: (typeof rentals)[number]) => {
@@ -2663,8 +2668,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const info = blocked ?? `${home.desc}${home.comfort ? ` 心情 +${home.comfort}` : ''} 首期 $${firstRent(s, home)}${rentAhead(s, home) ? ` + 预收下周房租 $${rentAhead(s, home)}` : ''}${bondFor(home) ? ` + 押金 $${bondFor(home)}（搬走时退）` : ''}${moveInWarn(s, home) ? ` ${moveInWarn(s, home)}` : ''}${viewed ? ` · 看房来了 ${s.rental.viewed!.n} 组人，你的申请${oddsLabel(applyOdds(oddsInput(s, home)))}` : ''}`;
 					const btns = !needsLease(home) ? `<button data-home="rent" data-home-id="${home.id}" ${blocked ? 'disabled' : ''}>${s.home ? '搬来' : '租下'}</button>`
 						: !viewed ? `<button data-rental="inspect" data-home-id="${home.id}">看房</button>`
-						: `<span class="inline"><button data-home="rent" data-home-id="${home.id}" data-term="fixed" ${blocked ? 'disabled' : ''}>申请 · 固定 ${RENTAL.fixedDays} 天</button><button data-home="rent" data-home-id="${home.id}" data-term="periodic" ${blocked ? 'disabled' : ''}>申请 · 周期</button></span>`;
-					return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, dayOf(s.clock))}/周<small>${esc(info)}</small></span>${btns}</div>`;
+						: `<button data-home="rent" data-home-id="${home.id}" data-term="fixed" ${blocked ? 'disabled' : ''}>申请 · 固定 ${RENTAL.fixedDays} 天</button><button data-home="rent" data-home-id="${home.id}" data-term="periodic" ${blocked ? 'disabled' : ''}>申请 · 周期</button>`;
+					// 两个申请按钮放到下一行（v113）：和说明文字挤在同一行时，窄屏上正文会被压成一列字
+					const below = needsLease(home) && viewed;
+					return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, dayOf(s.clock))}/周<small>${esc(info)}</small></span>${below ? '' : btns}</div>${below ? `<div class="inline" style="margin-top:6px">${btns}</div>` : ''}`;
 				};
 				const homeHtml = homeHere || rentals.length || claim ? `<div class="card"><h3>住处</h3>
 					${homeHere ? `<div class="row" style="margin-top:8px">${thumb('home:' + homeHere.id)}<span class="body">你的${esc(homeHere.name)}<small>${s.home!.owned ? '自有房产，不交房租' : `每周 $${rentDue(s, homeHere, settleDay(s))}${s.home!.bond ? `，押金 $${s.home!.bond}` : ''}`} · ${Math.max(0, s.nextWeek - dayOf(s.clock))} 天后结算 · 心情 +${homeComfort(s)} · ${esc(sleepHint(s, homeSpot(s), SLEEP.fullMinutes))}</small></span><button class="primary" data-home="sleep" ${s.flatshare.sublet ? 'disabled title="房间转租中"' : ''}>回家睡觉</button></div>${leaseHtml}
@@ -2736,7 +2743,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const props = propertiesAt(s, region);
 				const propHtml = props.length ? `<div class="card"><h3>房产</h3>${props.map(({ property: pr, owned, down, blockedCash, blockedLoan: cashLoan }) => { const note = homeLoanNote(s, pr.id); const blockedLoan = cashLoan ?? (note.ok ? undefined : note.text); const lent = note.loan ?? pr.price - down; return `
 					<div style="margin-top:10px"><div class="row">${thumb('prop:' + pr.id)}<span class="body">${owned ? '🔑 ' : ''}${esc(pr.name)} · $${pr.price.toLocaleString()}<small>${esc(pr.desc)} 物业费 $${pr.weekly}/周，出租 $${rentOn(pr.rentIncome, dayOf(s.clock))}/周。</small></span></div>
-					${owned ? '<p style="margin-top:4px">已是你的房产，在「角色」页管理。</p>' : `<div class="inline" style="margin-top:6px"><button data-prop="buy" data-prop-id="${pr.id}" ${blockedCash ? 'disabled' : ''}>全款买</button><button data-prop="buyloan" data-prop-id="${pr.id}" ${blockedLoan ? 'disabled' : ''}>贷款买（首付 $${down.toLocaleString()}）</button></div>
+					${owned ? '<p style="margin-top:4px">已是你的房产，在「我 · 资产」页管理。</p>' : `<div class="inline" style="margin-top:6px"><button data-prop="buy" data-prop-id="${pr.id}" ${blockedCash ? 'disabled' : ''}>全款买</button><button data-prop="buyloan" data-prop-id="${pr.id}" ${blockedLoan ? 'disabled' : ''}>贷款买（首付 $${down.toLocaleString()}）</button></div>
 					<p style="margin-top:4px">${esc(blockedLoan ?? `贷款 $${lent.toLocaleString()}，每周还约 $${loanPayment(pr, lent, loanRateMult(dayOf(s.clock)))}，约 ${weeksToPayOff(pr, lent)} 周还清。${note.text}`)}</p>`}</div>`; }).join('')}</div>` : '';
 				const dealerHtml = dealer.length ? `<div class="card"><h3>车行</h3>${myVeh ? `<p>你的${esc(myVeh.name)}可折抵 $${resaleValue(myVeh.id, s.car.km)}</p>` : ''}${dealer.map(({ vehicle, duty, net, blocked }) => `
 					<div class="row" style="margin-top:8px">${thumb('veh:' + vehicle.id, `<span class="ico">${vehicle.icon}</span>`)}<span class="body">${esc(vehicle.name)} · $${vehicle.price.toLocaleString()}<small>${esc(blocked ?? `${vehicle.desc}${duty ? ` 过户印花税 $${duty.toLocaleString()}。` : ''}${myVeh ? ` 折抵后付 $${net.toLocaleString()}` : ''}`)}</small></span><button data-veh="buy" data-veh-id="${vehicle.id}" ${blocked ? 'disabled' : ''}>${myVeh ? '换' : '买'}</button>${!blocked || blocked.startsWith('还差') ? carLoanButton(s, vehicle.id, net, esc) : ''}</div>`).join('')}
@@ -3024,7 +3031,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const sellWhy = sellItemBlocked(s, getLocation(region, s.loc), it);
 					const sellBtn = back ? `<button data-sell="${it.id}" ${sellWhy ? `disabled title="${esc(sellWhy)}"` : ''}>卖 $${back}</button>` : '';
 					const main = it.use ? `<button data-use="${it.id}">使用</button>` : itemCat(it) === 'gift' ? '<span class="meta">留着送人</span>' : '<span class="meta">装备中</span>';
-					return `<div class="row" style="margin-top:8px"><span class="ico">${it.icon}</span><span class="body">${esc(it.name)} ×${n}<small>${esc(ITEM_CATS[itemCat(it)])} · ${esc(it.desc)}</small></span>${main}${sellBtn}</div>`;
+					return `<div class="row" style="margin-top:8px"><span class="ico">${it.icon}</span><span class="body">${esc(it.name)} ×${n}<small>${esc(ITEM_CATS[itemCat(it)])} · ${esc(it.desc)}${back && sellWhy ? ` · 现在卖不了：${esc(sellWhy)}` : ''}</small></span>${main}${sellBtn}</div>`;
 				}).join('');
 				const ach = achievements(s, region);
 				const achDone = ach.filter((a) => a.done).length;
@@ -3284,7 +3291,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 人很多时只列前 PEERS_SHOWN 位（每人一排按钮），其余写个数
 				const PEERS_SHOWN = 30;
 				const more = here.length > PEERS_SHOWN ? `<p class="muted" style="margin-top:6px">还有 ${here.length - PEERS_SHOWN} 位玩家在这里</p>` : '';
-				const people = here.length ? here.slice(0, PEERS_SHOWN).map((p) => `<div class="row"><span class="ico">${esc(p.avatar)}</span><span class="body">${esc(p.name)}</span>
+				const people = here.length ? here.slice(0, PEERS_SHOWN).map((p) => `<div class="row" style="flex-wrap:wrap"><span class="ico">${esc(p.avatar)}</span><span class="body">${esc(p.name)}</span>
 					<span class="emotes">${emotes.map((e) => `<button data-emote="${esc(e)}" data-to="${esc(p.id)}" aria-label="向${esc(p.name)}发送 ${esc(e)}">${esc(e)}</button>`).join(' ')} <button data-giftpick="${esc(p.id)}" data-gift-name="${esc(p.name)}" aria-label="送${esc(p.name)}一件东西">🎁</button> <button data-swappick="${esc(p.id)}" data-gift-name="${esc(p.name)}" aria-label="和${esc(p.name)}面交换东西">🤝</button> <button data-safety="block" data-peer="${esc(p.id)}" aria-label="屏蔽${esc(p.name)}">屏蔽</button> <button data-report-pick="peer" data-peer="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="举报${esc(p.name)}">举报</button></span></div>`).join('') : '<p class="muted">这里暂时只有你一个人。</p>';
 				// 认识的当地人今天在哪：就在这里的标出来，在别处的可以直接看去那里的走法
 				const presentIds = new Set(npcsAt(s, region).map((x) => x.npc.id));
@@ -3314,7 +3321,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					${metCard(s)}
 					<div class="card"><h3>本地频道</h3><p>只有同一地点的玩家能看到。不能发网址、电话、账号和坐标；别人看不到你的真实位置。</p>
 						<div class="chat" id="chat">${chats.filter((c) => !isBlocked(s, c.id)).map((c) => `<div>${esc(c.avatar)} <b>${esc(c.name)}</b> ${esc(c.text)}${c.id !== myPeerId ? ` <button class="mini" data-report-pick="peer" data-peer="${esc(c.id)}" data-name="${esc(c.name)}" data-quote="${esc(c.text)}" aria-label="举报这句话">举报</button>` : ''}</div>`).join('')}</div>
-						<div class="quick">${QUICK_CHAT.map((q, i) => `<button data-quick="${i}" ${online ? '' : 'disabled'}>${q}</button>`).join('')}</div>
+						<div class="quick-chat">${QUICK_CHAT.map((q, i) => `<button data-quick="${i}" ${online ? '' : 'disabled'}>${q}</button>`).join('')}</div>
 						<form class="inline" id="chat-form"><input id="chat-input" maxlength="120" placeholder="说点什么…" aria-label="聊天消息" autocomplete="off" ${online ? '' : 'disabled'} /><button class="primary" ${online ? '' : 'disabled'}>发送</button></form></div>
 					${boardCard()}`;
 			}
@@ -3410,7 +3417,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				['真实地点', '本人走进真实的餐馆、健身房、公园、超市，在「出行 · 附近」打开定位就能在游戏里吃饭、训练、打卡上班。'],
 				['工作与住处', '在城镇应聘、每天上一个班；租房后回家睡觉恢复更多。每 7 天一次周结算，付房租、房贷和车辆保险。'],
 				['天气', '每个地方每天的天气不一样，所有玩家看到的一样。风暴天海上活动取消，但可以去海边看风暴；抵达时会按天气收一张照片。'],
-				['多设备', '同步码等同于密码：在另一台设备选「用同步码恢复」，或用相机扫「我 · 同步」里的二维码，就能接着玩。存档一直在服务器上，换设备只是把同步码带过去；改本机数据没有用。怀疑同步码被别人看到了，可以在「多设备同步」里更换。'],
+				['多设备', '同步码等同于密码：在另一台设备选「用同步码恢复」，或用相机扫「我 · 设置」里的二维码，就能接着玩。存档一直在服务器上，换设备只是把同步码带过去；改本机数据没有用。怀疑同步码被别人看到了，可以在「多设备同步」里更换。'],
 			];
 			// 大字模式：整页放大约 12%，只记在本机
 			// 更新日志和「新」标记按需加载（第 41 批，性能）：日志每批都在变长，不进首屏脚本，第一次打开「我」页时再下。
@@ -4087,8 +4094,15 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 点当前所在地回今天页；再点一次已选中的地点（或卡片上的关闭）取消选择、留在出行页
 					const here = d.loc === state.loc;
 					selected = here || d.loc === selected ? null : d.loc;
+					const from = tab;
 					tab = here ? 'place' : 'go';
 					renderPanel();
+					// 从别的页点过来（成长页的足迹、社交页的「怎么去」）要回到顶部（v113）：目的地卡片在最上面，停在原来的滚动位置像没反应。
+					// 本来就在出行页的不动：在地图上换目的地时每点一次跳一下更难用
+					if (tab !== from) {
+						window.scrollTo({ top: 0 });
+						($('panel') as HTMLElement).focus?.({ preventScroll: true });
+					}
 				}
 				else if (d.choice) {
 					const ev = getPendingEvent(state);
@@ -4477,7 +4491,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (act === 'same') { toast('这台设备已经是这个角色了'); return false; }
 				if (act === 'restore') { await restoreFrom(inc); return true; }
 				// 这台设备已经有别的角色：换之前问一句；服务器认这个码、存档合格才换，换完重新载入页面
-				if (!confirm(`这台设备上已经有角色「${state!.name}」。换成扫码带来的角色吗？\n原来的角色要记下它的同步码（我 · 同步）才能再找回。`)) return false;
+				if (!confirm(`这台设备上已经有角色「${state!.name}」。换成扫码带来的角色吗？\n原来的角色要记下它的同步码（我 · 设置）才能再找回。`)) return false;
 				try {
 					const { data } = await api({ action: 'get', id: inc.id, key: inc.key });
 					if (!data.ok) { toast(data.msg || '换角色失败'); return false; }
