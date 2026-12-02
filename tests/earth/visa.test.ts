@@ -355,7 +355,7 @@ test('第二十四轮：签证经验按职业分开，上一班 IT 不能把咖�
 	assert.match(routeUnmet(s, WA, 'sponsored')!, /经验要 1 年/, '482 也只认当前 IT 经验');
 });
 
-test('491 → 191：住满 3 年、期间一半日子在上班才能转永居', () => {
+test('491 → 191：住满 3 年、期间一半日子在做清单职业的工作才能转永居', () => {
 	const g = graduate({ loc: 'kalgoorlie' }, { ielts: 6, exp: Y, occ: 'builder' });
 	const r = applyVisa(g, WA, 'regional');
 	assert.ok(r.ok, r.msg);
@@ -363,7 +363,9 @@ test('491 → 191：住满 3 年、期间一半日子在上班才能转永居', 
 	assert.equal(r.state.visa.expAt, Y);
 	const later = (days: number, worked: number) => ({ ...r.state, clock: at(10, 95 + days), visa: { ...r.state.visa, exp: Y + worked } });
 	assert.match(routeUnmet(later(3 * Y - 1, 3 * Y), WA, 'regionalPr')!, /要满 3 年/);
-	assert.match(routeUnmet(later(3 * Y, 3 * Y * R.regionalPr.workShare - 1), WA, 'regionalPr')!, /上班的日子/);
+	assert.match(routeUnmet(later(3 * Y, 3 * Y * R.regionalPr.workShare - 1), WA, 'regionalPr')!, /做清单职业上班的日子要有 \d+ 天/);
+	assert.match(VISA_ROUTES.find((x) => x.id === 'regionalPr')!.desc, /清单职业/);
+	assert.match(VISA_KINDS.find((x) => x.id === 'regional')!.desc, /清单职业/);
 	assert.equal(routeUnmet(later(3 * Y, 3 * Y * R.regionalPr.workShare), WA, 'regionalPr'), undefined);
 });
 
@@ -500,4 +502,36 @@ test('签证过期（合并 main 后）：真实地点直接调也打不了上�
 	assert.match(r.msg, /签证已过期/);
 	assert.equal(systemOf({ t: 'visa', op: 'ielts' }), 'visa');
 	assert.ok(SYSTEM_IDS.includes('visa'));
+});
+
+test('路线起点（v114 补）：现在的签证不在这条路线的起点里，一律「不能申请这一类」', () => {
+	let checked = 0;
+	const seen = new Set<string>();
+	for (const k of VISA_KINDS) {
+		// 条件给足（学历、雅思、经验、担保天数）：被拒只能是因为起点不对
+		const s = make({ clock: at(10, 95) }, { kind: k.id, until: k.id === 'expired' ? 0 : k.id === 'pr' || k.id === 'none' ? -1 : 9999, degree: 'bachelor', course: null, ielts: 8, exp: 5 * Y, occ: 'it-support', sponsor: { career: 'barista', days: 3 * Y } });
+		const now = visaKindNow(s);
+		for (const r of VISA_ROUTES) {
+			if (r.from.includes(now)) continue;
+			assert.match(routeUnmet(s, WA, r.id) ?? '', /不能申请这一类/, `${now} → ${r.id}`);
+			assert.equal(applyVisa(s, WA, r.id).ok, false, `${now} → ${r.id} 申请不了`);
+			seen.add(`${now}>${r.id}`);
+			checked++;
+		}
+	}
+	assert.ok(checked >= 20, `只查到 ${checked} 组`);
+	for (const must of ['regional>state', 'regional>skilled', 'pr>regionalPr', 'student>ens', 'student>regionalPr']) assert.ok(seen.has(must), `没覆盖 ${must}`);
+});
+
+test('及格线和 186 年龄上限（v114 补）：打分 60 被拒、65 通过；186 在 44 岁通过、45 岁被拒', () => {
+	const pts = (exp: number) => graduate({}, { ielts: 6, exp, occ: 'it-support', age0: 40 - Math.floor(95 / Y) });
+	assert.equal(visaPoints(pts(Y), 'state').total, 60);
+	assert.match(routeUnmet(pts(Y), WA, 'state')!, new RegExp(`打分 60，要 ${R.points.pass} 分`));
+	assert.equal(visaPoints(pts(3 * Y), 'state').total, 65);
+	assert.equal(routeUnmet(pts(3 * Y), WA, 'state'), undefined, '刚好及格');
+	const ens = (age: number) => make({ clock: at(10, 95) }, { kind: 'sponsored', until: 9999, ielts: 8, sponsor: { career: 'barista', days: R.ens.sponsorYears * Y }, age0: age - Math.floor(95 / Y) });
+	assert.equal(visaKindNow(ens(44)), 'sponsored');
+	assert.equal(visaAge(ens(44)), 44);
+	assert.equal(routeUnmet(ens(44), WA, 'ens'), undefined, '44 岁还行');
+	assert.match(routeUnmet(ens(45), WA, 'ens')!, new RegExp(`${R.ens.maxAge} 岁以下`));
 });

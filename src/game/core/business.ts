@@ -285,10 +285,13 @@ export function openShop(prev: PlayerState, region: Region, typeId: string, site
 	if (applyEffect(state, { minutes: SHOP_RULES.openMinutes, needs: { fun: 5 } }, region)) {
 		// 签了租约、装修付了：晕倒也已经开张（钱已经花出去，不能当保险箱）
 		state.biz.shop = newShop(offer, day);
+		state.biz.opened = true; // 晕倒这次没拿到声望，但店开着清洗时也会算领过，这里写成一致
 		return collapsedResult(state);
 	}
 	state.biz.shop = newShop(offer, day);
-	state.respect += SHOP_RULES.openRespect;
+	// 开店声望只给第一次（v114）：主动关店退全额押金、不扣声望，每次都给的话「开了关、关了开」能一直刷
+	if (!state.biz.opened) state.respect += SHOP_RULES.openRespect;
+	state.biz.opened = true;
 	recordBiz(state, day, 0, -offer.type.fitout);
 	const msg = `${offer.type.icon} 在${offer.site.name}开了一家${offer.type.name}！装修 $${offer.type.fitout.toLocaleString('en-US')}，押金 $${shopBond(offer.site).toLocaleString('en-US')}，每周租金 $${offer.site.rent}。先去进货，再雇人或自己看店。`;
 	log(state, msg);

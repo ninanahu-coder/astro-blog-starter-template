@@ -204,6 +204,27 @@ test('开店：要人在街区所在地点、证照齐、钱够；扣装修和�
 	assert.equal(r.state.cash, s.cash - openCost(type, site));
 	assert.equal(shopOf(r.state).bond, site.rent * SHOP_RULES.bondWeeks);
 	assert.equal(r.state.respect, s.respect + SHOP_RULES.openRespect);
+	assert.equal(r.state.biz.opened, true);
+	{
+		// 开店声望只给第一次（v114）：关了再开不再给，清洗后也一样；旧存档开着店的算领过
+		const shut = closeShop(r.state, R);
+		assert.ok(shut.ok, shut.msg);
+		const again = openShop({ ...sanitizeState(JSON.parse(JSON.stringify(shut.state)))!, cash: s.cash }, R, 'milk-tea', 'northbridge');
+		assert.ok(again.ok, again.msg);
+		assert.equal(again.state.respect, shut.state.respect, '第二次开店不加声望');
+		const legacy = JSON.parse(JSON.stringify(r.state));
+		delete legacy.biz.opened;
+		assert.equal(sanitizeState(legacy)!.biz.opened, true, '旧存档开着店：算领过');
+		const fresh = JSON.parse(JSON.stringify(s));
+		delete fresh.biz.opened;
+		assert.equal(sanitizeState(fresh)!.biz.opened, false, '旧存档没开过店：还能领一次');
+		// 开店途中晕倒：店开着、没拿到声望，但也算领过，之后关了再开不给
+		const faint = openShop({ ...s, health: 1, needs: { ...s.needs, hunger: 0 } }, R, 'milk-tea', 'northbridge');
+		assert.ok(faint.collapsed, '这次开店途中晕倒');
+		assert.ok(faint.state.biz.shop);
+		assert.equal(faint.state.biz.opened, true);
+		assert.ok(faint.state.respect <= s.respect, '晕倒这次没加声望');
+	}
 	assert.equal(openShop(r.state, R, 'grocery', 'cannington').ok, false, '每人一家');
 	assert.equal(openShop(s, R, 'milk-tea', 'jetty-road').ok, false, '不在格莱内尔格');
 });

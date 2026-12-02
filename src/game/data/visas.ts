@@ -27,7 +27,7 @@ export const VISA_KINDS: VisaKindDef[] = [
 	{ id: 'graduate', sub: '485', name: '毕业生工作签证', icon: '📜', desc: '毕业后全职工作的过渡签证，攒经验、考英语、找担保。', years: 2 },
 	{ id: 'graduate2', sub: '485', name: '第二次毕业生签证（偏远地区）', icon: '🏞️', desc: '在偏远地区读书、生活过的毕业生多留一段时间，要继续住在偏远地区。', years: 0 },
 	{ id: 'sponsored', sub: '482', name: '雇主担保工作签证（Skills in Demand）', icon: '🧑‍💼', desc: '跟着担保雇主做本行；做满两年可以转雇主担保永居。', years: 4 },
-	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', icon: '🌾', desc: '西澳或南澳州政府提名，在偏远地区住满三年、有工作收入可以转永居。', years: 5 },
+	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', icon: '🌾', desc: '西澳或南澳州政府提名，在偏远地区住满三年、其中一半的日子做清单职业的工作，可以转永居。', years: 5 },
 	{ id: 'pr', sub: 'PR', name: '永久居民', icon: '🏡', desc: '不再有签证到期和打工限制。', years: 0 },
 	{ id: 'expired', sub: '', name: '签证已过期', icon: '⛔', desc: '不能工作。游戏里可以重新申请学生签证接着留下（现实中逾期滞留会被遣返，并可能被禁止入境）。', years: 0 },
 ];
@@ -54,7 +54,7 @@ export const VISA_ROUTES: VisaRouteDef[] = [
 	{ id: 'skilled', sub: '189', name: '独立技术移民', to: 'pr', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1300, desc: '按打分，不需要提名。' },
 	{ id: 'state', sub: '190', name: '州担保技术移民', to: 'pr', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1300, desc: '西澳或南澳州政府提名，加 5 分。' },
 	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', to: 'regional', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1100, desc: '州政府提名到偏远地区，加 15 分；先拿 5 年临时签证。' },
-	{ id: 'regionalPr', sub: '191', name: '偏远地区永居', to: 'pr', from: ['regional'], fee: 1300, desc: '持 491 在偏远地区住满 3 年、期间有足够的工作收入。' },
+	{ id: 'regionalPr', sub: '191', name: '偏远地区永居', to: 'pr', from: ['regional'], fee: 1300, desc: '持 491 在偏远地区住满 3 年、期间有一半的日子在做清单职业的工作。' },
 ];
 
 /** 游戏规则数值。标「现实」的来自 Home Affairs（简化）；其余是游戏自定，全部待平衡 */
@@ -83,7 +83,7 @@ export const VISA_RULES = {
 	ens: { maxAge: 45, minIelts: 6, sponsorYears: 2 },
 	/** 打分类（189/190/491）：现实及格线 65 分、受邀时 45 岁以下、英语 competent；游戏里要求本行经验至少 1 年代替职业评估（待平衡） */
 	points: { pass: 65, maxAge: 45, minIelts: 6, minExpYears: 1 },
-	/** 191：现实为持 491 满 3 年；收入门槛官方说法本批未核实，游戏用「至少一半的日子在上班」代替（待平衡） */
+	/** 191：现实为持 491 满 3 年；收入门槛官方说法本批未核实，游戏用「至少一半的日子在做清单职业的工作」代替（待平衡；和打分用的经验是同一个计数，非清单职业的班不算） */
 	regionalPr: { years: 3, workShare: 0.5 },
 	/** 考雅思（游戏价和几率，待平衡）：每次有 chance 的几率涨半分，chance = base + 魅力 / charismaDiv，最多 max */
 	ielts: { fee: 200, minutes: 180, base: 0.35, charismaDiv: 200, max: 0.8, kinds: ['city'] as string[] },
