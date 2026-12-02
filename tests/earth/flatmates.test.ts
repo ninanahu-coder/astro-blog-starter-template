@@ -471,7 +471,7 @@ test('复核：室友的事要回住处处理；室友还钱记「社交」；�
 });
 
 
-test('请室友被拒（v113 补）：满员、不在住处、转租中、不在本周名单里都请不了，室友数不变', () => {
+test('请室友被拒（v114 补）：满员、不在住处、转租中、不在本周名单里都请不了，室友数不变', () => {
 	const s = withMate();
 	const n = s.flatshare.mates.length;
 	const other = flatCandidates(s).find((c) => !s.flatshare.mates.some((m) => m.id === c.def.id))!;

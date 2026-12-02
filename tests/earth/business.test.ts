@@ -206,7 +206,7 @@ test('开店：要人在街区所在地点、证照齐、钱够；扣装修和�
 	assert.equal(r.state.respect, s.respect + SHOP_RULES.openRespect);
 	assert.equal(r.state.biz.opened, true);
 	{
-		// 开店声望只给第一次（v113）：关了再开不再给，清洗后也一样；旧存档开着店的算领过
+		// 开店声望只给第一次（v114）：关了再开不再给，清洗后也一样；旧存档开着店的算领过
 		const shut = closeShop(r.state, R);
 		assert.ok(shut.ok, shut.msg);
 		const again = openShop({ ...sanitizeState(JSON.parse(JSON.stringify(shut.state)))!, cash: s.cash }, R, 'milk-tea', 'northbridge');

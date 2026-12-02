@@ -504,7 +504,7 @@ test('签证过期（合并 main 后）：真实地点直接调也打不了上�
 	assert.ok(SYSTEM_IDS.includes('visa'));
 });
 
-test('路线起点（v113 补）：现在的签证不在这条路线的起点里，一律「不能申请这一类」', () => {
+test('路线起点（v114 补）：现在的签证不在这条路线的起点里，一律「不能申请这一类」', () => {
 	let checked = 0;
 	const seen = new Set<string>();
 	for (const k of VISA_KINDS) {
@@ -523,7 +523,7 @@ test('路线起点（v113 补）：现在的签证不在这条路线的起点里
 	for (const must of ['regional>state', 'regional>skilled', 'pr>regionalPr', 'student>ens', 'student>regionalPr']) assert.ok(seen.has(must), `没覆盖 ${must}`);
 });
 
-test('及格线和 186 年龄上限（v113 补）：打分 60 被拒、65 通过；186 在 44 岁通过、45 岁被拒', () => {
+test('及格线和 186 年龄上限（v114 补）：打分 60 被拒、65 通过；186 在 44 岁通过、45 岁被拒', () => {
 	const pts = (exp: number) => graduate({}, { ielts: 6, exp, occ: 'it-support', age0: 40 - Math.floor(95 / Y) });
 	assert.equal(visaPoints(pts(Y), 'state').total, 60);
 	assert.match(routeUnmet(pts(Y), WA, 'state')!, new RegExp(`打分 60，要 ${R.points.pass} 分`));

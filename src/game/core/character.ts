@@ -717,7 +717,7 @@ function cleanDaily(r: any, now?: number): PlayerState['daily'] {
 
 /**
  * 日志里表示睡醒的几种说法（回家睡、睡车、旅馆、露营、出院）。
- * 不含补觉（v113）：补觉只把醒来时间往后拨一段（sleep.ts settleSleep），不是从头算；有补觉动作的代码一定自己维护 rest，
+ * 不含补觉（v114）：补觉只把醒来时间往后拨一段（sleep.ts settleSleep），不是从头算；有补觉动作的代码一定自己维护 rest，
  * 把补觉日志也算进来的话，每次清洗都会把「醒了多久」清零，补 2 小时觉就等于睡了整觉
  */
 const SLEEP_LOG = /睡了一觉|睡了个好觉|住旅馆|露营过夜|医院醒来/;

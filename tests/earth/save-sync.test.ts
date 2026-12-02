@@ -299,7 +299,7 @@ test('删除账号：要确认；删掉存档、动作编号、榜单、哈希�
 	assert.ok((await w.call({ action: 'notes', op: 'post', ...A, text: '要删的' })).data.ok);
 	assert.ok((await w.call({ action: 'notes', op: 'post', ...B, text: '留着的' })).data.ok);
 	assert.ok((await w.call({ action: 'trade', op: 'gift', ...A, to: await hashOf(B.id), toName: '乙', item: 'snack' })).data.ok);
-	// 按哈希记的三条（v113）：注册日、别人举报这个号的记录（带被举报内容的原文）、举报次数
+	// 按哈希记的三条（v114）：注册日、别人举报这个号的记录（带被举报内容的原文）、举报次数
 	w.data.set('born:' + hA, 1);
 	w.data.set('report:' + hA, [{ by: 'bbbbbbbbbbbb', reason: 'spam', ctx: 'note', day: 1, quote: '要删的' }]);
 	w.data.set('reportcd:' + hA, { day: 1, n: 1 });
@@ -309,7 +309,7 @@ test('删除账号：要确认；删掉存档、动作编号、榜单、哈希�
 	assert.ok(del.data.ok, del.data.msg);
 	for (const k of ['save:' + A.id, 'ops:' + A.id, 'rank:' + hA, 'h:' + hA, 'notecd:' + hA, 'lbp:' + hA]) assert.ok(!w.data.has(k), `${k} 已删`);
 	assert.ok(![...w.data.keys()].some((k) => k.startsWith('lbs:') && k.endsWith(':' + hA)), '赛季记录已删');
-	assert.deepEqual([...w.data.keys()].filter((k) => k.includes(hA) || k.includes(A.id)), [], '存储里不再有带这个 id 或它的哈希的键（v113）');
+	assert.deepEqual([...w.data.keys()].filter((k) => k.includes(hA) || k.includes(A.id)), [], '存储里不再有带这个 id 或它的哈希的键（v114）');
 	const leftovers = [...w.data.entries()].filter(([k]) => k.startsWith('notes:')).flatMap(([, v]) => v as any[]);
 	assert.ok(!leftovers.some((n) => n.author === hA), '留言删了');
 	assert.ok(leftovers.some((n) => n.text === '留着的'), '别人的留言还在');

@@ -289,7 +289,7 @@ export function openShop(prev: PlayerState, region: Region, typeId: string, site
 		return collapsedResult(state);
 	}
 	state.biz.shop = newShop(offer, day);
-	// 开店声望只给第一次（v113）：主动关店退全额押金、不扣声望，每次都给的话「开了关、关了开」能一直刷
+	// 开店声望只给第一次（v114）：主动关店退全额押金、不扣声望，每次都给的话「开了关、关了开」能一直刷
 	if (!state.biz.opened) state.respect += SHOP_RULES.openRespect;
 	state.biz.opened = true;
 	recordBiz(state, day, 0, -offer.type.fitout);

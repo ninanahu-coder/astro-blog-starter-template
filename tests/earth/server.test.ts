@@ -740,12 +740,12 @@ test('送礼：撤回、拒绝、同时最多挂 3 件、挂单数不超过背�
 	w.data.set('save:' + A.id, rec);
 	const late = await w.call({ action: 'trade', op: 'accept', ...B, offer: s1.data.offers[0].id, rev: b0.rev });
 	assert.equal(late.data.ok, false);
-	assert.equal(late.data.msg, '对方现在给不了这件东西', '挂单人那边的原因不原样说给接单的人（v113）');
+	assert.equal(late.data.msg, '对方现在给不了这件东西', '挂单人那边的原因不原样说给接单的人（v114）');
 	assert.equal(w.data.get('save:' + B.id).state.rev, b0.rev);
 	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 0, '作废的单子撤下');
 });
 
-test('接单失败（v113）：挂单人有事件没处理时，不把写给他的提示说给接单的人，单子也留着；处理完还能成交', async () => {
+test('接单失败（v114）：挂单人有事件没处理时，不把写给他的提示说给接单的人，单子也留着；处理完还能成交', async () => {
 	const w = makeWorld();
 	const { A, B, b0 } = await twoPlayers(w, 31, { snack: 1 });
 	const s1 = await w.call({ action: 'trade', op: 'gift', ...A, to: await peerHash(B.id), item: 'snack' });
@@ -762,7 +762,7 @@ test('接单失败（v113）：挂单人有事件没处理时，不把写给他�
 	assert.equal((await w.call({ action: 'trade', op: 'accept', ...B, offer: s1.data.offers[0].id, rev: b0.rev })).data.ok, true, '对方处理完事件后照常收下');
 });
 
-test('送礼（v113）：收件人走开后，留在原地的单子不占他「最多 3 份待收」的名额', async () => {
+test('送礼（v114）：收件人走开后，留在原地的单子不占他「最多 3 份待收」的名额', async () => {
 	const w = makeWorld();
 	const { A, B, b0 } = await twoPlayers(w, 32, { water: 5 });
 	await w.call({ action: 'get', ...B });
@@ -1193,7 +1193,7 @@ test('南澳（第 9 批审查问题 6）：双方都在南澳时，共同事件
 	}
 });
 
-test('二手摊接单失败（v113）：摊主没货了摊子收掉，摊主只是有事件没处理摊子留着；都不把写给摊主的提示说给买家', async () => {
+test('二手摊接单失败（v114）：摊主没货了摊子收掉，摊主只是有事件没处理摊子留着；都不把写给摊主的提示说给买家', async () => {
 	const w = makeWorld();
 	const { A, B, b0 } = await twoPlayers(w, 33, { firstaid: 2 });
 	const up = await w.call({ action: 'trade', op: 'sale', ...A, item: 'firstaid', price: 40 });

@@ -261,7 +261,7 @@ test('换物预检（合并 main 后，界面用来把「同意」置灰）：�
 	assert.equal(typeof resolveSwap(a, ok, give, want, { now: T0, day: DAY, tx: 't', aHash: 'aaaaaaaaaaaa', bHash: 'bbbbbbbbbbbb' }), 'object');
 });
 
-test('拍卖出价（v113 补）：钱不够出不了，刚好够能出；被拒时出价人和拍品都不变', () => {
+test('拍卖出价（v114 补）：钱不够出不了，刚好够能出；被拒时出价人和拍品都不变', () => {
 	const ctx = { now: T0 + 1000, mailId: 'm1', bidderHash: 'c'.repeat(12) };
 	const poor = mk('ex-poor', { cash: 199 });
 	const frozen = structuredClone(poor);

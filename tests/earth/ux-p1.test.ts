@@ -46,7 +46,7 @@ test('复核修正：摘要数字——自己的房不算在售，「做事」�
 	assert.match(PAGE, /节日专属体验在「在这里 · 体验和爱好」里。/);
 });
 
-test('v113 页面修正（读源码）：两组 .quick 分开、换页点地点回顶部、禁用原因写出来、文案指对地方', () => {
+test('v114 页面修正（读源码）：两组 .quick 分开、换页点地点回顶部、禁用原因写出来、文案指对地方', () => {
 	// 今天页的快捷动作和聊天短语以前同叫 .quick，后写的把前面的网格盖掉
 	assert.equal(PAGE.match(/^\s*\.quick \{/gm)?.length, 1, '.quick 只定义一次');
 	assert.match(PAGE, /^\s*\.quick \{ display: grid;/m);

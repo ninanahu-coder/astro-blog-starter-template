@@ -969,7 +969,7 @@ export interface Business {
 	gst: boolean; // 已登记 GST
 	book: { y: number; gross: number; net: number }; // 本游戏年的生意账：第几年、营业额、净收入（给税务系统用）
 	shop: ShopState | null;
-	opened: boolean; // 领过开店声望（v113）：只有第一次开店给，关了再开不重复给
+	opened: boolean; // 领过开店声望（v114）：只有第一次开店给，关了再开不重复给
 }
 
 /** 一场比赛的成绩 */

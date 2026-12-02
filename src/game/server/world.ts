@@ -223,7 +223,7 @@ export class EarthWorld {
 	private marketChain: Promise<unknown> = Promise.resolve(); // 交易所的所有改动排队：拍品、邮箱、账本不会被两个请求交错改
 
 	private stats: StatsBuffer; // 统计计数（见 stats.ts）：内存里攒一会儿再合并落盘
-	private statsRate = new RateLimiter(STATS_LIMIT, STATS_WINDOW_MS); // v113 换成和其他接口一样的限流：按 ipKey（IPv6 取 /64）计数，表满了按过期淘汰而不是整表清空
+	private statsRate = new RateLimiter(STATS_LIMIT, STATS_WINDOW_MS); // v114 换成和其他接口一样的限流：按 ipKey（IPv6 取 /64）计数，表满了按过期淘汰而不是整表清空
 
 	private sponsorToken: string; // 商户对账单接口的令牌（Workers 机密 EARTH_SPONSOR_TOKEN）；没配置就不开放这个接口
 	private redeemChain: Promise<unknown> = Promise.resolve(); // 核销计数排队写入：每天、每月的计数是所有玩家共用的
@@ -253,7 +253,7 @@ export class EarthWorld {
 			if (!ID_RE.test(kid)) return json({ ok: true, known: false });
 			const kh = (await sha256Hex(kid)).slice(0, 12);
 			let known = (await this.ctx.storage.get('h:' + kh)) === kid;
-			// 名字和头像一起从存档取（v113）：以前由客户端放在握手地址里，有存档的号可以顶着别人的名字进频道
+			// 名字和头像一起从存档取（v114）：以前由客户端放在握手地址里，有存档的号可以顶着别人的名字进频道
 			const krec = await this.ctx.storage.get<{ state?: unknown }>('save:' + kid);
 			// 很早的存档可能还没有 h: 记录（落盘时才写）：以存档本身为准，顺手补上
 			if (!known && krec) {
@@ -291,7 +291,7 @@ export class EarthWorld {
 		const locs = new Set(region.locations.map((l) => l.id));
 		const loc = url.searchParams.get('loc') || '';
 		// 没有存档的连接（v106）：known 由 routeEarth 向存档实例查实后写上，客户端自己带的会被覆盖。
-		// name、avatar 同样由 routeEarth 用存档里的值覆盖（v113），这里再清洗一遍。
+		// name、avatar 同样由 routeEarth 用存档里的值覆盖（v114），这里再清洗一遍。
 		// 这种连接屏蔽不了也举报不了（屏蔽、举报都要按哈希找到存档），所以只让旁观：不能自己起名字，不能聊天、发表情
 		// 对外只暴露 id 的哈希前缀：真实 id 是存档凭证的一部分，不能广播
 		const hid = (await sha256Hex(id)).slice(0, 12);
@@ -300,7 +300,7 @@ export class EarthWorld {
 		const me: Presence = {
 			id: hid,
 			name: guest ? '旅人' : checkedName(url.searchParams.get('name')) || '旅人', // 名字过联系方式检测（严格档，和「我」页改名卡片的判断一致：不合规的存量名字在频道里显示成「旅人」）
-			avatar: guest ? '🧑' : AVATARS.find((a) => a === url.searchParams.get('avatar')) ?? '🧑', // 只认白名单（v113）：以前是 8 个字符的自由文本，能写成「vx:ab123」绕过名字的检测
+			avatar: guest ? '🧑' : AVATARS.find((a) => a === url.searchParams.get('avatar')) ?? '🧑', // 只认白名单（v114）：以前是 8 个字符的自由文本，能写成「vx:ab123」绕过名字的检测
 			loc: locs.has(loc) ? loc : region.spawn,
 		};
 
@@ -1193,7 +1193,7 @@ export class EarthWorld {
 			}
 		});
 		await this.ctx.storage.delete([BORN_PREFIX + h, 'save:' + id, RK_PREFIX + id, 'ops:' + id, 'rank:' + h, 'h:' + h, 'notecd:' + h, 'mail:' + id, 'mops:' + id, 'since:' + id, 'xq:' + h, 'lbp:' + h, 'lbt:' + h, `lbs:${sid}:${h}`, `lbs:${sid - 1}:${h}`, `lbs:${sid + 1}:${h}`]);
-		// 举报记录（别人举报这个号的，带着被举报内容的原文）和举报次数（v113）。要放在上面删掉存档和 h: 之后：
+		// 举报记录（别人举报这个号的，带着被举报内容的原文）和举报次数（v114）。要放在上面删掉存档和 h: 之后：
 		// 之后新来的举报找不到目标；在那之前已经找到目标的举报，从读到目标到排进 '@report' 队列之间没有 await，一定排在这次删除前面，
 		// 它写下的记录会被这里带走。反过来先删举报记录的话，中间进来的举报会把 report: 写回来，永久留下。
 		// 别人名下记录里的 by: 哈希留着（反查不出是谁）
@@ -1600,7 +1600,7 @@ export class EarthWorld {
 				if (isBlocked(current, body.to)) return no('你屏蔽了对方，先解除屏蔽再送');
 				const tb = trec.state?.blocked;
 				if (tb && typeof tb === 'object' && Object.hasOwn(tb, hash)) return no('对方现在收不到礼物');
-				// 只数这个地点的（v113）：收件人走开后，留在别处的定向单他看不见也拒不掉，不能一直占着名额（那些单 30 分钟过期，他走回去还能收）
+				// 只数这个地点的（v114）：收件人走开后，留在别处的定向单他看不见也拒不掉，不能一直占着名额（那些单 30 分钟过期，他走回去还能收）
 				if ([...this.offers.values()].filter((o) => o.toId === target && o.loc === current.loc).length >= OFFER_PER_TARGET) return no('对方还有好几份礼物没收，等等再送');
 				to = body.to;
 				toId = target;
@@ -1694,7 +1694,7 @@ export class EarthWorld {
 			if (o.kind === 'swap') return this.acceptSwap(o, id, hash, keyHash, current, live, raw, rec, fromState, fNow, now, day, locs, region, view);
 			const r = applyTrade(fromState, live, o.item, o.price, day, { from: o.fromName, to: current.name });
 			if (typeof r === 'string') {
-				// 问题出在挂单人那边（v113）：原因是写给他本人看的（「先处理眼前的事件」「你背包里没有…」），不能原样说给来接单的人
+				// 问题出在挂单人那边（v114）：原因是写给他本人看的（「先处理眼前的事件」「你背包里没有…」），不能原样说给来接单的人
 				if (giveBlocked(fromState, o.item, day)) {
 					// 对方已经没有这件东西（或今天给出去太多次）：这张单作废。对方只是有事件没处理的话是暂时的，单子留着
 					if (!fromState.pending) this.offers.delete(o.id);
@@ -1993,7 +1993,7 @@ export function routeEarth(request: Request, env: any): Promise<Response> | null
 			} catch {}
 			if (typeof known !== 'boolean') return new Response('saves unavailable', { status: 503 });
 			url.searchParams.set('known', known ? '1' : '0');
-			// 名字、头像以存档为准（v113）：客户端自己带的一律覆盖，握手参数冒不了名
+			// 名字、头像以存档为准（v114）：客户端自己带的一律覆盖，握手参数冒不了名
 			url.searchParams.set('name', known && typeof who.name === 'string' ? who.name : '');
 			url.searchParams.set('avatar', known && typeof who.avatar === 'string' ? who.avatar : '');
 			return env.EARTH_WORLD.get(env.EARTH_WORLD.idFromName(region)).fetch(new Request(url.toString(), request));

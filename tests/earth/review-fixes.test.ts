@@ -423,7 +423,7 @@ test('在线频道：没有存档的连接不能自己起名字，不能聊天�
 	assert.equal(g1[1].avatar, '🧑');
 	assert.equal(g2[1].name, '旅人');
 	assert.equal(real[1].name, '管理员');
-	assert.equal(real[1].avatar, '🧑', '头像只认白名单（v113）：不在名单里的回退成默认头像');
+	assert.equal(real[1].avatar, '🧑', '头像只认白名单（v114）：不在名单里的回退成默认头像');
 	const openAs = (id: string, avatar: string) => world.fetch(new Request(`https://example.test/api/earth/ws?region=wa&id=${id}&name=x&avatar=${encodeURIComponent(avatar)}&loc=perth&known=1`, { headers: { Upgrade: 'websocket' } })).catch(() => null);
 	await openAs('saved-conn-000002', 'vx:ab123');
 	await openAs('saved-conn-000003', '😎');
@@ -470,7 +470,7 @@ test('routeEarth：转发在线频道连接前先向存档实例查有没有存�
 	const ws = (id: string, extra = '', headers: Record<string, string> = { Upgrade: 'websocket', 'CF-Connecting-IP': '203.0.113.7' }) => routeEarth(new Request(`https://example.test/api/earth/ws?region=wa&id=${id}${extra}`, { headers }), env)!;
 	await ws(A.id, `&name=${encodeURIComponent('别人的名字')}&avatar=vx:ab123&name=x`);
 	await ws('never-created-0001', '&known=1&known=1&name=abc&avatar=x');
-	assert.deepEqual(who, ['测试|🧑', '|'], '名字和头像以存档为准，客户端带的被覆盖；没有存档的给空（v113）');
+	assert.deepEqual(who, ['测试|🧑', '|'], '名字和头像以存档为准，客户端带的被覆盖；没有存档的给空（v114）');
 	assert.deepEqual(seen, ['wa 1 websocket 203.0.113.7', 'wa 0 websocket 203.0.113.7'], '来源和 Upgrade 头原样转给区域实例');
 	// 不合格的请求在查存档之前就挡掉
 	const n = asked;

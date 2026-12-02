@@ -173,7 +173,7 @@ test('上报接口：格式不对 400、过大 413、限流 429；合格的批�
 	const d = today();
 	assert.deepEqual((await w.read(d, d))[d], { 'c.session': 6, 'c.metab.sync': 6 });
 	assert.ok(![...w.data.keys()].some((k) => k.includes('5.5.5.5')), '不记 IP');
-	// IPv6 按 /64 算（v113，和其他接口一致）：同一个前缀下换地址不重新计数
+	// IPv6 按 /64 算（v114，和其他接口一致）：同一个前缀下换地址不重新计数
 	const v6 = [];
 	for (let i = 0; i < 8; i++) v6.push((await post(ok, '2001:db8:1:2::' + (i + 1).toString(16))).status);
 	assert.deepEqual(v6, [200, 200, 200, 200, 200, 200, 429, 429]);

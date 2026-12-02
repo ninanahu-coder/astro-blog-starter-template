@@ -4,6 +4,7 @@ import { getItem } from '../core/attributes.ts';
 import { EXCHANGE, feeOf, listBlocked, priceBand, refPrice, roomFor, sideValue, swapCashBand, type LotView, type SwapSide } from '../core/exchange.ts';
 import { ITEMS } from '../data/items.ts';
 import type { PlayerState } from '../core/types.ts';
+import { lu } from './lu.ts';
 
 type Esc = (s: unknown) => string;
 
@@ -48,7 +49,7 @@ export function pricePresets(itemId: string): number[] {
 
 /** 交易所卡片 */
 export function marketCard(esc: Esc, s: PlayerState, d: MarketData | null, pick: SellPick | null, now: number): string {
-	const head = `<h3>🏛️ 交易所</h3><p class="muted">寄卖 ${EXCHANGE.fixedHours} 小时、拍卖 ${EXCHANGE.auctionHours.join(' 或 ')} 小时；挂单费 ${Math.round(EXCHANGE.listFeeRate * 100)}%，成交佣金 ${Math.round(EXCHANGE.commission * 100)}%（从卖家到手里扣）。东西挂出就由交易所保管，出价的钱也先扣下，被超过会退回邮箱。</p><p class="muted">⚠️ ${esc(SAFETY_TIP)}</p>`;
+	const head = `<h3>${lu('landmark')}交易所</h3><p class="muted">寄卖 ${EXCHANGE.fixedHours} 小时、拍卖 ${EXCHANGE.auctionHours.join(' 或 ')} 小时；挂单费 ${Math.round(EXCHANGE.listFeeRate * 100)}%，成交佣金 ${Math.round(EXCHANGE.commission * 100)}%（从卖家到手里扣）。东西挂出就由交易所保管，出价的钱也先扣下，被超过会退回邮箱。</p><p class="muted">⚠️ ${esc(SAFETY_TIP)}</p>`;
 	if (!d) return `<div class="card market">${head}<p class="muted">正在读取…</p></div>`;
 	const parts: string[] = [];
 	if (d.newbie) parts.push(`<p class="muted">🔒 ${esc(d.newbie)}</p>`);

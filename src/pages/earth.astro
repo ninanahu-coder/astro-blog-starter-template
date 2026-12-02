@@ -438,7 +438,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.qr-box { margin-top: 10px; }
 			.qr-box .qr { display: block; width: min(240px, 70vw); height: auto; margin: 0 auto 8px; border-radius: 8px; }
 			.code { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; background: var(--soft); padding: 10px; border-radius: 10px; margin: 8px 0; user-select: all; }
-			/* 同地点玩家行的一排按钮（6 个表情 + 送礼、面交、屏蔽、举报）：独占一行并可换行（v113），不然一行排不下，会把左边的名字挤成 0 宽 */
+			/* 同地点玩家行的一排按钮（6 个表情 + 送礼、面交、屏蔽、举报）：独占一行并可换行（v114），不然一行排不下，会把左边的名字挤成 0 宽 */
 			.emotes { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px; }
 			.emotes button { padding: 4px 8px; font-size: 16px; min-height: 44px; min-width: 44px; }
 			.mood-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--line); }
@@ -505,7 +505,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.ring > b { position: absolute; top: 0; left: 0; right: 0; height: min(54px, 100%); max-height: 54px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: var(--text); pointer-events: none; }
 			.ring.low > b, .ring.low > span { color: var(--low-ink); }
 			/* NPC：立绘 + 名牌 + 关系条 + 对话气泡 + 圆角选项 */
-			.npc-talk { margin-top: 12px; padding: 12px; border-radius: 18px; background: var(--card2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+			.npc-talk { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 			.npc-head { display: flex; align-items: center; gap: 10px; }
 			.npc-head .portrait { width: 56px; height: 56px; flex: none; }
 			.npc-head img.portrait { border-radius: 14px; object-fit: cover; background: var(--tint-blue); }
@@ -514,7 +514,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.npc-rel { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12px; color: var(--tint-green-ink); font-weight: 700; min-width: 96px; }
 			.npc-rel .bar { width: 96px; margin: 0; }
 			.npc-talk .bubble { position: relative; margin: 0; padding: 10px 12px; border-radius: 4px 16px 16px 16px; background: var(--card); color: var(--text); font-size: 14px; line-height: 1.6; }
-			.talk-choices button { border-radius: 22px; min-height: 44px; padding: 0 16px; }
+			.talk-choices button { border-radius: 12px; min-height: 44px; padding: 0 16px; }
 			#map .exit-label { font-size: 10px; font-weight: 700; fill: var(--accent); paint-order: stroke; stroke: var(--halo); stroke-width: 3px; }
 			#map .route.exit { stroke-dasharray: 2 3; }
 			/* 真实地图的跨区域出口（v42）：往东的出口圆点在右边，字往左排 */
@@ -539,7 +539,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.next button { min-height: 52px; border: 0; border-radius: 14px; background: var(--card); color: var(--accent); font-size: 17px; font-weight: 700; }
 			.next.clock { background: var(--ink); color: #fff; }
 			.next.clock .lbl { color: var(--ink-dim); }
-			.next.clock p { color: #d3dae1; }
+			.next.clock p { color: var(--mist); }
 			.seg { display: flex; gap: 4px; padding: 4px; background: var(--seg-bg); border-radius: 14px; }
 			.seg button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: transparent; font-size: 14px; color: var(--text2); padding: 0 4px; }
 			.seg button.on { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 2px var(--shadow); }
@@ -563,9 +563,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.cs-list b { color: var(--pen); }
 			.cs-bar { grid-column: 1 / -1; display: block; height: 6px; border-radius: 3px; background: var(--stock-2); overflow: hidden; }
 			.cs-bar i { display: block; height: 100%; background: var(--pen); }
-			.cs-time { list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--rule); }
+			.cs-time { position: relative; list-style: none; margin: 8px 0 0; padding: 0 0 0 14px; }
+			.cs-time::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; border-left: 1.5px dashed var(--rule); }
 			.cs-time li { position: relative; padding: 4px 0; font-size: 14px; }
-			.cs-time li::before { content: ''; position: absolute; left: -20px; top: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--stock); border: 2px solid var(--rule); }
+			.cs-time li::before { content: ''; position: absolute; left: -18px; top: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--stock); border: 2px solid var(--rule); }
 			.cs-time li.new::before { border-color: var(--stamp); background: var(--stamp); }
 			.cs-time li span { display: inline-block; min-width: 72px; margin-right: 6px; font-size: 12px; color: var(--ink-p2); }
 			.cs-kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0 0; font-size: 14px; }
@@ -653,9 +654,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.quest .q-n { flex: none; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; align-self: center; }
 			.next.clock .clock-time { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 			.next.clock .clock-time b { font-size: 34px; font-weight: 900; letter-spacing: -1px; }
-			.next.clock .clock-time span { color: #d3dae1; font-size: 14px; }
+			.next.clock .clock-time span { color: var(--mist); font-size: 14px; }
 			.next.clock button { background: #fff; color: var(--ink); }
-			.bar.dark { background: #2e3b48; }
+			.bar.dark { background: rgba(255, 255, 255, 0.16); }
 			.bar.dark i { background: var(--accent); }
 			.dest-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 			.dest-head button { min-width: 44px; min-height: 44px; border: 0; background: var(--soft); border-radius: 22px; padding: 0; }
@@ -681,7 +682,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.help dt { font-weight: 700; font-size: 14px; margin-top: 10px; }
 			.help dt:first-child { margin-top: 0; }
 			.help dd { margin: 2px 0 0; color: var(--dim); font-size: 13px; }
-			/* 聊天快捷短语、举报理由：v113 起叫 .quick-chat。以前和今天页的四个快捷动作同叫 .quick，后写的这组把前面的网格盖成了横向滚动条 */
+			/* 聊天快捷短语、举报理由：v114 起叫 .quick-chat。以前和今天页的四个快捷动作同叫 .quick，后写的这组把前面的网格盖成了横向滚动条 */
 			.quick-chat { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; }
 			.quick-chat button { flex: none; border-radius: 22px; font-size: 14px; padding: 6px 12px; }
 			.log-day { margin: 14px 0 4px; font-size: 13px; color: var(--dim); font-weight: 700; }
@@ -759,19 +760,16 @@ const cardLines = guilloche(400, 260, 14, 9);
 			#tabs button.on::after { content: ''; position: absolute; left: calc(50% - 9px); bottom: 7px; width: 18px; height: 2px; border-radius: 1px; background: currentColor; }
 			#tabs button { padding-bottom: 10px; }
 			/* 弹窗：插图和正文之间一道打孔线；选项是卡纸上的勾选栏 */
-			#modal .sheet { border-radius: 20px 20px 0 0; }
-			#modal .ev-hero { border-radius: 20px 20px 0 0; }
 			#modal .ev-body { border-top: 1.5px dashed var(--rule); }
-			#modal .choice { border-radius: 12px; border-width: 1.5px; background: var(--card); }
 			#modal .choice.first { box-shadow: inset 0 0 0 1px var(--accent); }
 
 			#modal { position: fixed; inset: 0; background: rgba(15, 25, 38, 0.55); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
-			#modal .sheet { background: var(--bg); border-radius: 24px 24px 0 0; width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto; }
+			#modal .sheet { background: var(--bg); border-radius: 20px 20px 0 0; width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto; }
 			#modal .ev-hero { background: var(--pass); color: #fff; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 4px; min-height: 150px; justify-content: flex-end; position: relative; }
 			#modal .ev-hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; }
 			#modal .ev-hero .scene-art { position: absolute; inset: 0; width: 100%; height: 100%; }
 			#modal .ev-hero .ev-shade { position: absolute; inset: 0; background: rgba(8, 14, 24, 0.62); }
-			#modal .ev-hero { min-height: 170px; border-radius: 24px 24px 0 0; overflow: hidden; }
+			#modal .ev-hero { min-height: 170px; border-radius: 20px 20px 0 0; overflow: hidden; }
 			#modal .ev-hero > * { position: relative; }
 			#modal .ev-hero .ev-stamp { position: absolute; top: 14px; right: 14px; max-width: 64%; padding: 5px 10px; border: 2px solid var(--stamp-ink); outline: 1px solid var(--stamp-ink); outline-offset: 2px; border-radius: 6px; background: var(--stamp-paper); color: var(--stamp-ink); font-size: 12px; font-weight: 800; letter-spacing: 0.06em; line-height: 1.35; transform: rotate(-5deg); font-variant-numeric: tabular-nums; }
 			#modal .ev-hero .ev-stamp.fresh { animation: stamp-in 460ms cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -780,7 +778,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			#modal h2 { margin: 0; font-size: 30px; font-weight: 900; }
 			#modal .ev-body { padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
 			#modal .ev-body > p { margin: 0; font-size: 17px; line-height: 1.6; }
-			#modal .choice { flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 18px; min-height: 64px; border-radius: 22px; border: 2px solid var(--line); }
+			#modal .choice { flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px; min-height: 64px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card); }
 			#modal .choice.first { border-color: var(--accent); background: var(--tint-blue); }
 			#modal .choice .label { font-size: 16px; font-weight: 700; }
 			.pills { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -790,6 +788,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.pill.bad { background: var(--tint-red); color: var(--tint-red-ink); }
 			/* 体验改造 P2：Fluent Emoji 扁平版小图，跟着字号走；行高里垂直居中 */
 			/* 界面图标（Lucide）：线条跟文字颜色，和底部标签同一画法 */
+			h3 > svg.lu:first-child { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; color: var(--accent); }
 			svg.lu { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.25em; }
 			.row .ico svg.lu { width: 22px; height: 22px; color: var(--accent); }
 			.here-row .chev svg.lu { width: 20px; height: 20px; color: var(--dim); }
@@ -2496,7 +2495,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const list = notesLoc === s.loc ? notesList : [];
 				const ago = (at: number) => { const m = Math.max(0, Math.round((srvNow() - at) / 60_000)); return m < 60 ? `${m} 分钟前` : m < 1440 ? `${Math.round(m / 60)} 小时前` : `${Math.round(m / 1440)} 天前`; };
 				const rows = list.map((n) => `<div class="note"><span class="ico">${esc(n.avatar)}</span><span class="body"><b>${esc(n.name)}</b> <small class="muted">${ago(n.at)}</small><br />${esc(n.text)}</span>${n.mine ? `<button data-note="delete" data-note-id="${esc(n.id)}" aria-label="删掉这条留言">删</button>` : `<span class="meta"><button data-safety="block" data-note-id="${esc(n.id)}" aria-label="屏蔽${esc(n.name)}">屏蔽</button> <button data-report-pick="note" data-note-id="${esc(n.id)}" data-name="${esc(n.name)}" data-quote="${esc(n.text)}" aria-label="举报这条留言">举报</button></span>`}</div>`).join('');
-				return `${reportPick?.note ? reportCard() : ''}<div class="card"><h3>📝 留言板</h3><p class="muted">给后来到${esc(getLocation(region, s.loc)!.name)}的人留一句话。不能带网址和联系方式；每人每天最多 3 条，同一个地方一天一条。</p>
+				return `${reportPick?.note ? reportCard() : ''}<div class="card"><h3>${lu('notebook-pen')}留言板</h3><p class="muted">给后来到${esc(getLocation(region, s.loc)!.name)}的人留一句话。不能带网址和联系方式；每人每天最多 3 条，同一个地方一天一条。</p>
 					${rows || '<p class="muted">还没有人在这里留言。</p>'}
 					<form class="inline" id="note-form" style="margin-top:8px"><input id="note-input" maxlength="${NOTE_MAX}" placeholder="写一句给后来的人…" aria-label="留言内容" autocomplete="off" /><button class="primary">贴上</button></form></div>`;
 			}
@@ -2657,7 +2656,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const lease = homeHere && !s.home!.owned ? s.rental.lease : null;
 				const claim = s.rental.claim;
 				const scam = scamHere(s, region);
-				// 灰掉的按钮把原因写在下面（v113）：手机上看不到 title
+				// 灰掉的按钮把原因写在下面（v114）：手机上看不到 title
 				const leaseWhy = lease ? [lease.report === 0 && leaseBlocked(s, 'report') ? `检查报告：${leaseBlocked(s, 'report')}` : '', leaseBlocked(s, 'renew') ? `续约：${leaseBlocked(s, 'renew')}` : ''].filter(Boolean) : [];
 				const leaseHtml = lease ? `<div class="row" style="margin-top:8px"><span class="body">租约<small>${esc(`${lease.end ? `固定期限，还有 ${lease.end - today} 天到期` : '周期租约'} · 押金在${getAreaBody(lease.loc).bond}托管${lease.rise ? ` · ${lease.rise.at - today} 天后房租涨到 $${lease.rise.to}` : ''}${lease.fault ? ` · ${lease.fault.name}${lease.fault.asked >= 0 ? '（已报修）' : ''}` : ''}${lease.report === 0 ? ` · 入住检查报告还有 ${lease.start + RENTAL.reportDays - today} 天交回` : lease.report === -1 ? ' · 入住检查报告没交' : ''}`)}</small></span></div>
 					<div class="inline" style="margin-top:8px">${lease.report === 0 ? `<button data-rental="report" ${leaseBlocked(s, 'report') ? 'disabled' : ''}>交入住检查报告</button>` : ''}${lease.fault && lease.fault.asked < 0 ? `<button data-rental="repair">书面报修</button>` : ''}<button data-rental="renew" ${leaseBlocked(s, 'renew') ? 'disabled' : ''}>续约 ${RENTAL.fixedDays} 天</button></div>${leaseWhy.length ? `<p class="muted" style="margin-top:4px">${esc(leaseWhy.join('；'))}</p>` : ''}` : '';
@@ -2669,7 +2668,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const btns = !needsLease(home) ? `<button data-home="rent" data-home-id="${home.id}" ${blocked ? 'disabled' : ''}>${s.home ? '搬来' : '租下'}</button>`
 						: !viewed ? `<button data-rental="inspect" data-home-id="${home.id}">看房</button>`
 						: `<button data-home="rent" data-home-id="${home.id}" data-term="fixed" ${blocked ? 'disabled' : ''}>申请 · 固定 ${RENTAL.fixedDays} 天</button><button data-home="rent" data-home-id="${home.id}" data-term="periodic" ${blocked ? 'disabled' : ''}>申请 · 周期</button>`;
-					// 两个申请按钮放到下一行（v113）：和说明文字挤在同一行时，窄屏上正文会被压成一列字
+					// 两个申请按钮放到下一行（v114）：和说明文字挤在同一行时，窄屏上正文会被压成一列字
 					const below = needsLease(home) && viewed;
 					return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, dayOf(s.clock))}/周<small>${esc(info)}</small></span>${below ? '' : btns}</div>${below ? `<div class="inline" style="margin-top:6px">${btns}</div>` : ''}`;
 				};
@@ -2698,7 +2697,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					<div class="row" style="margin-top:8px">${thumb('cert:' + cert.id)}<span class="body">${s.certs.includes(cert.id) ? '✅ ' : ''}${esc(cert.name)} · $${cert.price}<small>${esc(blocked ?? `${getCareer(cert.career)?.name ?? ''}工资 +${Math.round(cert.payBonus * 100)}% · ${Math.round(cert.minutes / 60 * 10) / 10} 小时 · ${cert.desc}`)}</small></span><button data-cert="${cert.id}" ${blocked ? 'disabled' : ''}>报名</button></div>`).join('')}</div>` : '';
 				const programs = programsAt(s, region);
 				const KIND_LABEL = { language: '语言班', tafe: 'TAFE', uni: '大学' } as const;
-				const studyHtml = programs.length ? `<div class="card"><h3>🎓 学历课程</h3><p>分多次上完，每天每门一次；毕业拿学历和声望。</p>${programs.map(({ program: p, done, blocked }) => `
+				const studyHtml = programs.length ? `<div class="card"><h3>${lu('graduation-cap')}学历课程</h3><p>分多次上完，每天每门一次；毕业拿学历和声望。</p>${programs.map(({ program: p, done, blocked }) => `
 					<div class="row" style="margin-top:8px"><span class="body">${s.certs.includes(p.award) ? '✅ ' : ''}${esc(p.name)} · $${p.fee}/次<small>${esc(KIND_LABEL[p.kind])} · 进度 ${done}/${p.sessions} · ${esc(blocked ?? `每次 ${Math.round(p.minutes / 60 * 10) / 10} 小时 · 毕业声望 +${p.respect} · ${p.desc}`)}</small></span><button data-study="${esc(p.id)}" ${blocked ? 'disabled' : ''}>${done ? '上课' : '报名'}</button></div>`).join('')}</div>` : '';
 				const facts = placeFacts(s, loc.id);
 				const factHtml = facts.length ? `<details class="card"><summary><b>📖 ${esc(loc.name)}小知识 ${facts.filter((f) => f.unlocked).length}/${facts.length}</b></summary>${facts.map(({ fact, unlocked }, i) => unlocked
@@ -2707,11 +2706,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const sp = storyProgress(s);
 				const storyCard = sp ? `<details class="card"><summary><h3 style="display:inline">📖 ${esc(sp.chapter.title)}</h3> <span class="muted">${sp.index + 1}/${STORY.length}</span></summary><p>${esc(sp.chapter.intro)}</p><ul class="story-steps">${sp.steps.map((x) => `<li>${lu(x.got >= x.need ? 'circle-check' : 'circle', x.got >= x.need ? 'done' : '')}<span class="sr">${x.got >= x.need ? '已完成：' : '未完成：'}</span>${esc(x.step.text)}${x.need > 1 ? ` <span class="muted">${x.got}/${x.need}</span>` : ''}</li>`).join('')}</ul></details>` : '';
 				const pq = photoQuestNow(s, region);
-				const photoQuestHtml = pq ? `<div class="card">${cover('photo:' + pq.quest.id)}<h3>📷 摄影任务 ${pq.index + 1}/${PHOTO_QUESTS.length}：${esc(pq.quest.title)}</h3><p>${esc(pq.quest.hint)}</p>
+				const photoQuestHtml = pq ? `<div class="card">${cover('photo:' + pq.quest.id)}<h3>${lu('camera')}摄影任务 ${pq.index + 1}/${PHOTO_QUESTS.length}：${esc(pq.quest.title)}</h3><p>${esc(pq.quest.hint)}</p>
 					<div class="row" style="margin-top:8px"><span class="body">拍下来<small>${esc(pq.blocked ?? `${PHOTO_MINUTES} 分钟 · $${pq.quest.cash}、声望 +${pq.quest.respect}`)}</small></span><button data-photo ${pq.blocked ? 'disabled' : ''}>拍照</button></div></div>` : '';
 				const spot = fishingAt(s, region);
 				const lic = licenceAt(loc.id);
-				const fishHtml = spot ? `<div class="card"><h3>🎣 钓鱼 <span class="muted">${hobbyStatus(s, 'fishing').level} 级</span></h3><p>${spot.fish.length ? `现在能钓到：${spot.fish.map((f) => `${s.fish[f.id] ? f.icon + esc(f.name) : '？？？'}`).join('、')}。` : '这个时候这里钓不到鱼，换个时段或季节再来。'}合规定的当场卖给鱼铺，不够尺寸、超过数量或禁捕的放生。</p>
+				const fishHtml = spot ? `<div class="card"><h3>${lu('fish')}钓鱼 <span class="muted">${hobbyStatus(s, 'fishing').level} 级</span></h3><p>${spot.fish.length ? `现在能钓到：${spot.fish.map((f) => `${s.fish[f.id] ? f.icon + esc(f.name) : '？？？'}`).join('、')}。` : '这个时候这里钓不到鱼，换个时段或季节再来。'}合规定的当场卖给鱼铺，不够尺寸、超过数量或禁捕的放生。</p>
 					${spot.fish.some((f) => s.fish[f.id]) ? `<p class="muted">${spot.fish.filter((f) => s.fish[f.id]).map((f) => `${esc(f.name)}：${esc(ruleLabel(fishRuleAt(f.id, loc.id)))}${s.hobby.day === dayOf(s.clock) && s.hobby.bag[f.id] ? `（今天已带走 ${s.hobby.bag[f.id]}）` : ''}`).join('；')}</p>` : ''}
 					${lic ? `<p class="muted">${esc(lic.text)} <a class="muted" href="${esc(lic.src)}" target="_blank" rel="noopener">来源</a></p>` : ''}
 					<div class="row" style="margin-top:8px"><span class="body">钓一会儿<small>${esc(spot.blocked ?? `${FISHING.minutes} 分钟 · 生存能力越高越不容易空手`)}</small></span><button data-fish ${spot.blocked ? 'disabled' : ''}>去钓</button></div></div>` : '';
@@ -3274,7 +3273,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}
 				const sellBtn = !sellPick && !giftTo && !swapPick && owned.length ? `<div class="inline" style="margin-top:8px"><button data-trade="sellpick">摆个二手摊</button></div>` : '';
 				if (!parts.length && !sellBtn) return '';
-				return `<div class="card trade"><h3>🎁 送礼与二手摊</h3><p class="muted">每人每天最多送出、收下各 5 次（买卖也算）；挂着的单 30 分钟没人接就撤下，价格在商店价的一半到一倍半之间。</p>${parts.join('')}${sellBtn}</div>`;
+				return `<div class="card trade"><h3>${lu('gift')}送礼与二手摊</h3><p class="muted">每人每天最多送出、收下各 5 次（买卖也算）；挂着的单 30 分钟没人接就撤下，价格在商店价的一半到一倍半之间。</p>${parts.join('')}${sellBtn}</div>`;
 			}
 
 			function boardCard() {
@@ -4097,7 +4096,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const from = tab;
 					tab = here ? 'place' : 'go';
 					renderPanel();
-					// 从别的页点过来（成长页的足迹、社交页的「怎么去」）要回到顶部（v113）：目的地卡片在最上面，停在原来的滚动位置像没反应。
+					// 从别的页点过来（成长页的足迹、社交页的「怎么去」）要回到顶部（v114）：目的地卡片在最上面，停在原来的滚动位置像没反应。
 					// 本来就在出行页的不动：在地图上换目的地时每点一次跳一下更难用
 					if (tab !== from) {
 						window.scrollTo({ top: 0 });
