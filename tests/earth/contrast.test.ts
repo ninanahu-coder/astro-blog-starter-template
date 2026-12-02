@@ -28,6 +28,7 @@ const ratio = (a: string, b: string) => {
 
 // [文字, 背景]：界面里实际出现的组合
 const PAIRS: [string, string][] = [
+	['--stamp-on-card', '--card'], ['--stamp-on-card', '--warm-bg'], // v116：每日奖励的日期戳（数字压在卡片和今天那格的底色上）
 	['--text', '--bg'], ['--text', '--card'], ['--text', '--card2'], ['--dim', '--bg'], ['--dim', '--card'], ['--dim', '--card2'],
 	['--accent-ink', '--accent'], ['--accent', '--card'], ['--text2', '--card'], ['--text2', '--seg-bg'],
 	['--tint-blue-ink', '--tint-blue'], ['--tint-green-ink', '--tint-green'], ['--tint-amber-ink', '--tint-amber'],

@@ -8,6 +8,7 @@ export const EN: Record<StrKey, string> = {
 	'tab.social': 'Social',
 	'tab.me': 'Me',
 	'tab.social.online': 'Players online here: {n}',
+	'tab.grow.ready': 'Rewards to claim: {n}',
 	'me.overview': 'Overview',
 	'me.career': 'Career',
 	'me.assets': 'Assets',
