@@ -2371,3 +2371,127 @@ test('界面：成长看得见（v116）——当天第一次打开，每日奖�
 	assert.ok(place.includes(`领了 ${ready.length} 项成就奖励。`));
 	assert.ok(place.includes(`>声望 +${prize}<`), `小签写这一轮合计的声望 +${prize}`);
 });
+
+test('界面：最近的目标（v118）——第 2 天起今天页有三个目标；钉住一个，顶栏各页都有追踪条；点目标跳到做这件事的地方；再点松开', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'goal-ui-a', '目标'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, {
+		loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99,
+		needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 },
+		job: { career: 'barista', loc: 'perth', level: 0, shifts: 6, good: 4, lastDay: 4 },
+	});
+	data.set('save:' + a.cred.id, rec);
+	let place0 = '', hud0 = '', placePinned = '', hudPlace = '', hudMe = '', modalGo = '', modalOpen = false, hudOff = '', pinId = '', stored = '', trackGo = '', afterTrack = '', afterBad = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			place0 = el('panel').innerHTML;
+			hud0 = el('hud').innerHTML;
+			pinId = [...place0.matchAll(/data-goal-pin="([^"]+)"/g)][1]?.[1] ?? ''; // 第二行（第一行是主线）
+			await click({ goalPin: pinId });
+			placePinned = el('panel').innerHTML;
+			hudPlace = el('hud').innerHTML;
+			stored = (globalThis as any).localStorage.getItem('earth.goal.pin.v1') ?? '';
+			await click({ tab: 'me' });
+			await click({ metab: 'assets' }); // 先把「我」页切到别的子页：下面点追踪条要能切回概况
+			await click({ tab: 'social' });
+			hudMe = el('hud').innerHTML;
+			// 点追踪条：用它自己带的属性
+			const attrs = /<button class="goal-track" data-goal-go="([a-z]+)"(?: data-goal-metab="([a-z]+)")?(?: data-goal-drawer="([a-z]+)")?/.exec(hudMe)!;
+			trackGo = attrs.slice(1).map((x) => x ?? '').join('/');
+			await click({ goalGo: attrs[1], ...(attrs[2] ? { goalMetab: attrs[2] } : {}), ...(attrs[3] ? { goalDrawer: attrs[3] } : {}) });
+			afterTrack = el('panel').innerHTML;
+			await click({ goalGo: 'nowhere' });
+			afterBad = el('panel').innerHTML;
+			await click({ goalGo: 'place', goalDrawer: 'work' });
+			modalGo = el('modal').innerHTML;
+			modalOpen = !el('modal').classList.contains('hidden');
+			await click({ drawerClose: '' });
+			await click({ goalPin: pinId });
+			hudOff = el('hud').innerHTML;
+		},
+	});
+	assert.match(place0, /<div class="card goals"><h3>最近的目标<\/h3>/);
+	assert.equal((place0.match(/class="goal-main"/g) ?? []).length, 3, '三个目标');
+	assert.ok(place0.indexOf('class="next"') < place0.indexOf('card goals'), '在「下一步」下面');
+	assert.match(place0, /<span class="goal-tag">主线<\/span>/, '主线一定在');
+	assert.ok(pinId && !pinId.startsWith('story:'), `第二行是主线以外的目标：${pinId}`);
+	assert.deepEqual(a11yIssues(place0), []);
+	assert.ok(!hud0.includes('<button class="goal-track"'), '没钉住时顶栏没有追踪条');
+	assert.match(placePinned, new RegExp(`<div class="goal pinned">.*?data-goal-pin="${pinId}" aria-pressed="true"`));
+	assert.ok(placePinned.indexOf('goal pinned') < placePinned.indexOf('goal-tag">主线'), '钉住的排第一');
+	assert.match(hudPlace, /<button class="goal-track" data-goal-go="[a-z]+"[^>]* aria-label="[^"]+ \d+%，钉住的目标。/);
+	assert.equal(stored, `${a.cred.id}|${pinId}`, '记在本机，带着角色 id');
+	assert.match(hudMe, /<button class="goal-track"/, '别的页也显示');
+	assert.deepEqual(a11yIssues(hudMe), []);
+	// 第二行是能力目标（新角色最近的就是它）：追踪条带的是「我 · 概况」
+	assert.ok(pinId.startsWith('skill:'), `前提：钉的是能力目标，实际 ${pinId}`);
+	assert.equal(trackGo, 'me/overview/');
+	assert.match(afterTrack, /<h3>能力<\/h3>/, '点追踪条：到「我 · 概况」的能力卡');
+	assert.equal(afterBad, afterTrack, '不认识的页名：不动');
+	assert.ok(modalOpen, '带抽屉的目标：回到今天页并打开工作抽屉');
+	assert.match(modalGo, /id="drawer-title"/);
+	assert.ok(!hudOff.includes('<button class="goal-track"'), '再点一次松开');
+});
+
+test('界面：最近的目标（v118）——第 1 天不出目标卡（今天页最多 6 张卡）；钉住的目标达成后自动松开', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'goal-ui-b', '新人'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, { loc: 'perth', clock: 10 * 60, certs: [], study: { 'english-class': { n: 9, day: -1 } }, cash: 800, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 } });
+	data.set('save:' + a.cred.id, rec);
+	let day1 = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, { after: async ({ click, el }) => { await click({ tab: 'place' }); await click({ dailyOk: '1' }); day1 = el('panel').innerHTML; } });
+	assert.ok(!day1.includes('card goals'), '第 1 天没有目标卡');
+
+	const w2 = makeWorld();
+	const b = asVeteran(w2.data, await makeChar(w2.world, 'goal-ui-c', '毕业'));
+	const rec2 = w2.data.get('save:' + b.cred.id) as any;
+	Object.assign(rec2.state, {
+		loc: 'perth', clock: 5 * 1440 + 10 * 60, nextWeek: 99, certs: [], study: { 'english-class': { n: 9, day: 3 } }, cash: 800, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 },
+		home: { type: 'flat', loc: 'perth', furniture: {} },
+		pet: { kind: 'dog', name: '豆豆', from: 'shelter', since: 2, bond: 45, fedDay: 5, playDay: 4, walkDay: 4, vetDay: 2, board: null },
+	});
+	w2.data.set('save:' + b.cred.id, rec2);
+	let before = '', hudBefore = '', hudAfter = '', stored = 'x', toastDone = '', hudPet = '', hudGone = '', toastGone = '', storedGone = '', storedBad = '';
+	await openWithHash('', { cred: b.cred, state: rec2.state }, w2.world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			before = el('panel').innerHTML;
+			await click({ goalPin: 'study:english-class' });
+			hudBefore = el('hud').innerHTML;
+			await click({ study: 'english-class' });
+			await pause(80);
+			await click({ stampOk: 'all' });
+			await pause(700);
+			hudAfter = el('hud').innerHTML;
+			toastDone = el('toast').textContent;
+			stored = (globalThis as any).localStorage.getItem('earth.goal.pin.v1') ?? '';
+			// 再钉一个宠物的目标，然后把宠物送走：做不了了，只松开，不说「完成」
+			await click({ goalPin: 'pet:60' });
+			hudPet = el('hud').innerHTML;
+			await click({ pet: 'rehome' });
+			await pause(700);
+			hudGone = el('hud').innerHTML;
+			toastGone = el('toast').textContent;
+			storedGone = (globalThis as any).localStorage.getItem('earth.goal.pin.v1') ?? 'x';
+			// 钉一个不存在的目标：不认
+			await click({ goalPin: 'skill:nonsense:5' });
+			storedBad = (globalThis as any).localStorage.getItem('earth.goal.pin.v1') ?? 'x';
+		},
+	});
+	assert.match(before, /data-goal-pin="study:english-class"/, '在读的学历是候选目标');
+	assert.match(hudBefore, /<button class="goal-track"[^>]*aria-label="学业 读完英语强化班 90%，钉住的目标。还差 1 次课/);
+	assert.ok(!hudAfter.includes('<button class="goal-track"'), '毕业后追踪条消失');
+	assert.equal(stored, '', '本机的记录也清掉');
+	assert.match(toastDone, /钉住的目标完成了/, '真的毕业了：说完成');
+	assert.match(hudPet, /<button class="goal-track"[^>]*aria-label="陪伴 和豆豆到「很亲你」/);
+	assert.ok(!hudGone.includes('<button class="goal-track"'), '宠物送走后追踪条消失');
+	assert.match(toastGone, /现在做不了了，已经松开/, '没达成：不说完成');
+	assert.ok(!/完成了/.test(toastGone));
+	assert.equal(storedGone, '');
+	assert.equal(storedBad, '', '不存在的目标钉不上');
+});
