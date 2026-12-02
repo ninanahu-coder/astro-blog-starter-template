@@ -5,6 +5,7 @@ import { getLocation } from '../core/engine.ts';
 import { clubBonusFor, clubSessionBlocked, clubsAt, fmtSecs, formOf, getClub, getRace, getSport, raceOdds, racesSoon } from '../core/sports.ts';
 import { dateLabel, dayOf, hoursLabel } from '../core/time.ts';
 import { MEDALS, SPORT_RULES, SPORTS } from '../data/sports.ts';
+import { progressRow } from './growth.ts';
 
 type Esc = (s: unknown) => string;
 
@@ -21,7 +22,7 @@ export function sportsCard(s: PlayerState, region: Region, esc: Esc): string {
 	const btn = (op: string, id: string, label: string, blocked?: string, cost = 0) => `<button data-sport="${op}" data-sport-id="${esc(id)}" data-cash-cost="${cost}" data-cash-label="${esc(label)}"${blocked ? ` disabled title="${esc(blocked)}"` : ''}>${esc(label)}</button>`;
 
 	const formHtml = forms.length
-		? `<p>准备度：${forms.map(({ sp, v }) => `${sp.icon} ${esc(sp.name)} ${v}`).join(' · ')}</p>`
+		? `<p>准备度：${forms.map(({ sp, v }) => `${sp.icon} ${esc(sp.name)} ${v}`).join(' · ')}</p><div class="prog-3">${forms.map(({ sp, v }) => progressRow(`${sp.name} ${v}/${SPORT_RULES.formMax}`, v, SPORT_RULES.formMax, esc)).join('')}</div>`
 		: '<p>还没开始练。跑步、游泳、健身、冲浪、骑车都会攒准备度。</p>';
 
 	const raceRows = soon.map((o) => {

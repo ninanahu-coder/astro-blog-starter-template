@@ -8,6 +8,7 @@ export const ZH_HANT: Record<StrKey, string> = {
 	'tab.social': '社交',
 	'tab.me': '我',
 	'tab.social.online': '這裡有 {n} 位玩家在線',
+	'tab.grow.ready': '{n} 項獎勵可領',
 	'me.overview': '概況',
 	'me.career': '生涯',
 	'me.assets': '資產',

@@ -127,7 +127,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				--ocean-night: #1e3350; --land-night: #354058; --land-night-line: #4b5875; --map-night-text: #eef2f7; --map-night-halo: rgba(10, 16, 28, 0.8);
 				--tint-red: #f6e0e3; --tint-red-ink: #8c2130; --tint-cost: #f8e4ee; --tint-cost-ink: #8f1249; --warm-line: #e6b3c8; --low-ink: #a3243a; --mid-ink: #7a4f0c;
 				--pass: #15284d; --pass-ink: #eef2f8; --mist: #bdc8dc; --gold: #dcbc6c; --gold-2: #c4a865; --rule: #9db8b0;
-				--primary: #15284d; --primary-ink: #ffffff; --stamp-ink: #b3155c; --stamp-paper: rgba(243, 247, 245, 0.94);
+				--primary: #15284d; --primary-ink: #ffffff; --stamp-ink: #b3155c; --stamp-paper: rgba(243, 247, 245, 0.94); --stamp-on-card: #b3155c; --tick-done: #b3155c;
 				--serif: 'Terra Serif', 'Songti SC', 'STSong', serif;
 				color-scheme: light;
 			}
@@ -143,7 +143,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					--ocean-night: #0a1522; --land-night: #1c2029; --land-night-line: #2c3240; --map-night-text: #e8edf2; --map-night-halo: rgba(0, 0, 0, 0.8);
 					--tint-red: #3d1726; --tint-red-ink: #ffb0bf; --tint-cost: #3b1530; --tint-cost-ink: #ff9cc8; --warm-line: #6a2a4a; --low-ink: #ff9aaa; --mid-ink: #f0c674;
 					--pass: #1a3063; --pass-ink: #eef2f8; --rule: #3e5a86;
-					--primary: #dcbc6c; --primary-ink: #0b1630; --stamp-ink: #a3124f;
+					--primary: #dcbc6c; --primary-ink: #0b1630; --stamp-ink: #a3124f; --stamp-on-card: #ef6aa3; --tick-done: #ef6aa3;
 					color-scheme: dark;
 				}
 			}
@@ -825,6 +825,29 @@ const cardLines = guilloche(400, 260, 14, 9);
 			html.calm .ring-delta, html.calm .cash-delta { display: none; }
 			.chip.cash.bump { animation: ring-bump 460ms cubic-bezier(0.16, 1, 0.3, 1); }
 			.cash-delta { top: calc(100% + 4px); right: 0; }
+			/* v116 成长看得见：能力门槛刻度、阶段条、三格进度、烫金小签、可领红点、日期戳 */
+			.bar.marked { position: relative; overflow: visible; }
+			.bar.marked > i:first-child { border-radius: 4px; }
+			.bar .tick { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--dim); opacity: 0.55; }
+			.bar .tick.done { background: var(--tick-done); opacity: 1; }
+			.bar .tick.next { background: var(--gold-2); opacity: 1; width: 3px; box-shadow: 0 0 0 1px var(--card); }
+			.mark-next { display: block; margin-top: 5px; font-size: 12px; color: var(--dim); }
+			.prog { margin-top: 6px; min-width: 0; }
+			.prog small { display: block; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+			.prog-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+			.stage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+			.stage .seg-cell { height: 8px; border-radius: 4px; background: var(--soft); position: relative; overflow: hidden; }
+			.stage .seg-cell.full { background: var(--ok); }
+			.stage .seg-cell.cur::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--fill, 0%); background: var(--ok); border-radius: inherit; }
+			.stage-note { display: block; margin-top: 4px; font-size: 12px; color: var(--dim); }
+			.pill.gold { background: var(--tint-amber); color: var(--tint-amber-ink); box-shadow: inset 0 0 0 1px var(--gold-2); }
+			#tabs .badge.stamp { background: var(--warm); color: var(--warm-ink); box-shadow: 0 0 0 1.5px var(--card); }
+			.daily-strip p { margin-top: 8px; }
+			.daily-strip button { margin-top: 8px; }
+			.dstamps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+			.dstamp { height: 34px; border-radius: 50%; border: 1.5px dashed var(--rule); color: var(--dim); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+			.dstamp.on { border-style: solid; border-color: var(--stamp-on-card); color: var(--stamp-on-card); }
+			.dstamp.today { background: var(--warm-bg); transform: rotate(-8deg); }
 			@keyframes ring-bump { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
 			@keyframes delta-up { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
 			/* 没做成：提示条变成警示色并轻摇一下 */
@@ -946,6 +969,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { premiumFor } from '../game/core/insurance.ts';
 			import type { CareKind } from '../game/data/health.ts';
 			import { achievements, achReward, newAchievements } from '../game/core/achievements.ts';
+			import { dailyStrip, growthDelta, petStageBar, progressRow, skillBar, stampsBetween, stampSheet, STAMP_QUEUE_MAX, type StampCard } from '../game/ui/growth.ts';
 			import { climateOf, forecast, weatherAt, weatherOn } from '../game/core/weather.ts';
 			import { warningsAt } from '../game/core/disasters.ts';
 			import { warningChip, warningRows } from '../game/ui/disasters.ts';
@@ -1034,7 +1058,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let destMode: { dest: string; mode: string } | null = null;
 			let lastOutcome: string | null = null;
 			// 上一个成功动作带来的数值变化，显示在今天页（只在本机内存里）
-			let lastDelta: { text: string; up: boolean }[] = [];
+			let lastDelta: { text: string; up: boolean; gold?: boolean }[] = [];
+			// 成长节点的盖章结算卡（v116）：升级、升职、毕业、拿证、宠物更亲，排队一张张看；只在本机内存里
+			let stampQueue: StampCard[] = [];
+			// 今天领到的每日奖励（v116）：今天页顶部的日期戳那一行，点「知道了」收起
+			let dailyCard = '';
 			// 上一个成功动作新达成的成就（事件结果页显示）
 			let lastAch: string[] = [];
 			// 体验改造 P1（docs/earth-game/ux-p1.md）：今天页「在这里」一层的分组，点开从底部弹出抽屉；只在本机内存里
@@ -1045,7 +1073,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let cashFx = 0;
 			/** 对比动作前后的存档，列出看得见的变化：现金、健康、声望、需求、能力、用掉的时间 */
 			function stateDelta(a: PlayerState, b: PlayerState) {
-				const out: { text: string; up: boolean }[] = [];
+				const out: { text: string; up: boolean; gold?: boolean }[] = [];
 				const push = (name: string, d: number, min: number, digits = 0, money = false) => {
 					if (Math.abs(d) < min) return;
 					const v = digits === -1 ? fmtHalf(Math.abs(d)) : digits ? Math.abs(d).toFixed(digits) : String(Math.round(Math.abs(d)));
@@ -1055,7 +1083,12 @@ const cardLines = guilloche(400, 260, 14, 9);
 				push('健康', b.health - a.health, 1);
 				push('声望', b.respect - a.respect, 0.5, -1); // 整数不带 .0，半点显示 .5
 				for (const k of NEED_KEYS) push(NEED_META[k].name, b.needs[k] - a.needs[k], 1);
-				for (const k of SKILL_KEYS) push(SKILL_META[k].name, b.skills[k] - a.skills[k], 0.1, 1);
+				for (const k of SKILL_KEYS) {
+					const n = out.length;
+					push(SKILL_META[k].name, b.skills[k] - a.skills[k], 0.1, 1);
+					if (out.length > n && out[n].up) out[n].gold = true; // 能力涨了：烫金小签（v116）
+				}
+				out.push(...growthDelta(a, b, (id) => NPCS.find((x) => x.id === id)?.name ?? '本地人'));
 				const mins = b.clock - a.clock;
 				if (mins > 0) out.push({ text: `用时 ${mins >= 60 ? Math.floor(mins / 60) + ' 小时' + (mins % 60 ? ' ' + (mins % 60) + ' 分' : '') : mins + ' 分钟'}`, up: true });
 				return out;
@@ -1946,6 +1979,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						if (drawer && drawer !== 'shop') drawer = null;
 						const got = newAchievements(before, state, region);
 						lastAch = got.map((d) => `${d.icon} ${d.name}`);
+						stampQueue = [...stampQueue, ...stampsBetween(before, state)].slice(-STAMP_QUEUE_MAX);
 						if (got.length && prefs.achToast) setTimeout(() => toast(`🏅 达成成就：${got.map((d) => d.name).join('、')}（去成长页领奖）`), 1200);
 						const cue = cueAfter({ ok: true, ach: got.length > 0, levelUp: level(state.respect).lv > level(before.respect).lv, travel: a.t === 'travel', pending: !!state.pending, weather: weatherAt(state).id, coin: state.cash > before.cash });
 						if (cue) sfx(cue);
@@ -2698,7 +2732,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const programs = programsAt(s, region);
 				const KIND_LABEL = { language: '语言班', tafe: 'TAFE', uni: '大学' } as const;
 				const studyHtml = programs.length ? `<div class="card"><h3>${lu('graduation-cap')}学历课程</h3><p>分多次上完，每天每门一次；毕业拿学历和声望。</p>${programs.map(({ program: p, done, blocked }) => `
-					<div class="row" style="margin-top:8px"><span class="body">${s.certs.includes(p.award) ? '✅ ' : ''}${esc(p.name)} · $${p.fee}/次<small>${esc(KIND_LABEL[p.kind])} · 进度 ${done}/${p.sessions} · ${esc(blocked ?? `每次 ${Math.round(p.minutes / 60 * 10) / 10} 小时 · 毕业声望 +${p.respect} · ${p.desc}`)}</small></span><button data-study="${esc(p.id)}" ${blocked ? 'disabled' : ''}>${done ? '上课' : '报名'}</button></div>`).join('')}</div>` : '';
+					<div class="row" style="margin-top:8px"><span class="body">${s.certs.includes(p.award) ? '✅ ' : ''}${esc(p.name)} · $${p.fee}/次<small>${esc(KIND_LABEL[p.kind])} · 进度 ${done}/${p.sessions} · ${esc(blocked ?? `每次 ${Math.round(p.minutes / 60 * 10) / 10} 小时 · 毕业声望 +${p.respect} · ${p.desc}`)}</small>${done > 0 && !s.certs.includes(p.award) ? progressRow(`上了 ${done}/${p.sessions} 次`, done, p.sessions, esc) : ''}</span><button data-study="${esc(p.id)}" ${blocked ? 'disabled' : ''}>${done ? '上课' : '报名'}</button></div>`).join('')}</div>` : '';
 				const facts = placeFacts(s, loc.id);
 				const factHtml = facts.length ? `<details class="card"><summary><b>📖 ${esc(loc.name)}小知识 ${facts.filter((f) => f.unlocked).length}/${facts.length}</b></summary>${facts.map(({ fact, unlocked }, i) => unlocked
 					? `<p style="margin-top:8px">${esc(fact.text)} <a class="muted" href="${esc(fact.source)}" target="_blank" rel="noopener">来源</a></p>`
@@ -2729,7 +2763,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					x.vetDue ? '该做年度体检了' : '',
 				].filter(Boolean).join(' · ');
 				const petOffersHere = ps ? [] : petOffers(s, region);
-				const petHtml = ps ? `<div class="card"><h3>${ps.def.icon} ${esc(ps.pet.name)} <span class="muted">${esc(ps.def.name)} · 好感 ${Math.round(ps.pet.bond)}</span></h3><p>${esc(petNotes(ps) || '吃饱了，心情不错。')}</p>
+				const petHtml = ps ? `<div class="card"><h3>${ps.def.icon} ${esc(ps.pet.name)} <span class="muted">${esc(ps.def.name)} · 好感 ${Math.round(ps.pet.bond)}</span></h3>${petStageBar(ps.pet.bond, esc)}<p>${esc(petNotes(ps) || '吃饱了，心情不错。')}</p>
 					<div class="inline" style="margin-top:8px">${ps.ops.filter((o) => o.op !== 'rehome').map((o) => `<button data-pet="${o.op}" ${o.blocked ? 'disabled' : ''} title="${esc(o.blocked ?? '')}">${PET_OP_LABEL[o.op]}</button>`).join('')}${ps.pet.board ? '' : `<button data-pet="board" ${ps.board ? 'disabled' : ''} title="${esc(ps.board ?? '')}">寄养 $${ps.def.board}/天</button>`}<button data-pet="rehome">送回救助站</button></div></div>`
 					: petOffersHere.length ? `<details class="card"><summary><b>🐾 领养或买一只宠物</b></summary><p class="muted" style="margin-top:8px">救助站领养费含绝育、芯片和疫苗；猫狗另付登记费。要有能养它的住处。</p>
 					<div class="list" style="margin-top:8px">${petOffersHere.map((o) => `<button class="row" data-pet="adopt" data-pet-kind="${o.kind.id}" data-pet-from="${o.from}" ${o.blocked ? 'disabled' : ''}><span class="ico">${o.kind.icon}</span><span class="body">${o.from === 'shelter' ? '领养' : '买'}一只${esc(o.kind.name)}<small>${esc(o.blocked ?? o.kind.desc)}</small></span><span class="meta">$${o.price}</span></button>`).join('')}</div>
@@ -2799,7 +2833,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					</div></section>`;
 				return `
 					${returnCard(s)}
-					${needsCard(s)}
+					${dailyCard ? dailyStrip(s.daily.streak, DAILY.cap, dailyCard, dailyReward(s.daily.streak + 1), esc) : ''}${needsCard(s)}
 					${healthCard(s)}
 					${resultStrip()}
 					${nextCard(s, !!homeHere && !s.flatshare.sublet, !!workHere && !shiftWhy)}
@@ -2818,7 +2852,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			/** 「刚才」：上一个成功动作的结果和数值变化，紧贴在状态环下面（以前在地点卡里，要往下翻才看得到） */
 			function resultStrip() {
 				if (!lastOutcome && !lastDelta.length) return '';
-				return `<div class="result-strip">${lastOutcome ? `<p>${esc(lastOutcome)}</p>` : ''}${lastDelta.length ? `<div class="pills" aria-label="刚才的变化">${lastDelta.map((x) => `<span class="pill ${x.text.startsWith('用时') ? '' : x.up ? 'up' : 'bad'}">${esc(x.text)}</span>`).join('')}</div>` : ''}</div>`;
+				return `<div class="result-strip">${lastOutcome ? `<p>${esc(lastOutcome)}</p>` : ''}${lastDelta.length ? `<div class="pills" aria-label="刚才的变化">${lastDelta.map((x) => `<span class="pill ${x.text.startsWith('用时') ? '' : x.gold ? 'gold' : x.up ? 'up' : 'bad'}">${esc(x.text)}</span>`).join('')}</div>` : ''}</div>`;
 			}
 
 			/** 地点卡里的一行气候说明：气候区 + 参照的气象站（第 30 批） */
@@ -2960,7 +2994,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const origin = ORIGINS.find((o) => o.id === s.origin)!;
 				// 每项能力在哪练：涨得最多的 3 个互动（只看数据，不管当前在哪）
 				const trainers = (k: (typeof SKILL_KEYS)[number]) => ACTIVITIES.filter((a) => (a.fx.skills?.[k] ?? 0) > 0).sort((a, b) => (b.fx.skills![k] ?? 0) - (a.fx.skills![k] ?? 0)).slice(0, 3).map((a) => a.name).join('、');
-				const skills = SKILL_KEYS.map((k) => `<div class="skill"><span>${SKILL_META[k].icon}</span><div>${SKILL_META[k].name} <span class="muted">${SKILL_META[k].hint}</span>${trainers(k) ? `<small class="train">怎么练：${esc(trainers(k))}</small>` : ''}<div class="bar"><i style="width:${s.skills[k]}%"></i></div></div><b title="含特质、装备、心情的检定分">${checkScore(s, k).total}</b></div>`).join('');
+				const skills = SKILL_KEYS.map((k) => `<div class="skill"><span>${SKILL_META[k].icon}</span><div>${SKILL_META[k].name} <span class="muted">${SKILL_META[k].hint}</span>${trainers(k) ? `<small class="train">怎么练：${esc(trainers(k))}</small>` : ''}${skillBar(k, s.skills[k], esc)}</div><b title="含特质、装备、心情的检定分">${checkScore(s, k).total}</b></div>`).join('');
 				const vdef = getVehicle(s.vehicle);
 				const veh = vdef ? `${vdef.icon} ${vdef.name}（值 $${resaleValue(vdef.id, s.car.km).toLocaleString()}）· 开了 ${s.car.km.toLocaleString()} 公里，离上次保养 ${s.car.since.toLocaleString()} 公里${breakdownChance(s) > 0 ? `，该保养了（每趟抛锚几率 ${Math.round(breakdownChance(s) * 100)}%）` : ''}` : '无（坐巴士）';
 				const titles = areaTitles(s);
@@ -3007,7 +3041,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}).join('');
 				const life = `
 					<p>${jc ? `${esc(jc.name)}（${esc(getLocation(region, s.job!.loc)!.name)}）· ${esc(jc.levels[s.job!.level].title)} · 每班 $${careerPay(s, s.job!.career, s.job!.level)}` : '无业。'}${s.certs.length ? ` 证书和学历：${s.certs.map((id) => esc(credentialName(id))).join('、')}。` : ''}${jc ? '' : '到城镇、海滩、矿区等地方找工作。'}</p>
-					${promo ? `<p>升职到${esc(promo.next.title)}：已上 ${promo.shifts}/${PROMOTE_SHIFTS} 班，表现好 ${promo.good}/${PROMOTE_GOOD} 班${promo.blocked ? `，还需${esc(promo.blocked)}` : ''}</p>` : jc ? '<p>已是最高职位。</p>' : ''}
+					${promo ? `<p>升职到${esc(promo.next.title)}：已上 ${promo.shifts}/${PROMOTE_SHIFTS} 班，表现好 ${promo.good}/${PROMOTE_GOOD} 班${promo.blocked ? `，还需${esc(promo.blocked)}` : ''}</p><div class="prog-3">${progressRow(`上班 ${Math.min(promo.shifts, PROMOTE_SHIFTS)}/${PROMOTE_SHIFTS}`, promo.shifts, PROMOTE_SHIFTS, esc)}${progressRow(`表现好 ${Math.min(promo.good, PROMOTE_GOOD)}/${PROMOTE_GOOD}`, promo.good, PROMOTE_GOOD, esc)}${progressRow(promo.blocked ? `还需${promo.blocked}` : '其他条件都够了', promo.blocked ? 0 : 1, 1, esc)}</div>` : jc ? '<p>已是最高职位。</p>' : ''}
 					<p>${hd ? `住在${esc(getLocation(region, s.home!.loc)!.name)}的${esc(hd.name)}，家具：${Object.values(s.home!.furniture).map((id) => esc(getFurniture(id)?.name ?? '')).join('、') || '无'}` : '没有住处。在城镇可以租房，回家睡觉免费且恢复更多。'}</p>
 					<p>每周固定开销 $${wc.total}${wc.total ? `（房租 $${wc.rent} + 车辆 $${wc.vehicle} + 房产 $${wc.property}）· ${Math.max(0, s.nextWeek - dayOf(s.clock))} 天后结算` : ''}</p>
 					<div class="inline" style="margin-top:8px">${jc ? '<button data-job="quit">辞职</button>' : ''}${hd ? '<button data-home="leave">退租</button>' : ''}</div>`;
@@ -3039,7 +3073,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const r = achReward(a.def);
 					return [r.cash ? `$${r.cash}` : '', r.respect ? `声望 +${r.respect}` : '', r.title ? `称号「${a.def.name}」` : ''].filter(Boolean).join('、');
 				};
-				const achHtml = `<div class="card"><h3>成就 ${achDone}/${ach.length}</h3><p>达成后点「领取」拿奖励，每个只能领一次。</p><div class="ach-grid">${ach.map((a) => `<div class="ach${a.done ? ' done' : ''}"><span class="ach-ico" aria-hidden="true">${a.def.icon}</span><span><b>${esc(a.def.name)}</b><small>${esc(a.def.desc)}${a.done ? '' : ` · ${a.cur.toLocaleString()}/${a.goal.toLocaleString()}`}</small><small>${a.claimed ? '已领' : `奖励：${esc(achPrize(a))}`}</small></span>${a.done && !a.claimed ? `<button class="claim" data-claim="${esc(a.def.id)}">领取</button>` : ''}<span class="sr">${a.done ? '（已达成）' : '（未达成）'}</span></div>`).join('')}</div></div>`;
+				const achReady = ach.filter((a) => a.done && !a.claimed).length;
+				const achHtml = `<div class="card"><h3>成就 ${achDone}/${ach.length}</h3><p>达成后点「领取」拿奖励，每个只能领一次。</p>${achReady > 1 ? `<button class="primary" data-claim-all="1" style="margin-top:8px">全部领取（${achReady} 项）</button>` : ''}<div class="ach-grid">${ach.map((a) => `<div class="ach${a.done ? ' done' : ''}"><span class="ach-ico" aria-hidden="true">${a.def.icon}</span><span><b>${esc(a.def.name)}</b><small>${esc(a.def.desc)}${a.done ? '' : ` · ${a.cur.toLocaleString()}/${a.goal.toLocaleString()}`}</small><small>${a.claimed ? '已领' : `奖励：${esc(achPrize(a))}`}</small></span>${a.done && !a.claimed ? `<button class="claim" data-claim="${esc(a.def.id)}">领取</button>` : ''}<span class="sr">${a.done ? '（已达成）' : '（未达成）'}</span></div>`).join('')}</div></div>`;
 				// 称号：拿到的可以戴一个，显示在名牌上；没拿到的告诉怎么拿
 				const earned = earnedTitles(s);
 				const earnedIds = new Set(earned.map((t) => t.id));
@@ -3516,7 +3551,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const hereCount = state ? [...peers.values()].filter((p) => p.loc === state!.loc && p.id !== myPeerId).length : 0;
 				// 附近是出行的分页：在附近时出行标签也亮
 				const on = (id: string) => id === tab || (id === 'go' && tab === 'near');
-				setHtml($('tabs'), `<div class="tabs-in">${TABS.map(([id, label, icon]) => `<button data-tab="${id}" class="${on(id) ? 'on' : ''}" ${on(id) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${tx(label)}${id === 'social' && hereCount ? `<span class="badge" aria-label="${tx('tab.social.online', { n: hereCount })}">${hereCount}</span>` : ''}</button>`).join('')}</div>`);
+				// 成长标签：有奖可领才亮（只数可领的成就，不标「有新内容」）
+				const ready = state ? achievements(state, region).filter((a) => a.done && !a.claimed).length : 0;
+				setHtml($('tabs'), `<div class="tabs-in">${TABS.map(([id, label, icon]) => `<button data-tab="${id}" class="${on(id) ? 'on' : ''}" ${on(id) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>${tx(label)}${id === 'social' && hereCount ? `<span class="badge" aria-label="${tx('tab.social.online', { n: hereCount })}">${hereCount}</span>` : ''}${id === 'grow' && ready ? `<span class="badge stamp" aria-label="${tx('tab.grow.ready', { n: ready })}">${ready}</span>` : ''}</button>`).join('')}</div>`);
 			}
 
 			// 地点短片：进入视口、页面可见、没开「减少动画」时才开始下载和播放（preload=none），离开视口就暂停。
@@ -3604,6 +3641,16 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 选完选项后原来聚焦的按钮被结果页替换掉了：焦点移到「继续」
 					if (modalShown !== r) modal.querySelector<HTMLElement>('button')?.focus();
 					modalShown = r;
+					return;
+				}
+				if (stampQueue.length) {
+					// 成长节点的结算卡：排在事件结果后面、别的弹窗前面；收下一张看下一张
+					const card = stampQueue[0];
+					paint(modal, stampSheet(card, stampQueue.length - 1, modalShown !== card, esc));
+					modal.classList.remove('hidden');
+					game.inert = true;
+					if (modalShown !== card) modal.querySelector<HTMLElement>('button')?.focus();
+					modalShown = card;
 					return;
 				}
 				if (!ev && stalePage && !staleSnooze) {
@@ -3717,7 +3764,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (dailyNote) {
 					const note = dailyNote;
 					dailyNote = '';
-					setTimeout(() => toast('🎁 ' + note), 400);
+					dailyCard = note; // 不再一闪而过：留在今天页顶部，点「知道了」收起（v116）
+					if (tab === 'place') renderPanel();
+					else setTimeout(() => toast('🎁 ' + note), 400);
 				}
 			}
 
@@ -3726,6 +3775,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			document.addEventListener('keydown', (e) => {
 				gestured = true;
 				if ((e as KeyboardEvent).key !== 'Escape') return;
+				if (stampQueue.length && !eventResult) { stampQueue.shift(); render(); return; } // 结算卡：Esc 等于「收下」这一张
 				if (drawer && !lbAsk && !eventResult && !(state && getPendingEvent(state))) { closeDrawer(); return; }
 				if (!eventResult || (state && getPendingEvent(state))) return;
 				eventResult = null;
@@ -3741,7 +3791,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			}
 			// 点抽屉外面的遮罩：关掉（事件弹窗不受影响，事件必须选一个选项）
 			$('modal').addEventListener('click', (e) => {
-				if (drawer && !lbAsk && !eventResult && e.target === $('modal') && !(state && getPendingEvent(state))) closeDrawer(); // 上榜提示盖着抽屉时不关
+				if (drawer && !lbAsk && !eventResult && !stampQueue.length && e.target === $('modal') && !(state && getPendingEvent(state))) closeDrawer(); // 上榜提示、结算卡盖着抽屉时不关
 			});
 			// NPC 打招呼语音：只在玩家点「听」时播放；再点一次同一条就停
 			document.addEventListener('click', (e) => {
@@ -3759,7 +3809,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			});
 			document.addEventListener('click', (e) => {
 				gestured = true;
-				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-rename],[data-career],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost]');
+				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-rename],[data-career],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok]');
 				// 打开了环境音或音乐、但还没出过声：第一次点页面任何地方时解锁音频（浏览器的自动播放限制）
 				if (!audio && (prefs.ambience || prefs.music)) { try { ensureAudio(); } catch {} syncScene(); }
 				if (!t || !state || (t as HTMLButtonElement).disabled) return;
@@ -3863,6 +3913,34 @@ const cardLines = guilloche(400, 260, 14, 9);
 					act({ t: 'course', id: d.course }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if (d.claim) act({ t: 'claim', id: d.claim }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
+				else if (d.claimAll) {
+					// 一项项领（服务端逐个核对）；中途哪项没成就停下
+					(async () => {
+						let n = 0;
+						const start = state!;
+						let rev = start.rev;
+						for (const a of achievements(start, region).filter((x) => x.done && !x.claimed)) {
+							const r = await act({ t: 'claim', id: a.def.id });
+							if (!r) break;
+							n++;
+							rev = nextRev(rev);
+						}
+						if (n) {
+							lastOutcome = `领了 ${n} 项成就奖励。`;
+							toast(lastOutcome);
+							// 这一轮合计的变化；中途存档被别处换过（版本号对不上）就不写，免得把别的变化算成奖励
+							if (state && state.rev === rev) { lastDelta = stateDelta(start, state); cashFx = state.cash - start.cash; }
+							else lastDelta = [];
+						}
+						render();
+					})();
+				}
+				else if (d.stampOk) {
+					if (d.stampOk === 'all') stampQueue = [];
+					else stampQueue.shift();
+					render();
+				}
+				else if (d.dailyOk) { dailyCard = ''; renderPanel(); }
 				else if (d.wear !== undefined) act({ t: 'title', id: d.wear }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				else if ('photo' in d) act({ t: 'photo' }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				else if ('hobby' in d) {

@@ -12,6 +12,7 @@ import { test } from 'node:test';
 import { build } from 'esbuild';
 import { EarthWorld } from '../../src/game/server/world.ts';
 import { WA, WORLD } from '../../src/game/data/wa.ts';
+import { achievements, achReward } from '../../src/game/core/achievements.ts';
 import { SEASON_DAYS } from '../../src/game/core/time.ts';
 import { weatherOn } from '../../src/game/core/weather.ts';
 import { npcsAt } from '../../src/game/core/engine.ts';
@@ -225,7 +226,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		// 开局：游戏页显示、创建页隐藏，五个标签
 		assert.equal(el('create').classList.contains('hidden'), true);
 		assert.equal(el('game').classList.contains('hidden'), false);
-		assert.equal(strip(el('tabs').innerHTML), '今天 出行 成长 社交 我');
+		assert.equal(strip(el('tabs').innerHTML).replace(/ \d+(?= |$)/g, ''), '今天 出行 成长 社交 我'); // 成长标签上可能带可领奖励的数字（v116）
 		assert.equal(el('map-wrap').classList.contains('hidden'), true, '今天页不显示地图');
 		assert.ok(rootClasses.contains('p-day') && !rootClasses.contains('p-night'), '开局 8 点是白天');
 		// 名字里的 HTML 被转义（服务端可能已清洗掉尖括号；无论如何不能原样出现）
@@ -2259,3 +2260,114 @@ test('界面：落地清单（合并 main 后）——签证不带医保的角�
 	assert.doesNotMatch(html, /data-paper="medicare"/);
 });
 
+
+test('界面：成长看得见（v116）——毕业又升级：两张盖章卡排队，收下一张看下一张，Esc 也算收下；能力条有门槛刻度；学历、升职、宠物有进度条', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'grow-ui-a', '成长'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, {
+		loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99, certs: [], respect: 9.9, study: { 'english-class': { n: 9, day: 3 } },
+		needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 },
+		job: { career: 'barista', loc: 'perth', level: 0, shifts: 3, good: 2, lastDay: 4 },
+		home: { type: 'flat', loc: 'perth', furniture: {} },
+		pet: { kind: 'dog', name: '豆豆', from: 'shelter', since: 2, bond: 45, fedDay: 5, playDay: 4, walkDay: 4, vetDay: 2, board: null },
+	});
+	data.set('save:' + a.cred.id, rec);
+	let before = '', card1 = '', card2 = '', open1 = false, open2 = false, open3 = false, strip = '', me = '', assets = '', petDrawer = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el, doc }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ drawer: 'study' });
+			before = el('modal').innerHTML;
+			await click({ study: 'english-class' });
+			await pause(80);
+			card1 = el('modal').innerHTML;
+			open1 = !el('modal').classList.contains('hidden');
+			await click({ stampOk: 'one' });
+			card2 = el('modal').innerHTML;
+			open2 = !el('modal').classList.contains('hidden');
+			(doc as any).keydown({ key: 'Escape' });
+			await pause(20);
+			open3 = !el('modal').classList.contains('hidden') && /id="stamp-title"/.test(el('modal').innerHTML);
+			await click({ tab: 'place' });
+			strip = el('panel').innerHTML;
+			await click({ drawer: 'pet' });
+			petDrawer = el('modal').innerHTML;
+			await click({ tab: 'me' });
+			me = el('panel').innerHTML;
+			await click({ metab: 'assets' });
+			assets = el('panel').innerHTML;
+		},
+	});
+	assert.match(before, /role="progressbar" aria-label="上了 9\/10 次" aria-valuemin="0" aria-valuemax="10" aria-valuenow="9"/, '在读的学历有进度条');
+	assert.ok(open1, '毕业后弹出结算卡');
+	assert.match(card1, /<span class="ev-stamp fresh">升级<\/span>/, '第一张是升级');
+	assert.match(card1, /data-stamp-ok="all"[^>]*>全部收下（还有 1 张）/, '后面还排着一张');
+	assert.deepEqual(a11yIssues(card1), []);
+	assert.ok(open2, '收下一张，弹窗还开着');
+	assert.match(card2, /<span class="ev-stamp fresh">毕业<\/span>/, '第二张是毕业');
+	assert.ok(!card2.includes('data-stamp-ok="all"'), '最后一张没有「全部收下」');
+	assert.equal(open3, false, 'Esc 收下最后一张，结算卡关掉');
+	assert.match(strip, /class="pill gold">魅力 \+/, '能力涨了：烫金小签');
+	assert.match(petDrawer, /class="stage" role="progressbar" aria-label="好感 45\/100，熟悉了，离「很亲你」还差 15"/);
+	assert.match(me, /<div class="bar marked" role="progressbar" aria-label="游泳 \d+\/100，下一个门槛 \d+：/);
+	assert.match(me, /<i class="tick next" style="left:\d+%"/);
+	assert.match(me, /下一个：\d+ · [^<]+（还差 [\d.]+）/);
+	assert.deepEqual(a11yIssues(me), []);
+	assert.match(assets, /class="prog-3"/);
+	assert.match(assets, /role="progressbar" aria-label="上班 3\/8" aria-valuemin="0" aria-valuemax="8" aria-valuenow="3"/);
+	assert.match(assets, /aria-label="表现好 2\/5"/);
+	assert.deepEqual(a11yIssues(assets), []);
+});
+
+test('界面：成长看得见（v116）——当天第一次打开，每日奖励留在今天页顶部的日期戳里；有奖可领时成长标签带数字，全部领取一次领完、小签写合计', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'grow-ui-b', '戳戳'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	// 昨天领过：今天再打开，服务端发今天的奖励。有住处、身家过万：至少两项成就达成没领
+	Object.assign(rec.state, { daily: { day: rec.state.daily.day - 1, streak: 2 }, loc: 'perth', cash: 20000, home: { type: 'flat', loc: 'perth', furniture: {} } });
+	data.set('save:' + a.cred.id, rec);
+	const ready = achievements(rec.state, WORLD).filter((x) => x.done && !x.claimed);
+	assert.ok(ready.length >= 2, `前提：至少两项成就可领，实际 ${ready.length}`);
+	const prize = ready.reduce((sum, x) => sum + (achReward(x.def).respect ?? 0), 0);
+	assert.ok(prize >= 2 && Number.isInteger(prize), `前提：每项都给声望，合计是整数，实际 ${prize}`);
+	assert.ok(ready.every((x) => (achReward(x.def).respect ?? 0) < prize), '前提：合计比任何一项都多，才分得清合计和最后一项');
+	let first = '', closed = '', tabs0 = '', grow0 = '', grow1 = '', tabs1 = '', place = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await pause(60);
+			first = el('panel').innerHTML;
+			await click({ dailyOk: '1' });
+			closed = el('panel').innerHTML;
+			tabs0 = el('tabs').innerHTML;
+			await click({ tab: 'grow' });
+			grow0 = el('panel').innerHTML;
+			await click({ claimAll: '1' });
+			for (let i = 0; i < 80 && /data-claim="/.test(el('panel').innerHTML); i++) await pause(40);
+			await pause(80);
+			grow1 = el('panel').innerHTML;
+			tabs1 = el('tabs').innerHTML;
+			await click({ tab: 'place' });
+			place = el('panel').innerHTML;
+		},
+	});
+	assert.match(first, /class="card daily-strip"/, '今天页顶部有每日奖励那一行');
+	assert.match(first, /aria-label="连续登录这一轮 7 天里到了第 3 天"/);
+	assert.match(first, /<b>每日奖励[^<]*<\/b> · 明天接着来能领 \$\d+/);
+	assert.ok(first.indexOf('daily-strip') < first.indexOf('class="rings"'), '在状态环上面');
+	assert.deepEqual(a11yIssues(first), []);
+	assert.ok(!closed.includes('daily-strip'), '点了「知道了」就收起');
+	const badge = /data-tab="grow"[^>]*>.*?<span class="badge stamp" aria-label="(\d+) 项奖励可领">(\d+)<\/span>/.exec(tabs0);
+	assert.ok(badge, '有可领的成就，成长标签带数字');
+	assert.equal(Number(badge![1]), ready.length);
+	assert.equal(badge![2], badge![1]);
+	assert.equal((grow0.match(/data-claim="/g) ?? []).length, ready.length);
+	assert.match(grow0, new RegExp(`data-claim-all="1"[^>]*>全部领取（${ready.length} 项）`));
+	assert.ok(!/data-claim="/.test(grow1), '全部领取后没有还能领的');
+	assert.ok(!grow1.includes('data-claim-all'));
+	assert.ok(!/badge stamp/.test(tabs1), '成长标签上的数字消失');
+	assert.ok(place.includes(`领了 ${ready.length} 项成就奖励。`));
+	assert.ok(place.includes(`>声望 +${prize}<`), `小签写这一轮合计的声望 +${prize}`);
+});
