@@ -62,6 +62,18 @@ export function skillMarks(k: SkillKey, cur: number): SkillMark[] {
 	return all.slice(from, from + SKILL_MARKS_MAX);
 }
 
+/** 从 from 涨到 to 跨过了哪些门槛（from < v ≤ to），同值合并、按值排。成长单用：不受「一条最多画几个」的限制 */
+export function marksCrossed(k: SkillKey, from: number, to: number): { v: number; label: string }[] {
+	const byV = new Map<number, string[]>();
+	for (const m of allMarks(k)) {
+		if (!(m.v > from && m.v <= to)) continue;
+		const list = byV.get(m.v) ?? [];
+		if (!list.includes(m.label)) list.push(m.label);
+		byV.set(m.v, list);
+	}
+	return [...byV.entries()].sort((a, b) => a[0] - b[0]).map(([v, labels]) => ({ v, label: labels.slice(0, 2).join('、') + (labels.length > 2 ? ` 等 ${labels.length} 项` : '') }));
+}
+
 /** 离得最近、还没到的那个刻度 */
 export const nextSkillMark = (k: SkillKey, cur: number): SkillMark | undefined => skillMarks(k, cur).find((m) => !m.passed);
 

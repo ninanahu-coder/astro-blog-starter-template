@@ -252,6 +252,10 @@ function checkInvariants(s: PlayerState, where: string, locs: Set<string>) {
 	assert.equal(s.dayMark.day, Math.floor(s.clock / 1440), `${where}: dayMark 不是今天`);
 	inRange(s.dayMark.cash, 0, 1e9, 'dayMark.cash');
 	assert.ok(s.dayMark.at <= s.clock && Math.floor((s.dayMark.at + 1) / 1440) >= s.dayMark.day, `${where}: dayMark.at 越界`);
+	// 成长单（v122）：今天的快照和今天的记号同一天；上一段的快照有就一定和 yday 同一天
+	assert.equal(s.growMark.day, s.dayMark.day, `${where}: growMark 不是记号那天`);
+	for (const k of SKILL_KEYS) inRange(s.growMark.skills[k], 0, 100, `growMark.skills.${k}`);
+	if (s.growPrev) assert.ok(s.yday && s.growPrev.day === s.yday.day, `${where}: growPrev 对不上 yday`);
 	if (s.yday) assert.ok(Number.isInteger(s.yday.days) && s.yday.days >= 1 && s.yday.day + s.yday.days <= s.dayMark.day && s.yday.from < s.yday.to && s.yday.to <= s.dayMark.at, `${where}: yday 越界`);
 	assert.equal(new Set(s.duos).size, s.duos.length, 'duos 不重复');
 	assert.equal(new Set(s.certs).size, s.certs.length, `${where}: 证书或学历重复`);

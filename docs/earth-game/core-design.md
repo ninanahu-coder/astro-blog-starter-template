@@ -43,6 +43,7 @@ pages/earth.astro   只渲染和接收输入；server/world.ts 校验请求、�
 | 成就领奖 | `achClaimed` | id 列表 | 已领过奖励的成就 id，只增不减（第 28 批） |
 | 称号 | `title` | `''` 或称号 id | 佩戴的称号（`area.*` / `ach.*` / `side.*`），必须是已拿到的，只是外观（第 28 批） |
 | 每日摘要 | `dayMark` / `yday` | `{ day, at, cash, respect, places }` / `{ day, days, from, to, cash, respect, places }` 或 `null` | 今天开始时的记号（`at` 是记下的那一分钟）；动作跨过午夜时（`core/recap.ts` 的 `rollDay`，在 `applyAction` / `applyCoop` 钳制数值之后）把上一段日子的变化记进 `yday`，界面只在之后那一天显示「昨天回顾」。跨午夜的那个动作数值和日志都算在 `yday` 里：回顾日志取 `from` 之后到 `to` 为止，不按午夜切 |
+| 成长单 | `growMark` / `growPrev` | `{ day, skills, respect, pet: { kind, since, bond } \| null, job: { career, level } \| null, certs }` / 同形状或 `null` | 成长快照（v122，`core/recap.ts`）：`growMark` 是今天开始时的能力、声望、宠物好感、职位、证书，和 `dayMark` 同一天；跨日时它变成 `growPrev`（和 `yday` 同一天），再记一份新的。只是记录，没有结算读它。清洗 `cleanGrow()`：对不上日子的从现在算起或丢掉。界面见 `growth-ui-design.md` 第 10 节 |
 | 鱼获 | `fish` | 每种 ≥1 | 钓到过的鱼：鱼种 id → 条数 |
 | 图鉴 | `dex` `dexSets` | — | 见过的野生动物 id；已发过奖的图鉴分组（集齐时记下，以后加新动物不收回、不重复发） |
 | 物品 | `inventory` | 每种 1..上限 | `itemId → 数量` |
