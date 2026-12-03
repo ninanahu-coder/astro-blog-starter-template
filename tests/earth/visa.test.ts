@@ -9,7 +9,7 @@ import { shiftBlocked } from '../../src/game/core/engine.ts';
 import { venueAction } from '../../src/game/core/venues.ts';
 import { SYSTEM_IDS, systemOf } from '../../tools/earth/balance/systems.ts';
 import { cleanVisa, cleanVisaExp, newVisa } from '../../src/game/core/visa-save.ts';
-import { visaCardHtml } from '../../src/game/ui/visa-card.ts';
+import { courseLossNote, visaCardHtml } from '../../src/game/ui/visa-card.ts';
 import { CAREERS } from '../../src/game/data/careers.ts';
 import { ACTIVITIES } from '../../src/game/data/activities.ts';
 import { WORLD_BASE } from '../../src/game/data/areas-base.ts';
@@ -20,6 +20,7 @@ import type { PlayerState, VisaState } from '../../src/game/core/types.ts';
 const R = VISA_RULES;
 const Y = R.daysPerYear;
 const at = (hour: number, day = 0) => day * 1440 + hour * 60;
+const escHtmlForTest = (x: unknown) => String(x).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const careers = new Set(CAREERS.map((c) => c.id));
 const make = (over: Partial<PlayerState> = {}, visa: Partial<VisaState> = {}): PlayerState => {
 	const s = createCharacter({ id: 'visa-player', name: '签', avatar: '🧑', origin: 'student', region: 'wa', spawn: WA.spawn, seed: 11 });
@@ -534,4 +535,45 @@ test('及格线和 186 年龄上限（v114 补）：打分 60 被拒、65 通过
 	assert.equal(visaAge(ens(44)), 44);
 	assert.equal(routeUnmet(ens(44), WA, 'ens'), undefined, '44 岁还行');
 	assert.match(routeUnmet(ens(45), WA, 'ens')!, new RegExp(`${R.ens.maxAge} 岁以下`));
+});
+
+// ---------- v120：转签证前提醒在读课程会作废 ----------
+
+test('转签提醒（v120）：在读时能申请的路线写明课程作废和还差几天；点不了的行、续读硕士、已毕业都不提醒', () => {
+	// 在读本科、IT 公司上班满 1 年清单经验、雅思够：雇主担保能申请，毕业生签证还不能
+	const end = 95;
+	const s = make({ loc: 'perth', clock: at(10, 90), job: { loc: 'perth', career: 'it-support', level: 1 } as never, visaExp: { 'it-support': 60 } }, { ielts: 6, exp: 60, occ: 'it-support', course: { end, award: 'bachelor' } });
+	const offers = visaOptions(s, WA);
+	const open = offers.filter((o) => !o.blocked);
+	assert.deepEqual(open.map((o) => o.route.id), ['sponsored'], '前提：这个状态下只有雇主担保能申请');
+	const note = courseLossNote(s, 'sponsored')!;
+	assert.equal(note, '现在申请会退学：在读的本科作废，拿不到学历（还差 5 天毕业）');
+	const marks: string[] = [];
+	const html = visaCardHtml(s, WA, (x) => { marks.push(String(x)); return escHtmlForTest(x); });
+	assert.ok(marks.includes(note), '提醒文字过 esc');
+	assert.equal(html.split('现在申请会退学').length - 1, open.length, '只有能申请的行有提醒，点不了的行没有');
+	const row = html.slice(html.indexOf('data-visa="sponsored"') - 600, html.indexOf('data-visa="sponsored"'));
+	assert.match(row, /<small><span class="warn-text">⚠️ 现在申请会退学/, '红字在雇主担保那一行；类名放在 small 里面的 span 上，直接放在 small 上会被 .row .body small 的灰色盖掉');
+
+	// 提醒说的是真的：申请之后课程没了，到了原定毕业日也没有学历
+	const r = applyAction(s, WA, { t: 'visa', op: 'apply', route: 'sponsored' });
+	assert.equal(r.ok, true);
+	assert.equal(r.state.visa.course, null);
+	assert.equal(r.state.visa.degree, 'none');
+	assert.ok(!r.state.certs.includes('bachelor'));
+
+	// 到了毕业日课程还挂着 = 毕业还没结算：这时申请照样清空（下面实测），所以照样提醒，并告诉玩家怎么避开
+	const due = { ...s, clock: at(10, end) };
+	assert.match(courseLossNote(due, 'sponsored')!, /今天毕业，还没结算；先做一件别的事再来申请/);
+	const lost = applyAction(due, WA, { t: 'visa', op: 'apply', route: 'sponsored' });
+	assert.equal(lost.ok, true);
+	assert.ok(lost.state.visa.course === null && lost.state.visa.degree === 'none' && !lost.state.certs.includes('bachelor'), '毕业日没结算就申请：学历真的没了');
+	// 本科已经另外读出来的人，签证课程清掉不少什么：不吓人
+	assert.equal(courseLossNote({ ...s, certs: [...s.certs, 'bachelor'] }, 'sponsored'), undefined);
+	assert.match(courseLossNote({ ...s, certs: [...s.certs, 'bachelor'], visa: { ...s.visa, course: { end, award: 'master' } } }, 'sponsored')!, /在读的硕士作废/, '硕士在读不受本科证书影响');
+	assert.match(courseLossNote({ ...s, clock: at(10, end - 1) }, 'sponsored')!, /还差 1 天毕业/);
+	assert.match(courseLossNote({ ...s, visa: { ...s.visa, course: { end, award: 'master' } } }, 'sponsored')!, /在读的硕士作废/);
+	const done = graduate({ loc: 'perth' }, { ielts: 7 });
+	assert.equal(courseLossNote(done, 'graduate'), undefined);
+	assert.doesNotMatch(visaCardHtml(done, WA), /现在申请会退学/, '已毕业的人看不到提醒');
 });

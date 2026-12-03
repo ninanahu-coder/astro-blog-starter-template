@@ -934,7 +934,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { credentialName, VISA } from '../game/data/education.ts';
 			import { programsAt } from '../game/core/education.ts';
 			import { workMinutesLeft } from '../game/core/visa.ts';
-			import { visaCardHtml } from '../game/ui/visa-card.ts';
+			import { courseLossNote, visaCardHtml } from '../game/ui/visa-card.ts';
 			import { applyOdds, breakFee, moveOutSplit, needsLease, oddsLabel, paidAhead, rentDue, viewedOk } from '../game/core/rental.ts';
 			import { RENTAL, SCAM_TIP } from '../game/data/rental.ts';
 			import { SERVICE_KM } from '../game/data/vehicles.ts';
@@ -4027,7 +4027,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if ('fish' in d) act({ t: 'fish' }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				else if (d.visa) {
 					const route = VISA_ROUTES.find((x) => x.id === d.visa);
-					if (route && (!confirmLowCash(`申请${route.name}`, route.fee) || !confirm('确定申请？申请费不退。'))) return;
+					const loss = route && state ? courseLossNote(state, route.id) : undefined; // v120：在读时转签会丢课程，确认框里再说一遍
+					if (route && (!confirmLowCash(`申请${route.name}`, route.fee) || !confirm(`${loss ? `${loss}。\n\n` : ''}确定申请？申请费不退。`))) return;
 					act({ t: 'visa', op: 'apply', route: d.visa }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if ('visaIelts' in d) {
