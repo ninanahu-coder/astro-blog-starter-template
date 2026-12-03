@@ -17,6 +17,8 @@ export interface Pin {
 	count: number; // 在这里的其他玩家
 	/** 跨区域出口（v42）：不是本区域的地点，而是通往另一个区域某地的入口，画在地图边上 */
 	exit?: { mode: string; area: string; end: boolean };
+	/** 钉住的目标在这里做（v121）；出口上表示目标在出口通往的那个区域 */
+	goal?: boolean;
 }
 
 /** 两个地点之间的一条路线；live 表示从玩家现在的地点出发 */
@@ -54,22 +56,25 @@ const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 /** 地点标记的样式类 */
 export const pinClass = (p: Pin) =>
 	p.exit
-		? `pin exit${p.exit.end ? ' end' : ''}${p.selected ? ' sel' : ''}`
-		: `pin${p.here ? ' here' : p.visited ? '' : ' new'}${p.selected ? ' sel' : ''}`;
+		? `pin exit${p.exit.end ? ' end' : ''}${p.selected ? ' sel' : ''}${p.goal ? ' goal' : ''}`
+		: `pin${p.here ? ' here' : p.visited ? '' : ' new'}${p.selected ? ' sel' : ''}${p.goal ? ' goal' : ''}`;
+
+/** 路标：只画给眼睛看，读屏靠 pinLabel 里的那句 */
+const FLAG = (p: Pin) => (p.goal ? '<span class="pin-flag" aria-hidden="true">🚩</span>' : '');
 
 const EXIT_ICON = (mode: string) => (mode === 'air' ? '✈️' : '🛣️');
 
 /** 地点标记按钮的内容：圆点 + 名字 + 天气（读屏跳过）+ 在线人数；出口是 图标 + 目的地（区域） */
 export const pinHtml = (p: Pin) =>
 	p.exit
-		? `<span class="pin-dot" aria-hidden="true"></span><span class="pin-label"><span aria-hidden="true">${EXIT_ICON(p.exit.mode)} </span>${esc(p.name)}（${esc(p.exit.area)}）</span>`
-		: `<span class="pin-dot" aria-hidden="true"></span><span class="pin-label">${esc(p.name)}<span aria-hidden="true">${esc(p.wx)}</span>${p.count ? ` <span class="cnt">👥${p.count}</span>` : ''}</span>`;
+		? `<span class="pin-dot" aria-hidden="true"></span><span class="pin-label">${FLAG(p)}<span aria-hidden="true">${EXIT_ICON(p.exit.mode)} </span>${esc(p.name)}（${esc(p.exit.area)}）</span>`
+		: `<span class="pin-dot" aria-hidden="true"></span><span class="pin-label">${FLAG(p)}${esc(p.name)}<span aria-hidden="true">${esc(p.wx)}</span>${p.count ? ` <span class="cnt">👥${p.count}</span>` : ''}</span>`;
 
 /** 读屏念的名字：地点名，加上「你在这里」「没去过」和在线人数；出口念成「去哪（哪个区域）的航线/公路」 */
 export const pinLabel = (p: Pin) =>
 	p.exit
-		? `去${p.name}（${p.exit.area}）的${p.exit.mode === 'air' ? '航线' : '公路'}`
-		: `${p.name}${p.here ? '（你在这里）' : p.visited ? '' : '（没去过）'}${p.count ? `，${p.count} 位玩家` : ''}`;
+		? `去${p.name}（${p.exit.area}）的${p.exit.mode === 'air' ? '航线' : '公路'}${p.goal ? '，钉住的目标在那边' : ''}`
+		: `${p.name}${p.here ? '（你在这里）' : p.visited ? '' : '（没去过）'}${p.count ? `，${p.count} 位玩家` : ''}${p.goal ? '，钉住的目标在这里做' : ''}`;
 
 /** 地图的读屏说明（SVG 示意图和真实底图共用）：按区域名写，并保留「下面的列表是同样的内容」 */
 export const mapLabel = (areaName: string, real: boolean) => `${areaName}${real ? '真实' : ''}地图：点地点看去那里的走法；下面的列表是同样的内容`;

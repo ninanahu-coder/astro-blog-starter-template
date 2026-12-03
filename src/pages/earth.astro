@@ -339,6 +339,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			#basemap .pin.sel .pin-dot { box-shadow: 0 0 0 3px #1d3fbf; }
 			#basemap .pin-label { padding: 1px 5px; border-radius: 4px; background: rgba(247,250,248,0.9); white-space: nowrap; }
 			#basemap .pin.here .pin-label { font-weight: 700; }
+			#basemap .pin.goal .pin-label { font-weight: 700; box-shadow: 0 0 0 2px #b8860b; }
 			#map { display: block; width: 100%; height: 36vh; min-height: 220px; touch-action: manipulation; }
 			#map .land { fill: var(--land); stroke: var(--land-line); stroke-width: 1; }
 			/* 昼夜：顶栏底色跟着时段变；夜里地图变成夜色、海上有星星 */
@@ -364,6 +365,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			@keyframes pulse { from { transform: scale(0.6); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
 			#map text { font-size: 9px; fill: var(--text); paint-order: stroke; stroke: var(--halo); stroke-width: 2.6px; pointer-events: none; }
 			#map text.cnt, #map tspan.cnt { fill: var(--warm); font-weight: 700; }
+			#map text.flag { font-size: 12px; stroke: none; }
+			#map .flag-ring { fill: none; stroke: var(--gold-2); stroke-width: 2; }
 			#map .hit { fill: transparent; cursor: pointer; }
 			#map tspan.wx { font-size: 8px; }
 
@@ -861,6 +864,30 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.goals .goal.pinned .goal-main { box-shadow: inset 0 0 0 1.5px var(--gold-2); }
 			.goals .goal.pinned .goal-pin { background: var(--tint-amber); color: var(--tint-amber-ink); }
 			#hud .goal-track { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 8px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--gold-2); background: var(--card); color: var(--text); font-size: 13px; text-align: left; }
+			.goal-flag { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--gold-2); background: var(--card); color: var(--text); font-size: 13px; text-align: left; }
+			.goal-flag .flag-text { flex: 1; min-width: 0; }
+			.goal-flag .flag-go { flex: none; color: var(--accent); font-weight: 700; }
+			.wallet { display: grid; gap: 8px; margin-top: 10px; }
+			.wallet-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); }
+			.wallet-item.held { border: 1px solid var(--gold-2); background: var(--soft); }
+			.wallet-kind { flex: none; padding: 1px 7px; border-radius: 8px; background: var(--seg-bg); color: var(--text2); font-size: 12px; line-height: 20px; }
+			.wallet-item.held .wallet-kind { background: var(--tint-amber); color: var(--tint-amber-ink); font-weight: 700; }
+			.wallet-body { flex: 1; min-width: 0; }
+			.wallet-body b { display: block; font-size: 14px; }
+			.wallet-body small { display: block; margin-top: 2px; color: var(--text2); font-size: 12px; }
+			.wallet-more { margin-top: 12px; }
+			.wallet-more summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; list-style: none; }
+			.wallet-more summary::-webkit-details-marker { display: none; }
+			/* summary 改成 flex 后浏览器不画三角：自己补一个，展开时转过来 */
+			.wallet-more summary::after { content: ''; width: 7px; height: 7px; margin-left: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+			.wallet-more[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+			.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 10px; }
+			.shelf-cell { display: grid; gap: 2px; padding: 10px; border-radius: 12px; background: var(--soft); font-size: 12px; }
+			.shelf-cell b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+			.shelf-cell .shelf-ico { font-size: 18px; line-height: 1; }
+			.shelf-cell .shelf-n { color: var(--text2); font-variant-numeric: tabular-nums; }
+			.shelf-cell.full .shelf-n { color: var(--tint-amber-ink); font-weight: 700; }
+			.shelf-cell .bar { margin-top: 4px; }
 			#hud .track-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 			#hud .track-pct { flex: none; font-variant-numeric: tabular-nums; color: var(--dim); }
 			#hud.scened .goal-track { width: auto; margin: 8px 16px 0; } /* 今天页的顶栏没有左右内边距：和上面那排小标签对齐 */
@@ -986,6 +1013,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import type { CareKind } from '../game/data/health.ts';
 			import { achievements, achReward, newAchievements } from '../game/core/achievements.ts';
 			import { goalById, goalsCard, goalState, nextGoals, pinOf, pinValue, trackStrip } from '../game/ui/goals.ts';
+			import { flagStrip, isGrowTab, shelfCard, walletCard, walletEntries, type GrowTab, type ShelfTile } from '../game/ui/wallet.ts';
 			import { dailyStrip, growthDelta, petStageBar, progressRow, skillBar, stampsBetween, stampSheet, STAMP_QUEUE_MAX, type StampCard } from '../game/ui/growth.ts';
 			import { climateOf, forecast, weatherAt, weatherOn } from '../game/core/weather.ts';
 			import { warningsAt } from '../game/core/disasters.ts';
@@ -1061,6 +1089,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			// 「我」页的分栏
 			const ME_TABS: [string, StrKey][] = [['overview', 'me.overview'], ['career', 'me.career'], ['assets', 'me.assets'], ['people', 'me.people'], ['log', 'me.log'], ['news', 'me.news'], ['sync', 'me.sync']];
 			let meTab = 'overview';
+			// 成长页的分页（v121）：资料 / 证件 / 收藏。只在本机内存里；从别处点「去成长页」的（目标、领奖提示）回到资料页
+			const GROW_TAB_LIST: [GrowTab, StrKey][] = [['profile', 'grow.profile'], ['wallet', 'grow.wallet'], ['shelf', 'grow.shelf']];
+			let growTab: GrowTab = 'profile';
 
 			type Peer = { id: string; name: string; avatar: string; loc: string };
 			type Chat = { name: string; avatar: string; text: string };
@@ -1084,6 +1115,13 @@ const cardLines = guilloche(400, 260, 14, 9);
 			const PIN_KEY = 'earth.goal.pin.v1';
 			/** 这个角色钉住的目标 id；换了角色，上一个角色钉的不算数 */
 			const pinnedOf = (s: PlayerState) => pinOf(store.get(PIN_KEY), s.id);
+			/** 钉住的目标在哪做（v121，地图路标）：没钉、目标没有固定地点、第 1 天（和追踪条一样不显示）都返回 undefined */
+			const pinnedPlace = (s: PlayerState) => {
+				const id = pinnedOf(s);
+				const g = id && dayOf(s.clock) >= 1 ? goalById(s, region, id) : undefined;
+				const loc = g?.place ? getLocation(region, g.place) : undefined;
+				return g && loc ? { goal: g, loc } : undefined;
+			};
 			// 上一个成功动作新达成的成就（事件结果页显示）
 			let lastAch: string[] = [];
 			// 体验改造 P1（docs/earth-game/ux-p1.md）：今天页「在这里」一层的分组，点开从底部弹出抽屉；只在本机内存里
@@ -2172,6 +2210,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const proj = projOf(area);
 				const pt = (id: string) => { const l = getLocation(region, id)!; return proj.project(l.lon, l.lat); };
 				const outline = area.outline.map(([lon, lat]) => proj.project(lon, lat).join(',')).join(' ');
+				// 路标（v121）：钉住的目标在本区域就标在那个地点上；在别的区域就标在通往那个区域的出口上
+				const flag = pinnedPlace(s);
+				const flagArea = flag && !area.locations.some((l) => l.id === flag.loc.id) ? areaOf(flag.loc.id)?.id : undefined;
 				const routes = area.routes.map((r) => {
 					const [x1, y1] = pt(r.a), [x2, y2] = pt(r.b);
 					const live = r.a === s.loc || r.b === s.loc ? ' live' : '';
@@ -2188,7 +2229,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const anchor = ex >= x ? 'start' : 'end';
 					const farArea = areaOf(far.id);
 					return `<line class="route exit ${r.mode}${live}" x1="${x}" y1="${y}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"/>
-						<text class="exit-label" x="${(ex + (anchor === 'start' ? 4 : -4)).toFixed(1)}" y="${(ey + 3).toFixed(1)}" text-anchor="${anchor}">${r.mode === 'air' ? '✈️' : '🛣️'} ${esc(far.name)}${farArea ? `（${esc(farArea.name)}）` : ''}</text>
+						<text class="exit-label" x="${(ex + (anchor === 'start' ? 4 : -4)).toFixed(1)}" y="${(ey + 3).toFixed(1)}" text-anchor="${anchor}">${flagArea && farArea?.id === flagArea ? '🚩' : ''}${r.mode === 'air' ? '✈️' : '🛣️'} ${esc(far.name)}${farArea ? `（${esc(farArea.name)}）` : ''}</text>
 						<circle class="hit" data-loc="${far.id}" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="15"/>`;
 				}).join('');
 				const counts = new Map<string, number>();
@@ -2200,6 +2241,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const [dx, dy, anchor] = LABEL[l.id] ?? (x > proj.width * 0.7 ? [-8, 3, 'end'] : [8, 3, 'start']);
 					const n = counts.get(l.id);
 					return `${here ? `<circle class="pulse" cx="${x}" cy="${y}" r="7"/>` : ''}
+						${flag?.loc.id === l.id ? `<circle class="flag-ring" cx="${x}" cy="${y}" r="9"/><text class="flag" x="${x}" y="${y - 10}" text-anchor="middle">🚩</text>` : ''}
 						<circle class="${cls}" cx="${x}" cy="${y}" r="${here ? 6 : 4.5}"/>
 						<text x="${x + dx}" y="${y + dy}" text-anchor="${anchor}">${esc(l.name)}<tspan class="wx">${weatherOn(l.id, dayOf(s.clock)).icon}</tspan>${n ? ` <tspan class="cnt">👥${n}</tspan>` : ''}</text>
 						<circle class="hit" data-loc="${l.id}" cx="${x}" cy="${y}" r="15"/>`;
@@ -2230,6 +2272,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					return;
 				}
 				const area = curArea();
+				const flag = pinnedPlace(s);
+				const flagArea = flag && !area.locations.some((l) => l.id === flag.loc.id) ? areaOf(flag.loc.id)?.id : undefined;
 				// 换了区域：底图按新区域的范围重建
 				if (basemap && basemapArea !== area.id) dropBasemap();
 				const bounds = basemapBounds(area.locations);
@@ -2254,10 +2298,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const mine = area.locations.find((l) => l.id === r.a || l.id === r.b)!;
 					const far = getLocation(region, mine.id === r.a ? r.b : r.a)!;
 					const [lon, lat] = exitPoint([mine.lon, mine.lat], [far.lon, far.lat], bounds);
-					return { id: far.id, name: far.name, lon, lat, here: false, visited: true, selected: selected === far.id, wx: '', count: 0, exit: { mode: r.mode, area: areaOf(far.id)?.name ?? '', end: far.lon > mine.lon } };
+					return { id: far.id, name: far.name, lon, lat, here: false, visited: true, selected: selected === far.id, wx: '', count: 0, exit: { mode: r.mode, area: areaOf(far.id)?.name ?? '', end: far.lon > mine.lon }, goal: !!flagArea && areaOf(far.id)?.id === flagArea };
 				});
 				basemap.update({
-					pins: [...area.locations.map((l) => ({ id: l.id, name: l.name, lon: l.lon, lat: l.lat, here: l.id === s.loc, visited: !!s.visited[l.id], selected: selected === l.id, wx: weatherOn(l.id, dayOf(s.clock)).icon, count: counts.get(l.id) ?? 0 })), ...exitPins],
+					pins: [...area.locations.map((l) => ({ id: l.id, name: l.name, lon: l.lon, lat: l.lat, here: l.id === s.loc, visited: !!s.visited[l.id], selected: selected === l.id, wx: weatherOn(l.id, dayOf(s.clock)).icon, count: counts.get(l.id) ?? 0, goal: flag?.loc.id === l.id })), ...exitPins],
 					routes: [...area.routes, ...exitsOf(area)].map((r) => {
 						const a = getLocation(region, r.a)!, b = getLocation(region, r.b)!;
 						return { a: [a.lon, a.lat] as [number, number], b: [b.lon, b.lat] as [number, number], live: r.a === s.loc || r.b === s.loc };
@@ -2972,7 +3016,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 						<span class="body">${esc(to.name)} <span title="今天的天气">${weatherOn(o.to, dayOf(s.clock)).icon}</span><small>${cross}${fresh ? '没去过 · ' : ''}${esc(o.label)} · ${o.km} km${o.reason ? ' · ' + esc(o.reason) : o.note ? ' · ' + esc(o.note) : ''}${tight ? ` · <span class="warn-text">去了周结算会不够（要付 $${wcGo.total}）</span>` : ''}</small></span>
 						<span class="meta"><b>$${o.cost}</b>${h ? h + ' 小时 ' : ''}${m} 分</span></button>`;
 				}).join('');
-				return `${note}<p class="section-title">从${esc(getLocation(region, s.loc)!.name)}出发</p><div class="list">${rows}</div><p class="muted">点地图上的地点可以高亮对应路线。虚线是航班，长虚线是越野土路（需四驱），橙色点是没去过的地方。公交、火车和步行不画在地图上，列在下面；票价照真实票价表，四舍五入到整元。</p>${roadTripHtml(s)}${tripsHtml(s)}`;
+				// 路标（v121）：钉住的目标在哪做，写成一行字（地图上的小旗只是画给眼睛看的）。那个地点的卡片已经开着就不重复
+				const fp = pinnedPlace(s);
+				const flagHtml = fp && selected !== fp.loc.id ? flagStrip(fp.goal.title, fp.loc.id, fp.loc.name, areaOf(fp.loc.id)?.id !== curArea().id ? areaOf(fp.loc.id)?.name ?? '' : '', fp.loc.id === s.loc, esc) : '';
+				return `${flagHtml}${note}<p class="section-title">从${esc(getLocation(region, s.loc)!.name)}出发</p><div class="list">${rows}</div><p class="muted">点地图上的地点可以高亮对应路线。虚线是航班，长虚线是越野土路（需四驱），橙色点是没去过的地方。公交、火车和步行不画在地图上，列在下面；票价照真实票价表，四舍五入到整元。</p>${roadTripHtml(s)}${tripsHtml(s)}`;
 			}
 
 			/** 州内自驾游建议（第 43 批）：3 天、不出州，只是建议，点第一站开始 */
@@ -3218,7 +3265,17 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 人生等级：声望到下一级的进度；满级不画进度条
 					const pct = lv.next !== null ? Math.min(100, Math.round(s.respect / lv.next * 100)) : 100;
 					const lvHtml = `<div class="card grow-head"><span class="lv-badge" aria-hidden="true">${lv.lv}</span><span class="name"><b>Lv${lv.lv} ${esc(lv.title)}</b><span>声望 ${fmtHalf(s.respect)}${lv.next !== null ? ` / ${lv.next} · 离下一级还差 ${fmtHalf(Math.max(0, lv.next - s.respect))}` : ' · 已到最高级'}</span>${lv.next !== null ? `<span class="bar" role="img" aria-label="升级进度 ${pct}%"><i style="width:${pct}%"></i></span>` : ''}</span></div>`;
-					return banner('banner:grow') + lvHtml + ['quests', 'daily', 'ach', 'titles', 'hobby', 'collect', 'album', 'photo', 'dex', 'fish', 'story', 'trail'].map((k) => card[k as keyof typeof card]).join('');
+					// 三个分页（v121）：资料（任务、每日、成就、称号）、证件（学历和证书）、收藏（总览 + 各类明细）。等级卡三页都在
+					const growSeg = `<div class="seg" role="tablist" aria-label="成长页的分页">${GROW_TAB_LIST.map(([id, label]) => `<button role="tab" data-growtab="${id}" class="${growTab === id ? 'on' : ''}" aria-selected="${growTab === id}">${tx(label)}${id === 'profile' && achReady && growTab !== 'profile' ? `<span class="new-tag">${achReady}</span>` : ''}</button>`).join('')}</div>`;
+					const tiles: ShelfTile[] = [
+						{ id: 'exp', icon: '🎟️', name: '体验', got: s.collected.length, total: EXPERIENCES.length },
+						...cols.map((c) => ({ id: c.id, icon: c.icon, name: c.name, got: c.got, total: c.total })),
+						{ id: 'story', icon: '📖', name: '见闻录', got: seenOnce, total: onceEvents.length },
+						{ id: 'trail', icon: '📍', name: '足迹', got: placesVisited, total: region.locations.length },
+					];
+					const GROW_CARDS: Record<GrowTab, string[]> = { profile: ['quests', 'daily', 'ach', 'titles'], wallet: [], shelf: ['hobby', 'collect', 'album', 'photo', 'dex', 'fish', 'story', 'trail'] };
+					const extra = growTab === 'wallet' ? walletCard(walletEntries(s, region), esc) : growTab === 'shelf' ? shelfCard(tiles, esc) : '';
+					return banner('banner:grow') + lvHtml + growSeg + extra + GROW_CARDS[growTab].map((k) => card[k as keyof typeof card]).join('');
 				}
 				const sections: Record<string, string[]> = { overview: ['mood', 'me', 'visa', 'skills', 'derived'], assets: ['assets', 'invest', 'bank', 'life', 'ins', 'bag', 'world'], people: ['rels'] };
 				const head = `<div class="card me-head"><span class="avatar">${s.avatar}</span><span class="name"><b>${esc(s.name)}</b><span>${esc(origin.name)}${s.traits.length ? ' · ' + s.traits.map((id) => esc(getTrait(id)?.name ?? '')).join(' · ') : ''} · 第 ${dayOf(s.clock) + 1} 天</span></span></div>`;
@@ -3844,7 +3901,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			});
 			document.addEventListener('click', (e) => {
 				gestured = true;
-				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-rename],[data-career],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go]');
+				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-growtab],[data-rename],[data-career],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go]');
 				// 打开了环境音或音乐、但还没出过声：第一次点页面任何地方时解锁音频（浏览器的自动播放限制）
 				if (!audio && (prefs.ambience || prefs.music)) { try { ensureAudio(); } catch {} syncScene(); }
 				if (!t || !state || (t as HTMLButtonElement).disabled) return;
@@ -3868,12 +3925,15 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (tab === 'place') maybeFireWarn();
 					if (t.classList.contains('moodchip')) meTab = 'overview';
 					if (d.metabGo) meTab = d.metabGo;
+					// 从别的页进成长页：回到资料页（领奖提示、等级牌都指的是它）；已经在成长页再点一下也回资料页
+					if (tab === 'grow') growTab = 'profile';
 					renderPanel();
 					window.scrollTo({ top: 0 });
 					// 键盘和读屏用户：焦点移到新页面的内容上
 					($('panel') as HTMLElement).focus?.({ preventScroll: true });
 				}
 				else if (d.metab) { meTab = d.metab; tm.track('metab', meTab); renderPanel(); }
+				else if (d.growtab) { if (isGrowTab(d.growtab)) { growTab = d.growtab; renderPanel(); } }
 				else if (d.obTip) { obSend({ op: 'tip', id: d.obTip }, d.obTip); renderPanel(); ($('panel') as HTMLElement).focus?.({ preventScroll: true }); }
 				else if ('obBack' in d) { obSend({ op: 'back' }, 'back'); renderPanel(); ($('panel') as HTMLElement).focus?.({ preventScroll: true }); }
 				else if ('obAll' in d) { obSend({ op: 'all' }, 'all'); toast('钓鱼、课程、车行、房产等卡片都显示出来了'); renderPanel(); }
@@ -3988,7 +4048,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (d.goalGo !== tab) sfx('tap');
 					tab = d.goalGo;
 					if (d.goalMetab) meTab = d.goalMetab;
+					if (tab === 'grow') growTab = 'profile';
 					drawer = d.goalDrawer && Object.hasOwn(placeGroups, d.goalDrawer) ? d.goalDrawer : null;
+					// 这件事要在别处做（v121）：今天页的抽屉这里没有，改去出行页并选中那个地点，看怎么走
+					if ((tab === 'place' || tab === 'go') && d.goalLoc && d.goalLoc !== state.loc && getLocation(region, d.goalLoc)) { tab = 'go'; selected = d.goalLoc; drawer = null; }
 					render();
 					window.scrollTo({ top: 0 });
 					if (!drawer) ($('panel') as HTMLElement).focus?.({ preventScroll: true });

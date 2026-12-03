@@ -308,8 +308,46 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 				assert.equal(Number(lvm![1]) + Number(lvm![2]), 10, '声望 + 还差 = 下一级门槛');
 				assert.equal(Number(lvm![3]), Math.round(Number(lvm![1]) * 10), '进度百分比按声望算');
 				assert.equal(lvm![3], lvm![4], '读屏文字和条宽一致');
-				for (const h of ['每日奖励', '成就 ', '收藏册 ', '天气相册 ', '野生动物图鉴 ', '鱼获 ', '见闻录 ', '足迹 ']) assert.ok(panel().includes(`<h3>${h}`), `成长页缺 ${h}`);
+				// 三个分页（v121）：资料 / 证件 / 收藏。等级卡三页都在；每张卡只在自己那一页
+				const PROFILE = ['任务', '每日奖励', '成就 ', '称号 '], SHELF = ['收藏 ', '爱好', '收集册', '收藏册 ', '天气相册 ', '野生动物图鉴 ', '鱼获 ', '见闻录 ', '足迹 '];
+				const segOf = (on: string) => new RegExp(`<div class="seg" role="tablist" aria-label="成长页的分页">${[['profile', '资料'], ['wallet', '证件'], ['shelf', '收藏']].map(([id, label]) => `<button role="tab" data-growtab="${id}" class="${id === on ? 'on' : ''}" aria-selected="${id === on}">${label}${id === 'profile' && on !== 'profile' && ready ? `<span class="new-tag">${ready}</span>` : ''}</button>`).join('')}</div>`);
+				// 可领的成就数：人在别的分页时标在「资料」那一格上；在资料页自己身上不标，别的格子从来不标
+				const ready = (panel().match(/data-claim="/g) ?? []).length;
+				assert.ok(ready > 0, '前提：这个角色有成就可领');
+				assert.match(panel(), segOf('profile'), '默认在资料页');
+				for (const h of PROFILE) assert.ok(panel().includes(`<h3>${h}`), `资料页缺 ${h}`);
+				for (const h of [...SHELF, '证件夹 ']) assert.ok(!panel().includes(`<h3>${h}`), `资料页不该有 ${h}`);
 				assert.ok(panel().indexOf('<h3>每日奖励') < panel().indexOf('<h3>成就 '), '每日奖励在成就前');
+				await click({ growtab: 'shelf' });
+				assert.match(panel(), segOf('shelf'));
+				assert.ok(panel().includes('<div class="card grow-head">'), '收藏页也有等级卡');
+				for (const h of SHELF) assert.ok(panel().includes(`<h3>${h}`), `收藏页缺 ${h}`);
+				for (const h of [...PROFILE, '证件夹 ']) assert.ok(!panel().includes(`<h3>${h}`), `收藏页不该有 ${h}`);
+				// 总览的合计 = 各格相加
+				const cells = [...panel().matchAll(/<span class="shelf-n">(\d+)\/(\d+)<\/span>/g)];
+				assert.equal(cells.length, 11, '体验 + 8 本收集册 + 见闻录 + 足迹');
+				const sum = /<h3>收藏 (\d+)\/(\d+)<\/h3>/.exec(panel())!;
+				assert.equal(Number(sum[1]), cells.reduce((n, c) => n + Number(c[1]), 0));
+				assert.equal(Number(sum[2]), cells.reduce((n, c) => n + Number(c[2]), 0));
+				await click({ growtab: 'wallet' });
+				assert.match(panel(), segOf('wallet'));
+				assert.match(panel(), /<h3>证件夹 \d+\/\d+<\/h3>/);
+				for (const h of [...PROFILE, ...SHELF]) assert.ok(!panel().includes(`<h3>${h}`), `证件页不该有 ${h}`);
+				await click({ growtab: 'nope' });
+				assert.match(panel(), segOf('wallet'), '不认识的分页名不理');
+				// 再点一次底部的成长标签：回到资料页
+				await click({ tab: 'grow' });
+				assert.match(panel(), segOf('profile'));
+				// 停在收藏页离开，再从别的页进来（底部标签、去成长页的目标）：都回到资料页，领奖按钮在那
+				await click({ growtab: 'shelf' });
+				await click({ tab: 'social' });
+				await click({ tab: 'grow' });
+				assert.match(panel(), segOf('profile'), '从别的页点成长标签：回资料页');
+				await click({ growtab: 'shelf' });
+				await click({ tab: 'social' });
+				await click({ goalGo: 'grow' });
+				assert.match(panel(), segOf('profile'), '点去成长页的目标：回资料页');
+				assert.match(el('tabs').innerHTML, /data-tab="grow" class="on"/);
 			}
 			if (t === 'me') for (const h of ['每日奖励', '成就 ', '收藏册 ', '足迹 ']) assert.ok(!panel().includes(`<h3>${h}`), `「我」页不该再有 ${h}`);
 		}
@@ -386,6 +424,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 
 		// 分享进度：没有系统分享时复制到剪贴板；只含展示信息，不含存档 id 和同步码
 		await click({ tab: 'grow' });
+		await click({ growtab: 'shelf' }); // 足迹和见闻录在收藏分页（v121）
 		// 足迹：全部地点；点一个没去过的地方跳到出行页并选中它
 		assert.match(panel(), new RegExp(`足迹 1/${WORLD.locations.length}<`));
 		assert.match(panel(), new RegExp(`<p class="trail-area">西澳大利亚 · 1/${WA.locations.length}</p>`), '足迹按区域分组');
@@ -2494,4 +2533,142 @@ test('界面：最近的目标（v118）——第 1 天不出目标卡（今天�
 	assert.ok(!/完成了/.test(toastGone));
 	assert.equal(storedGone, '');
 	assert.equal(storedBad, '', '不存在的目标钉不上');
+});
+
+test('界面：地图路标（v121）——钉住的目标在别处做：出行页有一行字和小旗，点目标先去出行页选中那个地点；人到了就写「在这里就能做」', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'flag-ui-a', '路标'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, {
+		loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99,
+		needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 },
+		job: { career: 'barista', loc: 'fremantle', level: 0, shifts: 6, good: 4, lastDay: 4 },
+	});
+	data.set('save:' + a.cred.id, rec);
+	let go0 = '', map0 = '', goPinned = '', mapPinned = '', afterGoal = '', tabsGoal = '', afterStrip = '', goOff = '', mapOff = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ tab: 'go' });
+			go0 = el('panel').innerHTML;
+			map0 = el('map').innerHTML;
+			await click({ goalPin: 'promo:barista:1' });
+			goPinned = el('panel').innerHTML;
+			mapPinned = el('map').innerHTML;
+			// 从今天页点这个目标：按钮上带着地点，人不在那里 → 去出行页并选中它
+			await click({ tab: 'place' });
+			await click({ goalGo: 'go', goalLoc: 'fremantle' });
+			afterGoal = el('panel').innerHTML;
+			tabsGoal = el('tabs').innerHTML;
+			// 目的地卡片开着时不重复那一行；关掉卡片后再出现
+			await click({ loc: 'fremantle' });
+			afterStrip = el('panel').innerHTML;
+			// 不认识的地点、就是这里：都不改去出行页
+			await click({ goalGo: 'place', goalDrawer: 'work', goalLoc: 'nowhere' });
+			assert.match(el('tabs').innerHTML, /data-tab="place" class="on"/, '不认识的地点：照原来的去今天页');
+			await click({ drawerClose: '' });
+			await click({ goalGo: 'place', goalLoc: 'perth' });
+			assert.match(el('tabs').innerHTML, /data-tab="place" class="on"/, '人就在那里：留在今天页');
+			await click({ goalPin: 'promo:barista:1' });
+			await click({ tab: 'go' });
+			goOff = el('panel').innerHTML;
+			mapOff = el('map').innerHTML;
+		},
+	});
+	assert.ok(!go0.includes('class="goal-flag"') && !map0.includes('class="flag"'), '没钉住：没有路标');
+	assert.match(goPinned, /^<div class="seg"[\s\S]*?<\/div><button class="goal-flag" data-loc="fremantle"><span aria-hidden="true">🚩<\/span><span class="flag-text">钉住的目标「升到[^」]+」在弗里曼特尔<\/span><span class="flag-go">看怎么去<\/span><\/button>/);
+	assert.equal((mapPinned.match(/<text class="flag"/g) ?? []).length, 1, '手绘地图上一面小旗');
+	const ring = /<circle class="flag-ring" cx="([\d.]+)" cy="([\d.]+)" r="9"\/><text class="flag" x="([\d.]+)" y="([\d.-]+)" text-anchor="middle">🚩<\/text>\s*<circle class="dot[^"]*" /.exec(mapPinned);
+	assert.ok(ring, '画在一个不是当前所在地的地点上');
+	const hit = /<circle class="hit" data-loc="fremantle" cx="([\d.]+)" cy="([\d.]+)"/.exec(mapPinned)!;
+	assert.deepEqual([ring![1], ring![2], ring![3]], [hit[1], hit[2], hit[1]], '小旗和圈的位置就是弗里曼特尔那个点');
+	assert.equal(Number(ring![4]), Number(hit[2]) - 10, '小旗在点的上方');
+	assert.deepEqual(a11yIssues(goPinned), []);
+	assert.match(tabsGoal, /data-tab="go" class="on"/, '点目标：去出行页');
+	assert.match(afterGoal, /<div class="card dest">[\s\S]*?弗里曼特尔/, '目的地卡片开着');
+	assert.ok(!afterGoal.includes('class="goal-flag"'), '卡片开着时不重复那一行');
+	assert.ok(afterStrip.includes('class="goal-flag"') && !afterStrip.includes('card dest'), '关掉卡片后那一行回来');
+	assert.ok(!goOff.includes('class="goal-flag"') && !mapOff.includes('class="flag"'), '松开后路标消失');
+
+	// 人就在上班的地方：写「在这里就能做」，点了回今天页；第 1 天不显示
+	const w2 = makeWorld();
+	const b = asVeteran(w2.data, await makeChar(w2.world, 'flag-ui-b', '到了'));
+	const rec2 = w2.data.get('save:' + b.cred.id) as any;
+	Object.assign(rec2.state, { loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 }, job: { career: 'barista', loc: 'perth', level: 0, shifts: 6, good: 4, lastDay: 4 } });
+	w2.data.set('save:' + b.cred.id, rec2);
+	let here = '', mapHere = '';
+	await openWithHash('', { cred: b.cred, state: rec2.state }, w2.world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ goalPin: 'promo:barista:1' });
+			await click({ tab: 'go' });
+			here = el('panel').innerHTML;
+			mapHere = el('map').innerHTML;
+			await click({ loc: 'perth' });
+			assert.match(el('tabs').innerHTML, /data-tab="place" class="on"/, '点那一行：回今天页');
+		},
+	});
+	assert.match(here, /<button class="goal-flag" data-loc="perth">.*?在这里就能做<\/span><span class="flag-go">回今天页<\/span>/);
+	assert.match(mapHere, /<text class="flag"[^>]*>🚩<\/text>\s*<circle class="here"/, '小旗画在所在地上');
+});
+
+test('界面：地图路标（v121）——目标在别的区域：那一行带区域名，小旗标在通往那个区域的出口上；第 1 天不显示', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'flag-ui-x', '跨区'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, { loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 }, job: { career: 'barista', loc: 'adelaide', level: 0, shifts: 6, good: 4, lastDay: 4 } });
+	data.set('save:' + a.cred.id, rec);
+	let go = '', map = '', map0 = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ tab: 'go' });
+			map0 = el('map').innerHTML;
+			await click({ goalPin: 'promo:barista:1' });
+			go = el('panel').innerHTML;
+			map = el('map').innerHTML;
+		},
+	});
+	assert.match(go, /<button class="goal-flag" data-loc="adelaide">.*?在阿德莱德（南澳大利亚）<\/span><span class="flag-go">看怎么去<\/span>/);
+	const exits = (html: string) => [...html.matchAll(/<text class="exit-label"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+	assert.ok(exits(map0).length > 0 && exits(map0).every((x) => !x.includes('🚩')), '没钉住：出口上没有小旗');
+	assert.equal(exits(map).length, exits(map0).length);
+	const flagged = exits(map).filter((x) => x.includes('🚩'));
+	assert.ok(flagged.length > 0, '通往南澳的出口上有小旗');
+	for (const x of exits(map)) assert.equal(x.includes('🚩'), x.includes('（南澳大利亚）'), `只标通往目标所在区域的出口：${x}`);
+	assert.ok(flagged.every((x) => x.startsWith('🚩')));
+	assert.ok(!map.includes('<text class="flag"'), '目标不在本区域：本区域的地点上不画');
+
+	// 第 1 天：本机留着钉住的记录也不画（和追踪条一样）
+	const w2 = makeWorld();
+	const b = asVeteran(w2.data, await makeChar(w2.world, 'flag-ui-d1', '头天'));
+	const rec2 = w2.data.get('save:' + b.cred.id) as any;
+	Object.assign(rec2.state, { loc: 'perth', cash: 800, clock: 10 * 60, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 }, job: { career: 'barista', loc: 'fremantle', level: 0, shifts: 6, good: 4, lastDay: 0 } });
+	w2.data.set('save:' + b.cred.id, rec2);
+	let d1 = '', d1map = '', kept = '';
+	await openWithHash('', { cred: b.cred, state: rec2.state }, w2.world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ goalPin: 'promo:barista:1' });
+			kept = (globalThis as any).localStorage.getItem('earth.goal.pin.v1') ?? '';
+			await click({ tab: 'go' });
+			d1 = el('panel').innerHTML;
+			d1map = el('map').innerHTML;
+		},
+	});
+	assert.equal(kept, `${b.cred.id}|promo:barista:1`, '前提：钉住的记录在');
+	assert.ok(!d1.includes('class="goal-flag"') && !d1map.includes('class="flag"'), '第 1 天不显示路标');
+});
+
+test('页面模板（v121）：真实底图的标记带上路标——本区域的地点比对目标地点，出口比对目标所在区域', async () => {
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	const fn = src.slice(src.indexOf('function renderBasemap('), src.indexOf('function dropBasemap('));
+	assert.match(fn, /const flag = pinnedPlace\(s\);\n\t*const flagArea = flag && !area\.locations\.some\(\(l\) => l\.id === flag\.loc\.id\) \? areaOf\(flag\.loc\.id\)\?\.id : undefined;/);
+	assert.match(fn, /area\.locations\.map\(\(l\) => \(\{[^\n]*goal: flag\?\.loc\.id === l\.id \}\)\)/, '地点标记');
+	assert.match(fn, /exit: \{[^}]*\}, goal: !!flagArea && areaOf\(far\.id\)\?\.id === flagArea \};/, '出口标记');
 });

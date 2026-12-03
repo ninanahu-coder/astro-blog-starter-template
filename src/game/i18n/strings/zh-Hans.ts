@@ -20,6 +20,9 @@ export const ZH_HANS = {
 	'me.news': '更新',
 	'me.news.new': '新',
 	'me.sync': '设置',
+	'grow.profile': '资料',
+	'grow.wallet': '证件',
+	'grow.shelf': '收藏',
 	// 设置 · 显示
 	'pref.display': '显示',
 	'pref.display.hint': '只在这台设备上生效。',
