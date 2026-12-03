@@ -1,0 +1,46 @@
+# 用 XcodeGen 生成 EarthLife.xcodeproj：`brew install xcodegen && cd ios && xcodegen`。
+# 生成好的工程已经提交在仓库里；加了文件、改了设置后重新生成一遍再提交。
+name: EarthLife
+options:
+  bundleIdPrefix: dev.teluoke
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: zh-Hans
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+packages:
+  EarthKit:
+    path: EarthKit
+targets:
+  EarthLife:
+    type: application
+    platform: iOS
+    sources:
+      - path: EarthLife
+    dependencies:
+      - package: EarthKit
+        product: EarthKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.teluoke.earthlife
+        PRODUCT_NAME: EarthLife
+        INFOPLIST_FILE: EarthLife/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+schemes:
+  EarthLife:
+    build:
+      targets:
+        EarthLife: all
+    run:
+      config: Debug
+    archive:
+      config: Release
