@@ -6,6 +6,23 @@ import type { PlayerState, Region } from '../core/types.ts';
 
 export const escHtml = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/**
+ * 申请这条路线会不会丢掉在读的课程（v120）：core/immigration.ts 的 applyVisa 里，除了续读硕士，换任何签证都会把 visa.course 清空，
+ * 学历拿不到（差一天毕业也一样）。会丢就返回提醒文字，不会丢返回 undefined。只是提醒，不改规则。
+ * 不替调用方判断这条路线点不点得了：卡片只在能申请的行上调用。
+ */
+export function courseLossNote(s: PlayerState, routeId: string): string | undefined {
+	const c = s.visa.course;
+	if (!c) return undefined;
+	// 本科已经另外读出来了（certs 里有 bachelor，degreeOf 认）：签证课程清掉也不少什么
+	if (c.award === 'bachelor' && s.certs.includes('bachelor')) return undefined;
+	const left = c.end - Math.floor(s.clock / 1440);
+	// 到了毕业日课程还挂着，说明毕业还没结算（合作动作跨过午夜不结算签证）：这时申请照样清空，所以照样提醒。
+	// 续读硕士平时在读就点不了，走到这里只可能是这种没结算的情况，一样会把读完的课程换掉。
+	const when = left > 0 ? `还差 ${left} 天毕业` : '今天毕业，还没结算；先做一件别的事再来申请';
+	return `现在申请会退学：在读的${c.award === 'master' ? '硕士' : '本科'}作废，拿不到学历（${when}）`;
+}
+
 /** 不走签证路线（非留学生出身）返回空串 */
 export function visaCardHtml(s: PlayerState, region: Region, esc: (s: unknown) => string = escHtml): string {
 	const kind = visaKindNow(s);
@@ -33,8 +50,10 @@ export function visaCardHtml(s: PlayerState, region: Region, esc: (s: unknown) =
 	const offers = visaOptions(s, region);
 	const o189 = OCCUPATIONS.some((o) => o.skilled) ? undefined : offers.find(({ route }) => route.id === 'skilled');
 	const closedHtml = o189 ? `<p class="muted" style="margin-top:8px">${esc(`${o189.route.name}（${o189.route.sub}）：${o189.blocked ?? ''}`)}</p>` : '';
-	const routes = offers.filter((o) => o !== o189).map(({ route, blocked, points }) =>
-		`<div class="row" style="margin-top:8px"><span class="body">${esc(route.name)}（${esc(route.sub)}）· $${route.fee}<small>${esc(blocked ?? route.desc)}${points !== undefined ? ` · ${points} 分` : ''}</small></span><button data-visa="${esc(route.id)}" ${blocked ? 'disabled' : ''}>申请</button></div>`).join('');
+	const routes = offers.filter((o) => o !== o189).map(({ route, blocked, points }) => {
+		const loss = blocked ? undefined : courseLossNote(s, route.id); // 点不了的行不提醒：那一行已经在说为什么不能申请
+		return `<div class="row" style="margin-top:8px"><span class="body">${esc(route.name)}（${esc(route.sub)}）· $${route.fee}<small>${esc(blocked ?? route.desc)}${points !== undefined ? ` · ${points} 分` : ''}</small>${loss ? `<small><span class="warn-text">⚠️ ${esc(loss)}</span></small>` : ''}</span><button data-visa="${esc(route.id)}" ${blocked ? 'disabled' : ''}>申请</button></div>`;
+	}).join('');
 	const t = ieltsAt(s, region);
 	const ieltsHtml = t ? `<div class="row" style="margin-top:8px"><span class="body">考雅思 · $${t.fee}<small>${esc(t.blocked ?? `${Math.round(VISA_RULES.ielts.minutes / 60)} 小时，约 ${Math.round(t.chance * 100)}% 的几率涨半分（魅力越高越容易）`)}</small></span><button data-visa-ielts ${t.blocked ? 'disabled' : ''}>报名</button></div>` : '';
 	return `<div class="card"><h3>${def.icon} 签证：${esc(def.name)}${def.sub ? `（${esc(def.sub)}）` : ''}</h3>
