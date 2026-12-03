@@ -4,14 +4,15 @@
 import { achievements } from '../core/achievements.ts';
 import { level } from '../core/attributes.ts';
 import { SKILL_META } from '../core/character.ts';
-import { getLocation, promotionStatus } from '../core/engine.ts';
+import { getLocation, matches, promotionStatus } from '../core/engine.ts';
 import { storyProgress } from '../core/story.ts';
 import { SKILL_KEYS } from '../core/types.ts';
+import { ACTIVITIES } from '../data/activities.ts';
 import { PROMOTE_GOOD, PROMOTE_SHIFTS } from '../data/careers.ts';
 import { PROGRAMS } from '../data/education.ts';
 import { STORY } from '../data/story.ts';
 import { nextSkillMark, PET_STAGES, petStage, skillMarks } from './growth.ts';
-import type { PlayerState, Region, SkillKey } from '../core/types.ts';
+import type { PlayerState, Region, SkillKey, Where } from '../core/types.ts';
 
 type Esc = (v: unknown) => string;
 
@@ -30,6 +31,8 @@ export interface Goal {
 	pct: number;
 	/** 去哪做：主标签，可带「我」页的子页或今天页的抽屉 */
 	go: { tab: string; metab?: string; drawer?: string };
+	/** 在哪做（v121）：游戏地点 id。地图上给它画路标；人不在那里时，点目标先去出行页看怎么走。没有固定地点的目标不带 */
+	place?: string;
 }
 
 const clampPct = (n: number) => Math.max(0, Math.min(99, Math.round(n)));
@@ -106,6 +109,48 @@ function achGoal(s: PlayerState, region: Region, id?: string): Goal | undefined 
 	return { id: `ach:${a.def.id}`, kind: 'ach', tag: '成就', title: a.def.name, detail: `${a.def.desc} · ${a.cur.toLocaleString()}/${a.goal.toLocaleString()}`, pct: clampPct((a.cur / a.goal) * 100), go: { tab: 'grow' } };
 }
 
+// ---------- 在哪做（v121，地图路标） ----------
+/** 能做这件事的地点里离现在最近的（按经纬度直线，不算路线）；人所在的地方能做就是这里 */
+function nearest(s: PlayerState, region: Region, wheres: Where[]): string | undefined {
+	const here = getLocation(region, s.loc);
+	if (!here) return undefined;
+	let best: { id: string; d: number } | undefined;
+	for (const l of region.locations) {
+		if (!wheres.some((w) => matches(w, l))) continue;
+		const d = (l.lon - here.lon) ** 2 + (l.lat - here.lat) ** 2;
+		if (!best || d < best.d) best = { id: l.id, d };
+	}
+	return best?.id;
+}
+
+/** 这个目标在哪做。主线看步骤限定的地点；升职是上班的地方；学业是最近的能上这门课的地方；能力是最近的能练它的地方（现在够得上门槛的互动里涨得最多的 3 个）。其余没有固定地点 */
+export function goalPlace(s: PlayerState, region: Region, g: Goal): string | undefined {
+	const [, a = ''] = g.id.split(':');
+	if (g.kind === 'story') {
+		const at = storyProgress(s)?.steps.find((x) => x.got < x.need)?.step.at;
+		return at && getLocation(region, at) ? at : undefined;
+	}
+	if (g.kind === 'promo') return s.job && getLocation(region, s.job.loc) ? s.job.loc : undefined;
+	if (g.kind === 'study') {
+		const p = PROGRAMS.find((x) => x.id === a);
+		return p ? nearest(s, region, [p.where]) : undefined;
+	}
+	if (g.kind === 'skill' && isSkill(a)) {
+		// 自己还够不上门槛的互动不算（矿场轮班涨力量，但要力量 20 才能做：不能把「力量到 20」指到矿区去）
+		const can = (x: (typeof ACTIVITIES)[number]) => !SKILL_KEYS.some((k) => (x.requires?.skill?.[k] ?? 0) > s.skills[k]);
+		const top = ACTIVITIES.filter((x) => (x.fx.skills?.[a] ?? 0) > 0 && can(x)).sort((x, y) => (y.fx.skills![a] ?? 0) - (x.fx.skills![a] ?? 0)).slice(0, 3);
+		// 哪儿都能做的互动（不限地点类型）：不用去别处，不画路标
+		if (top.some((x) => !x.kinds?.length && !x.tags?.length)) return undefined;
+		return nearest(s, region, top.map((x) => ({ kinds: x.kinds, tags: x.tags })));
+	}
+	return undefined;
+}
+
+const placed = (s: PlayerState, region: Region, g: Goal): Goal => {
+	const place = goalPlace(s, region, g);
+	return place ? { ...g, place } : g;
+};
+
 /** 所有候选目标（没排序）。每一类最多出一条：这一类里现在离得最近的 */
 export function goalCandidates(s: PlayerState, region: Region): Goal[] {
 	const out: (Goal | undefined)[] = [storyGoal(s), promoGoal(s, region)];
@@ -125,7 +170,7 @@ export function goalCandidates(s: PlayerState, region: Region): Goal[] {
 	if (prog) out.push(studyGoal(s, prog.id));
 	if (s.pet && !s.pet.board) out.push(petGoal(s)); // 寄养中不主动推荐（钉住的照样留着）
 	out.push(levelGoal(s), achGoal(s, region));
-	return out.filter((g): g is Goal => !!g);
+	return out.filter((g): g is Goal => !!g).map((g) => placed(s, region, g));
 }
 
 /** 按 id 取一个目标现在的样子：不看它是不是这一类里「最近的」。做不了了或已经达成返回 undefined（区分用 goalState） */
@@ -139,7 +184,7 @@ export function goalById(s: PlayerState, region: Region, id: string): Goal | und
 	else if (kind === 'pet') g = petGoal(s, Number(a));
 	else if (kind === 'level') g = levelGoal(s);
 	else if (kind === 'ach') g = achGoal(s, region, a);
-	return g && g.id === id ? g : undefined;
+	return g && g.id === id ? placed(s, region, g) : undefined;
 }
 
 /**
@@ -191,7 +236,8 @@ export function pinOf(raw: string | null | undefined, charId: string): string {
 	return at > 0 && raw.slice(0, at) === charId ? raw.slice(at + 1) : '';
 }
 
-const goAttrs = (g: Goal) => `data-goal-go="${g.go.tab}"${g.go.metab ? ` data-goal-metab="${g.go.metab}"` : ''}${g.go.drawer ? ` data-goal-drawer="${g.go.drawer}"` : ''}`;
+// data-goal-loc：这件事在哪做。页面只在「去今天页或出行页」的目标上用它：人不在那里就改去出行页，并选中那个地点
+const goAttrs = (g: Goal) => `data-goal-go="${g.go.tab}"${g.go.metab ? ` data-goal-metab="${g.go.metab}"` : ''}${g.go.drawer ? ` data-goal-drawer="${g.go.drawer}"` : ''}${g.place ? ` data-goal-loc="${g.place}"` : ''}`;
 
 /** 今天页的目标卡。进度条在按钮里只是画给眼睛看的（对读屏隐藏），完成度另外写成字 */
 export function goalsCard(goals: Goal[], pinned: string, esc: Esc): string {
