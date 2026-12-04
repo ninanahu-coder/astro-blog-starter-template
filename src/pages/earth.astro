@@ -583,6 +583,28 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.card.cs button.primary { background: var(--stamp); color: #fff; border-color: var(--stamp); }
 			.card.cs button:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
 			.cs-note { margin-top: 8px !important; font-size: 12px !important; }
+			/* v124：生涯页交互——下一个里程碑、更早的时间线、空状态去处、按钮忙碌态、分享图预览 */
+			.cs-next { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--pen-bg); }
+			.cs-next p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; margin: 0 0 6px !important; color: var(--ink-p) !important; font-size: 14px !important; }
+			.cs-next small { color: var(--ink-p2); font-size: 12px; }
+			.cs-next .cs-bar { background: #fff; }
+			.cs-list b small { font-weight: 500; color: var(--ink-p2); }
+			.cs-more { margin-top: 6px; }
+			.cs-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--pen); }
+			.cs-more summary:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; border-radius: 6px; }
+			.cs-go { margin-top: 10px; }
+			.card.cs button { min-height: 44px; transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+			.card.cs button:active:not(:disabled) { transform: scale(0.97); }
+			.card.cs button:disabled { opacity: 0.6; }
+			.card.cs button[aria-busy="true"] { opacity: 1; border-style: dashed; }
+			#modal .cs-sheet { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+			#modal .cs-sheet > .cs-note, #modal .cs-sheet > .cs-actions { padding: 0 16px; }
+			#modal .cs-sheet .cs-actions button { flex: 1; min-height: 48px; }
+			.cs-preview { padding: 14px 16px 4px; }
+			.cs-preview img { display: block; width: 100%; height: auto; max-height: 62dvh; object-fit: contain; border-radius: 12px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); animation: cs-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+			@keyframes cs-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+			@media (prefers-reduced-motion: reduce) { .cs-preview img { animation: none; } .card.cs button { transition: none; } }
+			:root.calm .cs-preview img { animation: none; }
 			.news ul { margin: 6px 0 0; padding-left: 1.2em; }
 			.news li { margin: 4px 0; line-height: 1.5; }
 			.guide-head { display: flex; justify-content: space-between; align-items: center; }
@@ -928,6 +950,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { petOffers, petStatus, petTravelBlocked } from '../game/core/pets.ts';
 			import { getPetKind, PET, PET_RULES } from '../game/data/pets.ts';
 			import { FISH, FISHING } from '../game/data/fish.ts';
+			import { collectionBar, hobbyHint, hobbyLevelsHtml, hobbyVerb, nextRewardText } from '../game/ui/hobby-card.ts';
 			import { collections, fishRuleAt, gardenStatus, hobbiesHere, hobbyStatus, licenceAt, nextCraft, rarityCounts, ruleLabel } from '../game/core/hobbies.ts';
 			import { COLLECTION_REWARD, HOBBIES, RARITY } from '../game/data/hobbies.ts';
 			const RARITY_NAME = Object.fromEntries(Object.entries(RARITY).map(([k, v]) => [k, `${v.icon}${v.name}`])) as Record<string, string>;
@@ -2858,11 +2881,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const fishHtml = spot ? `<div class="card"><h3>${lu('fish')}钓鱼 <span class="muted">${hobbyStatus(s, 'fishing').level} 级</span></h3><p>${spot.fish.length ? `现在能钓到：${spot.fish.map((f) => `${s.fish[f.id] ? f.icon + esc(f.name) : '？？？'}`).join('、')}。` : '这个时候这里钓不到鱼，换个时段或季节再来。'}合规定的当场卖给鱼铺，不够尺寸、超过数量或禁捕的放生。</p>
 					${spot.fish.some((f) => s.fish[f.id]) ? `<p class="muted">${spot.fish.filter((f) => s.fish[f.id]).map((f) => `${esc(f.name)}：${esc(ruleLabel(fishRuleAt(f.id, loc.id)))}${s.hobby.day === dayOf(s.clock) && s.hobby.bag[f.id] ? `（今天已带走 ${s.hobby.bag[f.id]}）` : ''}`).join('；')}</p>` : ''}
 					${lic ? `<p class="muted">${esc(lic.text)} <a class="muted" href="${esc(lic.src)}" target="_blank" rel="noopener">来源</a></p>` : ''}
-					<div class="row" style="margin-top:8px"><span class="body">钓一会儿<small>${esc(spot.blocked ?? `${FISHING.minutes} 分钟 · 生存能力越高越不容易空手`)}</small></span><button data-fish ${spot.blocked ? 'disabled' : ''}>去钓</button></div></div>` : '';
+					<div class="row" style="margin-top:8px"><span class="body">钓一会儿<small>${esc(spot.blocked ?? `${FISHING.minutes} 分钟 · 生存能力越高越不容易空手 · ${hobbyHint(s, 'fishing')}`)}</small></span><button data-fish ${spot.blocked ? 'disabled' : ''}>${hobbyVerb(s, 'fishing')}</button></div></div>` : '';
 				const hobbyOpts = hobbiesHere(s, region);
 				const hobbyHtml = hobbyOpts.length ? `<div class="card"><h3>爱好</h3>${hobbyOpts.map(({ hobby, label, blocked }) => {
 					const st = hobbyStatus(s, hobby.id);
-					return `<div class="row" style="margin-top:8px"><span class="ico" aria-hidden="true">${hobby.icon}</span><span class="body">${esc(hobby.name)} · ${esc(label)}<small>${esc(blocked ?? `${st.level} 级${st.name} · ${hobby.minutes} 分钟`)}</small></span><button data-hobby="${hobby.id}" ${blocked ? 'disabled' : ''}>去做</button></div>`;
+					return `<div class="row" style="margin-top:8px"><span class="ico" aria-hidden="true">${hobby.icon}</span><span class="body">${esc(hobby.name)} · ${esc(label)}<small>${esc(blocked ?? `${st.level} 级${st.name} · ${hobby.minutes} 分钟 · ${hobbyHint(s, hobby.id)}`)}</small></span><button data-hobby="${hobby.id}" ${blocked ? 'disabled' : ''}>${esc(hobbyVerb(s, hobby.id))}</button></div>`;
 				}).join('')}</div>` : '';
 				// 宠物（v31）：有宠物显示状态和照顾按钮；在城市里没宠物时显示能领养的
 				const ps = petStatus(s, region);
@@ -3228,7 +3251,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					? `<div class="ach done"><span class="ach-ico" aria-hidden="true">${e.icon}</span><span><b>${esc(e.title)}</b><small>${esc(where(e))}</small></span></div>`
 					: `<div class="ach"><span class="ach-ico" aria-hidden="true">❔</span><span><b>？？？</b><small>${esc(where(e))}</small></span><span class="sr">（还没遇到）</span></div>`).join('')}</div></div>`;
 				// 爱好和收集册（docs/earth-game/hobbies.md）
-				const hobbyLv = `<div class="card"><h3>爱好</h3>${HOBBIES.map((h) => { const st = hobbyStatus(s, h.id); return `<div class="mood-row"><span>${h.icon} ${esc(h.name)} · ${st.level} 级${esc(st.name)}</span><b>${st.next === null ? '满级' : `还差 ${st.next}`}</b></div>`; }).join('')}<p class="muted" style="margin-top:6px">同一天反复做同一件事，乐趣会递减；同好在场时一起做，加好感和社交。</p></div>`;
+				const hobbyLv = hobbyLevelsHtml(s, esc);
 				const cols = collections(s, region);
 				const colHtml = `<div class="card"><h3>收集册</h3><p class="muted">${COLLECTION_REWARD.half.respect > 0 ? `收到一半声望 +${COLLECTION_REWARD.half.respect}，收齐 +${COLLECTION_REWARD.full.respect}（野生动物和天气相册按原来的规则）。` : ''}</p>${cols.map((c) => {
 					const rc = rarityCounts(c);
@@ -3236,7 +3259,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const grid = ['birds', 'works', 'plants', 'crafts', 'songs'].includes(c.id) ? `<div class="ach-grid">${c.entries.map((e) => e.got
 						? `<div class="ach done"><span class="ach-ico" aria-hidden="true">${e.icon}</span><span><b>${esc(e.name)}</b><small>${esc([e.rarity ? RARITY_NAME[e.rarity] : '', e.detail ?? ''].filter(Boolean).join(' · '))}</small></span></div>`
 						: `<div class="ach"><span class="ach-ico" aria-hidden="true">❔</span><span><b>${c.id === 'works' ? esc(e.name) : '？？？'}</b><small>${esc([e.rarity ? RARITY_NAME[e.rarity] : '', e.detail ?? (c.id === 'works' ? '还没有佳作' : '')].filter(Boolean).join(' · '))}</small></span><span class="sr">（还没收到）</span></div>`).join('')}</div>` : '';
-					return `<details style="margin-top:8px"><summary><b>${c.icon} ${esc(c.name)} ${c.got}/${c.total}</b> ${marks}${rc.length ? ` <span class="muted">${rc.map((r) => `${r.icon}${r.got}/${r.total}`).join(' ')}</span>` : ''}</summary>${grid}</details>`;
+					const near = nextRewardText(c, s.hobby.got);
+					return `<div class="col-book" style="margin-top:10px"><b>${c.icon} ${esc(c.name)}</b> ${marks}${rc.length ? ` <span class="muted">${rc.map((r) => `${r.icon}${r.got}/${r.total}`).join(' ')}</span>` : ''}${collectionBar(c, s.hobby.got, esc)}${grid ? `<details${near && c.total - c.got <= 2 ? ' open' : ''}><summary class="muted">看看都有什么</summary>${grid}</details>` : ''}</div>`;
 				}).join('')}</div>`;
 				const card = {
 					today: tab === 'grow' ? todayReceipt(s) : '',
@@ -3602,24 +3626,61 @@ const cardLines = guilloche(400, 260, 14, 9);
 					.then((m) => { career = m; if (state && tab === 'me') renderPanel(); })
 					.catch(() => { careerLoad = null; careerFailedAt = Date.now(); if (state && tab === 'me') renderPanel(); });
 				if (!career) return `<div class="card"><p class="muted">${careerLoad ? '生涯档案加载中…' : '生涯档案没加载出来，联网后再打开这一页。'}</p></div>`;
-				return career.careerHtml(state!, (id) => getLocation(region, id)?.name ?? '已关闭的地点');
+				return career.careerHtml(state!, (id) => getLocation(region, id)?.name ?? '已关闭的地点', csBusy);
 			}
-			/** 分享卡：画成 PNG，能分享文件就调系统分享，不能就下载 */
-			async function shareCareer(kind: string) {
-				if (!career || !state || (kind !== 'week' && kind !== 'year' && kind !== 'lastyear')) return;
+			/**
+			 * 分享图（v124）：点按钮先在按钮上显示「正在画…」，画好后弹出预览，玩家看过再选「分享给朋友」或「存到手机」。
+			 * 系统分享放在预览里的那一下点击里调：画图要等几百毫秒，等完再调 share() 在 Safari 上会因为「不是用户点击」被拒。
+			 */
+			type CsKind = 'week' | 'year' | 'lastyear';
+			let csBusy: CsKind | null = null;
+			let csPreview: { kind: CsKind; url: string; file: File } | null = null;
+			const isCsKind = (k: string | undefined): k is CsKind => k === 'week' || k === 'year' || k === 'lastyear';
+			type ShareNav = Navigator & { canShare?: (d: { files: File[] }) => boolean; share?: (d: { files: File[]; title: string }) => Promise<void> };
+			const canShareFile = (f: File) => { const nav = navigator as ShareNav; try { return !!nav.share && !!nav.canShare?.({ files: [f] }); } catch { return false; } };
+			async function makeCareerCard(kind: CsKind) {
+				if (!career || !state || csBusy) return;
+				csBusy = kind;
+				renderPanel();
 				try {
 					const blob = await career.cardPng(career.cardSvg(state, kind));
 					const file = new File([blob], `earth-life-${kind}.png`, { type: 'image/png' });
-					const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean; share?: (d: { files: File[]; title: string }) => Promise<void> };
-					if (nav.canShare?.({ files: [file] }) && nav.share) { try { await nav.share({ files: [file], title: '地球人生' }); return; } catch (e) { if ((e as Error)?.name === 'AbortError') return; } } // 系统分享被拒（手势过期等）：往下走，直接下载图片
-					const a = document.createElement('a');
-					a.href = URL.createObjectURL(blob);
-					a.download = file.name;
-					a.click();
-					setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
-					toast('分享图已保存');
+					closeCareerCard(false);
+					csPreview = { kind, url: URL.createObjectURL(blob), file };
+				} catch {
+					toast('分享图没画出来。可以再点一次，或者换个浏览器试试');
+				} finally {
+					csBusy = null;
+					renderPanel();
+					renderEvent();
+				}
+			}
+			/** 关预览：收回图片地址；back 为真时焦点回到生成它的按钮 */
+			function closeCareerCard(back = true) {
+				const was = csPreview;
+				if (!was) return;
+				csPreview = null;
+				URL.revokeObjectURL(was.url);
+				renderEvent();
+				if (back) (document.querySelector?.<HTMLElement>(`[data-cs-card="${was.kind}"]`) ?? ($('panel') as HTMLElement)).focus?.({ preventScroll: true });
+			}
+			function saveCareerCard() {
+				if (!csPreview) return;
+				const a = document.createElement('a');
+				a.href = csPreview.url;
+				a.download = csPreview.file.name;
+				a.click();
+				toast('图片已保存，在下载或相册里能找到');
+			}
+			async function shareCareerCard() {
+				if (!csPreview) return;
+				const nav = navigator as ShareNav;
+				try {
+					await nav.share!({ files: [csPreview.file], title: '地球人生' });
+					closeCareerCard();
 				} catch (e) {
-					if ((e as Error)?.name !== 'AbortError') toast('分享图没生成出来，换个浏览器试试');
+					if ((e as Error)?.name === 'AbortError') return; // 玩家自己取消，预览留着
+					saveCareerCard(); // 系统分享被拒：直接存图，玩家可以从相册发
 				}
 			}
 			/** 「我 · 更新」：游戏内更新日志，新的在前 */
@@ -3798,6 +3859,16 @@ const cardLines = guilloche(400, 260, 14, 9);
 					modalShown = 'lbask';
 					return;
 				}
+				if (!ev && csPreview && career) {
+					// 分享图预览（v124）：盖在页面上，事件来了让位给事件
+					const key = 'cs:' + csPreview.url;
+					if (modalShown !== key) paint(modal, career.shareSheetHtml(csPreview.kind, csPreview.url, canShareFile(csPreview.file)));
+					modal.classList.remove('hidden');
+					game.inert = true;
+					if (modalShown !== key) modal.querySelector<HTMLElement>('.cs-sheet .primary')?.focus();
+					modalShown = key;
+					return;
+				}
 				const g = !ev && drawer && tab === 'place' ? placeGroups[drawer] : undefined;
 				if (!ev && drawer && !g) drawer = null;
 				if (g) {
@@ -3902,6 +3973,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				gestured = true;
 				if ((e as KeyboardEvent).key !== 'Escape') return;
 				if (stampQueue.length && !eventResult) { stampQueue.shift(); render(); return; } // 结算卡：Esc 等于「收下」这一张
+				if (csPreview && !eventResult && !lbAsk && !(state && getPendingEvent(state))) { closeCareerCard(); return; } // 分享图预览：Esc 关掉
 				if (drawer && !lbAsk && !eventResult && !(state && getPendingEvent(state))) { closeDrawer(); return; }
 				if (!eventResult || (state && getPendingEvent(state))) return;
 				eventResult = null;
@@ -3917,6 +3989,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			}
 			// 点抽屉外面的遮罩：关掉（事件弹窗不受影响，事件必须选一个选项）
 			$('modal').addEventListener('click', (e) => {
+				if (csPreview && !lbAsk && !eventResult && !stampQueue.length && e.target === $('modal') && !(state && getPendingEvent(state))) { closeCareerCard(); return; } // 分享图预览：点外面关掉
 				if (drawer && !lbAsk && !eventResult && !stampQueue.length && e.target === $('modal') && !(state && getPendingEvent(state))) closeDrawer(); // 上榜提示、结算卡盖着抽屉时不关
 			});
 			// NPC 打招呼语音：只在玩家点「听」时播放；再点一次同一条就停
@@ -3935,7 +4008,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			});
 			document.addEventListener('click', (e) => {
 				gestured = true;
-				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-growtab],[data-rename],[data-career],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go]');
+				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-growtab],[data-rename],[data-cs-card],[data-cs-share],[data-cs-save],[data-cs-close],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go]');
 				// 打开了环境音或音乐、但还没出过声：第一次点页面任何地方时解锁音频（浏览器的自动播放限制）
 				if (!audio && (prefs.ambience || prefs.music)) { try { ensureAudio(); } catch {} syncScene(); }
 				if (!t || !state || (t as HTMLButtonElement).disabled) return;
@@ -3977,7 +4050,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if ('queueClear' in d) { queue = []; saveQueue(); toast('排队的动作已全部取消'); render(); }
 				else if ('recapClose' in d) { store.set(RECAP_KEY, d.recapClose ?? ''); renderPanel(); }
 				else if ('share' in d) shareProgress();
-				else if (d.career) void shareCareer(d.career);
+				else if (d.csCard) { if (isCsKind(d.csCard)) void makeCareerCard(d.csCard); }
+				else if ('csShare' in d) void shareCareerCard();
+				else if ('csSave' in d) saveCareerCard();
+				else if ('csClose' in d) closeCareerCard();
 				else if (d.pref) {
 					const k = d.pref;
 					if (k === 'font' && FONT_OPTIONS.some(([v]) => v === d.val)) setPrefs({ font: d.val as Prefs['font'] });
