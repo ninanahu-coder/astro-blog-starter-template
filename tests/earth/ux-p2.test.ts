@@ -120,7 +120,7 @@ test('复核修正：风暴是低通滤过的闷雷（高频成分远小于整�
 
 test('复核修正：页面把「进账」传给提示音；玩家点过或按过键之前不出声（不在没手势时建音频、攒着声音）', () => {
 	assert.match(PAGE, /weather: weatherAt\(state\)\.id, coin: state\.cash > before\.cash \}\);/);
-	assert.match(PAGE, /function sfx\(cue: Cue\) \{\n\t*if \(!prefs\.sound \|\| !gestured\) return;/);
+	assert.match(PAGE, /function sfx\(cue: Cue\) \{\n\t*if \(!prefs\.sound \|\| prefs\.mute \|\| !gestured\) return;/);
 	assert.match(PAGE, /document\.addEventListener\('keydown', \(e\) => \{\n\t*gestured = true;/);
 	assert.match(PAGE, /gestured = true;\n\t*const t = \(e\.target as Element\)\.closest<HTMLElement>\('\[data-tab\],/);
 	assert.match(PAGE, /#app img\.emo, #modal img\.emo, #toast img\.emo \{ position: static; inset: auto;[^}]*opacity: 1;/, 'emoji 小图不被事件主视觉的 img 规则拉满、压暗');

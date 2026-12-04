@@ -1516,7 +1516,7 @@ test('界面：没有存档时显示创建页，选完四步能创建角色并�
 
 /** 假的 Web Audio（v37 声音系统）：记录建了几个 AudioContext、起了哪些噪声循环和振荡器、暂停/恢复了几次 */
 function fakeWebAudio() {
-	const log = { ctx: 0, srcStarted: 0, srcStopped: 0, filters: [] as string[], oscs: [] as number[], suspend: 0, resume: 0, gains: [] as number[][] };
+	const log = { ctx: 0, srcStarted: 0, srcStopped: 0, oneshots: 0, filters: [] as string[], oscs: [] as number[], suspend: 0, resume: 0, gains: [] as number[][] };
 	const param = () => ({ value: 0, setValueAtTime() {}, setTargetAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
 	class Ctx {
 		currentTime = 0; sampleRate = 8000; state = 'running'; destination = {};
@@ -1528,7 +1528,7 @@ function fakeWebAudio() {
 		createOscillator() { const o = { type: '', frequency: { value: 0 }, connect() {}, start() { log.oscs.push(o.frequency.value); }, stop() {} }; return o; }
 		createBuffer(_c: number, len: number) { const d = new Float32Array(len); return { getChannelData: () => d }; }
 		// 只数循环播放的声源（环境音）；提示音（P2 起也用缓冲声源）放完就结束，不算
-		createBufferSource() { const o = { buffer: null, loop: false, connect() {}, start() { if (o.loop) log.srcStarted++; }, stop() { if (o.loop) log.srcStopped++; } }; return o; }
+		createBufferSource() { const o = { buffer: null, loop: false, connect() {}, start() { if (o.loop) log.srcStarted++; else log.oneshots++; }, stop() { if (o.loop) log.srcStopped++; } }; return o; }
 		createBiquadFilter() { const f = { type: '', frequency: param(), Q: { value: 0 }, connect() { log.filters.push(f.type); } }; return f; }
 	}
 	return { Ctx, log };
@@ -1597,6 +1597,91 @@ test('界面：声音（v37）——设置页有音效、环境音、背景音�
 	assert.match(html, /data-pref="volume" data-val="low" class="on" aria-pressed="true"/, '默认最轻一档（P2）');
 	assert.match(html, /不开声音不会错过/);
 	assert.deepEqual(a11yIssues(html), []);
+});
+
+test('界面：一键静音（v123）——开着声音时顶栏有喇叭；点一下总音量归零、开关都不变、说一声；再点恢复；静音时打开某项声音会顺手取消静音', async () => {
+	const { world } = makeWorld();
+	const a = await makeChar(world, 'audio-mute', '静音');
+	const { Ctx, log } = fakeWebAudio();
+	const hud: string[] = [];
+	const toasts: string[] = [];
+	const r = await openWithHash('', a, world, true, {
+		audio: Ctx,
+		extra: { 'earth.prefs.v1': JSON.stringify({ sound: true, ambience: true, music: false, volume: 'low' }) },
+		after: async ({ click, el }) => {
+			hud.push(el('hud').innerHTML);
+			await click({ tab: 'place' });
+			for (let i = 0; i < 20 && log.srcStarted === 0; i++) await pause(10);
+			assert.equal(log.gains[0].at(-1), 0.5, '总线是「轻」档');
+			await click({ pref: 'mute' });
+			toasts.push(el('toast').textContent);
+			hud.push(el('hud').innerHTML);
+			assert.equal(log.gains[0].at(-1), 0, '静音：总线归零');
+			assert.equal(log.gains[2].at(-1), 1, '环境音分轨本身不动');
+			// 静音时点按钮不合成提示音（不白耗电）
+			const before = log.oneshots + log.oscs.length;
+			await click({ tab: 'go' });
+			await click({ tab: 'place' });
+			assert.equal(log.oneshots + log.oscs.length, before, '静音时不放提示音');
+			await click({ pref: 'mute' });
+			toasts.push(el('toast').textContent);
+			assert.equal(log.gains[0].at(-1), 0.5, '取消静音：回到原来的音量');
+			const heard = log.oneshots + log.oscs.length;
+			await click({ tab: 'go' });
+			await click({ tab: 'place' });
+			assert.ok(log.oneshots + log.oscs.length > heard, '不静音时切标签有提示音（上面那条断言不是空测）');
+			// 静音时去设置里打开音乐：是想听，顺手取消静音
+			await click({ pref: 'mute' });
+			await click({ pref: 'music' });
+			hud.push(el('hud').innerHTML);
+			assert.equal(log.gains[0].at(-1), 0.5, '打开音乐后不再静音');
+			// 关掉所有声音：喇叭不再占地方
+			await click({ pref: 'sound' });
+			await click({ pref: 'ambience' });
+			await click({ pref: 'music' });
+			hud.push(el('hud').innerHTML);
+		},
+	});
+	assert.match(hud[0], /<button class="chip snd" data-pref="mute" aria-pressed="false" aria-label="静音"/, '开着声音时顶栏有喇叭');
+	assert.match(hud[1], /<button class="chip snd off" data-pref="mute" aria-pressed="true" aria-label="取消静音"/);
+	assert.match(toasts[0], /已静音/);
+	assert.match(toasts[1], /声音已恢复/);
+	assert.match(hud[2], /aria-pressed="false" aria-label="静音"/);
+	assert.doesNotMatch(hud[3], /data-pref="mute"/, '什么声音都没开时没有喇叭');
+	const saved = JSON.parse(r.store.get('earth.prefs.v1')!);
+	assert.equal(saved.mute, false);
+	assert.deepEqual(a11yIssues(hud[0]), []);
+});
+
+test('界面：弹窗时压低背景声（v123）——事件弹窗开着时环境音、音乐压到 0.3，关掉后恢复；提示音不压', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'audio-duck', '压低');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'exmouth';
+	rec.state.cash = 5000;
+	rec.state.pending = { eventId: 'whale-shark' };
+	data.set('save:' + a.cred.id, rec);
+	const { Ctx, log } = fakeWebAudio();
+	const seen: number[][] = [];
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		audio: Ctx,
+		extra: { 'earth.prefs.v1': JSON.stringify({ sound: true, ambience: true, music: true }) },
+		after: async ({ click, el }) => {
+			// 弹窗开着时点一下（解锁音频）：分轨按压低的值建
+			await click({ tab: 'place' });
+			assert.equal(el('modal').classList.contains('hidden'), false, '事件弹窗开着');
+			seen.push([log.gains[1].at(-1)!, log.gains[2].at(-1)!, log.gains[3].at(-1)!]);
+			// 选一项，结果页也是弹窗；点「继续」关掉
+			await click({ choice: '0' });
+			for (let i = 0; i < 50 && !el('modal').innerHTML.includes('data-result-close'); i++) await pause(20);
+			await click({ resultClose: '' });
+			for (let i = 0; i < 50 && !el('modal').classList.contains('hidden'); i++) await pause(20);
+			assert.equal(el('modal').classList.contains('hidden'), true, '弹窗关了');
+			seen.push([log.gains[1].at(-1)!, log.gains[2].at(-1)!, log.gains[3].at(-1)!]);
+		},
+	});
+	assert.deepEqual(seen[0], [1, 0.3, 0.3], '弹窗开着：提示音照常，环境音和音乐压低');
+	assert.deepEqual(seen[1], [1, 1, 1], '弹窗关掉：恢复');
 });
 
 test('界面：新手引导（v36）——新角色先藏钓鱼等卡片并写明何时出现；出行页第一次有便签，关掉后马上消失并记进云端存档；全部显示', async () => {

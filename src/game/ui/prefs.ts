@@ -20,6 +20,7 @@ export interface Prefs {
 	music: boolean; // 背景音乐（v37，默认关）
 	volume: VolumeLevel; // 总音量（v37）：轻 / 中 / 响；P2 起默认「轻」
 	basemap: boolean; // 出行页用真实地图（第 31 轮，默认开）
+	mute: boolean; // 顶栏一键静音（v123，默认不静音）：只把总音量关掉，音效、环境音、音乐各自的开关不动
 	haptic: boolean; // 做事成功、失败时手机轻震（体验改造 P1，默认开；只有安卓浏览器支持）
 	lang: Locale; // 界面语言（第 38 批，默认简体中文）
 	visual: VisualMode; // 画面档（体验改造 P3）：跟随系统 / 标准 / 省电 / 省流量，默认跟随系统（见 ui/visual.ts）
@@ -29,7 +30,7 @@ export const PREFS_KEY = 'earth.prefs.v1';
 /** 旧版设置：大字模式开关（'1' 为开） */
 export const LEGACY_BIG_KEY = 'earth.big.v1';
 
-export const DEFAULT_PREFS: Prefs = { motion: 'auto', font: 'm', guide: true, recap: true, achToast: true, sound: true, ambience: false, music: false, volume: 'low', basemap: true, haptic: true, lang: DEFAULT_LOCALE, visual: 'auto' };
+export const DEFAULT_PREFS: Prefs = { motion: 'auto', font: 'm', guide: true, recap: true, achToast: true, sound: true, ambience: false, music: false, volume: 'low', mute: false, basemap: true, haptic: true, lang: DEFAULT_LOCALE, visual: 'auto' };
 
 // 第二项是字符串表的键（第 38 批），显示时用 t() 取当前语言的文字
 export const MOTION_OPTIONS: [Motion, StrKey][] = [['auto', 'pref.motion.auto'], ['reduce', 'pref.motion.reduce'], ['full', 'pref.motion.full']];
@@ -67,6 +68,7 @@ export function parsePrefs(raw: string | null, legacy: { big?: string | null } =
 		music: bool(own('music'), DEFAULT_PREFS.music),
 		volume: pick(own('volume'), VOLUME_OPTIONS, DEFAULT_PREFS.volume),
 		basemap: bool(own('basemap'), DEFAULT_PREFS.basemap),
+		mute: bool(own('mute'), DEFAULT_PREFS.mute),
 		haptic: bool(own('haptic'), DEFAULT_PREFS.haptic),
 		lang: isLocale(own('lang')) ? (own('lang') as Locale) : DEFAULT_PREFS.lang,
 		visual: pick(own('visual'), VISUAL_OPTIONS, DEFAULT_PREFS.visual),
