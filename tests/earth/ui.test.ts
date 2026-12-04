@@ -313,7 +313,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 				const PROFILE = ['任务', '每日奖励', '成就 ', '称号 '], SHELF = ['收藏 ', '爱好', '收集册', '收藏册 ', '天气相册 ', '野生动物图鉴 ', '鱼获 ', '见闻录 ', '足迹 '];
 				const segOf = (on: string) => new RegExp(`<div class="seg" role="tablist" aria-label="成长页的分页">${[['profile', '资料'], ['wallet', '证件'], ['shelf', '收藏']].map(([id, label]) => `<button role="tab" data-growtab="${id}" class="${id === on ? 'on' : ''}" aria-selected="${id === on}">${label}${id === 'profile' && on !== 'profile' && ready ? `<span class="new-tag">${ready}</span>` : ''}</button>`).join('')}</div>`);
 				// 可领的成就数：人在别的分页时标在「资料」那一格上；在资料页自己身上不标，别的格子从来不标
-				// 只数成就卡里的领取按钮（任务卡、称号卡上也有领取的入口，v127）
+				// 只数成就卡里的领取按钮（任务卡、称号卡上也有领取的入口，v130）
 				const achCard = panel().slice(panel().indexOf('<h3>成就 '), panel().indexOf('<h3>称号 '));
 				const ready = (achCard.match(/data-claim="/g) ?? []).length;
 				assert.ok(ready > 0, '前提：这个角色有成就可领');
@@ -877,7 +877,7 @@ type HashOpts = {
 async function withDrawers(click: (d: Record<string, string>) => Promise<void>, el: (id: string) => { innerHTML: string }) {
 	const panel = el('panel').innerHTML;
 	let all = panel;
-	// 心愿卡（v127）也带 data-drawer，同一个抽屉只开一次
+	// 心愿卡（v130）也带 data-drawer，同一个抽屉只开一次
 	for (const id of new Set([...panel.matchAll(/data-drawer="([a-z]+)"/g)].map((m) => m[1]))) {
 		await click({ drawer: id });
 		all += '\n' + el('modal').innerHTML;
@@ -2045,7 +2045,7 @@ test('界面：跨州旅行和回国探亲（第 43 批）——珀斯机场列�
 	assert.match(list, /工作保留，不带薪（今年还剩 9 天，这趟用 [0-9]+ 天）/);
 	assert.match(list, /可保留工作的请假共 9 天，离开期间不发工资/);
 	assert.match(list, /别忘了：.*护照/);
-	// 没车（或驾照暂停）时公路那几段是长途巴士：标题写「坐车游」（v127）
+	// 没车（或驾照暂停）时公路那几段是长途巴士：标题写「坐车游」（v130）
 	assert.match(list, saved.vehicle === 'none' ? /🚌 三天坐车游建议[\s\S]*坐车约 \d+ 小时/ : /🚗 三天自驾游建议[\s\S]*开车约 \d+ 小时/);
 	assert.match(list, /飞行约 7 小时 50 分钟/, '时长统一写「分钟」');
 	assert.equal(saved.clock, clock0 + 3 * 1440);
@@ -2765,6 +2765,92 @@ test('页面模板（v121）：真实底图的标记带上路标——本区域�
 	assert.match(fn, /const flag = pinnedPlace\(s\);\n\t*const flagArea = flag && !area\.locations\.some\(\(l\) => l\.id === flag\.loc\.id\) \? areaOf\(flag\.loc\.id\)\?\.id : undefined;/);
 	assert.match(fn, /area\.locations\.map\(\(l\) => \(\{[^\n]*goal: flag\?\.loc\.id === l\.id \}\)\)/, '地点标记');
 	assert.match(fn, /exit: \{[^}]*\}, goal: !!flagArea && areaOf\(far\.id\)\?\.id === flagArea \};/, '出口标记');
+});
+
+test('界面：衔接顺手（v128）——系统返回先关抽屉；切标签回到离开时的位置；提交慢了才压暗；提示条能带「去设置」按钮', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'ux-flow-a', '衔接');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'perth';
+	rec.state.cash = 500;
+	data.set('save:' + a.cred.id, rec);
+	const g = globalThis as any;
+	const seen = { pushed: 0, backs: 0, scrolls: [] as number[], openAfterBack: true, openAfterBtn: true, reopened: false, fast: '', slow: '', done: '', ariaSlow: '' };
+	let delay = 0;
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		reply: async (body, res) => { if (body.action === 'act' && delay) await pause(delay); return res(); },
+		after: async ({ click, el, win }) => {
+			g.history.pushState = () => { seen.pushed++; };
+			g.history.back = () => { seen.backs++; setTimeout(() => win.popstate?.({}), 60); }; // 真浏览器的 back() 也是异步的：popstate 晚一点才到
+			g.window.scrollTo = (o: { top: number }) => seen.scrolls.push(o.top);
+			await click({ tab: 'place' });
+			// 系统返回：抽屉开着时压一层历史，返回就关抽屉
+			await click({ drawer: 'shop' });
+			assert.equal(seen.pushed, 1, '打开抽屉压一层历史');
+			win.popstate({});
+			await pause(20);
+			seen.openAfterBack = !el('modal').classList.contains('hidden');
+			assert.equal(seen.backs, 0, '系统返回关掉的不用再退一层');
+			// 用「关闭」按钮关：把压的那一层退掉；自己退的那次 popstate 不会误关下一个抽屉
+			await click({ drawer: 'shop' });
+			await click({ drawerClose: '' });
+			seen.openAfterBtn = !el('modal').classList.contains('hidden');
+			await click({ drawer: 'do' });
+			await pause(20);
+			seen.reopened = !el('modal').classList.contains('hidden');
+			assert.equal(seen.pushed, 3);
+			assert.equal(seen.backs, 1);
+			await click({ drawerClose: '' });
+			// 切标签：离开时的位置记下，切回来接着看；再点一下当前标签回到顶部
+			seen.scrolls.length = 0;
+			g.window.scrollY = 640;
+			await click({ tab: 'go' });
+			g.window.scrollY = 0;
+			await click({ tab: 'place' });
+			await click({ tab: 'place' });
+			// 提交：300ms 内回来的不压暗；慢了才压暗、顶上走进度线，读屏知道在忙
+			delay = 500;
+			await click({ act: 'eat' });
+			seen.fast = [...g.document.body.classList.set].join(' ');
+			await pause(380);
+			seen.slow = [...g.document.body.classList.set].join(' ');
+			seen.ariaSlow = el('panel').attrs['aria-busy'];
+			await pause(400);
+			seen.done = [...g.document.body.classList.set].join(' ');
+		},
+	});
+	assert.equal(seen.openAfterBack, false, '系统返回关掉抽屉，不离开游戏');
+	assert.equal(seen.openAfterBtn, false);
+	assert.ok(seen.reopened, '按钮关掉后退的那一层不会把新开的抽屉关掉');
+	assert.deepEqual(seen.scrolls, [0, 640, 0], '去出行回到顶部；切回今天页回到 640；再点今天页回到顶部');
+	assert.match(seen.fast, /\bbusy\b/);
+	assert.doesNotMatch(seen.fast, /busy-slow/, '刚点下去不压暗');
+	assert.match(seen.slow, /busy-slow/, '超过 300ms 才压暗');
+	assert.equal(seen.ariaSlow, 'true');
+	assert.doesNotMatch(seen.done, /busy/, '回来后全部撤掉');
+
+	// 同步码在别的设备换过：提示条带「去设置」，直接到「我 · 设置」
+	let toastHtml = '', meOn = false;
+	const b = await makeChar(world, 'ux-flow-b', '换码');
+	await openWithHash('', b, world, true, {
+		reply: async (body, res) => (body.action === 'act' ? new Response('{}', { status: 403 }) : res()),
+		after: async ({ click, el }) => {
+			await click({ act: 'eat' });
+			await pause(40);
+			toastHtml = el('toast').innerHTML;
+			await click({ tab: 'me', metabGo: 'sync' });
+			meOn = /data-metab="sync" class="on"/.test(el('panel').innerHTML);
+		},
+	});
+	assert.match(toastHtml, /<span>这台设备的同步码已失效[^<]*<\/span><button class="toast-go" data-tab="me" data-metab-go="sync">去设置<\/button>/);
+	assert.ok(meOn, '点「去设置」到「我 · 设置」');
+});
+
+test('界面：衔接顺手（v128）——成就提示条带「去领奖」；长提示按字数多停一会儿', () => {
+	const src = readFileSync(join(ROOT, 'src/pages/earth.astro'), 'utf8');
+	assert.match(src, /toast\(`🏅 达成成就：\$\{got\.map\(\(d\) => d\.name\)\.join\('、'\)\}`, false, \{ label: '去领奖', tab: 'grow' \}\)/);
+	assert.match(src, /return Math\.min\(7000, Math\.max\(2600, 1400 \+ \[\.\.\.msg\]\.length \* 90\)\) \+ \(go \? 2000 : 0\);/);
+	assert.match(src, /html\.calm \*, html\.calm \*::before, html\.calm \*::after \{ transition: none !important; animation: none !important;/, '进度线的动画跟着「减少动画」关掉');
 });
 
 test('界面：做不了的下一步（第 125 批）——工作抽屉里缺证的职位下面写在哪考、多少钱，点「去考证」直接换到学习抽屉', async () => {
