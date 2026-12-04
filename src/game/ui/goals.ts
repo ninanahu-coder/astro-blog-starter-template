@@ -30,7 +30,7 @@ export interface Goal {
 	/** 完成度 0–99 */
 	pct: number;
 	/** 去哪做：主标签，可带「我」页的子页或今天页的抽屉 */
-	go: { tab: string; metab?: string; drawer?: string };
+	go: { tab: string; metab?: string; drawer?: string; /** 跳过去以后滚到哪张卡（卡片 id 是 card-<这个值>） */ card?: string };
 	/** 在哪做（v121）：游戏地点 id。地图上给它画路标；人不在那里时，点目标先去出行页看怎么走。没有固定地点的目标不带 */
 	place?: string;
 }
@@ -74,7 +74,7 @@ function skillGoal(s: PlayerState, k: SkillKey, v: number): Goal | undefined {
 	const cur = s.skills[k];
 	if (!(v > 0) || cur >= v) return undefined;
 	const label = skillMarks(k, cur).find((m) => m.v === v)?.label ?? nextSkillMark(k, v - 0.01)?.label ?? '';
-	return { id: `skill:${k}:${v}`, kind: 'skill', tag: '能力', title: `${SKILL_META[k].name}到 ${v}`, detail: `还差 ${Math.max(0.1, Math.round((v - cur) * 10) / 10)}${label ? ` · 到了可以：${label}` : ''}`, pct: clampPct((cur / v) * 100), go: { tab: 'me', metab: 'overview' } };
+	return { id: `skill:${k}:${v}`, kind: 'skill', tag: '能力', title: `${SKILL_META[k].name}到 ${v}`, detail: `还差 ${Math.max(0.1, Math.round((v - cur) * 10) / 10)}${label ? ` · 到了可以：${label}` : ''}`, pct: clampPct((cur / v) * 100), go: { tab: 'me', metab: 'overview', card: 'skills' } };
 }
 
 function studyGoal(s: PlayerState, id: string): Goal | undefined {
@@ -106,7 +106,7 @@ function achGoal(s: PlayerState, region: Region, id?: string): Goal | undefined 
 	// 没指定：已经动过手的里面做得最多的；并列时按数据表里的先后（sort 稳定）
 	const a = id ? open.find((x) => x.def.id === id) : open.filter((x) => x.cur > 0).sort((x, y) => y.cur / y.goal - x.cur / x.goal)[0];
 	if (!a) return undefined;
-	return { id: `ach:${a.def.id}`, kind: 'ach', tag: '成就', title: a.def.name, detail: `${a.def.desc} · ${a.cur.toLocaleString()}/${a.goal.toLocaleString()}`, pct: clampPct((a.cur / a.goal) * 100), go: { tab: 'grow' } };
+	return { id: `ach:${a.def.id}`, kind: 'ach', tag: '成就', title: a.def.name, detail: `${a.def.desc} · ${a.cur.toLocaleString()}/${a.goal.toLocaleString()}`, pct: clampPct((a.cur / a.goal) * 100), go: { tab: 'grow', card: 'ach' } };
 }
 
 // ---------- 在哪做（v121，地图路标） ----------
@@ -237,7 +237,7 @@ export function pinOf(raw: string | null | undefined, charId: string): string {
 }
 
 // data-goal-loc：这件事在哪做。页面只在「去今天页或出行页」的目标上用它：人不在那里就改去出行页，并选中那个地点
-const goAttrs = (g: Goal) => `data-goal-go="${g.go.tab}"${g.go.metab ? ` data-goal-metab="${g.go.metab}"` : ''}${g.go.drawer ? ` data-goal-drawer="${g.go.drawer}"` : ''}${g.place ? ` data-goal-loc="${g.place}"` : ''}`;
+const goAttrs = (g: Goal) => `data-goal-go="${g.go.tab}"${g.go.metab ? ` data-goal-metab="${g.go.metab}"` : ''}${g.go.drawer ? ` data-goal-drawer="${g.go.drawer}"` : ''}${g.go.card ? ` data-goal-card="${g.go.card}"` : ''}${g.place ? ` data-goal-loc="${g.place}"` : ''}`;
 
 /** 今天页的目标卡。进度条在按钮里只是画给眼睛看的（对读屏隐藏），完成度另外写成字 */
 export function goalsCard(goals: Goal[], pinned: string, esc: Esc): string {
