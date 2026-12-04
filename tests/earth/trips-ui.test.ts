@@ -1,4 +1,4 @@
-// 旅行卡片（v124 体验优化）：只拼 HTML 的 src/game/ui/trips.ts，直接调函数检查，不开页面。
+// 旅行卡片（v145 体验优化）：只拼 HTML 的 src/game/ui/trips.ts，直接调函数检查，不开页面。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCharacter } from '../../src/game/core/character.ts';
