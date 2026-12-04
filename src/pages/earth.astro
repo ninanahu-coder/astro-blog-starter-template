@@ -3044,7 +3044,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const fx = (why: string | undefined, group: string) => {
 					const h = handoffFor(why, s, region);
 					// 要去用的功能还被新手引导收着（比如「学习」）时不画按钮，只留说明：点了打不开、到了地方也找不到，反而更困惑
-					return handoffHtml(h?.go && !featureShown(s, h.go.feature) ? { note: h.note } : h, esc, group);
+					return handoffHtml(h?.go?.feature && !featureShown(s, h.go.feature) ? { note: h.note } : h, esc, group);
 				};
 				const fxNote = (why: string | undefined) => { const h = handoffFor(why, s, region); return h ? ` · ${esc(h.note)}` : ''; };
 				const actRow = ({ act, blocked }: ReturnType<typeof activitiesAt>[number]) => `
