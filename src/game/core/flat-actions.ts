@@ -1,6 +1,6 @@
 // 室友与合租的动作：做家务、找室友、请室友搬走、处理室友事件、转租。规则见 core/flatmates.ts，数值见 data/flatmates.ts。
 import { applyEffect, clone, collapsedResult, fail, getLocation, log } from './engine.ts';
-import { activeMates, flatAuto, flatBeds, flatCandidates, flatChoiceBlocked, flatText, getFlatEvent, getFlatmate, newMate, rentShare } from './flatmates.ts';
+import { activeMates, choreDone, dutyFor, flatAuto, flatBeds, flatCandidates, flatChoiceBlocked, flatText, getFlatEvent, getFlatmate, newMate, rentShare } from './flatmates.ts';
 import { FLAT_RULES } from '../data/flatmates.ts';
 import { HOMES } from '../data/housing.ts';
 import { dayOf } from './time.ts';
@@ -28,7 +28,11 @@ export function doChore(prev: PlayerState, region: Region): ActionResult {
 		state.flatshare.clean = Math.min(100, state.flatshare.clean + FLAT_RULES.choreClean);
 		state.flatshare.chore = dayOf(state.clock);
 	}
-	const msg = `🧹 打扫了厨房和浴室，家里卫生 ${state.flatshare.clean}。`;
+	// v123：消息说人话——家里从什么样变成什么样；轮到你值日的那周第一次做，告诉你这周的值日完成了
+	const label = (c: number) => (c >= 70 ? '干净' : c >= FLAT_RULES.messyBelow ? '还行' : '乱糟糟');
+	const was = label(prev.flatshare.clean), now = label(state.flatshare.clean);
+	const duty = dutyFor(prev) === 'me' && !choreDone(prev) ? '这周的值日完成了，室友们会记着。' : '';
+	const msg = `🧹 打扫了厨房和浴室，${was === now ? `家里${now}` : `家里从「${was}」变成「${now}」`}（卫生 ${state.flatshare.clean}）。${duty}`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }

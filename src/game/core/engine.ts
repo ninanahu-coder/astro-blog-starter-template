@@ -17,7 +17,7 @@ import { SHOP_RULES } from '../data/shops.ts';
 import { buyPrice, markdownNow, sellItemBlocked, sellPrice } from './shop.ts';
 import { NPCS } from '../data/npcs.ts';
 import { chatDc, npcMood, planFor, type NpcMood, type NpcPlan } from './npc-behavior.ts';
-import { GIFT_GAIN, RELATION_GAIN, RELATION_TIERS } from '../data/relations.ts';
+import { GIFT_GAIN, NPC_ACT_COST, RELATION_GAIN, RELATION_TIERS } from '../data/relations.ts';
 import { bondBlocked, confideDue, confideLine, favorToday, isConfidant, isFading } from './relations.ts';
 import { CONFIDANT } from '../data/relations.ts';
 import type { NpcFavor } from '../data/npc-favors.ts';
@@ -187,12 +187,13 @@ export function growSkill(state: PlayerState, k: SkillKey, d: number) {
  * 付出在前、收获在后：花的钱和用掉的物品先扣，收入等时间走完才到账，晕倒就拿不到；
  * 能力成长仍在时间流逝前结算（学到的就是学到的）。
  */
-export function applyEffect(state: PlayerState, fx: Effect, region: Region): boolean {
+export function applyEffect(state: PlayerState, fx: Effect, region: Region, notes?: string[]): boolean {
 	// 付出在前
 	if (fx.cash && fx.cash < 0) state.cash = Math.max(0, Math.round(state.cash + fx.cash));
 	if (fx.respect && fx.respect < 0) state.respect = Math.max(0, state.respect + fx.respect);
 	if (fx.heat && fx.heat > 0) state.heat = clamp100(state.heat + fx.heat * heatMult(state));
-	if (fx.loss) for (const l of fx.loss) log(state, settleLoss(state, l, dayOf(state.clock), resaleValue(state.vehicle, state.car.km)).text); // 出险：有保险只付免赔额；自己车的损失最多赔到按里程折旧后的车值（合并 main 后复核）
+	// notes：调用方想把理赔结果也告诉玩家时传进来（事件结果里接在文案后面），日志照样记
+	if (fx.loss) for (const l of fx.loss) { const t = settleLoss(state, l, dayOf(state.clock), resaleValue(state.vehicle, state.car.km)).text; log(state, t); notes?.push(t); } // 出险：有保险只付免赔额；自己车的损失最多赔到按里程折旧后的车值（合并 main 后复核）
 	addItems(state, fx.items, -1);
 	if (fx.skills) {
 		for (const k of SKILL_KEYS) {
@@ -623,7 +624,8 @@ export function resolveEvent(prev: PlayerState, region: Region, choiceIdx: numbe
 	if (choice.risk !== undefined && choice.fail && roll(state) < choice.risk) outcome = choice.fail;
 	state.evMem = noteResolved(state.evMem, outcome, state.clock, EVENTS);
 	// 法律后果在晕倒之前记下：拒绝吹气、逃跑时正好晕倒，罚款、停驾、定罪照样算（合并 main 后复核）
-	const collapsed = applyEffect(state, outcome.fx, region);
+	const claims: string[] = [];
+	const collapsed = applyEffect(state, outcome.fx, region, claims);
 	const law = outcome.law ? applyLawOutcome(state, outcome.law) : '';
 	if (collapsed) return collapsedResult(state);
 	const text = law ? `${outcome.text}${law}` : outcome.text;
@@ -631,7 +633,8 @@ export function resolveEvent(prev: PlayerState, region: Region, choiceIdx: numbe
 	// 事件链：同一场景的下一幕，立刻接上
 	const next = outcome.then ? EVENTS.find((e) => e.id === outcome.then) : undefined;
 	if (next) startEvent(state, next, 'chain');
-	return { ok: true, state, msg: text };
+	// 出险的理赔结果（保险赔多少、自付多少）接在结果后面，玩家不用去日志里找；日志里已经各记一条
+	return { ok: true, state, msg: claims.length ? `${text} ${claims.join(' ')}` : text };
 }
 
 // ---------- 地点互动 ----------
@@ -862,6 +865,17 @@ export function npcPresent(npc: NpcDef, loc: string, clock: number): boolean {
 	return !p.away && p.loc === loc && isOpen(p.hours, clock);
 }
 
+/**
+ * NPC 下一次在某地点出现的时刻（v123，界面「下次在这里」用）：从下一个整点起逐小时往后找，最多找 days 天；找不到返回 undefined。
+ * 此刻已经在场时返回 clock 本身。结果是那个整点，NPC 从那一刻起在场。
+ */
+export function nextPresent(npc: NpcDef, loc: string, clock: number, days = 7): number | undefined {
+	if (npcPresent(npc, loc, clock)) return clock;
+	const start = Math.floor(clock / 60) * 60 + 60;
+	for (let t = start; t <= clock + days * 1440; t += 60) if (npcPresent(npc, loc, t)) return t;
+	return undefined;
+}
+
 /** 专属互动不能做的原因；undefined 表示可以做。没有专属互动的 NPC 返回 null */
 function perkBlocked(npc: NpcDef, rel: Relation, today: number, stormy: boolean): string | null | undefined {
 	if (!npc.perk) return null;
@@ -902,18 +916,21 @@ function pickGift(state: PlayerState, npc: NpcDef): string | undefined {
 	return undefined;
 }
 
+const USED_TODAY: Partial<Record<NpcAction, string>> = { chat: '今天聊过了', gift: '今天送过了', help: '今天帮过了' };
+
 /** 当前地点、当前时段在场的 NPC */
 export function npcsAt(state: PlayerState, region: Region): NpcAvailability[] {
 	const today = dayOf(state.clock);
 	return NPCS.filter((n) => npcPresent(n, state.loc, state.clock)).map((npc) => {
 		const rel = getRelation(state, npc.id);
 		const gift = pickGift(state, npc);
-		const used = (a: NpcAction) => (rel.last[a] === today ? '今天已经做过了' : undefined);
+		// 每种互动用掉了的说法不同（v123：按钮上直接显示，不再统一写「今天已经做过了」）
+		const used = (a: NpcAction) => (rel.last[a] === today ? USED_TODAY[a] ?? '今天已经做过了' : undefined);
 		const anyItem = Object.values(state.inventory).some((n) => n > 0);
 		const blocked: NpcAvailability['blocked'] = {
 			chat: used('chat'),
 			gift: used('gift') ?? (anyItem ? undefined : '背包里没有能送的东西'),
-			help: used('help') ?? (state.needs.energy < 25 ? '太累了' : undefined),
+			help: used('help') ?? (state.needs.energy < NPC_ACT_COST.helpMinEnergy ? '太累了，先歇一会儿' : undefined),
 		};
 		const perk = perkBlocked(npc, rel, today, !!weatherAt(state).closesSea);
 		if (perk !== null) blocked.perk = perk;
@@ -996,13 +1013,13 @@ export function interactNpc(prev: PlayerState, region: Region, npcId: string, ac
 		// 门槛按 TA 此刻的心情加减（第 43 批 NPC 行为）
 		const good = checkScore(state, 'charisma').total + roll(state) * 60 >= chatDc(here.mood);
 		gain = good ? RELATION_GAIN.chatGood : RELATION_GAIN.chatPlain;
-		if (applyEffect(state, { minutes: 30, needs: { social: 18, fun: 5 }, skills: { charisma: 0.5 }, moodlet: confide ? 'heart-to-heart' : undefined }, region)) return collapsedResult(state);
+		if (applyEffect(state, { minutes: NPC_ACT_COST.chat, needs: { social: 18, fun: 5 }, skills: { charisma: 0.5 }, moodlet: confide ? 'heart-to-heart' : undefined }, region)) return collapsedResult(state);
 		text = `${npc.name}：${here.mood.line}` + (good ? `和${npc.name}聊得很投机。` : `和${npc.name}寒暄了几句。`) + (confide ? `【近况】${confide}` : '');
 	} else if (action === 'gift') {
 		const r = giftReaction(npc, gift!);
 		gain = GIFT_GAIN[r];
 		const name = getItem(gift!)!.name;
-		if (applyEffect(state, { minutes: 10, items: { [gift!]: -1 }, needs: { social: r === 'dislike' ? 0 : 8 }, moodlet: r === 'love' ? 'gift-loved' : r === 'dislike' ? 'gift-awkward' : undefined }, region)) return collapsedResult(state);
+		if (applyEffect(state, { minutes: NPC_ACT_COST.gift, items: { [gift!]: -1 }, needs: { social: r === 'dislike' ? 0 : 8 }, moodlet: r === 'love' ? 'gift-loved' : r === 'dislike' ? 'gift-awkward' : undefined }, region)) return collapsedResult(state);
 		text = {
 			love: `送给${npc.name}一份${name}，TA眼睛都亮了——这是TA的最爱。`,
 			like: `送给${npc.name}一份${name}，TA很高兴。`,
@@ -1012,7 +1029,7 @@ export function interactNpc(prev: PlayerState, region: Region, npcId: string, ac
 		if (!rel.known.includes(gift!)) rel.known.push(gift!);
 	} else if (action === 'help') {
 		gain = RELATION_GAIN.help;
-		if (applyEffect(state, { minutes: 120, respect: 1, needs: { energy: -18, social: 10 }, skills: { strength: 0.5, stamina: 0.5 } }, region)) return collapsedResult(state);
+		if (applyEffect(state, { minutes: NPC_ACT_COST.help, respect: 1, needs: { energy: -NPC_ACT_COST.helpEnergy, social: 10 }, skills: { strength: 0.5, stamina: 0.5 } }, region)) return collapsedResult(state);
 		text = `帮${npc.name}干了两小时活。`;
 	} else if (action === 'bond') {
 		// 结为知己（第 29 批）：不涨分，之后关系不再变淡，聊天时会听到近况
@@ -1483,7 +1500,7 @@ export function inspectHome(prev: PlayerState, region: Region, homeId: string): 
 	const n = applicantsFor(state.marketSeed, areaOf(state.loc)?.id ?? 'wa', state.loc, homeId, day, keyOf(state));
 	state.rental.viewed = { loc: state.loc, home: homeId, day, n };
 	if (advance(state, RENTAL.inspectMin, region)) return collapsedResult(state);
-	const msg = `看了${offer.home.name}：这次来了 ${n} 组人。你的申请${oddsLabel(applyOdds(oddsInput(state, offer.home)))}。`;
+	const msg = `看了${offer.home.name}：这次来了 ${n} 组人，你的申请${oddsLabel(applyOdds(oddsInput(state, offer.home)))}。${RENTAL.viewDays} 天内回这里递申请就行。`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
@@ -1505,7 +1522,7 @@ export function applyForHome(prev: PlayerState, region: Region, homeId: string, 
 	}
 	state.rental.rejected = addRejected(state.rental.rejected, state.loc, homeId, day); // 同一天被拒的每套都记下，换一套、换个地方再回来都挡不住重抽（v117）
 	if (advance(state, RENTAL.applyMin, region)) return collapsedResult(state);
-	const msg = `${offer.home.name}的申请没通过：${rejectReason(input)}。明天可以再试，或者换一套。`;
+	const msg = `${offer.home.name}的申请没通过：${rejectReason(input)}。别灰心，这在租房市场很常见：明天可以再试（看房记录 ${RENTAL.viewDays} 天内有效），或者换一套看看。`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
@@ -2115,10 +2132,11 @@ function settleBankWeek(state: PlayerState, before: { id: string; loan: number }
 	if (inDefault(state.bank)) addMoodlet(state, 'debt-collection');
 }
 
-/** 从名下移除一套房；如果正住在里面则搬出（家具折现） */
-function removeProperty(state: PlayerState, id: string) {
-	if (state.home?.owned === id) vacate(state);
+/** 从名下移除一套房；如果正住在里面则搬出（家具折现），返回家具折了多少钱 */
+function removeProperty(state: PlayerState, id: string): number {
+	const sold = state.home?.owned === id ? vacate(state) : 0;
 	state.properties = state.properties.filter((p) => p.id !== id);
+	return sold;
 }
 
 export interface PropertyOffer {
@@ -2179,9 +2197,10 @@ export function sellProperty(prev: PlayerState, id: string): ActionResult {
 	if (!def || !mine) return fail(prev, '你没有这套房。');
 	const state = clone(prev);
 	const got = saleProceeds(def, mine.loan);
-	removeProperty(state, id);
+	const lived = prev.home?.owned === id;
+	const furn = removeProperty(state, id);
 	state.cash += got;
-	const msg = `卖掉了${def.name}，${saleNote(def, mine.loan)}。`;
+	const msg = `卖掉了${def.name}，${saleNote(def, mine.loan)}。${lived ? `这是你住的房子，已经搬出来了${furn ? `，家具折现 $${furn}` : ''}；记得另找住处。` : ''}`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
