@@ -73,7 +73,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					</div>
 					<div class="ac-field">
 						<label class="ac-label" for="c-name">姓名<span lang="en">NAME</span></label>
-						<input id="c-name" maxlength="12" placeholder="给自己起个名字" autocomplete="off" />
+						<input id="c-name" maxlength="12" placeholder="给自己起个名字" autocomplete="off" enterkeyhint="next" aria-describedby="c-name-hint" />
+						<p id="c-name-hint" class="ac-hint" aria-live="polite">可以不填，用默认名「旅人」</p>
 					</div>
 					<div class="ac-field">
 						<div class="ac-label" id="c-photo-l">照片<span lang="en">PHOTO</span></div>
@@ -86,6 +87,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						<div class="ac-label" id="c-origin-l">身份<span lang="en">ARRIVING AS</span></div>
 						<div id="c-origins" class="ac-origins" role="group" aria-labelledby="c-origin-l"></div>
 						<ul id="c-gauges" class="ac-gauges" aria-label="起步能力（满分 100）"></ul>
+						<div id="c-brief" class="ac-brief"></div>
 					</div>
 					<div class="ac-field">
 						<div class="ac-label" id="c-trait-l">性格<span lang="en">CHARACTER</span><em id="c-trait-n"></em></div>
@@ -248,6 +250,14 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.ac-opt.on .ac-box { border-color: var(--pen); }
 			.ac-opt.on .ac-box::after { content: ''; position: absolute; left: 6px; top: 1px; width: 5px; height: 11px; border: solid var(--pen); border-width: 0 2.5px 2.5px 0; transform: rotate(40deg); }
 			.ac-opt:disabled { opacity: 0.45; cursor: not-allowed; }
+			/* v126：名字的即时提示、出身简介、「会换掉」小字 */
+			.ac-hint { margin: 6px 0 0; font-size: 12px; color: var(--ink-p2); }
+			.ac-hint.bad { color: #a3261b; font-weight: 700; }
+			.ac-brief { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--rule-2); border-radius: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-p); }
+			.ac-brief .ac-role { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 999px; background: var(--pen-bg); color: var(--pen); font-weight: 800; }
+			.ac-brief button { margin-top: 8px; min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1.5px solid var(--pen); background: #fff; color: var(--pen); font-weight: 800; cursor: pointer; }
+			.ac-brief button:disabled { border-color: var(--rule-2); color: var(--ink-p2); cursor: default; }
+			.ac-opt .ac-swap { color: var(--pen); font-weight: 700; }
 			.ac-fx { text-align: right; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 			.ac-fx small { font-weight: 600; }
 			.ac-opt.on .ac-fx { color: var(--pen); }
@@ -998,6 +1008,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { ambienceFor, createMixer, cueAfter, musicFor, playCue, type AudioLike, type Cue, type Mixer } from '../game/ui/sound.ts';
 			import type { Beds, BedCtx } from '../game/ui/ambient.ts';
 			import { photoHtml } from '../game/ui/char.ts';
+			import { CREATE_DRAFT_KEY, originBrief, parseDraft, toggleTrait, traitSwapNote } from '../game/ui/create.ts';
 			import { parseStatsPref, STATS_PREF_KEY, Telemetry, type NavPrivacy } from '../game/ui/telemetry.ts';
 			import { isLocale, LOCALE_ORDER, LOCALES, t, type Params, type StrKey } from '../game/i18n/index.ts';
 			import { pageStale, staleHtml } from '../game/ui/stale.ts';
@@ -1026,7 +1037,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { homeSpot } from '../game/core/engine.ts';
 			import { SLEEP } from '../game/data/sleep.ts';
 			import { ITEM_CATS, itemCat, sellItemBlocked, sellPrice, storesOf } from '../game/core/shop.ts';
-			import { checkScore, furnitureSets, moodBreakdown, homeComfort, weeklyCosts, getItem, getTrait, level, mood, moodTier, validTraits, wantedStars, settleDay } from '../game/core/attributes.ts';
+			import { checkScore, furnitureSets, moodBreakdown, homeComfort, weeklyCosts, getItem, getTrait, level, mood, moodTier, wantedStars, settleDay } from '../game/core/attributes.ts';
 			import { drankAt, lawSummary } from '../game/core/law.ts';
 			import { MAX_TRAITS, TRAITS } from '../game/data/traits.ts';
 			import { HELP_LINES, lowSpell, MIND_ACTS, mindMoodlet, moodletName, mindSignals, pressureSources } from '../game/core/mind.ts';
@@ -4682,7 +4693,28 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let pickAvatar = AVATARS[0];
 			let pickOrigin = ORIGINS[0].id;
 			let pickTraits: string[] = [];
+			/** 本机草稿（v126）：填到一半刷新、切走再回来不丢；建好角色后删掉 */
+			function saveDraft() { store.set(CREATE_DRAFT_KEY, JSON.stringify({ name: ($('c-name') as HTMLInputElement).value, avatar: pickAvatar, origin: pickOrigin, traits: pickTraits })); }
+			function loadDraft() {
+				const d = parseDraft(store.get(CREATE_DRAFT_KEY));
+				if (!d) return;
+				pickAvatar = d.avatar; pickOrigin = d.origin; pickTraits = d.traits;
+				($('c-name') as HTMLInputElement).value = d.name;
+			}
+			/** 名字边打边查（v126）：不合规马上在输入框下面说，不用等到盖章才弹提示 */
+			function renderNameHint() {
+				const raw = ($('c-name') as HTMLInputElement).value;
+				const bad = nameProblem(raw);
+				const el = $('c-name-hint');
+				el.textContent = bad || (raw.trim() ? '同地点的玩家会看到这个名字' : '可以不填，用默认名「旅人」');
+				el.classList.toggle('bad', !!bad);
+				$('c-name').setAttribute('aria-invalid', bad ? 'true' : 'false');
+			}
 			function renderCreate() {
+				// 整块重画会丢焦点：记下刚才按的是哪一项，画完放回去（键盘、读屏用户不用从头找）
+				const ae = typeof document.activeElement === 'object' ? (document.activeElement as HTMLElement | null) : null;
+				const keep = ae?.dataset ? (['avatar', 'origin', 'trait', 'suggest'] as const).find((k) => ae.dataset[k] !== undefined) : undefined;
+				const keepVal = keep ? ae!.dataset[keep] : undefined;
 				$('c-avatars').innerHTML = AVATARS.map((a) => `<button class="ac-ava${a === pickAvatar ? ' on' : ''}" data-avatar="${a}" aria-pressed="${a === pickAvatar}" aria-label="照片 ${a}">${a}</button>`).join('');
 				$('c-photo').innerHTML = photoHtml(pickOrigin, pickAvatar);
 				$('c-origins').innerHTML = ORIGINS.map((o) => `<button class="ac-opt${o.id === pickOrigin ? ' on' : ''}" data-origin="${o.id}" aria-pressed="${o.id === pickOrigin}"><span class="ac-box" aria-hidden="true"></span><span><b>${o.icon} ${esc(o.name)}</b><small>${esc(o.desc)}</small></span><span class="ac-fx">$${o.cash}${o.vehicle !== 'none' ? '<small><br>有车</small>' : ''}</span></button>`).join('');
@@ -4700,10 +4732,16 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const b = li.querySelector('b');
 					if (b) b.textContent = String(v);
 				}
+				// 出身简介（v126）：定位、开局就能做的工作、推荐性格，一键填上推荐
+				const brief = originBrief(og);
+				const same = brief.suggestIds.length > 0 && brief.suggestIds.every((id) => pickTraits.includes(id)) && pickTraits.length === brief.suggestIds.length;
+				$('c-brief').innerHTML = `<span class="ac-role">${esc(brief.role)}</span>${brief.jobs ? `开局就能应聘：${esc(brief.jobs)}` : ''}`
+					+ (brief.suggest ? `<br>推荐性格：${esc(brief.suggest)}<br><button data-suggest="${esc(og.id)}"${same ? ' disabled' : ''}>${same ? '已用推荐性格' : '用推荐性格'}</button>` : '');
+				// 性格不再整排灰掉（v126）：勾满了再点别的就换掉最早那一项，点相反的就换掉相反那一项，卡上先写明会换掉谁
 				$('c-traits').innerHTML = TRAITS.map((t) => {
 					const on = pickTraits.includes(t.id);
-					const ok = on || validTraits([...pickTraits, t.id], MAX_TRAITS);
-					return `<button class="ac-opt trait${on ? ' on' : ''}" data-trait="${t.id}" aria-pressed="${on}" ${ok ? '' : 'disabled'}><span class="ac-box" aria-hidden="true"></span><span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span></button>`;
+					const swap = on ? '' : traitSwapNote(pickTraits, t.id, MAX_TRAITS);
+					return `<button class="ac-opt trait${on ? ' on' : ''}" data-trait="${t.id}" aria-pressed="${on}"><span class="ac-box" aria-hidden="true"></span><span><b>${esc(t.name)}</b><small>${esc(t.desc)}${swap ? `<br><span class="ac-swap">${esc(swap)}</span>` : ''}</small></span></button>`;
 				}).join('');
 				const left = MAX_TRAITS - pickTraits.length;
 				$('c-trait-n').textContent = left ? `勾选 ${MAX_TRAITS} 项 · 已勾 ${pickTraits.length}` : `已勾 ${MAX_TRAITS} 项`;
@@ -4715,6 +4753,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 				$('c-stamp-city').textContent = spawn ? spawn.en.toUpperCase() : '';
 				const d = new Date();
 				$('c-stamp-date').textContent = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+				if (keep && keepVal !== undefined) {
+					const again = ($('create') as HTMLElement).querySelector?.<HTMLElement>(`[data-${keep}="${keepVal}"]`);
+					if (again && !(again as HTMLButtonElement).disabled) again.focus?.({ preventScroll: true });
+					else if (keep === 'suggest') ($('c-start') as HTMLElement).focus?.({ preventScroll: true });
+				}
 			}
 			// 登机牌「填写入境卡」：滚到入境卡，焦点放在卡上（不直接弹键盘）
 			$('c-go').addEventListener('click', (e) => {
@@ -4732,13 +4775,27 @@ const cardLines = guilloche(400, 260, 14, 9);
 				return calm ? Promise.resolve() : new Promise((r) => setTimeout(r, 700));
 			}
 			$('create').addEventListener('click', (e) => {
-				const t = (e.target as Element).closest<HTMLElement>('[data-avatar],[data-origin],[data-trait]');
+				const t = (e.target as Element).closest<HTMLElement>('[data-avatar],[data-origin],[data-trait],[data-suggest]');
 				if (!t || (t as HTMLButtonElement).disabled) return;
 				if (t.dataset.avatar) pickAvatar = t.dataset.avatar;
 				if (t.dataset.origin) pickOrigin = t.dataset.origin;
 				const tr = t.dataset.trait;
-				if (tr) pickTraits = pickTraits.includes(tr) ? pickTraits.filter((x) => x !== tr) : [...pickTraits, tr];
+				if (tr) pickTraits = toggleTrait(pickTraits, tr, MAX_TRAITS);
+				if (t.dataset.suggest) {
+					const og = ORIGINS.find((o) => o.id === t.dataset.suggest);
+					if (og) pickTraits = originBrief(og).suggestIds.slice();
+				}
 				renderCreate();
+				saveDraft();
+			});
+			$('c-name').addEventListener('input', () => { renderNameHint(); saveDraft(); });
+			// 名字栏按回车（手机键盘上的「下一项」）：收起键盘，滚到照片那一栏
+			$('c-name').addEventListener('keydown', (e) => {
+				if ((e as KeyboardEvent).key !== 'Enter') return;
+				e.preventDefault?.();
+				($('c-name') as HTMLInputElement).blur?.();
+				const first = ($('c-avatars') as HTMLElement).querySelector?.<HTMLElement>('[data-avatar]');
+				first?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
 			});
 			function begin() { loadQueue(); render(); connect(); }
 			/** 起名检查（角色、宠物共用，和服务端同一套规则）：没填返回空串（用默认名），填了但不能用返回提示 */
@@ -4752,7 +4809,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const btn = $('c-start') as HTMLButtonElement;
 				// 名字不合规先提示，放在下面的确认框之前：不然玩家先确认了「替换旧角色」才被拦
 				const nameBad = nameProblem(($('c-name') as HTMLInputElement).value);
-				if (nameBad) return toast(nameBad);
+				if (nameBad) { renderNameHint(); ($('c-name') as HTMLElement).focus?.(); return toast(nameBad); }
 				// 本机还存着一个角色的同步码（缓存坏了还没从云端恢复）：新建会替换它，先问一句
 				if (parseCred(readJson(CRED_KEY)) && !confirm('这台设备上还保存着一个角色的同步码（本机缓存坏了，还没能从云端恢复）。新建角色会替换它，旧角色只能靠你记下的同步码找回。继续新建？')) return;
 				const c = { id: 'p' + randId(15), key: randId(24) };
@@ -4763,6 +4820,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (!data.ok) return toast(data.msg || '创建失败');
 					cred = c;
 					store.set(CRED_KEY, JSON.stringify(cred));
+					store.del(CREATE_DRAFT_KEY);
 					if (adopt(data.state)) { await stampDown(); begin(); }
 				} catch {
 					toast('需要联网才能创建角色');
@@ -4781,6 +4839,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					cred = c;
 					store.set(CRED_KEY, JSON.stringify(cred));
 					recoverCred = null;
+					store.del(CREATE_DRAFT_KEY); // 用同步码找回了角色：没填完的入境卡用不上了
 					adopt(data.state, why); // 传原始存档（上面已核对过）：adopt 要拿它判断页面是不是旧了
 					render();
 					begin();
@@ -4840,7 +4899,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			const renderStatsNote = () => { $('c-stats-text').textContent = STATS_NOTE; $('c-stats').textContent = statsOn ? '关闭统计' : '统计已关闭，点此开启'; };
 			$('c-stats').addEventListener('click', () => { setStats(!statsOn); renderStatsNote(); });
 			renderStatsNote();
+			if (!state) loadDraft();
 			renderCreate();
+			renderNameHint();
 			render();
 			fetch('/earth/media/manifest.json').then((r) => (r.ok ? r.json() : {})).then((m: unknown) => { media = parseMedia(m); if (state) renderPanel(); }).catch(() => {});
 			fetch('/earth/cgi/manifest.json').then((r) => (r.ok ? r.json() : {})).then((m: any) => { cgiRaw = m.images && typeof m.images === 'object' ? m.images : {}; cgi = cgiForPreset(cgiRaw, fx.hiDpi); if (state) { renderPanel(); renderEvent(); } }).catch(() => {});
