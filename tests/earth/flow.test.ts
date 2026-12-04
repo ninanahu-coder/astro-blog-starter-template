@@ -106,7 +106,9 @@ test('禁用原因看得见：whyLine 去重、转义；厨房、我的店写在
 	assert.deepEqual(labeledWhy([['做', '要在住处'], ['请客', '今天请过了']], '要在住处'), ['请客：今天请过了']);
 	// 车贷、先买后付的原因 main 已经写在按钮下面（btn-why），用那边的
 	const market = readFileSync(new URL('../../src/game/ui/market.ts', import.meta.url), 'utf8');
-	assert.match(market, /<small> \$\{why \? esc\(why\) : `挂单费 \$\$\{fee\}`\}<\/small>/);
+	// v145 交易所改版后按钮里的说明换成「卖出到手 / 现在付挂单费」（sub），禁用时仍换成原因
+	assert.match(market, /<small>\$\{why \? esc\(why\) : sub\}<\/small>/);
+	assert.match(market, /现在付挂单费 \$\$\{fee\}/);
 	assert.match(PAGE, /small\.muted\.why \{ display: block;/);
 });
 
