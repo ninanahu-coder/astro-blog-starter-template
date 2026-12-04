@@ -1042,7 +1042,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.goal-flag { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--gold-2); background: var(--card); color: var(--text); font-size: 13px; text-align: left; }
 			.goal-flag .flag-text { flex: 1; min-width: 0; }
 			.goal-flag .flag-go { flex: none; color: var(--accent); font-weight: 700; }
-			/* 落地清单 v145：进度条 + 「下一件」块（和目标卡同一套蓝底标签） */
+			/* 落地清单 v149：进度条 + 「下一件」块（和目标卡同一套蓝底标签） */
 			.paper-next { margin-top: 12px; padding: 10px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--gold-2); }
 			.paper-next .lbl { display: inline-block; padding: 2px 7px; border-radius: 8px; background: var(--tint-blue); color: var(--tint-blue-ink); font-size: 12px; font-weight: 700; }
 			.paper-next .row { margin-top: 6px; }
@@ -3043,7 +3043,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			}
 
 			/** 落地清单（第 43 批，core/paperwork.ts）：证件和办事。
-			 * v145 串流程：最上面「下一件」写办好能干什么，按钮直接办或带你去最近能办的地方；在等的写还要几天；办好的收进一行 */
+			 * v149 串流程：最上面「下一件」写办好能干什么，按钮直接办或带你去最近能办的地方；在等的写还要几天；办好的收进一行 */
 			function paperCard(s: PlayerState) {
 				const rows = paperChecklist(s, region);
 				if (!rows.length) return '';
@@ -4635,7 +4635,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.paper) {
 					const row = paperChecklist(state, region).find((x) => x.paper.id === d.paper);
 					if (row && !confirmLowCash(`办理${row.paper.name}`, row.paper.fee)) return;
-					// 办完顺手说下一件（v145）：不用再翻清单找
+					// 办完顺手说下一件（v149）：不用再翻清单找
 					act({ t: 'paper', id: d.paper }).then((r) => { if (r) { const nx = state && paperNext(state, region); const tail = nx && nx.row.paper.id !== d.paper ? ` 下一件：${nx.row.paper.name}${nx.place ? `（去${getLocation(region, nx.place)?.name ?? '别处'}办）` : ''}。` : ''; lastOutcome = r.msg + tail; toast(lastOutcome); render(); } });
 				}
 				else if (d.biz) {
