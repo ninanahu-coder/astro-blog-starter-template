@@ -308,6 +308,8 @@ test('收据：升级、升职、新工作、毕业、拿证各一行；降级�
 	assert.equal(receiptLines(mark({ job: { career: c.id, level: 1 } }), mark({ job: null }), NONE).filter((x) => x.group === 'step').length, 0, '没了工作不写');
 	const got = receiptLines(mark({ certs: [CERTS[0].id] }), mark({ certs: [CERTS[0].id, CERTS[1].id, PROGRAMS[0].award] }), NONE).filter((x) => x.group === 'step');
 	assert.deepEqual(got.map((x) => [x.label, x.value, x.tone]), [['拿证', CERTS[1].name, 'gold'], ['毕业', PROGRAMS[0].name, 'gold']]);
+	// 别的分支才有的证书（这个版本叫不出名字）：不写这一行，免得右边一栏是空的
+	assert.deepEqual(receiptLines(mark(), mark({ certs: ['future-cert'] }), NONE).filter((x) => x.group === 'step'), []);
 	// 顺序：现金声望地方 → 能力 → 陪伴 → 台阶
 	const all = receiptLines(mark({ respect: need - 1, pet: null }), mark({ respect: need, pet: { kind: KIND.id, since: 0, bond: 5 }, skills: { ...mark().skills, [SKILL_KEYS[0]]: mark().skills[SKILL_KEYS[0]] + 1 }, certs: [CERTS[0].id] }), { cash: 1, respect: 1, places: 1 });
 	assert.deepEqual([...new Set(all.map((x) => x.group))], ['base', 'skill', 'pet', 'step']);

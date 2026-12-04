@@ -31,7 +31,7 @@ export interface ReceiptTotals { cash: number; respect: number; places: number }
 const GROUP_NAME: Record<ReceiptGroup, string> = { base: '', skill: '能力', pet: '陪伴', step: '台阶' };
 const r1 = (n: number) => Math.round(n * 10) / 10;
 /** 往下取到一位小数：写「到多少」用，不把还没到的门槛写成到了（19.96 写 19.9，不写 20） */
-const f1 = (n: number) => Math.floor(n * 10 + 1e-9) / 10;
+const f1 = (n: number) => Math.floor(n * 10) / 10;
 // 千分位固定用英文写法：跟着浏览器语言走的话，小数点在有的语言里会变成逗号
 const signed = (d: number, unit = '') => `${d > 0 ? '+' : '−'}${unit}${Math.abs(d).toLocaleString('en-US')}`;
 const samePet = (x: GrowMark['pet'], y: { kind: string; since: number } | null | undefined) => !!x && !!y && x.kind === y.kind && x.since === y.since;
