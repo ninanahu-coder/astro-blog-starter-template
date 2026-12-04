@@ -37,10 +37,22 @@ export function volLeftToday(s: PlayerState, now: number): number {
 	return Math.max(0, Math.min(VOL_RULES.dailyMax - game, VOL_RULES.realDayMax - real));
 }
 
-/** 不能做的原因再补一句「接下来怎么办」：没开门就说还要等多久 */
-export function blockedNote(s: PlayerState, gig: VolunteerGig, blocked: string): string {
-	if (blocked === `${hoursLabel(gig.hours)} 才有人组织`) return `${blocked}，还要等 ${durLabel(minutesUntilOpen(gig.hours, s.clock))}`;
-	return blocked;
+const hm = (min: number) => `${Math.floor(min / 60) % 24}:${String(min % 60).padStart(2, '0')}`;
+
+/** 多久以后开始；说法和 ui/handoff.ts 的开门提示一致（「约 N 小时后开门（8:00）」「明天 8:00 开门」） */
+export function waitNote(hours: [number, number], clock: number): string {
+	const open = hours[0] * 60;
+	const now = ((clock % 1440) + 1440) % 1440;
+	if (now < open) {
+		const w = open - now;
+		return w < 60 ? `${w} 分钟后开始` : `约 ${Math.round(w / 60)} 小时后开始（${hm(open)}）`;
+	}
+	return `明天 ${hm(open)} 开始`;
+}
+
+/** 不能做的原因能不能补一句下一步：只认「没开门」这一种写法（core/volunteer.ts 拼的），别的原样显示，不猜 */
+export function blockedNote(s: PlayerState, gig: VolunteerGig, blocked: string): string | undefined {
+	return blocked === `${hoursLabel(gig.hours)} 才有人组织` ? waitNote(gig.hours, s.clock) : undefined;
 }
 
 export interface Elsewhere {
@@ -93,7 +105,8 @@ export function volunteerCard(s: PlayerState, region: Region, vols: VolunteerOff
 	else if (ok.length) status = `今天还能做 ${left} 次`;
 	else {
 		const waits = vols.map((v) => minutesUntilOpen(v.gig.hours, s.clock)).filter((m) => m > 0);
-		status = waits.length === vols.length ? `还要等 ${durLabel(Math.min(...waits))} 才开始` : '现在做不了';
+		const first = vols.reduce((a, b) => (minutesUntilOpen(b.gig.hours, s.clock) < minutesUntilOpen(a.gig.hours, s.clock) ? b : a));
+		status = waits.length === vols.length ? waitNote(first.gig.hours, s.clock) : '现在做不了';
 	}
 
 	// 社区信誉进度：从这一档的起点算到下一档
@@ -105,10 +118,11 @@ export function volunteerCard(s: PlayerState, region: Region, vols: VolunteerOff
 
 	const rows = vols.map(({ gig, org, count, letter, blocked }) => {
 		const warn = (m: number) => { const w = conflict(m); return w ? ` · ⚠ ${w}` : ''; };
-		const note = blocked ? blockedNote(s, gig, blocked) : `${gig.desc} · ${durLabel(gig.minutes)}${warn(gig.minutes)}`;
+		const note = blocked ?? `${gig.desc} · ${durLabel(gig.minutes)}${warn(gig.minutes)}`;
+		const next = blocked ? blockedNote(s, gig, blocked) : undefined;
 		const letterBar = !letter && count > 0 ? progressRow(`推荐信 ${count}/${VOL_RULES.refShifts}`, count, VOL_RULES.refShifts, esc) : '';
 		const sub = letter ? '✉️ 推荐信已拿到' : count ? '' : `做满 ${VOL_RULES.refShifts} 次给推荐信`;
-		return `<div class="row" style="margin-top:8px"><span class="ico" aria-hidden="true">${esc(gig.icon)}</span><span class="body">${esc(gig.name)} · 声望 +${esc(gig.respect)}<small>${esc(note)}</small>${sub ? `<small class="muted">${esc(sub)}</small>` : ''}${letterBar}${org ? `<small>现实里：<a href="${esc(org.source)}" target="_blank" rel="noopener">${esc(org.name)} ${esc(org.en)}</a></small>` : ''}</span><button data-vol="${esc(gig.id)}" ${blocked ? 'disabled' : ''} aria-label="${esc(`去帮忙：${gig.name}，${durLabel(gig.minutes)}`)}">去帮忙</button></div>`;
+		return `<div class="row" style="margin-top:8px"><span class="ico" aria-hidden="true">${esc(gig.icon)}</span><span class="body">${esc(gig.name)} · 声望 +${esc(gig.respect)}<small>${esc(note)}</small>${next ? `<div class="fix"><span>${esc(next)}</span></div>` : ''}${sub ? `<small class="muted">${esc(sub)}</small>` : ''}${letterBar}${org ? `<small>现实里：<a href="${esc(org.source)}" target="_blank" rel="noopener">${esc(org.name)} ${esc(org.en)}</a></small>` : ''}</span><button data-vol="${esc(gig.id)}" ${blocked ? 'disabled' : ''} aria-label="${esc(`去帮忙：${gig.name}，${durLabel(gig.minutes)}`)}">去帮忙</button></div>`;
 	}).join('');
 
 	const away = volunteerElsewhere(s, region);

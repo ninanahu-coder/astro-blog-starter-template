@@ -9,7 +9,7 @@ import { festivalsNow } from '../../src/game/core/engine.ts';
 import type { PlayerState } from '../../src/game/core/types.ts';
 import { VOL_RULES, VOL_TIERS, VOLUNTEER_GIGS } from '../../src/game/data/volunteer.ts';
 import { WA } from '../../src/game/data/wa.ts';
-import { blockedNote, ELSEWHERE_KM, ELSEWHERE_MAX, minutesUntilOpen, volLeftToday, volSummary, volunteerCard, volunteerElsewhere } from '../../src/game/ui/volunteer-card.ts';
+import { blockedNote, waitNote, ELSEWHERE_KM, ELSEWHERE_MAX, minutesUntilOpen, volLeftToday, volSummary, volunteerCard, volunteerElsewhere } from '../../src/game/ui/volunteer-card.ts';
 
 const at = (hour: number, day = 0, min = 0) => day * 1440 + hour * 60 + min;
 const NOW = 1_800_000_000_000;
@@ -39,6 +39,8 @@ test('没有志愿时不出卡；有能做的默认展开，摘要写还能做�
 	assert.match(html, /^<details class="card" open>/);
 	assert.match(html, new RegExp(`今天还能做 ${VOL_RULES.dailyMax} 次`));
 	assert.match(html, /<button data-vol="food-bank" {2}aria-label/, '能做的按钮没有 disabled');
+	assert.ok(volunteerAt(make(), WA, NOW).every((v) => !v.blocked || !v.blocked.includes('才有人组织')), '前提：10 点都开着');
+	assert.ok(!html.includes('class="fix"'), '开着的行不补「多久以后开始」');
 });
 
 test('做满了：收起，摘要写明天再来；现实日上限也算在内', () => {
@@ -57,11 +59,11 @@ test('都没开门：收起，摘要写还要等多久（取最早开门的那�
 	const s = make({ clock: at(5, 2, 30) });
 	const vols = volunteerAt(s, WA, NOW);
 	assert.ok(vols.length && vols.every((v) => v.blocked && minutesUntilOpen(v.gig.hours, s.clock) > 0), '前提：清晨 5:30 全都没开门');
-	const first = Math.min(...vols.map((v) => v.gig.hours[0])) * 60 - 330;
+	const open = Math.min(...vols.map((v) => v.gig.hours[0]));
 	const html = card(s);
 	assert.match(html, /^<details class="card">/);
-	assert.match(html, new RegExp(`还要等 ${Math.floor(first / 60)} 小时${first % 60 ? ` ${first % 60} 分` : ''} 才开始`));
-	assert.match(html, /才有人组织，还要等/);
+	assert.match(html, new RegExp(`<span class="muted">约 ${Math.round((open * 60 - 330) / 60)} 小时后开始（${open}:00）</span>`), '摘要取最早开门的那项');
+	assert.match(html, /才有人组织<\/small><div class="fix"><span>约 \d+ 小时后开始（\d+:00）<\/span><\/div>/, '每行在原因下面补一行');
 });
 
 test('有的没开门、有的因为别的原因做不了：摘要写「现在做不了」，不说等多久', () => {
@@ -72,6 +74,14 @@ test('有的没开门、有的因为别的原因做不了：摘要写「现在�
 	const html = card(s);
 	assert.match(html, /<span class="muted">现在做不了<\/span>/);
 	assert.match(html, /太累了/);
+});
+
+test('开始时间的说法：不到 1 小时写分钟，否则约几小时（四舍五入）带钟点；过了开门时间写明天', () => {
+	assert.equal(waitNote([9, 15], at(8, 2, 15)), '45 分钟后开始');
+	assert.equal(waitNote([9, 15], at(7, 2, 59)), '约 1 小时后开始（9:00）');
+	assert.equal(waitNote([9, 15], at(5, 2, 20)), '约 4 小时后开始（9:00）', '3 小时 40 分 → 约 4');
+	assert.equal(waitNote([9, 15], at(15, 2)), '明天 9:00 开始');
+	assert.equal(waitNote([7, 11], at(23, 2)), '明天 7:00 开始');
 });
 
 test('等开门：时段内为 0，开门前算到开门，关门后算到第二天', () => {
@@ -85,9 +95,10 @@ test('等开门：时段内为 0，开门前算到开门，关门后算到第二
 test('不能做的原因：只有「没开门」补等待时间，其他原因原样', () => {
 	const g = VOLUNTEER_GIGS.find((x) => x.id === 'food-bank')!;
 	const s = make({ clock: at(7, 2) });
-	assert.equal(blockedNote(s, g, '9:00–15:00 才有人组织'), '9:00–15:00 才有人组织，还要等 2 小时');
-	assert.equal(blockedNote(s, g, '太累了，先歇一歇'), '太累了，先歇一歇');
-	assert.equal(blockedNote(s, g, '7:00–11:00 才有人组织'), '7:00–11:00 才有人组织', '别的时段文字不配这一项');
+	assert.equal(blockedNote(s, g, '9:00–15:00 才有人组织'), '约 2 小时后开始（9:00）');
+	assert.equal(blockedNote(s, g, '太累了，先歇一歇'), undefined);
+	assert.equal(blockedNote(s, g, '7:00–11:00 才有人组织'), undefined, '别的时段文字不配这一项');
+	assert.ok(!card(make({ clock: at(10, 2), needs: { ...make().needs, energy: 0 } })).includes('class="fix"'), '认不出的原因不补行');
 });
 
 test('社区信誉进度条：从这一档起点算到下一档；满档不画条', () => {
