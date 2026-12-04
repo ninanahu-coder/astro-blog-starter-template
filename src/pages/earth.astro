@@ -1299,7 +1299,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { carLoanBlocks, weeklyDue } from '../game/core/bank.ts';
 			import { bankCardHtml, bankDealPanel, bankPreview, bankPreviewHtml, bnplButton, carLoanButton, homeLoanNote, openBankForm, type BankForm, type BankOp } from '../game/ui/bank.ts';
 			import { bankDebt } from '../game/core/credit.ts';
-			import { bizCard } from '../game/ui/business.ts';
+			import { bizCard, shopBrief } from '../game/ui/business.ts';
 			import { gigsAt } from '../game/core/business.ts';
 			import { lbAskHtml, lbAskPref, lbCardHtml, lbKey, parseLbPref, parseLbUi, type LbData, type LbDimId } from '../game/ui/board.ts';
 			import { parseWorldSeen, unseenNews as unseenWorldNews, WORLD_SEEN_KEY, worldCard, worldToast } from '../game/ui/world.ts';
@@ -3579,7 +3579,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const groups: [string, LucideName, string, string, string][] = [
 					['do', 'sparkles', '做事', doHtml, `现在能做 ${openActs.length + (vanHtml ? 1 : 0)} 项${laterActs.length ? ` · 稍后 ${laterActs.length} 项` : ''}`],
 					['shop', 'shopping-bag', '买东西', groceryHtml(s, region, esc) + shopHtml + (on('garage') ? swapCard(s, region) : ''), [groceriesAt(s, region).length ? '食材' : '', on('garage') && swapBoard(s, region) ? '换手墙' : '', shop.length ? `${shop.length} 件${shop.some((x) => x.markdown) ? ' · 有打折' : ''}` : ''].filter(Boolean).join(' · ')],
-					['work', 'briefcase-business', '工作', workHtml + careerRoutesHtml + bizCard(s, region, esc), [workHere ? `${esc(career!.name)} · ${shiftWhy ? '现在不能上班' : '可以上班'}` : offers.length ? `${offers.length} 个职位在招` : '', gigsAt(s, region).length ? `${gigsAt(s, region).length} 份副业` : '', s.biz.shop ? `你的店${s.biz.shop.debt ? ` · 欠款 $${s.biz.shop.debt}` : ''}` : ''].filter(Boolean).join(' · ')],
+					['work', 'briefcase-business', '工作', workHtml + careerRoutesHtml + bizCard(s, region, esc), [workHere ? `${esc(career!.name)} · ${shiftWhy ? '现在不能上班' : '可以上班'}` : offers.length ? `${offers.length} 个职位在招` : '', gigsAt(s, region).length ? `${gigsAt(s, region).length} 份副业` : '', esc(shopBrief(s))].filter(Boolean).join(' · ')],
 					['home', 'house', '住处', homeHtml + flatAwayHtml, [homeHere ? `你的${esc(homeHere.name)}` : rentals.length ? `${rentals.length} 处可租` : '', s.rental.claim ? `押金扣款待处理 $${s.rental.claim.amount}` : '', ...flatSummary(s).map(esc)].filter(Boolean).join(' · ')], // 室友：要你处理的排前面（v137）
 					['people', 'users', '这里的人', peopleHtml, people.length ? `${people.length} 位在这里${favorHere ? ' · 有人托你帮忙' : ''}` : '现在没人在'],
 					['fun', 'ticket', '体验和爱好', expHtml + volHtml + sportsCard(s, region, esc) + (on('hobby') ? photoQuestHtml + fishHtml + hobbyHtml + skyCard(s) : ''), [exps.length ? `${exps.length} 项体验` : '', volSummary(vols), sportSoon ? `${sportSoon} 场比赛快到了` : '', on('hobby') && pq ? '摄影任务' : '', on('hobby') && spot ? '能钓鱼' : '', on('hobby') && hobbyOpts.length ? `${hobbyOpts.length} 个爱好` : ''].filter(Boolean).join(' · ') || '看看星空'],
@@ -4821,7 +4821,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}
 				else if (d.biz) {
 					// 副业与生意（ui/business.ts 的按钮）：只转发形状，合不合规则由服务端 parseAction + 引擎判断
-					if (d.biz === 'close' && !confirm('确定关店？装修费不退，押金扣掉欠款后退回，库存半价清货。')) return;
+					// 开店、辞退、关店的确认文字由 ui/business.ts 带上具体金额（data-biz-confirm）
+					if (d.bizConfirm && !confirm(d.bizConfirm)) return;
 					const a = (d.biz === 'gig' || d.biz === 'license' ? { t: 'biz', op: d.biz, id: d.bizId ?? '' }
 						: d.biz === 'open' ? { t: 'biz', op: 'open', shop: d.bizShop ?? '', site: d.bizSite ?? '' }
 						: d.biz === 'restock' ? { t: 'biz', op: 'restock', qty: Number(d.bizQty) }
