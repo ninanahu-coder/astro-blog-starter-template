@@ -789,6 +789,60 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.log-row .t { color: var(--dim); font-variant-numeric: tabular-nums; flex: none; width: 3.2em; }
 			.skill .train { display: block; font-size: 12px; color: var(--dim); }
 			.warn-text { color: var(--tint-red-ink); font-weight: 600; }
+			/* 签证卡（v135）：状态 → 路线进度 → 下一步 → 全部路线 */
+			.visa-head { display: flex; align-items: flex-start; gap: 10px; }
+			.visa-ico { font-size: 26px; line-height: 1; flex: none; }
+			.visa-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+			.visa-title b { font-size: 16px; }
+			.visa-title small { color: var(--dim); font-size: 13px; }
+			.visa-chip { flex: none; font-weight: 700; }
+			.visa-chip.ok { background: var(--tint-green); color: var(--tint-green-ink); }
+			.visa-chip.soon { background: var(--tint-amber); color: var(--tint-amber-ink); }
+			.visa-chip.bad { background: var(--tint-red); color: var(--tint-red-ink); }
+			.visa-chip.pr { background: var(--tint-blue); color: var(--tint-blue-ink); }
+			.visa-valid { margin-top: 8px; }
+			.visa-valid small { display: block; margin-top: 2px; font-size: 12px; color: var(--dim); text-align: right; }
+			.visa-path { list-style: none; margin: 14px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: relative; }
+			.visa-path li { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; font-size: 12px; color: var(--dim); }
+			.visa-path li + li::before { content: ''; position: absolute; top: 10px; right: 50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+			.visa-path li.done::before, .visa-path li.now::before, .visa-path li.skip::before { background: var(--ok); }
+			.visa-path .dot { position: relative; z-index: 1; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; box-sizing: border-box; }
+			.visa-path li.done .dot { background: var(--ok); border-color: var(--ok); color: var(--card); }
+			.visa-path li.now .dot { border-color: var(--accent); box-shadow: 0 0 0 4px var(--soft); background: var(--accent); }
+			.visa-path li.skip .dot { border-style: dashed; }
+			.visa-path li.now b { color: var(--text); }
+			.visa-path li.skip b { text-decoration: line-through; }
+			.visa-path b { font-size: 13px; font-weight: 700; }
+			.visa-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 12px 0 0; }
+			.visa-facts div { min-width: 0; }
+			.visa-facts dt { font-size: 12px; color: var(--dim); }
+			.visa-facts dd { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+			.visa-urgent { margin: 12px 0 0; padding: 8px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; background: var(--tint-amber); color: var(--tint-amber-ink); }
+			.visa-urgent.bad { background: var(--tint-red); color: var(--tint-red-ink); }
+			.visa-next { margin-top: 12px; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--card2, var(--soft)); display: flex; flex-direction: column; gap: 4px; }
+			.visa-next.go { border-color: var(--accent); }
+			.visa-next.done { border-color: var(--ok); }
+			.visa-next-label { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--accent); }
+			.visa-next b { font-size: 15px; }
+			.visa-next small { font-size: 13px; color: var(--dim); }
+			.visa-next button.primary { margin-top: 6px; min-height: 44px; font-size: 15px; }
+			.visa-todo { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
+			.visa-todo li { margin: 4px 0; }
+			.visa-todo small, .visa-checks small { margin-left: 6px; font-size: 12px; color: var(--dim); }
+			.visa-todo em { display: block; font-style: normal; font-size: 13px; color: var(--accent); }
+			.visa-all { margin-top: 12px; }
+			.visa-all > summary, .visa-points > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+			.visa-route { margin-top: 8px; align-items: flex-start; }
+			.visa-route.open { border-left: 3px solid var(--ok); padding-left: 8px; }
+			.visa-checks { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; }
+			.visa-checks li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 4px; margin: 2px 0; }
+			.visa-checks .tick { width: 1.2em; flex: none; font-weight: 800; }
+			.visa-checks li.ok { color: var(--dim); }
+			.visa-checks li.ok .tick { color: var(--ok); }
+			.visa-checks li.no .tick { color: var(--bad); }
+			.visa-ielts { margin-top: 8px; }
+			.visa-points { margin-top: 8px; }
+			.visa-disclaimer { margin-top: 10px; font-size: 12px; }
 			#tabs button { position: relative; }
 			#tabs .badge { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--warm); color: var(--warm-ink); font-size: 12px; line-height: 18px; text-align: center; }
 			#modal .ach-line { margin: 0; font-size: 15px; font-weight: 700; color: var(--tint-cost-ink); }
@@ -1065,11 +1119,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { credentialName, VISA } from '../game/data/education.ts';
 			import { programsAt } from '../game/core/education.ts';
 			import { workMinutesLeft } from '../game/core/visa.ts';
-			import { courseLossNote, visaCardHtml } from '../game/ui/visa-card.ts';
+			import { visaCardHtml, visaConfirmText } from '../game/ui/visa-card.ts';
 			import { applyOdds, breakFee, moveOutSplit, needsLease, oddsLabel, paidAhead, rentDue, viewedOk } from '../game/core/rental.ts';
 			import { RENTAL, SCAM_TIP } from '../game/data/rental.ts';
 			import { SERVICE_KM } from '../game/data/vehicles.ts';
-			import { insuranceCard } from '../game/ui/insurance.ts';
+			import { insuranceCard, insuranceReminder, lossPills } from '../game/ui/insurance.ts';
 			import { AREAS, EXPERIENCES } from '../game/data/experiences.ts';
 			import { FURNITURE, FURNITURE_SLOTS } from '../game/data/furniture.ts';
 			import { groceryHtml, kitchenHtml } from '../game/ui/kitchen.ts';
@@ -3133,6 +3187,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					${wishCard()}
 					${quickHtml(s)}
 					${settleCard(s)}
+					${insuranceReminder(s, !!getVehicle(s.vehicle), esc)}
 					${queueCard()}
 					${recapCard(s)}
 					${guideCard(s)}
@@ -4164,6 +4219,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 							c.cost ? `<span class="pill ${poor ? 'bad' : 'cost'}">${poor ? `需要 $${c.cost}，钱不够` : `$${c.cost}`}</span>` : '',
 							!poor && c.cost && spendWarn(s, c.cost) ? `<span class="pill bad">${esc(spendWarn(s, c.cost))}</span>` : '',
 							c.check ? `<span class="pill" title="你 ${checkScore(s, c.check.skill).total} + 随机 0–60，难度 ${c.check.dc}">${SKILL_META[c.check.skill].icon} ${SKILL_META[c.check.skill].name}检定 · 成功率约 ${odds(c.check.skill, c.check.dc)}%</span>` : '',
+							lossPills(s, c, esc), // 这一项可能出险：有没有保险兜着
 						].join('');
 						// 第一个能选的选项高亮（第一项钱不够或风暴下不了海时，顺延到下一个能选的）
 						const first = !poor && !stormBlocked && !lit;
@@ -4446,8 +4502,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if ('fish' in d) act({ t: 'fish' }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				else if (d.visa) {
 					const route = VISA_ROUTES.find((x) => x.id === d.visa);
-					const loss = route && state ? courseLossNote(state, route.id) : undefined; // v120：在读时转签会丢课程，确认框里再说一遍
-					if (route && (!confirmLowCash(`申请${route.name}`, route.fee) || !confirm(`${loss ? `${loss}。\n\n` : ''}确定申请？申请费不退。`))) return;
+					// v135：一个确认框说清费用、批下来后的签证和有效期、会不会退学（v120 的提醒也在里面）
+					const text = route && state ? visaConfirmText(state, region, route.id) : undefined;
+					if (route && (!confirmLowCash(`申请${route.name}`, route.fee) || !confirm(text ?? '确定申请？申请费不退。'))) return;
 					act({ t: 'visa', op: 'apply', route: d.visa }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if ('visaIelts' in d) {
