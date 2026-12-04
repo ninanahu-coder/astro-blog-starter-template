@@ -825,6 +825,17 @@ export interface LawRecord {
 }
 
 // ---------- 宠物（v31，见 data/pets.ts、core/pets.ts） ----------
+/** 成长快照（v122，core/recap.ts）：只记比较「长了什么」要用的几项。宠物按 种类 + 领回家那天 认，不记名字 */
+export interface GrowMark {
+	day: number; // 这份快照是哪个游戏日开始时记的
+	skills: Skills; // 七项能力 0–100
+	respect: number;
+	pet: { kind: string; since: number; bond: number } | null;
+	job: { career: string; level: number } | null;
+	certs: string[]; // 证书和学历 id（含寄存的：这版代码不认识的也照抄，见 core/held.ts）
+	part?: true; // 这份不是那天开始时记的（旧存档、坏快照在读档时从半路补记）：用它当起点的那张成长单不出明细
+}
+
 export interface Pet {
 	kind: string; // PetKindDef.id
 	name: string;
@@ -870,6 +881,8 @@ export interface PlayerState {
 	duos: string[]; // 已触发的 NPC 联动剧情 id
 	dayMark: { day: number; at: number; cash: number; respect: number; places: number }; // 每日摘要：今天开始时（at 那一分钟）的现金、声望、到过几个地方
 	yday: { day: number; days: number; from: number; to: number; cash: number; respect: number; places: number } | null; // 上一段日子（从 day 起 days 天，日志范围 from 之后到 to）的变化，跨日时算出
+	growMark: GrowMark; // 成长单（v122）：今天开始时的能力、声望、宠物好感、职位、证书。day 和 dayMark.day 是同一天
+	growPrev: GrowMark | null; // 上一段日子开始时的那份（day 和 yday.day 是同一天）；和 growMark 一比就是「昨天长了什么」
 	story: { ch: number; done: Record<string, number> }; // 主线剧情：第几章（等于章数表示全部写完）、本章各目标的进度
 	photoQuest: number; // 摄影任务链做到第几个（等于任务总数表示全部拍完）
 	fish: Record<string, number>; // 钓到过的鱼：鱼种 id -> 条数

@@ -680,14 +680,74 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		rc.state.dayMark = { day: today, at: today * 1440, cash: rc.state.cash, respect: rc.state.respect, places: Object.keys(rc.state.visited).length };
 		rc.state.yday = { day: today - 1, days: 1, from: (today - 1) * 1440 - 1, to: today * 1440, cash: -42, respect: 1, places: 2 };
 		rc.state.journal.push({ t: (today - 1) * 1440 + 600, text: '<i>在码头</i>看了一下午的船' });
+		// 成长单（v122）：昨天开始时体能少 1.5，今天开始时就是现在的样子
+		const snap = { day: today, skills: { ...rc.state.skills }, respect: rc.state.respect, pet: rc.state.pet ? { kind: rc.state.pet.kind, since: rc.state.pet.since, bond: rc.state.pet.bond } : null, job: rc.state.job ? { career: rc.state.job.career, level: rc.state.job.level } : null, certs: [...rc.state.certs] };
+		rc.state.growMark = snap;
+		rc.state.growPrev = { ...snap, day: today - 1, skills: { ...snap.skills, stamina: snap.skills.stamina - 1.5 } };
 		data.set('save:' + cred.id, rc);
 		docListeners.visibilitychange({});
-		for (let i = 0; i < 100 && !panel().includes('昨天回顾'); i++) { await pause(20); if (i % 10 === 9) await click({ tab: 'place' }); }
-		assert.match(panel(), new RegExp(`昨天回顾（第 ${today} 天）`));
-		assert.match(panel(), /现金 −\$42 · 声望 \+1 · 新去了 2 个地方/);
-		assert.match(panel(), /10:00<\/span> &lt;i&gt;在码头/, '日志带时间、转义');
-		await click({ recapClose: String(today - 1) });
-		assert.ok(!panel().includes('昨天回顾'), '点知道了后收起');
+		for (let i = 0; i < 100 && !panel().includes('昨天的成长单'); i++) { await pause(20); if (i % 10 === 9) await click({ tab: 'place' }); }
+		assert.match(panel(), new RegExp(`<div class="card recap receipt"><div class="guide-head"><h3>昨天的成长单（第 ${today} 天）</h3><button data-recap-close="${today - 1}">知道了</button>`));
+		const row = (tone: string, k: string, v: string) => new RegExp(`<li class="rc-row ${tone}"><span class="rc-k">${k}(<small>[^<]*</small>)?</span><span class="rc-v">${v}</span></li>`);
+		assert.match(panel(), row('down', '现金', '−\\$42'));
+		assert.match(panel(), row('up', '声望', '\\+1'));
+		assert.match(panel(), row('up', '新去的地方', '\\+2'));
+		assert.match(panel(), /<h4 class="rc-group">能力<\/h4><ul class="rc-list"><li class="rc-row (up|gold)"><span class="rc-k">体能<small>到 [\d.]+[^<]*<\/small><\/span><span class="rc-v">\+1\.5<\/span><\/li><\/ul>/, '存档里两份快照的差写成一行');
+		assert.match(panel(), /<p class="rc-total on">合计 2 项有长进<\/p>/, '声望和体能');
+		assert.match(panel(), /<details class="rc-log"><summary>那天记下的事 · \d+ 条<\/summary><ul class="recap-log">[\s\S]*10:00<\/span> &lt;i&gt;在码头/, '日志收在折叠里，带时间、转义');
+		// 成长页资料分页、任务卡下面：今天到现在（同一张收据，没有「知道了」）
+		await click({ tab: 'grow' });
+		assert.match(panel(), new RegExp(`<div class="card receipt"><h3>今天到现在（第 ${today + 1} 天）</h3><ul class="rc-list"><li class="rc-row flat"><span class="rc-k">现金</span><span class="rc-v">没变</span></li></ul><p class="rc-total">这段日子没有记到长进。</p><p class="muted">过了午夜`));
+		await click({ growtab: 'shelf' });
+		assert.ok(!panel().includes('今天到现在'), '只在资料分页');
+		await click({ tab: 'place' });
+		/** 把服务端的存档改一下，等页面同步回来、面板里出现 want */
+		const resync = async (edit: (st: any) => void, want: RegExp, tabId = 'place') => {
+			const cur = data.get('save:' + cred.id) as any;
+			edit(cur.state);
+			cur.state.rev += 1;
+			data.set('save:' + cred.id, cur);
+			docListeners.visibilitychange({});
+			await click({ tab: tabId });
+			for (let i = 0; i < 100 && !want.test(panel()); i++) { await pause(20); if (i % 10 === 9) await click({ tab: tabId }); }
+			assert.match(panel(), want);
+		};
+		// 今天真的有变化：今天开始时现金少 30、声望少 2、体能少 0.8、少去一个地方 —— 卡上是加号，不是反过来
+		await resync((st) => {
+			st.dayMark = { ...st.dayMark, cash: st.cash - 30, respect: st.respect - 2, places: st.dayMark.places - 1 };
+			st.growMark = { ...snap, skills: { ...snap.skills, stamina: snap.skills.stamina - 0.8 } };
+		}, /今天到现在[\s\S]*?<span class="rc-k">现金<\/span><span class="rc-v">\+\$30<\/span>/, 'grow');
+		const todayCard = panel().match(/<div class="card receipt"><h3>今天到现在[\s\S]*?<p class="muted">过了午夜/)![0];
+		assert.match(todayCard, row('up', '现金', '\\+\\$30'));
+		assert.match(todayCard, row('up', '声望', '\\+2'));
+		assert.match(todayCard, row('up', '新去的地方', '\\+1'));
+		assert.match(todayCard, row('(up|gold)', '体能', '\\+0\\.8'));
+		assert.match(todayCard, /合计 2 项有长进/);
+		assert.ok(!todayCard.includes('只从这次更新之后记起'));
+		// 今天的快照是半路补记的：合计后面多一句说明
+		await resync((st) => { st.growMark = { ...st.growMark, part: true }; }, /能力、宠物和台阶今天只从这次更新之后记起，明天起是整天的。/, 'grow');
+		// 昨天的起点是半路补记的（更新后的第一张）：只有现金、声望、地方三行，写明明细从今天起记
+		await resync((st) => { st.growPrev = { ...st.growPrev, part: true }; }, /明细从今天开始记/);
+		let recap = panel().match(/<div class="card recap receipt">[\s\S]*?<\/div>\s*<\/div>/)![0];
+		assert.ok(!recap.includes('rc-group') && !recap.includes('体能') && !recap.includes('合计'), '不出明细和合计');
+		assert.match(recap, row('down', '现金', '−\\$42'));
+		// 上一段的快照对不上 yday 那天（存档清洗会丢掉它）：同样只有三行
+		await resync((st) => { st.growPrev = { ...st.growPrev, part: undefined, day: st.yday.day - 1 }; }, /明细从今天开始记/);
+		assert.ok(!panel().match(/<div class="card recap receipt">[\s\S]*?<\/div>\s*<\/div>/)![0].includes('rc-group'));
+		// 一个动作跨了好几天（把时钟再拨两天）：标题写过去几天，折叠写「那几天」
+		const T = today + 2;
+		await resync((st) => {
+			st.clock += 2880;
+			st.dayMark = { ...st.dayMark, day: T, at: T * 1440 };
+			st.yday = { ...st.yday, day: T - 3, days: 3, from: (T - 3) * 1440 - 1, to: T * 1440 };
+			st.growMark = { ...snap, day: T };
+			st.growPrev = { ...snap, day: T - 3, skills: { ...snap.skills, stamina: snap.skills.stamina - 1.5 } };
+		}, new RegExp(`<h3>过去 3 天的成长单（第 ${T - 2}–${T} 天）</h3><button data-recap-close="${T - 3}">`));
+		recap = panel().match(/<div class="card recap receipt">[\s\S]*?<\/div>\s*<\/div>/)![0];
+		assert.match(recap, /<summary>那几天记下的事 · \d+ 条<\/summary>/);
+		assert.match(recap, row('(up|gold)', '体能', '\\+1\\.5'));
+		await click({ recapClose: String(T - 3) });
+		assert.ok(!panel().includes('的成长单'), '点知道了后收起');
 		// 附近页底部有留言板和输入框
 		assert.match((await placeAll()), /<h3><svg class="lu" aria-hidden="true" focusable="false"><use href="#lu-notebook-pen"\/><\/svg>留言板<\/h3>/);
 		assert.match((await placeAll()), /id="note-form"[\s\S]*maxlength="60"/);

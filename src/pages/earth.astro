@@ -598,6 +598,25 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.guide .guide-go { margin-top: 6px; min-height: 44px; padding: 0 14px; }
 			.recap-log { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 			.recap-log .muted { font-variant-numeric: tabular-nums; margin-right: 4px; }
+			/* 成长单（v122）：收据的排法。行与行之间一条虚线，数字靠右、等宽 */
+			.receipt .rc-group { margin: 12px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--dim); }
+			.receipt .rc-list { list-style: none; margin: 4px 0 0; padding: 0; }
+			.receipt .rc-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+			.receipt .rc-k { min-width: 0; }
+			.receipt .rc-k small { display: block; margin-top: 2px; font-size: 12px; color: var(--dim); }
+			.receipt .rc-v { flex: none; max-width: 55%; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+			.receipt .rc-row.up .rc-v { color: var(--tint-green-ink); }
+			.receipt .rc-row.down .rc-v { color: var(--tint-red-ink); }
+			.receipt .rc-row.gold .rc-v { color: var(--tint-amber-ink); }
+			.receipt .rc-row.flat .rc-v { color: var(--dim); font-weight: 400; }
+			.receipt .rc-total { margin-top: 10px; font-size: 13px; color: var(--dim); }
+			.receipt .rc-total.on { color: inherit; font-weight: 700; text-align: right; }
+			.receipt .rc-log { margin-top: 6px; }
+			.receipt .rc-log > summary { min-height: 44px; display: flex; align-items: center; color: var(--dim); font-size: 14px; cursor: pointer; list-style: none; }
+			.receipt .rc-log > summary::-webkit-details-marker { display: none; }
+			/* summary 改成 flex 后浏览器不画三角：自己补一个（和证件夹的折叠同一画法） */
+			.receipt .rc-log > summary::after { content: ''; width: 7px; height: 7px; margin-left: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+			.receipt .rc-log[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
 			.pref-row { margin-top: 10px; }
 			.pref-row > span { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
 			/* 新手引导（v36）：便签 = 登机牌撕线存根 + 卡纸正文；回流卡片 = 再盖一次入境章 */
@@ -919,7 +938,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { guideView, type GuideView } from '../game/core/guide.ts';
 			import { featureShown, lockedFeatures, newFeature, returnView, tipFor, type OnboardOp } from '../game/core/onboard.ts';
 			import type { OnboardPage } from '../game/data/onboard.ts';
-			import { recapFor, recapLog } from '../game/core/recap.ts';
+			import { growOf, recapFor, recapLog } from '../game/core/recap.ts';
+			import { receiptBody, receiptLines } from '../game/ui/receipt.ts';
 			import { fmtHalf } from '../game/ui/numfmt.ts';
 			import { careerGuideHtml } from '../game/ui/career-guide.ts';
 			import { lowCashConfirm } from '../game/ui/cash-confirm.ts';
@@ -2555,18 +2575,29 @@ const cardLines = guilloche(400, 260, 14, 9);
 					<ol>${g.steps.map(item).join('')}</ol>${g.next ? `<p class="guide-next">做完这些或到第 ${g.day + 1} 天解开：${esc(g.next)}</p>` : ''}</div>`;
 			}
 
-			// 每日摘要（第 27 轮）：跨过午夜后的那一天，今天页顶上显示上一天的变化和日志；点「知道了」后这一天不再显示（只记在本机）
+			// 成长单（v122，原来的「昨天回顾」）：跨过午夜后的那一天，今天页显示一张收据，逐行写上一段日子长了什么；点「知道了」后这一天不再显示（只记在本机）
 			const RECAP_KEY = 'earth.recap.v1';
 			function recapCard(s: PlayerState) {
 				const y = recapFor(s);
 				if (!prefs.recap || !y || store.get(RECAP_KEY) === String(y.day)) return '';
-				const title = y.days > 1 ? `过去 ${y.days} 天回顾（第 ${y.day + 1}–${y.day + y.days} 天）` : `昨天回顾（第 ${y.day + 1} 天）`;
-				const money = y.cash === 0 ? '现金没变' : `现金 ${y.cash > 0 ? '+' : '−'}$${Math.abs(y.cash).toLocaleString()}`;
-				const rep = Math.round(y.respect * 10) / 10;
-				const parts = [money, rep ? `声望 ${rep > 0 ? '+' : '−'}${Math.abs(rep)}` : '', y.places ? `新去了 ${y.places} 个地方` : ''].filter(Boolean);
-				const lines = recapLog(s, y).map((j) => `<li><span class="muted">${formatClock(j.t).split(' ')[1]}</span> ${esc(j.text)}</li>`).join('');
-				return `<div class="card recap"><div class="guide-head"><h3>${title}</h3><button data-recap-close="${y.day}">知道了</button></div>
-					<p>${parts.join(' · ')}</p>${lines ? `<ul class="recap-log">${lines}</ul>` : '<p class="muted">那天没有记下什么特别的事。</p>'}</div>`;
+				const title = y.days > 1 ? `过去 ${y.days} 天的成长单（第 ${y.day + 1}–${y.day + y.days} 天）` : `昨天的成长单（第 ${y.day + 1} 天）`;
+				// 两份快照都对得上这段日子才有明细（旧存档头一天只有现金、声望、地方三行）
+				// 起点那份是半路补记的（更新那天、快照坏过）也不出明细：现金和声望是整段的，明细只有后半段，摆在一起会对不上
+				const a = s.growPrev && s.growPrev.day === y.day && !s.growPrev.part ? s.growPrev : null;
+				const log = recapLog(s, y);
+				const lines = log.map((j) => `<li><span class="muted">${formatClock(j.t).split(' ')[1]}</span> ${esc(j.text)}</li>`).join('');
+				return `<div class="card recap receipt"><div class="guide-head"><h3>${title}</h3><button data-recap-close="${y.day}">知道了</button></div>
+					${receiptBody(receiptLines(a, a ? s.growMark : null, y, s.pet), !!a, esc)}
+					${lines ? `<details class="rc-log"><summary>那${y.days > 1 ? '几' : ''}天记下的事 · ${log.length} 条</summary><ul class="recap-log">${lines}</ul></details>` : '<p class="muted">那天没有记下什么特别的事。</p>'}</div>`;
+			}
+
+			/** 成长页「今天到现在」：同一张收据，比的是今天开始时的快照和现在 */
+			function todayReceipt(s: PlayerState) {
+				const m = s.dayMark;
+				const places = Math.max(0, Object.values(s.visited).filter((n) => n > 0).length - m.places);
+				// 今天的快照是半路补记的（更新那天）：现金、声望、地方也从那一刻算不了，所以三行照写整天的，明细后面说明从哪算起
+				const body = receiptBody(receiptLines(s.growMark, growOf(s), { cash: s.cash - m.cash, respect: s.respect - m.respect, places }, s.pet), true, esc, s.growMark.part ? '能力、宠物和台阶今天只从这次更新之后记起，明天起是整天的。' : '');
+				return `<div class="card receipt"><h3>今天到现在（第 ${dayOf(s.clock) + 1} 天）</h3>${body}<p class="muted">过了午夜，这一张会变成今天页上的「昨天的成长单」。</p></div>`;
 			}
 
 			/** 周结算预警：两天内要结算、现金不够付这周的固定开销时提醒（出租收入不计入，按最坏情况算） */
@@ -3206,6 +3237,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					return `<details style="margin-top:8px"><summary><b>${c.icon} ${esc(c.name)} ${c.got}/${c.total}</b> ${marks}${rc.length ? ` <span class="muted">${rc.map((r) => `${r.icon}${r.got}/${r.total}`).join(' ')}</span>` : ''}</summary>${grid}</details>`;
 				}).join('')}</div>`;
 				const card = {
+					today: tab === 'grow' ? todayReceipt(s) : '',
 					hobby: hobbyLv,
 					collect: colHtml,
 					visa: visaCardHtml(s, region, esc), // 签证（第 43 批）：非留学生出身为空串
@@ -3273,7 +3305,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						{ id: 'story', icon: '📖', name: '见闻录', got: seenOnce, total: onceEvents.length },
 						{ id: 'trail', icon: '📍', name: '足迹', got: placesVisited, total: region.locations.length },
 					];
-					const GROW_CARDS: Record<GrowTab, string[]> = { profile: ['quests', 'daily', 'ach', 'titles'], wallet: [], shelf: ['hobby', 'collect', 'album', 'photo', 'dex', 'fish', 'story', 'trail'] };
+					const GROW_CARDS: Record<GrowTab, string[]> = { profile: ['quests', 'today', 'daily', 'ach', 'titles'], wallet: [], shelf: ['hobby', 'collect', 'album', 'photo', 'dex', 'fish', 'story', 'trail'] };
 					const extra = growTab === 'wallet' ? walletCard(walletEntries(s, region), esc) : growTab === 'shelf' ? shelfCard(tiles, esc) : '';
 					return banner('banner:grow') + lvHtml + growSeg + extra + GROW_CARDS[growTab].map((k) => card[k as keyof typeof card]).join('');
 				}
