@@ -1357,7 +1357,7 @@ export function inspectHome(prev: PlayerState, region: Region, homeId: string): 
 	const n = applicantsFor(state.marketSeed, areaOf(state.loc)?.id ?? 'wa', state.loc, homeId, day);
 	state.rental.viewed = { loc: state.loc, home: homeId, day, n };
 	if (advance(state, RENTAL.inspectMin, region)) return collapsedResult(state);
-	const msg = `看了${offer.home.name}：这次来了 ${n} 组人。你的申请${oddsLabel(applyOdds(oddsInput(state, offer.home)))}。`;
+	const msg = `看了${offer.home.name}：这次来了 ${n} 组人，你的申请${oddsLabel(applyOdds(oddsInput(state, offer.home)))}。${RENTAL.viewDays} 天内回这里递申请就行。`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
@@ -1380,7 +1380,7 @@ export function applyForHome(prev: PlayerState, region: Region, homeId: string, 
 	const rj = state.rental.rejected;
 	state.rental.rejected = rj && rj.loc === state.loc && rj.day === day ? { ...rj, homes: rj.homes.includes(homeId) ? rj.homes : [...rj.homes, homeId] } : { loc: state.loc, day, homes: [homeId] }; // 同一天被拒的每套都记下，换一套再试也挡不住重抽（合并 main 后复核）
 	if (advance(state, RENTAL.applyMin, region)) return collapsedResult(state);
-	const msg = `${offer.home.name}的申请没通过：${rejectReason(input)}。明天可以再试，或者换一套。`;
+	const msg = `${offer.home.name}的申请没通过：${rejectReason(input)}。别灰心，这在租房市场很常见：明天可以再试（看房记录 ${RENTAL.viewDays} 天内有效），或者换一套看看。`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }

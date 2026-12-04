@@ -329,3 +329,69 @@ export function cleanRental(raw: unknown, home: { type: string; loc: string; own
 	out.scam = int(own(raw, 'scam'), -1, today, -1);
 	return out;
 }
+
+// ---------- 界面提示（纯函数，住处卡片用；只读状态，不改） ----------
+
+/** 租约待办：住处卡片按这个顺序列出「接下来该做什么」，op 是可以直接点的操作 */
+export interface LeaseTodo {
+	key: 'fault' | 'report' | 'fixing' | 'rise' | 'renew' | 'term';
+	text: string;
+	urgent: boolean; // 拖了会吃亏（心情、押金、到期）
+	op?: 'report' | 'repair' | 'renew';
+}
+
+/** 列出租约的待办，要马上处理的排前面；没有对得上的租约返回空 */
+export function leaseTodos(state: PlayerState, day: number): LeaseTodo[] {
+	const l = leaseMatches(state) ? state.rental.lease! : null;
+	if (!l) return [];
+	const out: LeaseTodo[] = [];
+	const fixDays = (urgent: boolean) => (urgent ? RENTAL.urgentFixDays : RENTAL.minorFixDays);
+	if (l.fault && l.fault.asked < 0) {
+		const why = l.fault.urgent ? '紧急故障拖着心情会差；' : '';
+		out.push({ key: 'fault', op: 'repair', urgent: true, text: `${l.fault.name}：书面报修后房东 ${fixDays(l.fault.urgent)} 天内修好。${why}不报修损坏越积越多，退房时从押金扣` });
+	}
+	if (l.report === 0) {
+		const left = l.start + RENTAL.reportDays - day;
+		out.push({ key: 'report', op: 'report', urgent: left <= 2, text: `入住检查报告还剩 ${left} 天交回：记下原有的划痕和污渍，退房时这部分不算你的` });
+	}
+	if (l.fault && l.fault.asked >= 0) {
+		const left = Math.max(0, l.fault.asked + fixDays(l.fault.urgent) - day);
+		out.push({ key: 'fixing', urgent: false, text: `${l.fault.name}已报修，${left ? `${left} 天内` : '今天'}有人来修` });
+	}
+	if (l.rise) out.push({ key: 'rise', urgent: false, text: `${Math.max(0, l.rise.at - day)} 天后每周房租 $${l.rent} → $${l.rise.to}（一年最多涨一次）` });
+	if (l.end > 0) {
+		const left = l.end - day;
+		if (left <= RENTAL.renewWindow) out.push({ key: 'renew', op: 'renew', urgent: left <= 3, text: `固定期还剩 ${left} 天：可以续约再签 ${RENTAL.fixedDays} 天，不续就自动转周期租约` });
+		else out.push({ key: 'term', urgent: false, text: `固定期还剩 ${left} 天，最后 ${RENTAL.renewWindow} 天可以续约；现在搬走要付 ${RENTAL.breakWeeks} 周房租违约金` });
+	} else out.push({ key: 'renew', op: 'renew', urgent: false, text: `周期租约：随时可以搬走，不收违约金；想锁定房租可以改签 ${RENTAL.fixedDays} 天固定期` });
+	return out;
+}
+
+/** 申请成功率里加分、减分的因素：告诉玩家「为什么」和「怎么提高」 */
+export function oddsFactors(o: OddsInput): { good: string[]; bad: string[] } {
+	const good: string[] = [];
+	const bad: string[] = [];
+	if (o.marks > 0) bad.push(`有 ${o.marks} 次被收房记录`);
+	if (o.income <= 0) bad.push('没有工作');
+	else {
+		const share = o.rent / o.income;
+		const pct = `房租占收入 ${Math.round(share * 100)}%`;
+		if (share <= ODDS.low) good.push(pct);
+		else if (share > ODDS.high) bad.push(`${pct}，偏高`);
+	}
+	if (o.cash >= o.rent * ODDS.savingsWeeks) good.push(`存款够 ${ODDS.savingsWeeks} 周房租`);
+	else bad.push(`存款不到 ${ODDS.savingsWeeks} 周房租`);
+	if (o.refs > 0) good.push(`${o.refs} 份好的退租记录`);
+	if (o.applicants > ODDS.crowdFree) bad.push(`${o.applicants} 组人在抢`);
+	return { good, bad };
+}
+
+/** 一套要签租约的房源现在走到哪一步：先看房、可以申请、今天被拒 */
+export type ApplyStage = 'view' | 'apply' | 'rejected';
+export function applyStage(r: RentalState, loc: string, home: string, day: number): ApplyStage {
+	if (rejectedToday(r, loc, home, day)) return 'rejected';
+	return viewedOk(r, loc, home, day) ? 'apply' : 'view';
+}
+
+/** 看房记录还能用几天（今天看的 = viewDays，过期 = 0） */
+export const viewDaysLeft = (r: RentalState, day: number) => (r.viewed ? Math.max(0, r.viewed.day + RENTAL.viewDays - day) : 0);
