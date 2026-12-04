@@ -82,7 +82,7 @@ export function paperBlocked(state: PlayerState, region: Region, p: PaperDef): s
 	if (p.linked === 'tfn' && st === 'waiting') return `TFN 在寄来的路上，第 ${state.tax.tfn + 1} 天到`;
 	if (p.linked) return undefined; // 开户、申请 TFN 不花钱不花时间，在哪都能办（规则在 main 的银行、税务）
 	if (p.id.startsWith('licence') && licenceBanned(state)) return `驾照暂停中，还有 ${banDaysLeft(state)} 天，期间不能换驾照`; // main 的交通违章（合并 main 时复核）
-	if (st === 'waiting') return `在办理中，第 ${state.papers[p.id].ready + 1} 天办好`;
+	if (st === 'waiting') { const d = state.papers[p.id].ready - dayOf(state.clock); return `在办理中，还要 ${d} 天（第 ${state.papers[p.id].ready + 1} 天办好）`; }
 	if (st === 'retry' && state.papers[p.id].ready > dayOf(state.clock)) return `第 ${state.papers[p.id].ready + 1} 天才能再考`;
 	const why = needsUnmet(state, p);
 	if (why) return why;
@@ -161,6 +161,56 @@ export function doPaper(prev: PlayerState, region: Region, id: string): ActionRe
 	return { ok: true, state, msg };
 }
 
+// ---------- 下一件该办（界面串流程用，只读） ----------
+
+/** 能办这件事的地点里离现在最近的（经纬度直线；人在的地方能办，距离是 0，就是这里）。网上办、在别的系统里办的没有固定地点 */
+export function paperPlace(state: PlayerState, region: Region, p: PaperDef): string | undefined {
+	if (p.where === 'online' || p.linked) return undefined;
+	const where = p.where;
+	const ok = (l: Region['locations'][number]) => !!(where.kinds?.includes(l.kind) || where.locs?.includes(l.id));
+	const here = getLocation(region, state.loc);
+	if (!here) return undefined;
+	let best: { id: string; d: number } | undefined;
+	for (const l of region.locations) {
+		if (!ok(l)) continue;
+		const d = (l.lon - here.lon) ** 2 + (l.lat - here.lat) ** 2;
+		if (!best || d < best.d) best = { id: l.id, d };
+	}
+	return best?.id;
+}
+
+export interface PaperNext {
+	row: PaperRow;
+	/** 要去别处办：最近的能办的地点（人已经在能办的地方时不带） */
+	place?: string;
+}
+
+/**
+ * 下一件该办的事：按清单顺序，第一件「现在就能着手」的——没办、考试没过且已经能再约、搬家后要更新地址的；
+ * 前置没满足、在等别的手续、驾照暂停中、还没到再考日子的跳过（它们办不了，指过去只会让人碰壁）。
+ * 只是挡在营业时间、钱、精力上的照样算：告诉玩家等一等或者先补一补就能办。
+ */
+export function paperNext(state: PlayerState, region: Region): PaperNext | undefined {
+	const today = dayOf(state.clock);
+	for (const row of paperChecklist(state, region)) {
+		const p = row.paper;
+		if (row.status !== 'todo' && row.status !== 'retry' && row.status !== 'stale') continue;
+		if (p.linked === 'cover') continue;
+		if (row.status === 'retry' && state.papers[p.id].ready > today) continue;
+		if (!p.linked && (needsUnmet(state, p) || (p.id.startsWith('licence') && licenceBanned(state)))) continue;
+		const place = paperPlace(state, region, p);
+		return place && place !== state.loc ? { row, place } : { row };
+	}
+	return undefined;
+}
+
+/** 在等的手续还要几天（今天办好算 0）；不在等返回 undefined */
+export function paperWaitDays(state: PlayerState, id: string): number | undefined {
+	if (paperStatus(state, id) !== 'waiting') return undefined;
+	const ready = getPaper(id)?.linked === 'tfn' ? state.tax.tfn : state.papers[id]?.ready;
+	return ready === undefined ? undefined : Math.max(0, ready - dayOf(state.clock));
+}
+
 // ---------- 接入其他动作（只在 actions.ts 调用） ----------
 
 /** 动作形状的最小子集，避免和 actions.ts 循环引用 */
@@ -172,7 +222,7 @@ export function paperGate(state: PlayerState, a: GateAction): string | undefined
 	const miss = need?.find((id) => !paperDone(state, id));
 	if (!miss) return undefined;
 	const p = getPaper(miss);
-	return `要先办好「${p?.name ?? miss}」（今天页 · 落地清单）。`;
+	return `要先办好「${p?.name ?? miss}」（今天页「在这里」· 落地清单）。`;
 }
 
 // 存档校验 cleanPapers 在 paper-clean.ts（character.ts 要用，放这里会和 engine 循环引用）
