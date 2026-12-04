@@ -1305,8 +1305,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { credentialName, VISA } from '../game/data/education.ts';
 			import { programsAt } from '../game/core/education.ts';
 			import { workMinutesLeft } from '../game/core/visa.ts';
-			import { visaCardHtml, visaConfirmText } from '../game/ui/visa-card.ts';
-			import { applyOdds, breakFee, moveOutSplit, needsLease, oddsLabel, paidAhead, rentDue, viewedOk } from '../game/core/rental.ts';
+			import { courseLossNote, visaCardHtml, visaConfirmText } from '../game/ui/visa-card.ts';
+			import { applyOdds, applyStage, breakFee, leaseTodos, moveOutSplit, needsLease, oddsFactors, oddsLabel, paidAhead, rentDue, viewDaysLeft } from '../game/core/rental.ts';
 			import { RENTAL, SCAM_TIP } from '../game/data/rental.ts';
 			import { SERVICE_KM } from '../game/data/vehicles.ts';
 			import { insuranceCard, insuranceReminder, lossPills } from '../game/ui/insurance.ts';
@@ -3398,25 +3398,37 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const lease = homeHere && !s.home!.owned ? s.rental.lease : null;
 				const claim = s.rental.claim;
 				const scam = scamHere(s, region);
-				// 灰掉的按钮把原因写在下面（v114）：手机上看不到 title
-				const leaseWhy = lease ? [lease.report === 0 && leaseBlocked(s, 'report') ? `检查报告：${leaseBlocked(s, 'report')}` : '', leaseBlocked(s, 'renew') ? `续约：${leaseBlocked(s, 'renew')}` : ''].filter(Boolean) : [];
-				const leaseHtml = lease ? `<div class="row" style="margin-top:8px"><span class="body">租约<small>${esc(`${lease.end ? `固定期限，还有 ${lease.end - today} 天到期` : '周期租约'} · 押金在${getAreaBody(lease.loc).bond}托管${lease.rise ? ` · ${lease.rise.at - today} 天后房租涨到 $${lease.rise.to}` : ''}${lease.fault ? ` · ${lease.fault.name}${lease.fault.asked >= 0 ? '（已报修）' : ''}` : ''}${lease.report === 0 ? ` · 入住检查报告还有 ${lease.start + RENTAL.reportDays - today} 天交回` : lease.report === -1 ? ' · 入住检查报告没交' : ''}`)}</small></span></div>
-					<div class="inline" style="margin-top:8px">${lease.report === 0 ? `<button data-rental="report" ${leaseBlocked(s, 'report') ? 'disabled' : ''}>交入住检查报告</button>` : ''}${lease.fault && lease.fault.asked < 0 ? `<button data-rental="repair">书面报修</button>` : ''}<button data-rental="renew" ${leaseBlocked(s, 'renew') ? 'disabled' : ''}>续约 ${RENTAL.fixedDays} 天</button></div>${leaseWhy.length ? `<p class="muted" style="margin-top:4px">${esc(leaseWhy.join('；'))}</p>` : ''}` : '';
-				const claimHtml = claim ? `<div class="row" style="margin-top:8px"><span class="body">押金扣款 $${claim.amount}<small>${esc(`房东申请从押金里扣钱修损坏，钱还在托管机构。${claim.prior ? '你交过入住检查报告，申诉能要回入住时就有的损坏那部分。' : '申诉要不回钱：没交入住检查报告，或者入住时房子本来没有损坏。'}`)}</small></span><span class="inline"><button data-rental="accept">接受</button><button data-rental="dispute">申诉</button></span></div>` : '';
-				const scamHtml = scam ? `<div class="row" style="margin-top:8px"><span class="body">${esc(scam.home.name)} · $${scam.rent}/周<small>${esc(`房东在国外，不能看房；先转押金和 ${RENTAL.scamWeeks} 周房租共 $${scam.ask}，钥匙快递给你。`)}</small></span><span class="inline"><button data-rental="scam-pay" data-cash-cost="${scam.ask}" data-cash-label="预付租房款">先转钱订下</button><button data-rental="scam-check">核实一下</button></span></div>` : '';
+				// 租约：先一行概况，再按「接下来该做什么」列待办，能做的直接给按钮，做不了的写明原因（不只灰掉按钮）
+				const todoBtn: Record<'report' | 'repair' | 'renew', string> = { report: `交报告（${RENTAL.reportMin} 分钟）`, repair: `书面报修（${RENTAL.repairMin} 分钟）`, renew: `续约 ${RENTAL.fixedDays} 天` };
+				const leaseHtml = lease ? `<div class="row" style="margin-top:8px"><span class="body">📋 ${lease.end ? '固定期租约' : '周期租约'}<small>${esc(`押金在${getAreaBody(lease.loc).bond}托管，房东不能自己扣${lease.report === -1 ? ' · 入住检查报告没交，退房时原有损坏可能算你的' : lease.report === 1 ? ' · 入住检查报告已交' : ''}`)}</small></span></div>
+					${leaseTodos(s, today).map((t) => {
+						const why = t.op ? leaseBlocked(s, t.op) : undefined;
+						return `<div class="row" style="margin-top:6px;min-height:0"><span class="body" style="font-weight:400;font-size:14px">${t.urgent ? '⚠️' : '📌'} ${esc(t.text)}${why ? `<span class="muted">（${esc(why)}）</span>` : ''}</span>${t.op && !why ? `<button ${t.urgent ? 'class="primary" ' : ''}data-rental="${t.op}">${esc(todoBtn[t.op])}</button>` : ''}</div>`;
+					}).join('')}` : '';
+				// 押金扣款：把两个选项的结果先算给玩家看，推荐更划算的那个
+				const claimBody = getAreaBody(loc.id);
+				const claimHtml = claim ? `<div class="row" style="margin-top:8px"><span class="body">💰 退房押金：房东申请扣 $${claim.amount}<small>${esc(`这笔钱还在托管机构，你同意或申诉后才放。接受：$${claim.amount} 归房东，马上结案。申诉：交${claimBody.dispute}，花 ${RENTAL.disputeMin} 分钟，${claim.prior ? `入住检查报告能证明入住时就有的损坏，预计退回 $${claim.prior}。` : '你没有入住检查报告作证（或入住时房子本来没有损坏），申诉要不回钱。'}`)}</small></span><span class="inline">${claim.prior ? `<button class="primary" data-rental="dispute">申诉（退 $${claim.prior}）</button><button data-rental="accept">接受</button>` : `<button class="primary" data-rental="accept">接受</button><button data-rental="dispute">还是申诉</button>`}</span></div>` : '';
+				// 骗租广告：照常出现在房源里（让玩家自己识别），但标出这一带同类房的行情价供对比；「核实一下」放前面
+				const scamHtml = scam ? `<div class="row" style="margin-top:8px">${thumb('home:' + scam.home.id)}<span class="body">${esc(scam.home.name)} · $${scam.rent}/周<small>${esc(`网上广告：房东在国外，不能看房；先转押金和 ${RENTAL.scamWeeks} 周房租共 $${scam.ask}，钥匙快递给你。（这一带同类房 $${rentOn(scam.home.rentWeek, today)}/周）`)}</small></span><span class="inline"><button data-rental="scam-check">核实一下（${RENTAL.checkMin} 分钟）</button><button data-rental="scam-pay" data-cash-cost="${scam.ask}" data-cash-label="预付租房款">先转钱订下</button></span></div>` : '';
+				const termTip = { fixed: `固定 ${RENTAL.fixedDays} 天：期内不涨租；提前搬走付 ${RENTAL.breakWeeks} 周房租违约金`, periodic: '周期：随时可以搬走，不收违约金；房东满一年可以按规定涨租' };
 				const offerHtml = ({ home, blocked }: (typeof rentals)[number]) => {
-					const viewed = viewedOk(s.rental, loc.id, home.id, today);
-					const info = blocked ?? `${home.desc}${home.comfort ? ` 心情 +${home.comfort}` : ''}${viewed ? ` · 看房来了 ${s.rental.viewed!.n} 组人，你的申请${oddsLabel(applyOdds(oddsInput(s, home)))}` : ''}`;
+					const base = `${home.desc}${home.comfort ? ` 心情 +${home.comfort}` : ''}`;
 					// 入住要先付的钱单独一行（v139）：总数在前，明细在后；押金会退写明；付完剩得少标黄
 					const warn = moveInWarn(s, home);
 					const pay = moveInCost(s, home);
 					const costLine = blocked ? '' : `<p class="budget${warn ? ' tight' : ''}">${esc(`入住先付 $${pay.toLocaleString()}：${moveInNote(s, home)}${bondFor(home) ? '（押金搬走时退）' : ''}${pay !== firstRent(s, home) + rentAhead(s, home) + bondFor(home) ? '，已扣掉旧住处退回的钱' : ''}。${warn ?? `付完剩 $${Math.round(s.cash - pay).toLocaleString()}。`}`)}</p>`;
-					const btns = !needsLease(home) ? `<button data-home="rent" data-home-id="${home.id}" ${blocked ? 'disabled' : ''}>${s.home ? '搬来' : '租下'}</button>`
-						: !viewed ? `<button data-rental="inspect" data-home-id="${home.id}">看房</button>`
-						: `<button data-home="rent" data-home-id="${home.id}" data-term="fixed" ${blocked ? 'disabled' : ''}>申请 · 固定 ${RENTAL.fixedDays} 天</button><button data-home="rent" data-home-id="${home.id}" data-term="periodic" ${blocked ? 'disabled' : ''}>申请 · 周期</button>`;
-					// 两个申请按钮放到下一行（v114）：和说明文字挤在同一行时，窄屏上正文会被压成一列字
-					const below = needsLease(home) && viewed;
-					return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, dayOf(s.clock))}/周<small>${esc(info)}</small></span>${below ? '' : btns}</div>${costLine}${below ? `<div class="inline" style="margin-top:6px">${btns}</div>` : ''}${fx(blocked, 'home')}`;
+
+					if (!needsLease(home)) return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, today)}/周<small>${esc(blocked ?? `${base} · 营地不签租约，直接租`)}</small></span><button data-home="rent" data-home-id="${home.id}" ${blocked ? 'disabled' : ''}>${s.home ? '搬来' : '租下'}</button></div>${costLine}${fx(blocked, 'home')}`;
+					const stage = applyStage(s.rental, loc.id, home.id, today);
+					const odds = oddsInput(s, home);
+					const f = oddsFactors(odds);
+					const oddsLine = stage === 'view' ? `估计${oddsLabel(applyOdds(odds))}（看房才知道有几组人在抢）` : `来了 ${s.rental.viewed!.n} 组人，你的申请${oddsLabel(applyOdds(odds))} · 看房记录还剩 ${viewDaysLeft(s.rental, today)} 天`;
+					const steps = ['看房', '递申请', '签约'].map((n, i) => `${i < (stage === 'view' ? 0 : 1) ? '✅' : i === (stage === 'view' ? 0 : 1) ? '📍' : '○'} ${n}`).join(' → ');
+					const btns = stage === 'view' ? `<button data-rental="inspect" data-home-id="${home.id}">看房（${RENTAL.inspectMin} 分钟）</button>`
+						: stage === 'rejected' ? `<button disabled>明天再试</button>`
+						: `<button class="primary" data-home="rent" data-home-id="${home.id}" data-term="fixed" title="${esc(termTip.fixed)}" ${blocked ? 'disabled' : ''}>申请 · 固定 ${RENTAL.fixedDays} 天</button><button data-home="rent" data-home-id="${home.id}" data-term="periodic" title="${esc(termTip.periodic)}" ${blocked ? 'disabled' : ''}>申请 · 周期</button>`;
+					// 按钮放到下一行（v114）：和说明文字挤在同一行时，窄屏上正文会被压成一列字
+					return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, today)}/周<small>${esc(base)}</small><small>${esc(`${steps} · ${oddsLine}`)}</small>${f.good.length || f.bad.length ? `<small>${f.good.map((g) => `<span class="pill up">${esc(g)}</span>`).join(' ')} ${f.bad.map((b) => `<span class="pill bad">${esc(b)}</span>`).join(' ')}</small>` : ''}${stage === 'apply' && !blocked ? `<small class="muted">${esc(`${termTip.fixed}；${termTip.periodic}。申请要 ${RENTAL.applyMin} 分钟。`)}</small>` : ''}${blocked ? `<small style="color:var(--tint-red-ink)">${esc(blocked)}</small>` : ''}</span></div>${costLine}<div class="inline" style="margin-top:6px">${btns}</div>${fx(blocked, 'home')}`;
 				};
 				const homeHtml = homeHere || rentals.length || claim ? `<div class="card"><h3>住处</h3>
 					${homeHere ? `<div class="row" style="margin-top:8px">${thumb('home:' + homeHere.id)}<span class="body">你的${esc(homeHere.name)}<small>${s.home!.owned ? '自有房产，不交房租' : `每周 $${rentDue(s, homeHere, settleDay(s))}${s.home!.bond ? `，押金 $${s.home!.bond}` : ''}`} · ${Math.max(0, s.nextWeek - dayOf(s.clock))} 天后结算 · 心情 +${homeComfort(s)} · ${esc(sleepHint(s, homeSpot(s), SLEEP.fullMinutes))}</small></span><button class="primary" data-home="sleep" ${s.flatshare.sublet ? 'disabled title="房间转租中"' : ''}>回家睡觉</button></div>${leaseHtml}
@@ -3429,7 +3441,14 @@ const cardLines = guilloche(400, 260, 14, 9);
 					${furnitureAt(s).map(({ item, owned, net, blocked }) => `<div class="row" style="margin-top:8px"><span class="body">${owned ? '✅ ' : ''}${esc(FURNITURE_SLOTS[item.slot])} · ${esc(item.name)}<small>${esc(item.desc)}${!owned && net !== item.price ? ` 换购价 $${net}` : ''}</small></span>${owned ? `<button data-furn="sell" data-slot="${item.slot}">卖</button>` : `<button data-furn="buy" data-furn-id="${item.id}" ${blocked ? 'disabled' : ''}>$${item.price}</button>${bnplButton(s, item.id, net, esc)}`}</div>`).join('')}
 					<p style="margin-top:8px" class="muted">成套摆放有额外心情：${furnitureSets(s).map(({ set, have, done }) => `${done ? '✅ ' : ''}${esc(set.name)}（${set.items.map((id) => esc(getFurniture(id)?.name ?? id)).join(' + ')}，${have}/${set.items.length}，心情 +${set.comfort}）`).join('；')}</p></details>` : ''}
 					${claimHtml}${rentals.filter((o) => !(homeHere && o.home.id === s.home!.type)).map(offerHtml).join('')}${scamHtml}
-					${rentals.some((o) => needsLease(o.home)) ? `<p style="margin-top:8px" class="muted">${esc(`租房先看房，再递申请；房东从申请人里挑。${SCAM_TIP}`)}</p>` : ''}</div>` : '';
+					${rentals.some((o) => needsLease(o.home)) || lease || claim ? `<details style="margin-top:8px"><summary class="muted">租房怎么走（看房 → 申请 → 签约 → 入住 → 退房）</summary><ol class="muted" style="margin:6px 0 0 18px;padding:0">${[
+						`看房：花 ${RENTAL.inspectMin} 分钟，看看有几组人在抢；看房记录 ${RENTAL.viewDays} 天内有效。`,
+						'递申请：房东从申请人里挑。有工作、房租不超过收入三成、存款够几周房租、以前退租干净，都会加分；被拒了明天可以再试。',
+						`签约：交首期房租和押金，押金由${claimBody.bond}托管。固定 ${RENTAL.fixedDays} 天期内不涨租，提前走要付违约金；周期租约随时可走。`,
+						`入住 ${RENTAL.reportDays} 天内交回入住检查报告，记下原有损坏；东西坏了书面报修，房东才会来修。`,
+						`退房：房东要扣押金得说明理由，你可以接受，或交${claimBody.dispute}申诉。`,
+						SCAM_TIP,
+					].map((x) => `<li>${esc(x)}</li>`).join('')}</ol></details>` : ''}</div>` : '';
 				const flatAway = s.home && s.home.loc !== loc.id ? flatHtml(s, esc) : ''; // 人不在住处：转租 / 收回
 				const flatAwayHtml = flatAway ? `<div class="card"><h3>你的住处</h3>${flatAway}</div>` : '';
 				const myVeh = getVehicle(s.vehicle);
