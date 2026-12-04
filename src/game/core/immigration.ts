@@ -157,7 +157,7 @@ export interface CheckItem {
 }
 
 /**
- * 一条路线的全部条件（界面用，v128）：和 routeUnmet 用同一套数值，routeUnmet 只给第一条没满足的原因，这里列出全部，
+ * 一条路线的全部条件（界面用，v130）：和 routeUnmet 用同一套数值，routeUnmet 只给第一条没满足的原因，这里列出全部，
  * 让玩家一次看清还差几项。不含「现在的签证能不能申请这一类」（列表本来只列能申请的类别）和钱（另外显示）。
  * 约定：routeUnmet 为 undefined ⇔ 全部 ok（测试逐条路线、随机状态核对）。
  */
