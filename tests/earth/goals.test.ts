@@ -19,7 +19,7 @@ const make = (over: Partial<PlayerState> = {}): PlayerState => ({ ...createChara
 const job = { career: 'barista', loc: 'perth', level: 0, shifts: 6, good: 4, lastDay: 3 };
 const pet = (bond: number, board: { loc: string; until: number } | null = null) => ({ kind: 'dog', name: '豆豆', from: 'shelter' as const, since: 0, bond, fedDay: 0, playDay: -1, walkDay: -1, vetDay: 0, board });
 const kinds = (gs: Goal[]) => gs.map((g) => g.kind);
-/** 手续都办到「现在没有能着手的」（v125 起头两周手续排在主线后面）：给只测别的目标排序的用例 */
+/** 手续都办到「现在没有能着手的」（v145 起头两周手续排在主线后面）：给只测别的目标排序的用例 */
 const settled = (): Partial<PlayerState> => { const b = make(); return { papers: { phone: { at: 0, ready: 0 }, 'transit-wa': { at: 0, ready: 0 } }, bank: { ...b.bank, open: true }, tax: { ...b.tax, tfn: 0 } }; };
 
 test('候选目标：每一类最多一条，id 稳定且不重复，完成度在 0–99，「去哪做」指向真的页面', () => {
@@ -228,7 +228,7 @@ test('目标卡和追踪条：每行一个去做的按钮和一个钉住按钮�
 	assert.match(trackStrip(g, esc), /data-goal-go="me" data-goal-metab="overview"/);
 });
 
-test('v125 手续目标：下一件该办的进候选；落地头两周排在主线后面；要去别处办的带地点；办好了算完成，不适用的算做不了', () => {
+test('v145 手续目标：下一件该办的进候选；落地头两周排在主线后面；要去别处办的带地点；办好了算完成，不适用的算做不了', () => {
 	const s = make({ clock: 10 * 60 });
 	const g = goalCandidates(s, WORLD).find((x) => x.kind === 'paper')!;
 	assert.ok(g, '有手续目标');

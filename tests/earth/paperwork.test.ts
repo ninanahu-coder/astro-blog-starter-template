@@ -262,7 +262,7 @@ test('复核：链接到 main 的行，文案不再说开户要手机卡、贷�
 });
 
 
-test('v125 下一件：按清单顺序挑现在能着手的；要去别处办的指最近能办的地方；挡在营业时间上的照样给（写明原因）', () => {
+test('v145 下一件：按清单顺序挑现在能着手的；要去别处办的指最近能办的地方；挡在营业时间上的照样给（写明原因）', () => {
 	const s = make();
 	assert.equal(paperNext(s, WA)?.row.paper.id, 'phone');
 	assert.equal(paperNext(s, WA)?.place, undefined, '在珀斯就能办');
@@ -280,7 +280,7 @@ test('v125 下一件：按清单顺序挑现在能着手的；要去别处办的
 	assert.equal(paperNext(make({ papers: done('phone') }), WA)?.place, undefined);
 });
 
-test('v125 下一件：前置没满足、在等、还没到再考日子、驾照暂停的都跳过；全都办不了时没有下一件', () => {
+test('v145 下一件：前置没满足、在等、还没到再考日子、驾照暂停的都跳过；全都办不了时没有下一件', () => {
 	const base = make({ bank: { ...make().bank, open: true }, tax: { ...make().tax, tfn: 0 } });
 	// 留学生：手机、开户、TFN、交通卡办好；没有住处 → 地址办不了 → 换驾照也办不了；OSHC 自动有
 	const stuck = { ...base, papers: done('phone', 'transit-wa') };
