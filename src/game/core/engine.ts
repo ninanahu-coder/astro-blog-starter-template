@@ -17,7 +17,7 @@ import { SHOP_RULES } from '../data/shops.ts';
 import { buyPrice, markdownNow, sellItemBlocked, sellPrice } from './shop.ts';
 import { NPCS } from '../data/npcs.ts';
 import { chatDc, npcMood, planFor, type NpcMood, type NpcPlan } from './npc-behavior.ts';
-import { GIFT_GAIN, RELATION_GAIN, RELATION_TIERS } from '../data/relations.ts';
+import { GIFT_GAIN, NPC_ACT_COST, RELATION_GAIN, RELATION_TIERS } from '../data/relations.ts';
 import { bondBlocked, confideDue, confideLine, favorToday, isConfidant, isFading } from './relations.ts';
 import { CONFIDANT } from '../data/relations.ts';
 import type { NpcFavor } from '../data/npc-favors.ts';
@@ -862,6 +862,17 @@ export function npcPresent(npc: NpcDef, loc: string, clock: number): boolean {
 	return !p.away && p.loc === loc && isOpen(p.hours, clock);
 }
 
+/**
+ * NPC 下一次在某地点出现的时刻（v123，界面「下次在这里」用）：从下一个整点起逐小时往后找，最多找 days 天；找不到返回 undefined。
+ * 此刻已经在场时返回 clock 本身。结果是那个整点，NPC 从那一刻起在场。
+ */
+export function nextPresent(npc: NpcDef, loc: string, clock: number, days = 7): number | undefined {
+	if (npcPresent(npc, loc, clock)) return clock;
+	const start = Math.floor(clock / 60) * 60 + 60;
+	for (let t = start; t <= clock + days * 1440; t += 60) if (npcPresent(npc, loc, t)) return t;
+	return undefined;
+}
+
 /** 专属互动不能做的原因；undefined 表示可以做。没有专属互动的 NPC 返回 null */
 function perkBlocked(npc: NpcDef, rel: Relation, today: number, stormy: boolean): string | null | undefined {
 	if (!npc.perk) return null;
@@ -902,18 +913,21 @@ function pickGift(state: PlayerState, npc: NpcDef): string | undefined {
 	return undefined;
 }
 
+const USED_TODAY: Partial<Record<NpcAction, string>> = { chat: '今天聊过了', gift: '今天送过了', help: '今天帮过了' };
+
 /** 当前地点、当前时段在场的 NPC */
 export function npcsAt(state: PlayerState, region: Region): NpcAvailability[] {
 	const today = dayOf(state.clock);
 	return NPCS.filter((n) => npcPresent(n, state.loc, state.clock)).map((npc) => {
 		const rel = getRelation(state, npc.id);
 		const gift = pickGift(state, npc);
-		const used = (a: NpcAction) => (rel.last[a] === today ? '今天已经做过了' : undefined);
+		// 每种互动用掉了的说法不同（v123：按钮上直接显示，不再统一写「今天已经做过了」）
+		const used = (a: NpcAction) => (rel.last[a] === today ? USED_TODAY[a] ?? '今天已经做过了' : undefined);
 		const anyItem = Object.values(state.inventory).some((n) => n > 0);
 		const blocked: NpcAvailability['blocked'] = {
 			chat: used('chat'),
 			gift: used('gift') ?? (anyItem ? undefined : '背包里没有能送的东西'),
-			help: used('help') ?? (state.needs.energy < 25 ? '太累了' : undefined),
+			help: used('help') ?? (state.needs.energy < NPC_ACT_COST.helpMinEnergy ? '太累了，先歇一会儿' : undefined),
 		};
 		const perk = perkBlocked(npc, rel, today, !!weatherAt(state).closesSea);
 		if (perk !== null) blocked.perk = perk;
@@ -996,13 +1010,13 @@ export function interactNpc(prev: PlayerState, region: Region, npcId: string, ac
 		// 门槛按 TA 此刻的心情加减（第 43 批 NPC 行为）
 		const good = checkScore(state, 'charisma').total + roll(state) * 60 >= chatDc(here.mood);
 		gain = good ? RELATION_GAIN.chatGood : RELATION_GAIN.chatPlain;
-		if (applyEffect(state, { minutes: 30, needs: { social: 18, fun: 5 }, skills: { charisma: 0.5 }, moodlet: confide ? 'heart-to-heart' : undefined }, region)) return collapsedResult(state);
+		if (applyEffect(state, { minutes: NPC_ACT_COST.chat, needs: { social: 18, fun: 5 }, skills: { charisma: 0.5 }, moodlet: confide ? 'heart-to-heart' : undefined }, region)) return collapsedResult(state);
 		text = `${npc.name}：${here.mood.line}` + (good ? `和${npc.name}聊得很投机。` : `和${npc.name}寒暄了几句。`) + (confide ? `【近况】${confide}` : '');
 	} else if (action === 'gift') {
 		const r = giftReaction(npc, gift!);
 		gain = GIFT_GAIN[r];
 		const name = getItem(gift!)!.name;
-		if (applyEffect(state, { minutes: 10, items: { [gift!]: -1 }, needs: { social: r === 'dislike' ? 0 : 8 }, moodlet: r === 'love' ? 'gift-loved' : r === 'dislike' ? 'gift-awkward' : undefined }, region)) return collapsedResult(state);
+		if (applyEffect(state, { minutes: NPC_ACT_COST.gift, items: { [gift!]: -1 }, needs: { social: r === 'dislike' ? 0 : 8 }, moodlet: r === 'love' ? 'gift-loved' : r === 'dislike' ? 'gift-awkward' : undefined }, region)) return collapsedResult(state);
 		text = {
 			love: `送给${npc.name}一份${name}，TA眼睛都亮了——这是TA的最爱。`,
 			like: `送给${npc.name}一份${name}，TA很高兴。`,
@@ -1012,7 +1026,7 @@ export function interactNpc(prev: PlayerState, region: Region, npcId: string, ac
 		if (!rel.known.includes(gift!)) rel.known.push(gift!);
 	} else if (action === 'help') {
 		gain = RELATION_GAIN.help;
-		if (applyEffect(state, { minutes: 120, respect: 1, needs: { energy: -18, social: 10 }, skills: { strength: 0.5, stamina: 0.5 } }, region)) return collapsedResult(state);
+		if (applyEffect(state, { minutes: NPC_ACT_COST.help, respect: 1, needs: { energy: -NPC_ACT_COST.helpEnergy, social: 10 }, skills: { strength: 0.5, stamina: 0.5 } }, region)) return collapsedResult(state);
 		text = `帮${npc.name}干了两小时活。`;
 	} else if (action === 'bond') {
 		// 结为知己（第 29 批）：不涨分，之后关系不再变淡，聊天时会听到近况
