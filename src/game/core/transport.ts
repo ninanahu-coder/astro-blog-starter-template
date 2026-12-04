@@ -95,3 +95,26 @@ export const WALK_STAMINA_PER_KM = WALK.staminaPerKm;
 export function modeNeeds(mode: TravelMode): Partial<Record<NeedKey, number>> | undefined {
 	return mode === 'walk' ? WALK.needs : undefined;
 }
+
+/**
+ * 没有直达时怎么中转（v134）：在 region.routes 和公共交通线路连成的图上找段数最少的一条路，
+ * 返回途经的地点 id（不含起点、含终点）；到不了或就在原地返回 null。只给界面写「先去哪」，不改规则。
+ */
+export function transferPath(region: Region, from: string, to: string): string[] | null {
+	if (from === to) return null;
+	const adj = new Map<string, string[]>();
+	const link = (a: string, b: string) => { (adj.get(a) ?? adj.set(a, []).get(a)!).push(b); (adj.get(b) ?? adj.set(b, []).get(b)!).push(a); };
+	for (const r of region.routes) link(r.a, r.b);
+	for (const svc of TRANSIT) if (find(region, svc.a) && find(region, svc.b)) link(svc.a, svc.b);
+	const prev = new Map<string, string>([[from, '']]);
+	const queue = [from];
+	while (queue.length) {
+		const cur = queue.shift()!;
+		if (cur === to) break;
+		for (const nx of adj.get(cur) ?? []) if (!prev.has(nx)) { prev.set(nx, cur); queue.push(nx); }
+	}
+	if (!prev.has(to)) return null;
+	const path: string[] = [];
+	for (let x = to; x !== from; x = prev.get(x)!) path.unshift(x);
+	return path;
+}

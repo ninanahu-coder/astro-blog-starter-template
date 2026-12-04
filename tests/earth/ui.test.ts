@@ -248,7 +248,8 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		assert.ok(panel().indexOf('<h3>状态</h3>') >= 0 && panel().indexOf('<h3>状态</h3>') < panel().indexOf('class="next"'), '需求环排在下一步前面');
 		assert.ok(panel().indexOf('class="next"') < panel().indexOf('<h3>今天的心愿 · 还剩 '), '心愿在下一步后面');
 		assert.ok(panel().indexOf('<h3>今天的心愿 · 还剩 ') < panel().indexOf('class="quick"'), '快捷动作在心愿后面');
-		assert.equal((panel().match(/<div class="wish">/g) ?? []).length, (data.get('save:' + cred.id) as any).state.wishes.length, '每个没做的心愿一张小卡');
+		assert.equal((panel().match(/<button class="wish" (data-drawer="[a-z]+" aria-haspopup="dialog"|data-tab="go")><span class="wico" aria-hidden="true">[^<]+<\/span><span>[^<]+<small>(在这里能做|去出行)<\/small><\/span><\/button>/g) ?? []).length, (data.get('save:' + cred.id) as any).state.wishes.length, '每个没做的心愿一个按钮：类型图标 + 去哪做');
+		for (const m of panel().matchAll(/<button class="wish" data-drawer="([a-z]+)"/g)) assert.ok(panel().includes(`class="row here-row" data-drawer="${m[1]}"`), `心愿指向的抽屉 ${m[1]} 在这里真的有`);
 		// 快捷动作：2–4 个，都是这里能做的互动，从最缺的需求起挑
 		const quick = panel().match(/<div class="quick"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
 		const qActs = [...quick.matchAll(/data-act="([^"]+)"/g)].map((m) => m[1]);
@@ -312,7 +313,9 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 				const PROFILE = ['任务', '每日奖励', '成就 ', '称号 '], SHELF = ['收藏 ', '爱好', '收集册', '收藏册 ', '天气相册 ', '野生动物图鉴 ', '鱼获 ', '见闻录 ', '足迹 '];
 				const segOf = (on: string) => new RegExp(`<div class="seg" role="tablist" aria-label="成长页的分页">${[['profile', '资料'], ['wallet', '证件'], ['shelf', '收藏']].map(([id, label]) => `<button role="tab" data-growtab="${id}" class="${id === on ? 'on' : ''}" aria-selected="${id === on}">${label}${id === 'profile' && on !== 'profile' && ready ? `<span class="new-tag">${ready}</span>` : ''}</button>`).join('')}</div>`);
 				// 可领的成就数：人在别的分页时标在「资料」那一格上；在资料页自己身上不标，别的格子从来不标
-				const ready = (panel().match(/data-claim="/g) ?? []).length;
+				// 只数成就卡里的领取按钮（任务卡、称号卡上也有领取的入口，v134）
+				const achCard = panel().slice(panel().indexOf('<h3>成就 '), panel().indexOf('<h3>称号 '));
+				const ready = (achCard.match(/data-claim="/g) ?? []).length;
 				assert.ok(ready > 0, '前提：这个角色有成就可领');
 				assert.match(panel(), segOf('profile'), '默认在资料页');
 				for (const h of PROFILE) assert.ok(panel().includes(`<h3>${h}`), `资料页缺 ${h}`);
@@ -698,8 +701,10 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		// 成长页资料分页、任务卡下面：今天到现在（同一张收据，没有「知道了」）
 		await click({ tab: 'grow' });
 		assert.match(panel(), new RegExp(`<div class="card receipt"><h3>今天到现在（第 ${today + 1} 天）</h3><ul class="rc-list"><li class="rc-row flat"><span class="rc-k">现金</span><span class="rc-v">没变</span></li></ul><p class="rc-total">这段日子没有记到长进。</p><p class="muted">过了午夜`));
-		await click({ growtab: 'shelf' });
-		assert.ok(!panel().includes('今天到现在'), '只在资料分页');
+		for (const other of ['wallet', 'shelf']) {
+			await click({ growtab: other });
+			assert.ok(!panel().includes('今天到现在'), `只在资料分页（${other} 没有）`);
+		}
 		await click({ tab: 'place' });
 		/** 把服务端的存档改一下，等页面同步回来、面板里出现 want */
 		const resync = async (edit: (st: any) => void, want: RegExp, tabId = 'place') => {
@@ -872,8 +877,9 @@ type HashOpts = {
 async function withDrawers(click: (d: Record<string, string>) => Promise<void>, el: (id: string) => { innerHTML: string }) {
 	const panel = el('panel').innerHTML;
 	let all = panel;
-	for (const m of panel.matchAll(/data-drawer="([a-z]+)"/g)) {
-		await click({ drawer: m[1] });
+	// 心愿卡（v134）也带 data-drawer，同一个抽屉只开一次
+	for (const id of new Set([...panel.matchAll(/data-drawer="([a-z]+)"/g)].map((m) => m[1]))) {
+		await click({ drawer: id });
 		all += '\n' + el('modal').innerHTML;
 		await click({ drawerClose: '' });
 	}
@@ -1624,7 +1630,7 @@ test('界面：声音（v37）——设置页有音效、环境音、背景音�
 	assert.deepEqual(a11yIssues(html), []);
 });
 
-test('界面：一键静音（v131）——开着声音时顶栏有喇叭；点一下总音量归零、开关都不变、说一声；再点恢复；静音时打开某项声音会顺手取消静音', async () => {
+test('界面：一键静音（v136）——开着声音时顶栏有喇叭；点一下总音量归零、开关都不变、说一声；再点恢复；静音时打开某项声音会顺手取消静音', async () => {
 	const { world } = makeWorld();
 	const a = await makeChar(world, 'audio-mute', '静音');
 	const { Ctx, log } = fakeWebAudio();
@@ -1678,7 +1684,7 @@ test('界面：一键静音（v131）——开着声音时顶栏有喇叭；点�
 	assert.deepEqual(a11yIssues(hud[0]), []);
 });
 
-test('界面：弹窗时压低背景声（v131）——事件弹窗开着时环境音、音乐压到 0.3，关掉后恢复；提示音不压', async () => {
+test('界面：弹窗时压低背景声（v136）——事件弹窗开着时环境音、音乐压到 0.3，关掉后恢复；提示音不压', async () => {
 	const { data, world } = makeWorld();
 	const a = await makeChar(world, 'audio-duck', '压低');
 	const rec = data.get('save:' + a.cred.id) as any;
@@ -2083,7 +2089,8 @@ test('界面：落地清单（合并 main 后在「在这里」的抽屉里）�
 		},
 	});
 	assert.match(place, /data-drawer="papers"[^>]*>[\s\S]*?落地清单[\s\S]*?\d+\/\d+ 办好/, '抽屉摘要写进度');
-	assert.match(before, /🛂 落地清单<\/h3> <span class="muted">\d+\/\d+<\/span>/);
+	assert.match(before, /<div class="card"><p class="paper-prog"><b>\d+\/\d+<\/b> 办好<span class="bar" aria-hidden="true"><i style="width:\d+%"><\/i><\/span><\/p>/, '抽屉里直接展开，不再折叠一层；进度条');
+	assert.ok(!before.includes('🛂 落地清单</h3>'), '抽屉头已经写了名字，里面不重复');
 	assert.match(before, /以官方为准：<a href="https:\/\/www\.acma\.gov\.au\/id-checks-prepaid-mobiles" target="_blank" rel="noopener">/);
 	assert.match(before, /data-paper="phone" >办理/);
 	assert.match(before, /data-paper="bank" >办理/, '开户不再要先办手机卡（main 的银行在手机上就能开）');
@@ -2123,7 +2130,9 @@ test('界面：跨州旅行和回国探亲（第 43 批）——珀斯机场列�
 	assert.match(list, /工作保留，不带薪（今年还剩 9 天，这趟用 [0-9]+ 天）/);
 	assert.match(list, /可保留工作的请假共 9 天，离开期间不发工资/);
 	assert.match(list, /别忘了：.*护照/);
-	assert.match(list, /🚗 三天自驾游建议/);
+	// 没车（或驾照暂停）时公路那几段是长途巴士：标题写「坐车游」（v134）
+	assert.match(list, saved.vehicle === 'none' ? /🚌 三天坐车游建议[\s\S]*坐车约 \d+ 小时/ : /🚗 三天自驾游建议[\s\S]*开车约 \d+ 小时/);
+	assert.match(list, /飞行约 7 小时 50 分钟/, '时长统一写「分钟」');
 	assert.equal(saved.clock, clock0 + 3 * 1440);
 	assert.equal(saved.inventory['souvenir-syd'], 1);
 	assert.equal(saved.loc, 'perth');

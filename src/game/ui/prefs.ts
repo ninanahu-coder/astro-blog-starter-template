@@ -20,7 +20,7 @@ export interface Prefs {
 	music: boolean; // 背景音乐（v37，默认关）
 	volume: VolumeLevel; // 总音量（v37）：轻 / 中 / 响；P2 起默认「轻」
 	basemap: boolean; // 出行页用真实地图（第 31 轮，默认开）
-	mute: boolean; // 顶栏一键静音（v131，默认不静音）：只把总音量关掉，音效、环境音、音乐各自的开关不动
+	mute: boolean; // 顶栏一键静音（v136，默认不静音）：只把总音量关掉，音效、环境音、音乐各自的开关不动
 	haptic: boolean; // 做事成功、失败时手机轻震（体验改造 P1，默认开；只有安卓浏览器支持）
 	lang: Locale; // 界面语言（第 38 批，默认简体中文）
 	visual: VisualMode; // 画面档（体验改造 P3）：跟随系统 / 标准 / 省电 / 省流量，默认跟随系统（见 ui/visual.ts）
@@ -37,10 +37,11 @@ export const MOTION_OPTIONS: [Motion, StrKey][] = [['auto', 'pref.motion.auto'],
 export const FONT_OPTIONS: [FontSize, StrKey][] = [['m', 'pref.font.m'], ['l', 'pref.font.l'], ['xl', 'pref.font.xl']];
 export const VISUAL_OPTIONS: [VisualMode, StrKey][] = [['auto', 'pref.visual.auto'], ['standard', 'pref.visual.standard'], ['battery', 'pref.visual.battery'], ['data', 'pref.visual.data']];
 export const VOLUME_OPTIONS: [VolumeLevel, StrKey][] = [['low', 'pref.volume.low'], ['mid', 'pref.volume.mid'], ['high', 'pref.volume.high']];
-export const TIP_OPTIONS: [keyof Pick<Prefs, 'guide' | 'recap' | 'achToast'>, string, string][] = [
-	['guide', '新手指南', '前三天在今天页顶上的分步提示'],
-	['recap', '昨天的成长单', '跨过一天后在今天页显示前一天长了什么'],
-	['achToast', '成就提示', '达成成就时在屏幕底部弹出一句'],
+/** 提示开关：名字和说明存字符串表的键，界面用 tx() 取，切换语言跟着变（v134） */
+export const TIP_OPTIONS: [keyof Pick<Prefs, 'guide' | 'recap' | 'achToast'>, StrKey, StrKey][] = [
+	['guide', 'pref.tip.guide', 'pref.tip.guide.hint'],
+	['recap', 'pref.tip.recap', 'pref.tip.recap.hint'],
+	['achToast', 'pref.tip.ach-toast', 'pref.tip.ach-toast.hint'],
 ];
 
 const pick = <T extends string>(v: unknown, opts: [T, unknown][], d: T): T => (opts.some(([k]) => k === v) ? (v as T) : d);
