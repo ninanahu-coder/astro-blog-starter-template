@@ -130,3 +130,14 @@ export function worldNews(day: number, max = NEWS_MAX): WorldNews[] {
 	}
 	return out;
 }
+
+/** 离这个指标下次更新还有几天（今天正好更新时为一整期）；只说「哪天会变」，不说变成多少 */
+export const nextUpdateIn = (def: IndicatorDef, day: number) => def.step - (clampDay(day) % def.step);
+
+/** 最近 n 期的值（含本期，从早到晚），界面画走势用；开局不满 n 期时从第 0 期画起 */
+export function indicatorHistory(def: IndicatorDef, day: number, n: number): number[] {
+	const k = Math.floor(clampDay(day) / def.step);
+	const out: number[] = [];
+	for (let i = Math.max(0, k - n + 1); i <= k; i++) out.push(indicatorOn(def, i * def.step));
+	return out;
+}
