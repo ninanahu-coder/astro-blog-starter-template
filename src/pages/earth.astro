@@ -1101,7 +1101,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { applyOdds, breakFee, moveOutSplit, needsLease, oddsLabel, paidAhead, rentDue, viewedOk } from '../game/core/rental.ts';
 			import { RENTAL, SCAM_TIP } from '../game/data/rental.ts';
 			import { SERVICE_KM } from '../game/data/vehicles.ts';
-			import { insuranceCard } from '../game/ui/insurance.ts';
+			import { insuranceCard, insuranceReminder, lossPills } from '../game/ui/insurance.ts';
 			import { AREAS, EXPERIENCES } from '../game/data/experiences.ts';
 			import { FURNITURE, FURNITURE_SLOTS } from '../game/data/furniture.ts';
 			import { groceryHtml, kitchenHtml } from '../game/ui/kitchen.ts';
@@ -3162,6 +3162,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					${wishCard()}
 					${quickHtml(s)}
 					${settleCard(s)}
+					${insuranceReminder(s, !!getVehicle(s.vehicle), esc)}
 					${queueCard()}
 					${recapCard(s)}
 					${guideCard(s)}
@@ -4193,6 +4194,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 							c.cost ? `<span class="pill ${poor ? 'bad' : 'cost'}">${poor ? `需要 $${c.cost}，钱不够` : `$${c.cost}`}</span>` : '',
 							!poor && c.cost && spendWarn(s, c.cost) ? `<span class="pill bad">${esc(spendWarn(s, c.cost))}</span>` : '',
 							c.check ? `<span class="pill" title="你 ${checkScore(s, c.check.skill).total} + 随机 0–60，难度 ${c.check.dc}">${SKILL_META[c.check.skill].icon} ${SKILL_META[c.check.skill].name}检定 · 成功率约 ${odds(c.check.skill, c.check.dc)}%</span>` : '',
+							lossPills(s, c, esc), // 这一项可能出险：有没有保险兜着
 						].join('');
 						// 第一个能选的选项高亮（第一项钱不够或风暴下不了海时，顺延到下一个能选的）
 						const first = !poor && !stormBlocked && !lit;
