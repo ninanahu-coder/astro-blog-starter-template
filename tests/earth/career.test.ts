@@ -11,7 +11,7 @@ import {
 } from '../../src/game/core/tally.ts';
 import { goalOfWeek } from '../../src/game/core/weekly.ts';
 import { claimMail } from '../../src/game/core/exchange.ts';
-import { cardData, cardSvg, careerHtml, int } from '../../src/game/ui/career.ts';
+import { cardData, cardSvg, careerHtml, int, nextMilestone, shareSheetHtml, TIMELINE_OPEN, weekDay } from '../../src/game/ui/career.ts';
 import { MILESTONES } from '../../src/game/data/milestones.ts';
 import { HOMES } from '../../src/game/data/housing.ts';
 import { VEHICLES } from '../../src/game/data/vehicles.ts';
@@ -346,8 +346,8 @@ test('分享卡和生涯页：玩家名、地点名都经过转义', () => {
 	assert.ok(!html.includes('<img'), '地点名被转义');
 	assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
 	assert.ok(html.includes('生涯档案'));
-	assert.ok(html.includes('data-career="year"'));
-	assert.ok(html.includes('data-career="lastyear"'), '有上一年时可以分享上一年');
+	assert.ok(html.includes('data-cs-card="year"'));
+	assert.ok(html.includes('data-cs-card="lastyear"'), '有上一年时可以分享上一年');
 });
 
 test('生涯页：旧存档写明从第几天开始统计；钱数千分位与浏览器语言无关', () => {
@@ -466,5 +466,117 @@ test('页面和统计：「生涯」标签进统计白名单；系统分享被�
 	assert.ok(STAT_EVENTS.metab!.includes('career'));
 	const { readFileSync } = await import('node:fs');
 	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
-	assert.match(src, /try \{ await nav\.share\(\{ files: \[file\], title: '地球人生' \}\); return; \} catch \(e\) \{ if \(\(e as Error\)\?\.name === 'AbortError'\) return; \} \}/);
+	// v124：系统分享放在预览里的那一下点击里调；被拒（不是玩家取消）时退回存图
+	assert.match(src, /await nav\.share!\(\{ files: \[csPreview\.file\], title: '地球人生' \}\);/);
+	assert.match(src, /if \(\(e as Error\)\?\.name === 'AbortError'\) return; \/\/ 玩家自己取消，预览留着\n\t+saveCareerCard\(\);/);
+});
+
+// ---------- v124：生涯页交互 ----------
+
+test('v124 回归：生涯页的按钮不用 data-career（应聘 / 跳槽按钮用它放职业 id，点击分派会被截走）', async () => {
+	const html = careerHtml(veteran(), (id) => id);
+	assert.ok(!/data-career=/.test(html), '生涯页里不能出现 data-career');
+	assert.match(html, /data-cs-card="week"/);
+	assert.match(html, /data-cs-card="year"/);
+	assert.match(html, /data-cs-card="lastyear"/);
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	assert.ok(!/else if \(d\.career\)/.test(src), '点击分派里不能有单看 d.career 的分支，否则应聘按钮会被截走');
+	assert.match(src, /data-job="apply" data-career="\$\{c\.id\}"/, '前提：应聘按钮确实用 data-career 放职业 id');
+});
+
+test('v124：分享按钮忙碌时显示「正在画…」，三个按钮都不能再点；平时都能点', () => {
+	const s = veteran();
+	const idle = careerHtml(s, (id) => id);
+	assert.ok(!idle.includes(' disabled'), '平时都能点');
+	assert.ok(!idle.includes('正在画'));
+	const busy = careerHtml(s, (id) => id, 'year');
+	assert.match(busy, /<button class="primary" data-cs-card="year" disabled aria-busy="true">正在画…<\/button>/);
+	assert.match(busy, /<button data-cs-card="week" disabled>生成本周小结图<\/button>/, '别的按钮也先不能点，免得连点画两张');
+	assert.match(busy, /<button data-cs-card="lastyear" disabled>上一年的回顾图<\/button>/);
+});
+
+test('v124：下一个里程碑挑完成比例最高的、能数的那个；已记下的和「有没有」类的不算；全齐了返回 null', () => {
+	const s = make({ clock: 2 * 1440 + 600 }); // 来澳第 3 天
+	s.tally.km = 80; // 100 公里完成 80%
+	s.visited = Object.fromEntries(WA.locations.slice(0, 4).map((l) => [l.id, 1])); // 10 个地方完成 40%
+	const nx = nextMilestone(s)!;
+	assert.equal(nx.id, 'ms-km-100');
+	assert.equal(nx.left, '再走 20 公里');
+	assert.equal(nx.pct, 80);
+	// 已经记下（就算现在不满足了）的不再当「下一个」
+	s.tally.ms['ms-km-100'] = 1;
+	assert.notEqual(nextMilestone(s)!.id, 'ms-km-100');
+	// 钱用 $ 和千分位
+	const r = make();
+	r.tally.in = { work: 9500 };
+	r.tally.ms = Object.fromEntries(MILESTONES.filter((m) => m.kind !== 'earned').map((m) => [m.id, 0]));
+	assert.deepEqual(nextMilestone(r), { id: 'ms-earned-10k', title: MILESTONES.find((m) => m.id === 'ms-earned-10k')!.title, left: '再赚 $500', pct: 95 });
+	// 全部记下了
+	const all = make();
+	all.tally.ms = Object.fromEntries(MILESTONES.map((m) => [m.id, 0]));
+	assert.equal(nextMilestone(all), null);
+	assert.ok(!careerHtml(all, (id) => id).includes('cs-next'), '全齐了不画「下一个」');
+});
+
+test('v124：里程碑时间线先展开最近的几个，更早的收进「更早的 N 个」，新的在上', () => {
+	const s = veteran(); // 全部里程碑都记在第 3 天
+	const html = careerHtml(s, (id) => id);
+	const total = careerSummaryCount(s);
+	assert.ok(total > TIMELINE_OPEN, '前提：里程碑比展开条数多');
+	const [open, rest] = html.split('<details class="cs-more">');
+	assert.ok(rest, '有「更早的」折叠');
+	assert.match(rest, new RegExp(`<summary>更早的 ${total - TIMELINE_OPEN} 个</summary>`));
+	const timeOpen = open.slice(open.indexOf('class="cs-time"'));
+	assert.equal((timeOpen.match(/<li/g) ?? []).length, TIMELINE_OPEN, '展开的条数');
+	assert.equal((rest.split('</details>')[0].match(/<li/g) ?? []).length, total - TIMELINE_OPEN);
+	assert.equal((html.match(/<li class="new">/g) ?? []).length, 1, '只有最新一条标红点');
+	// 少于等于展开条数时不出折叠
+	const few = make();
+	few.tally.ms = { 'ms-job': 2, 'ms-home': 3 };
+	assert.ok(!careerHtml(few, (id) => id).includes('cs-more'));
+});
+const careerSummaryCount = (s: PlayerState) => MILESTONES.filter((m) => Object.hasOwn(s.tally.ms, m.id)).length;
+
+test('v124：新玩家的空状态给去处按钮（走页面现有的 data-tab）；本周写第几天、还有几天', () => {
+	const s = make();
+	s.tally.ms = {};
+	const html = careerHtml(s, (id) => id);
+	assert.match(html, /还没有里程碑/);
+	assert.match(html, /<button data-tab="place">看看这里能做什么<\/button><button data-tab="go">出门走走<\/button>/);
+	assert.equal(weekDay(s), 1);
+	assert.match(html, /这周第 1 天，还有 6 天结束/);
+	const last = make({ clock: 6 * 1440 + 600 });
+	assert.equal(weekDay(last), 7);
+	assert.match(careerHtml(last, (id) => id), /这周第 7 天，今天过完就换下一周/);
+	assert.equal(weekDay(make({ clock: 7 * 1440 + 600 })), 1, '第 8 天是新一周的第 1 天');
+});
+
+test('v124：分享图预览——能分享文件时给「分享给朋友」和「存到手机」，不能时只给「保存图片」；地址经过转义', () => {
+	const a = shareSheetHtml('year', 'blob:x/1', true);
+	assert.match(a, /role="dialog" aria-modal="true" aria-labelledby="cs-sheet-title"/);
+	assert.match(a, /<h2 id="cs-sheet-title">年度回顾图<\/h2>/);
+	assert.match(a, /data-cs-share>分享给朋友<\/button><button data-cs-save>存到手机/);
+	assert.match(a, /data-cs-close aria-label="关闭预览"/);
+	assert.match(a, /不带地点名、区域和位置/);
+	const b = shareSheetHtml('week', 'blob:"><script>', false);
+	assert.ok(!b.includes('data-cs-share'));
+	assert.match(b, /<button class="primary" data-cs-save>保存图片<\/button>/);
+	assert.ok(!b.includes('<script>'), '地址转义');
+	assert.match(shareSheetHtml('lastyear', 'u', false), /上一年的回顾图/);
+});
+
+test('v124：支出每一类后面写占比，读屏和看不清长条的人也知道比例', () => {
+	const html = careerHtml(veteran(), (id) => id);
+	assert.match(html, /<b>\$9,000<small> · 58%<\/small><\/b>/);
+});
+
+test('v124：下一个里程碑同比例时按数据顺序取前面那个', () => {
+	const s = make();
+	s.tally.ms = Object.fromEntries(MILESTONES.filter((m) => m.id !== 'ms-places-10' && m.id !== 'ms-km-100').map((m) => [m.id, 0]));
+	s.visited = Object.fromEntries(WA.locations.slice(0, 5).map((l) => [l.id, 1])); // 10 个地方完成 50%
+	s.tally.km = 50; // 100 公里完成 50%
+	const nx = nextMilestone(s)!;
+	assert.equal(nx.pct, 50);
+	assert.equal(nx.id, 'ms-places-10', '地方排在公里前面');
 });
