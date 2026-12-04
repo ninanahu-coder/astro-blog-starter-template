@@ -448,7 +448,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.mood-row:last-child { border-bottom: 0; }
 			.mood-row .up { color: var(--ok); }
 			.mood-row .down { color: var(--bad); }
-			/* 心情卡（v125，ui/mood-card.ts）：心情条、心事行、一键缓解、求助渠道 */
+			/* 心情卡（v146，ui/mood-card.ts）：心情条、心事行、一键缓解、求助渠道 */
 			.mood-row > span small { display: block; color: var(--dim); font-size: 12px; font-weight: 400; }
 			.mood-card h3 .mood-check { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--dim); }
 			.mood-gauge { margin: 10px 0 4px; }
@@ -1226,7 +1226,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				};
 				push('现金', b.cash - a.cash, 1, 0, true);
 				push('健康', b.health - a.health, 1);
-				push('心情', mood(b) - mood(a), 1); // v125：每个动作之后都看得到心情变了多少
+				push('心情', mood(b) - mood(a), 1); // v146：每个动作之后都看得到心情变了多少
 				push('声望', b.respect - a.respect, 0.5, -1); // 整数不带 .0，半点显示 .5
 				for (const k of NEED_KEYS) push(NEED_META[k].name, b.needs[k] - a.needs[k], 1);
 				for (const k of SKILL_KEYS) {
@@ -2129,7 +2129,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						if (got.length && prefs.achToast) setTimeout(() => toast(`🏅 达成成就：${got.map((d) => d.name).join('、')}（去成长页领奖）`), 1200);
 						const cue = cueAfter({ ok: true, ach: got.length > 0, levelUp: level(state.respect).lv > level(before.respect).lv, travel: a.t === 'travel', pending: !!state.pending, weather: weatherAt(state).id, coin: state.cash > before.cash });
 						if (cue) sfx(cue);
-						// 过了午夜冒出新心事、或刚进入低谷期：等动作结果念完，再轻轻提一句去哪里缓解（v125，不弹窗）
+						// 过了午夜冒出新心事、或刚进入低谷期：等动作结果念完，再轻轻提一句去哪里缓解（v146，不弹窗）
 						const worries = newWorries(before, state);
 						const nudge = enteredLowSpell(before, state) ? '这几天心情一直很低。点顶上的心情签，看看能做点什么，不用一下子全好起来' : worryNudge(worries);
 						if (nudge) setTimeout(() => toast(nudge), got.length && prefs.achToast ? 4000 : 2800);
@@ -2222,7 +2222,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const cf = Math.round(cashFx);
 				cashFx = 0;
 				const cash = `<span class="chip cash${cf ? ' bump' : ''}">$${s.cash.toLocaleString()}${cf ? `<i class="cash-delta ${cf > 0 ? 'up' : 'down'}" aria-hidden="true">${cf > 0 ? '+' : '−'}$${Math.abs(cf).toLocaleString()}</i>` : ''}</span>`;
-				// 心情签（v125）：有心事时右上角一个小圆点，读屏念出是哪几件
+				// 心情签（v146）：有心事时右上角一个小圆点，读屏念出是哪几件
 				const mc = moodChip(s, m);
 				const moodBtn = `<button class="moodchip${mc.cls}${mc.dot ? ' worried' : ''}" data-tab="me" title="${esc(mc.aria)}" aria-label="${esc(mc.aria)}"><span>${esc(mc.text)}</span></button>`;
 				const starHtml = stars ? `<span class="chip" title="通缉星级（麻烦值 ${Math.round(s.heat)}）">${'★'.repeat(stars)}</span>` : '';
@@ -3309,7 +3309,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						<p>Lv${lv.lv} ${lv.title} · 声望 ${fmtHalf(s.respect)}${lv.next !== null ? ` / ${lv.next}` : ''} · 心情 ${m}（${tier.name}，检定 ${tier.check >= 0 ? '+' : ''}${tier.check}）</p>
 						<div class="tags">${traits || '<span class="muted">没有性格特质</span>'}</div>
 						<div class="inline" style="margin-top:10px"><button data-share>分享我的进度</button></div></div>`,
-					mood: moodCardHtml(s, esc), // v125：心情卡搬到 ui/mood-card.ts（心情条、心事一键缓解、求助渠道）
+					mood: moodCardHtml(s, esc), // v146：心情卡搬到 ui/mood-card.ts（心情条、心事一键缓解、求助渠道）
 					daily: (() => {
 						// 一周 7 格：今天在第几格；明天接着来能领多少
 						const pos = ((Math.max(1, s.daily.streak) - 1) % DAILY.cap) + 1;

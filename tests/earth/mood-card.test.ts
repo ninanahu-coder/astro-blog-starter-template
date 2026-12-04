@@ -1,4 +1,4 @@
-// 心情卡（v125，ui/mood-card.ts）：心情条、离下一档多远、心事四种状态和一键缓解、顶栏心情签、新心事提示、求助渠道链接
+// 心情卡（v146，ui/mood-card.ts）：心情条、离下一档多远、心事四种状态和一键缓解、顶栏心情签、新心事提示、求助渠道链接
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mood } from '../../src/game/core/attributes.ts';
@@ -167,7 +167,7 @@ test('插值都过 esc：心事名字、建议、原因、求助渠道文字都�
 	for (const h of HELP_LINES) assert.ok(html.includes(`⟦${h.desc}⟧`), h.name);
 });
 
-test('页面接线（v125）：心情卡、心情签、结果里的心情变化、新心事提示都接上了', async () => {
+test('页面接线（v146）：心情卡、心情签、结果里的心情变化、新心事提示都接上了', async () => {
 	const { readFileSync } = await import('node:fs');
 	const page = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
 	assert.match(page, /mood: moodCardHtml\(s, esc\)/, '「我」页用模块出心情卡');

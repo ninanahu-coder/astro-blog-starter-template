@@ -1,4 +1,4 @@
-// 「我」页的心情卡（v125 起从 earth.astro 搬出来）：纯函数，返回 HTML 字符串，所有插值都过 esc()。页面和测试共用。
+// 「我」页的心情卡（v146 起从 earth.astro 搬出来）：纯函数，返回 HTML 字符串，所有插值都过 esc()。页面和测试共用。
 // 设计见 docs/earth-game/mood.md §8。原则：先告诉玩家「现在怎么样、差多少」，再给一键能做的事；不吓人、不催促。
 import { activeMoodlets, moodBreakdown, moodTier, type ActiveMoodlet } from '../core/attributes.ts';
 import { HELP_LINES, lowSpell, MIND, MIND_ACTS, mindMoodlet, mindSignals, moodletName, pressureSources, type MindSignal } from '../core/mind.ts';

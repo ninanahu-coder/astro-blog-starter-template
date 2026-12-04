@@ -207,7 +207,7 @@
 
 所有插值经过 `esc()`；按钮的 `data-mind` 值只来自 `MIND_ACTS` 的键，点击时还会用 `Object.hasOwn(MIND_ACTS, …)` 检查，服务端 `parseAction` 用 `Object.hasOwn` 再校验一次。
 
-### 8.1 v125 界面改版【新·已实现】
+### 8.1 v146 界面改版【新·已实现】
 
 心情卡搬到 `src/game/ui/mood-card.ts`（纯函数，测试 `tests/earth/mood-card.test.ts`），页面只调 `moodCardHtml(s, esc)`。改版只动界面，规则和数值都不变。目标是让玩家一眼看出三件事：**现在怎么样、离好一点还差多少、现在能做什么**。
 
