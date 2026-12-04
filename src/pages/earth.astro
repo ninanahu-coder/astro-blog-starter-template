@@ -1057,8 +1057,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { careerGuideHtml } from '../game/ui/career-guide.ts';
 			import { handoffFor, handoffHtml } from '../game/ui/handoff.ts';
 			import { lowCashConfirm } from '../game/ui/cash-confirm.ts';
-			import { flatHtml } from '../game/ui/flatmates.ts';
-			import { activeMates, getFlatEvent } from '../game/core/flatmates.ts';
+			import { askOutConfirm, flatHtml, flatSummary } from '../game/ui/flatmates.ts';
+			import { getFlatEvent } from '../game/core/flatmates.ts';
 			import { lodgeConfirmText, taxCard, taxNudge } from '../game/ui/tax.ts';
 			import { swapCard } from '../game/ui/secondhand.ts';
 			import { buyCost, replacedFurniture, swapBoard } from '../game/core/secondhand.ts';
@@ -1101,7 +1101,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { applyOdds, breakFee, moveOutSplit, needsLease, oddsLabel, paidAhead, rentDue, viewedOk } from '../game/core/rental.ts';
 			import { RENTAL, SCAM_TIP } from '../game/data/rental.ts';
 			import { SERVICE_KM } from '../game/data/vehicles.ts';
-			import { insuranceCard } from '../game/ui/insurance.ts';
+			import { insuranceCard, insuranceReminder, lossPills } from '../game/ui/insurance.ts';
 			import { AREAS, EXPERIENCES } from '../game/data/experiences.ts';
 			import { FURNITURE, FURNITURE_SLOTS } from '../game/data/furniture.ts';
 			import { groceryHtml, kitchenHtml } from '../game/ui/kitchen.ts';
@@ -3016,7 +3016,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const offerHtml = ({ home, blocked }: (typeof rentals)[number]) => {
 					const viewed = viewedOk(s.rental, loc.id, home.id, today);
 					const info = blocked ?? `${home.desc}${home.comfort ? ` 心情 +${home.comfort}` : ''}${viewed ? ` · 看房来了 ${s.rental.viewed!.n} 组人，你的申请${oddsLabel(applyOdds(oddsInput(s, home)))}` : ''}`;
-					// 入住要先付的钱单独一行（v136）：总数在前，明细在后；押金会退写明；付完剩得少标黄
+					// 入住要先付的钱单独一行（v138）：总数在前，明细在后；押金会退写明；付完剩得少标黄
 					const warn = moveInWarn(s, home);
 					const pay = moveInCost(s, home);
 					const costLine = blocked ? '' : `<p class="budget${warn ? ' tight' : ''}">${esc(`入住先付 $${pay.toLocaleString()}：${moveInNote(s, home)}${bondFor(home) ? '（押金搬走时退）' : ''}${pay !== firstRent(s, home) + rentAhead(s, home) + bondFor(home) ? '，已扣掉旧住处退回的钱' : ''}。${warn ?? `付完剩 $${Math.round(s.cash - pay).toLocaleString()}。`}`)}</p>`;
@@ -3148,7 +3148,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					['do', 'sparkles', '做事', doHtml, `现在能做 ${openActs.length + (vanHtml ? 1 : 0)} 项${laterActs.length ? ` · 稍后 ${laterActs.length} 项` : ''}`],
 					['shop', 'shopping-bag', '买东西', groceryHtml(s, region, esc) + shopHtml + (on('garage') ? swapCard(s, region) : ''), [groceriesAt(s, region).length ? '食材' : '', on('garage') && swapBoard(s, region) ? '换手墙' : '', shop.length ? `${shop.length} 件${shop.some((x) => x.markdown) ? ' · 有打折' : ''}` : ''].filter(Boolean).join(' · ')],
 					['work', 'briefcase-business', '工作', workHtml + careerRoutesHtml + bizCard(s, region, esc), [workHere ? `${esc(career!.name)} · ${shiftWhy ? '现在不能上班' : '可以上班'}` : offers.length ? `${offers.length} 个职位在招` : '', gigsAt(s, region).length ? `${gigsAt(s, region).length} 份副业` : '', s.biz.shop ? `你的店${s.biz.shop.debt ? ` · 欠款 $${s.biz.shop.debt}` : ''}` : ''].filter(Boolean).join(' · ')],
-					['home', 'house', '住处', homeHtml + flatAwayHtml, [homeHere ? `你的${esc(homeHere.name)}` : rentals.length ? `${rentals.length} 处可租` : '', s.rental.claim ? `押金扣款待处理 $${s.rental.claim.amount}` : '', activeMates(s).length ? `${activeMates(s).length} 位室友` : '', s.flatshare.sublet ? '转租中' : '', s.flatshare.ev ? (homeHere ? '室友有事找你' : '室友有事找你（回家处理）') : ''].filter(Boolean).join(' · ')],
+					['home', 'house', '住处', homeHtml + flatAwayHtml, [homeHere ? `你的${esc(homeHere.name)}` : rentals.length ? `${rentals.length} 处可租` : '', s.rental.claim ? `押金扣款待处理 $${s.rental.claim.amount}` : '', ...flatSummary(s).map(esc)].filter(Boolean).join(' · ')], // 室友：要你处理的排前面（v137）
 					['people', 'users', '这里的人', peopleHtml, people.length ? `${people.length} 位在这里${favorHere ? ' · 有人托你帮忙' : ''}` : '现在没人在'],
 					['fun', 'ticket', '体验和爱好', expHtml + volHtml + sportsCard(s, region, esc) + (on('hobby') ? photoQuestHtml + fishHtml + hobbyHtml + skyCard(s) : ''), [exps.length ? `${exps.length} 项体验` : '', volSummary(vols), sportSoon ? `${sportSoon} 场比赛快到了` : '', on('hobby') && pq ? '摄影任务' : '', on('hobby') && spot ? '能钓鱼' : '', on('hobby') && hobbyOpts.length ? `${hobbyOpts.length} 个爱好` : ''].filter(Boolean).join(' · ') || '看看星空'],
 					['study', 'graduation-cap', '学习', on('study') ? courseHtml + certHtml + studyHtml : '', [courses.length ? `${courses.length} 门课` : '', certs.length ? `${certs.length} 个证书` : '', programs.length ? `${programs.length} 个学历` : ''].filter(Boolean).join(' · ')],
@@ -3173,6 +3173,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					${wishCard()}
 					${quickHtml(s)}
 					${settleCard(s)}
+					${insuranceReminder(s, !!getVehicle(s.vehicle), esc)}
 					${queueCard()}
 					${recapCard(s)}
 					${guideCard(s)}
@@ -4205,6 +4206,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 							c.cost ? `<span class="pill ${poor ? 'bad' : 'cost'}">${poor ? `需要 $${c.cost}，钱不够` : `$${c.cost}`}</span>` : '',
 							!poor && c.cost && spendWarn(s, c.cost) ? `<span class="pill bad">${esc(spendWarn(s, c.cost))}</span>` : '',
 							c.check ? `<span class="pill" title="你 ${checkScore(s, c.check.skill).total} + 随机 0–60，难度 ${c.check.dc}">${SKILL_META[c.check.skill].icon} ${SKILL_META[c.check.skill].name}检定 · 成功率约 ${odds(c.check.skill, c.check.dc)}%</span>` : '',
+							lossPills(s, c, esc), // 这一项可能出险：有没有保险兜着
 						].join('');
 						// 第一个能选的选项高亮（第一项钱不够或风暴下不了海时，顺延到下一个能选的）
 						const first = !poor && !stormBlocked && !lit;
@@ -4641,7 +4643,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					act(a).then((r) => { if (r) { toast(r.msg); render(); } });
 				}
 				else if (d.flat) {
-					if (d.flat === 'askout' && !confirm('请这位室友下周搬走？关系会变差。')) return;
+					if (d.flat === 'askout' && !confirm(askOutConfirm(state, d.flatMate!))) return; // 写清是谁、哪天走、房租怎么变（v137）
 					if (d.flat === 'resolve') {
 						const choice = state.flatshare.ev && getFlatEvent(state.flatshare.ev.id)?.choices[+d.flatChoice!];
 						const cost = (choice?.cost ?? 0) + (choice?.lend ?? 0);
