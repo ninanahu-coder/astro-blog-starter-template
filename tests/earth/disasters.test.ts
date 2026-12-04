@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCharacter } from '../../src/game/core/character.ts';
 import {
-	bushfireLevel, CLAIMABLE, cycloneLevel, evacuationTarget, floodLevel, heatwaveLevel, hotRun, incidentsFor, monthOfDay, routeClosed, warningsOn, workStopped, type Warning,
+	bushfireLevel, CLAIMABLE, cycloneLevel, evacuationTarget, floodLevel, heatwaveLevel, hotRun, incidentsFor, monthOfDay, OUTLOOK_DAYS, reopenNote, routeClosed, tomorrowWarnings, warningsOn, workStopped, type Warning,
 } from '../../src/game/core/disasters.ts';
 import { activitiesAt, buyFurniture, homeActionBlocked, performActivity, rentHome, shiftBlocked, travel, travelOptions, workShift } from '../../src/game/core/engine.ts';
 import { cookAtHome, cookBlocked, hostBlocked } from '../../src/game/core/cooking.ts';
@@ -19,7 +19,7 @@ import { SA_BASE } from '../../src/game/data/sa-base.ts';
 import { WA } from '../../src/game/data/wa.ts';
 import { venueAction, venuesNear } from '../../src/game/core/venues.ts';
 import { VENUE_TYPES } from '../../src/game/data/venues.ts';
-import { warningChip, warningRows } from '../../src/game/ui/disasters.ts';
+import { SKY_CARD_ID, warningChip, warningRows } from '../../src/game/ui/disasters.ts';
 
 const DAYS = 112 * 6;
 const make = (over: Partial<PlayerState> = {}): PlayerState => ({
@@ -304,7 +304,7 @@ test('公交、火车、步行也按陆路封闭，提示写对交通方式（�
 		const { l, day } = find((l, d) => warningsOn(l, d).some((w) => HAZARDS[w.hazard].closeRoad && w.level >= (HAZARDS[w.hazard].closeRoad as number) && !HAZARDS[w.hazard].inboundOnly));
 		const other = WA.locations.find((x) => x.id !== l.id && !warningsOn(x, day).length)!;
 		const why = routeClosed(other, l, mode, day);
-		assert.ok(why && why.endsWith(what), `${mode}：${why}`);
+		assert.ok(why && why.includes(`${what}；按预报`), `${mode}：${why}`); // v143：原因后面接「按预报哪天恢复」
 	}
 });
 
@@ -330,7 +330,7 @@ test('引擎：卡尔古利山火封路当天，从珀斯坐 Transwa 火车过�
 test('页面：预警行的撤离建议只在玩家能走的去处里挑（合并 main 后复核）', async () => {
 	const { readFileSync } = await import('node:fs');
 	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
-	assert.match(src, /warningRows\(warningsAt\(s, region\), region, loc, dayOf\(s\.clock\), curArea\(\)\.id, esc, new Set\(travelOptions\(s, region\)\.filter\(\(o\) => o\.available\)\.map\(\(o\) => o\.to\)\)\)/);
+	assert.match(src, /warningRows\(warningsAt\(s, region\), region, loc, dayOf\(s\.clock\), curArea\(\)\.id, esc, new Set\(travelOptions\(s, region\)\.filter\(\(o\) => o\.available\)\.map\(\(o\) => o\.to\)\), \{ tomorrow: tomorrowWarnings\(loc, dayOf\(s\.clock\)\), hasKit: /);
 });
 
 test('真实地点打卡：本来就不能在这里干活的，停工那天也照实说缺职业，不说成停工（合并 main 后二次核查）', () => {
@@ -342,4 +342,88 @@ test('真实地点打卡：本来就不能在这里干活的，停工那天也�
 	const r = venueAction(s, WA, { venue: venue.id, op: 'work', lat: venue.lat, lon: venue.lon, acc: 10 }, now);
 	assert.equal(r.ok, false);
 	assert.match(r.msg, /对应的职业/);
+});
+
+// ---------- v143：体验（预报哪天恢复、明天的预警、撤离按钮、顶栏标签能点） ----------
+test('封闭的原因带「按预报哪天恢复」，和往后几天的实际情况一致', () => {
+	assert.equal(reopenNote(() => false, 10), '按预报明天恢复');
+	assert.equal(reopenNote((d) => d < 12, 10), '按预报 2 天后恢复');
+	assert.equal(reopenNote(() => true, 10), `按预报 ${OUTLOOK_DAYS} 天内不会恢复`);
+	// 扫所有停工的（地点, 天）：预报说的那天真的恢复了，前面几天真的还停着；至少要有一次连停两天以上的，才验得到「几天后」
+	let checked = 0, multi = 0;
+	for (let day = 0; day < DAYS; day++) for (const l of WA.locations) {
+		const why = workStopped(l, day);
+		if (!why) continue;
+		assert.match(why, /今天停工；按预报/);
+		const m = /按预报 (\d) 天后恢复|按预报明天恢复/.exec(why);
+		const k = m ? (m[1] ? Number(m[1]) : 1) : OUTLOOK_DAYS + 1;
+		for (let i = 1; i < k && i <= OUTLOOK_DAYS; i++) assert.ok(workStopped(l, day + i), `${l.id} 第 ${day} 天：第 ${i} 天应该还停着（${why}）`);
+		if (k <= OUTLOOK_DAYS) assert.equal(workStopped(l, day + k), undefined, `${l.id} 第 ${day} 天：第 ${k} 天应该恢复`);
+		checked++;
+		if (k > 1) multi++;
+	}
+	assert.ok(checked > 0 && multi > 0, `停工 ${checked} 次，连停多天 ${multi} 次`);
+	const fire = find((l, d, ws) => has(ws, 'bushfire', 3) && l.id !== 'perth');
+	assert.match(routeClosed(loc('perth'), fire.l, 'road', fire.day)!, /；按预报/);
+});
+
+test('明天的预警：只取明天新出现或升级的「注意并行动」以上', () => {
+	const { l, day } = find((l, d) => tomorrowWarnings(l, d).length > 0);
+	const today = warningsOn(l, day);
+	for (const w of tomorrowWarnings(l, day)) {
+		assert.ok(w.level >= 2);
+		assert.ok(w.level > (today.find((x) => x.hazard === w.hazard)?.level ?? 0), '比今天高才算');
+		assert.ok(warningsOn(l, day + 1).some((x) => x.hazard === w.hazard && x.level === w.level), '是明天真有的');
+	}
+	// 今天已经是紧急警告、明天同级的，不重复提醒
+	for (let d = 0; d < 200; d++) for (const x of WA.locations) {
+		const t = new Map(warningsOn(x, d).map((w) => [w.hazard, w.level]));
+		for (const w of tomorrowWarnings(x, d)) assert.ok(w.level >= 2 && w.level > (t.get(w.hazard) ?? 0));
+	}
+});
+
+test('页面：撤离建议是按钮（打开出行页选中那个地点），插值转义；免责说明只出现一次', () => {
+	const evil: GameLocation = { ...loc('perth'), id: 'evil"x', name: '<img src=x onerror=alert(1)>' };
+	const { l: base, day } = find((l, d, ws) => has(ws, 'flood', 3) && !has(ws, 'cyclone', 3) && !warningsOn(evil, d).some((w) => w.level >= 2));
+	const region: Region = { ...WA, locations: [base, evil], routes: [{ a: base.id, b: evil.id, mode: 'air' }] };
+	const ws: Warning[] = [...warningsOn(base, day), { hazard: 'heatwave', level: 2 }];
+	const html = warningRows(ws, region, base, day, 'wa', esc).join('');
+	assert.ok(!html.includes('<img') && !html.includes('evil"x'), html);
+	assert.match(html, /data-goal-go="go" data-goal-loc="evil&quot;x"/);
+	assert.equal(html.split('不是真实预警').length - 1, 1, '多条预警也只说一次');
+	assert.equal(html.split('emergency.wa.gov.au').length - 1, 1, '同一家机构的链接去重');
+	assert.deepEqual(warningRows([], region, base, day, 'wa', esc), [], '没有预警（今天和明天都没有）时整块不出现');
+});
+
+test('页面：明天的预警、应急包提示', () => {
+	const fire: Warning = { hazard: 'bushfire', level: 2 };
+	const ahead = warningRows([], WA, loc('perth'), 0, 'wa', esc, undefined, { tomorrow: [fire], hasKit: false }).join('');
+	assert.match(ahead, /明天：🔥 山火 · 注意并行动/);
+	assert.match(ahead, /今天就可以准备/);
+	assert.match(ahead, /还没有应急包/);
+	assert.match(ahead, /不是真实预警/);
+	assert.ok(!warningRows([], WA, loc('perth'), 0, 'wa', esc, undefined, { tomorrow: [fire], hasKit: true }).join('').includes('还没有应急包'), '有了不提示');
+	assert.ok(!warningRows([], WA, loc('perth'), 0, 'wa', esc, undefined, { tomorrow: [fire] }).join('').includes('还没有应急包'), '不知道有没有时不提示');
+	assert.ok(!warningRows([{ hazard: 'heatwave', level: 1 }], WA, loc('perth'), 0, 'wa', esc, undefined, { hasKit: false }).join('').includes('应急包'), '只有提示级（不停电）不提示');
+	assert.match(warningRows([{ hazard: 'outage', level: 1 }], WA, loc('perth'), 0, 'wa', esc, undefined, { hasKit: false }).join(''), /还没有应急包/, '停电就提示');
+});
+
+test('页面：顶栏预警标签是能点的按钮；今天没有、明天有时显示「明天」', () => {
+	const chip = warningChip([{ hazard: 'bushfire', level: 3 }], esc);
+	assert.match(chip, /^<button [^>]*data-warn-jump/);
+	assert.match(chip, /aria-label="[^"]*看详情/);
+	assert.equal(warningChip([], esc), '');
+	assert.equal(warningChip([{ hazard: 'heatwave', level: 1 }], esc, []), '');
+	assert.match(warningChip([{ hazard: 'heatwave', level: 1 }], esc, [{ hazard: 'cyclone', level: 2 }]), /明天 🌀|明天 .*气旋/);
+	assert.ok(!warningChip([{ hazard: 'bushfire', level: 2 }], esc, [{ hazard: 'cyclone', level: 3 }]).includes('明天'), '今天有就先说今天');
+});
+
+test('页面：标签点了滚到「今天的天」卡（点击处理、锚点都接上了）', async () => {
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	assert.match(src, /\[data-goal-go\],\[data-warn-jump\]'\)/, '点击选择器里有 data-warn-jump');
+	assert.match(src, /else if \('warnJump' in d\) \{[\s\S]{0,400}getElementById\(SKY_CARD_ID\)/);
+	assert.match(src, /class="card sky" id="\$\{SKY_CARD_ID\}" tabindex="-1"/);
+	assert.equal(SKY_CARD_ID, 'sky-card');
+	assert.match(src, /warningChip\(warningsAt\(s, region\), esc, tomorrowWarnings\(loc, dayOf\(s\.clock\)\)\)/);
 });

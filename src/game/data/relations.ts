@@ -24,6 +24,15 @@ export const RELATION_GAIN = {
 	favor: 10, // 待平衡
 } as const;
 
+/** 聊天、送礼、帮忙花多少分钟；帮忙还要消耗精力，精力低于 minEnergy 时不能帮（现状数值，第 47 批从 engine.ts 搬到这里，界面按钮也读这张表） */
+export const NPC_ACT_COST = {
+	chat: 30,
+	gift: 10,
+	help: 120,
+	helpEnergy: 18,
+	helpMinEnergy: 25,
+} as const;
+
 /**
  * 关系变淡（第 29 批新加，全部待平衡）：
  * 和某位 NPC 最近一次互动之后过了 grace 个游戏日还没再见，之后每 every 天关系 −1，
