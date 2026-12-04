@@ -246,7 +246,7 @@ illness: { id: string; since: number; until: number; care: string[]; rx: boolean
   - 60 天回归基线有变化（新增 `eco.out.care`，现金和心情下降），已更新 `baseline.json`。
 
 
-## 9. 今天页健康卡（v140，2026-12-04）
+## 9. 今天页健康卡（v141，2026-12-04）
 
 只改界面和提示，规则、数值不变。纯函数在 `src/game/ui/health-card.ts`，页面只负责取数和拼接；所有插值都过页面传进来的 `esc`。
 
