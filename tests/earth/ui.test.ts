@@ -1975,7 +1975,7 @@ test('界面：落地清单（合并 main 后在「在这里」的抽屉里）�
 	assert.match(place, /data-drawer="papers"[^>]*>[\s\S]*?落地清单[\s\S]*?\d+\/\d+ 办好/, '抽屉摘要写进度');
 	assert.match(before, /🛂 落地清单<\/h3> <span class="muted">\d+\/\d+<\/span>/);
 	assert.match(before, /以官方为准：<a href="https:\/\/www\.acma\.gov\.au\/id-checks-prepaid-mobiles" target="_blank" rel="noopener">/);
-	assert.match(before, /<div class="paper-next"><span class="lbl">下一件<\/span>[\s\S]*?📱 办手机卡[\s\S]*?data-paper="phone">办理 · \$10<\/button>/, 'v123：第一件放在「下一件」块里，按钮直接办');
+	assert.match(before, /<div class="paper-next"><span class="lbl">下一件<\/span>[\s\S]*?📱 办手机卡[\s\S]*?data-paper="phone">办理 · \$10<\/button>/, 'v125：第一件放在「下一件」块里，按钮直接办');
 	assert.match(before, /data-paper="bank" >办理/, '开户不再要先办手机卡（main 的银行在手机上就能开）');
 	assert.match(before, /点「办理」就在「我 · 资产」的银行办/);
 	assert.match(after, /✅ 📱 办手机卡<small>已办好/);
@@ -1985,7 +1985,7 @@ test('界面：落地清单（合并 main 后在「在这里」的抽屉里）�
 	assert.deepEqual(a11yIssues(before), []);
 });
 
-test('界面：落地清单 v123——在岛上时「下一件」带你去最近能办的地方；办完提示下一件；在等的写还要几天；证书被手续挡住时给「去落地清单」', async () => {
+test('界面：落地清单 v125——在岛上时「下一件」带你去最近能办的地方；办完提示下一件；在等的写还要几天；证书被手续挡住时给「去落地清单」', async () => {
 	const { data, world } = makeWorld();
 	const a = await makeChar(world, 'paper-flow-a', '流程');
 	const rec = data.get('save:' + a.cred.id) as any;
@@ -2552,7 +2552,7 @@ test('界面：最近的目标（v118）——第 2 天起今天页有三个目�
 		loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99,
 		needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 },
 		job: { career: 'barista', loc: 'perth', level: 0, shifts: 6, good: 4, lastDay: 4 },
-		// v123：头两周手续排在主线后面。这条测别的目标，先把手续办到「现在没有能着手的」
+		// v125：头两周手续排在主线后面。这条测别的目标，先把手续办到「现在没有能着手的」
 		papers: { phone: { at: 0, ready: 0 }, 'transit-wa': { at: 0, ready: 0 } }, bank: { ...rec.state.bank, open: true }, tax: { ...rec.state.tax, tfn: 0 },
 	});
 	data.set('save:' + a.cred.id, rec);
