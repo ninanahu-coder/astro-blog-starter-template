@@ -552,7 +552,7 @@ test('转签提醒（v120）：在读时能申请的路线写明课程作废和�
 	const html = visaCardHtml(s, WA, (x) => { marks.push(String(x)); return escHtmlForTest(x); });
 	assert.ok(marks.includes(note), '提醒文字过 esc');
 	assert.equal(html.split('现在申请会退学').length - 1, open.length, '只有能申请的行有提醒，点不了的行没有');
-	// v133：「下一步」框里也有一个雇主担保的按钮（只点一句「会中断在读的课程」），整句提醒在「全部路线」那一行，用最后一个按钮定位；行里多了条件清单，窗口放宽到 1500 字
+	// v135：「下一步」框里也有一个雇主担保的按钮（只点一句「会中断在读的课程」），整句提醒在「全部路线」那一行，用最后一个按钮定位；行里多了条件清单，窗口放宽到 1500 字
 	const row = html.slice(html.lastIndexOf('data-visa="sponsored"') - 1500, html.lastIndexOf('data-visa="sponsored"'));
 	assert.match(row, /<small><span class="warn-text">⚠️ 现在申请会退学/, '红字在雇主担保那一行；类名放在 small 里面的 span 上，直接放在 small 上会被 .row .body small 的灰色盖掉');
 
@@ -579,7 +579,7 @@ test('转签提醒（v120）：在读时能申请的路线写明课程作废和�
 	assert.doesNotMatch(visaCardHtml(done, WA), /现在申请会退学/, '已毕业的人看不到提醒');
 });
 
-// ---------- v133：签证卡重排（状态 → 路线进度 → 下一步 → 全部路线）----------
+// ---------- v135：签证卡重排（状态 → 路线进度 → 下一步 → 全部路线）----------
 
 /** 一批覆盖各种签证和条件的状态（确定性，不用 Math.random） */
 function visaStates(): PlayerState[] {
@@ -612,7 +612,7 @@ function visaStates(): PlayerState[] {
 	return out;
 }
 
-test('条件清单（v133）：和 routeUnmet 一一对应——全部打勾 ⇔ 没有不满足的原因（1500 个状态 × 全部路线）', () => {
+test('条件清单（v135）：和 routeUnmet 一一对应——全部打勾 ⇔ 没有不满足的原因（1500 个状态 × 全部路线）', () => {
 	let open = 0, closed = 0;
 	for (const s of visaStates()) {
 		const now = visaKindNow(s);
@@ -628,7 +628,7 @@ test('条件清单（v133）：和 routeUnmet 一一对应——全部打勾 ⇔
 	assert.ok(open > 20 && closed > 100, `两边都要覆盖到（能申请 ${open}，不能 ${closed}）`);
 });
 
-test('批下来的预览（v133）：和真的申请之后一样——签证种类、到期日', () => {
+test('批下来的预览（v135）：和真的申请之后一样——签证种类、到期日', () => {
 	let n = 0;
 	for (const s of visaStates()) {
 		for (const o of visaOptions(s, WA)) {
@@ -645,7 +645,7 @@ test('批下来的预览（v133）：和真的申请之后一样——签证种�
 	assert.equal(visaGrantPreview(make(), WA, 'nope'), undefined);
 });
 
-test('签证卡（v133）：状态颜色、路线进度、下一步', () => {
+test('签证卡（v135）：状态颜色、路线进度、下一步', () => {
 	// 刚毕业、雅思够：毕业生签证是下一步，有主按钮；路线进度停在学生签
 	const g = graduate({ loc: 'perth' }, { ielts: 7, until: 200 });
 	const steps = visaPathSteps(g);
@@ -683,7 +683,7 @@ test('签证卡（v133）：状态颜色、路线进度、下一步', () => {
 	assert.match(visaNextStep({ ...g, visa: { ...g.visa, until: 110 } }, WA).urgent!, /15 天后到期/);
 });
 
-test('下一步（v133）：能申请的挑离永居最近的；都不能时列出最近那条还差的全部条件；只差钱单独说；续读硕士平时不推荐', () => {
+test('下一步（v135）：能申请的挑离永居最近的；都不能时列出最近那条还差的全部条件；只差钱单独说；续读硕士平时不推荐', () => {
 	// 482 做满两年：186 和换担保都可能能申请，先推 186（永居）
 	const ens = make({ clock: at(10, 400), job: { loc: 'perth', career: 'barista', level: 2 } as never, visaExp: { barista: 200 } }, { kind: 'sponsored', since: 200, until: 600, ielts: 7, degree: 'bachelor', course: null, exp: 200, occ: 'barista', sponsor: { career: 'barista', days: 2 * Y }, had: ['student', 'sponsored'] });
 	assert.equal(visaNextStep(ens, WA).route!.route.id, 'ens');
@@ -710,7 +710,7 @@ test('下一步（v133）：能申请的挑离永居最近的；都不能时列�
 	assert.doesNotMatch(visaCardHtml(fresh, WA), /雅思只能在城市考/, '在城市里直接给报名按钮');
 });
 
-test('申请确认框（v133）：一个对话框说清费用不退、批下来后的签证和到期日、会不会退学', () => {
+test('申请确认框（v135）：一个对话框说清费用不退、批下来后的签证和到期日、会不会退学', () => {
 	const g = graduate({ loc: 'perth' }, { ielts: 7 });
 	const t = visaConfirmText(g, WA, 'graduate')!;
 	const p = visaGrantPreview(g, WA, 'graduate')!;
@@ -725,7 +725,7 @@ test('申请确认框（v133）：一个对话框说清费用不退、批下来�
 	assert.equal(visaConfirmText(g, WA, 'nope'), undefined);
 });
 
-test('条件清单逐项（v133）：被前面一项挡住的条件也照实打勾打叉；边界当天算满足', () => {
+test('条件清单逐项（v135）：被前面一项挡住的条件也照实打勾打叉；边界当天算满足', () => {
 	const item = (s: PlayerState, id: Parameters<typeof routeChecklist>[2], label: RegExp) => routeChecklist(s, WA, id).find((c) => label.test(c.label))!;
 	// 482：咖啡馆级别不够，经验已经 2 年——级别那项打叉，经验那项照实打勾，提示升到哪一级
 	const low = make({ loc: 'perth', clock: at(10, 200), job: { loc: 'perth', career: 'barista', level: 1 } as never, visaExp: { barista: 120 } }, { kind: 'graduate', since: 100, until: 500, degree: 'bachelor', course: null, ielts: 6, exp: 120, occ: 'barista', had: ['student', 'graduate'] });
@@ -750,7 +750,7 @@ test('条件清单逐项（v133）：被前面一项挡住的条件也照实打�
 	assert.equal(item({ ...reg, visa: { ...reg.visa, exp: 49 + want } }, 'regionalPr', /上班/).ok, false);
 });
 
-test('下一步挑路线（v133）：几条都能申请时先推离永居近的；都不能时挑差得最少的；平时不推续读硕士', () => {
+test('下一步挑路线（v135）：几条都能申请时先推离永居近的；都不能时挑差得最少的；平时不推续读硕士', () => {
 	// 持毕业生签证、做了 2 年的咖啡馆经理、雅思 8：190 和 482 都能申请，先推 190（直接永居）
 	const s = make({ loc: 'perth', clock: at(10, 300), job: { loc: 'perth', career: 'barista', level: 2 } as never, visaExp: { barista: 2 * Y } }, { kind: 'graduate', since: 200, until: 600, degree: 'bachelor', course: null, ielts: 8, exp: 2 * Y, occ: 'barista', had: ['student', 'graduate'] });
 	const open = visaOptions(s, WA).filter((o) => !o.blocked).map((o) => o.route.id);
@@ -765,7 +765,7 @@ test('下一步挑路线（v133）：几条都能申请时先推离永居近的�
 	assert.equal(n.missing!.length, Math.min(...counts), '挑差得最少的那条');
 });
 
-test('下一步挑差得最少的（v133）：离永居近但差 3 项的，让给只差 1 项的；485 年龄 35 岁当天还算满足', () => {
+test('下一步挑差得最少的（v135）：离永居近但差 3 项的，让给只差 1 项的；485 年龄 35 岁当天还算满足', () => {
 	// 刚当上咖啡馆经理（级别够、还没攒经验）、雅思 5：482 只差经验，190 / 491 差三项
 	const s = graduate({ loc: 'kalgoorlie', job: { loc: 'kalgoorlie', career: 'barista', level: 2 } as never, visaExp: {} }, { kind: 'graduate2', since: 0, until: 400, had: ['student', 'graduate', 'graduate2'], ielts: 5, exp: 0, occ: null });
 	const miss = (id: Parameters<typeof routeChecklist>[2]) => routeChecklist(s, WA, id).filter((c) => !c.ok).length;
