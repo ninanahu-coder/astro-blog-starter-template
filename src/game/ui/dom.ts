@@ -15,3 +15,55 @@ export function setHtml(el: HtmlTarget, html: string): boolean {
 	el.innerHTML = html;
 	return true;
 }
+
+// 重画时留住焦点和正在打的字（v130）：面板整块重画会换掉输入框和按钮，焦点掉回 body、没发出去的字也没了。
+// 重画前记下焦点元素（有 id 用 id，没有就用它的 data-* 拼选择器）和输入框的内容、光标；重画后找回同一个元素放回去。
+export interface FocusLike {
+	id?: string;
+	tagName?: string;
+	dataset?: Record<string, string | undefined>;
+	value?: string;
+	selectionStart?: number | null;
+	selectionEnd?: number | null;
+}
+export interface FocusSnap { sel: string; value?: string; start?: number | null; end?: number | null }
+
+const attrEsc = (v: string) => v.replace(/["\\]/g, '\\$&');
+
+/** 焦点元素的选择器：id 优先；否则 data-* 全部拼上（和抽屉重画找回焦点的写法一致）；都没有返回空串（找不回就不找） */
+export function focusSelector(el: FocusLike): string {
+	if (el.id) return `#${el.id.replace(/[^\w-]/g, (c) => '\\' + c)}`;
+	const tag = (el.tagName ?? '').toLowerCase();
+	const ds = Object.entries(el.dataset ?? {});
+	if (!ds.length) return '';
+	return tag + ds.map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${attrEsc(String(v ?? ''))}"]`).join('');
+}
+
+/** 记下焦点：只记 root 里面的；输入框连内容和光标一起记 */
+export function snapFocus(active: FocusLike | null | undefined, inside: boolean): FocusSnap | null {
+	if (!active || !inside) return null;
+	const sel = focusSelector(active);
+	if (!sel) return null;
+	const typed = /^(input|textarea)$/i.test(active.tagName ?? '') && typeof active.value === 'string';
+	return typed ? { sel, value: active.value, start: active.selectionStart ?? null, end: active.selectionEnd ?? null } : { sel };
+}
+
+export interface FocusTarget extends FocusLike {
+	focus?: (o?: { preventScroll?: boolean }) => void;
+	setSelectionRange?: (a: number, b: number) => void;
+	disabled?: boolean;
+}
+
+/** 放回焦点：找到同一个元素就把字和光标写回去再聚焦；找不到返回 false（调用方决定落到哪） */
+export function restoreFocus(find: (sel: string) => FocusTarget | null, snap: FocusSnap | null): boolean {
+	if (!snap) return false;
+	let el: FocusTarget | null = null;
+	try { el = find(snap.sel); } catch { return false; }
+	if (!el || el.disabled) return false;
+	if (snap.value !== undefined && typeof el.value === 'string' && el.value !== snap.value) el.value = snap.value;
+	el.focus?.({ preventScroll: true });
+	if (snap.value !== undefined && snap.start != null && snap.end != null) {
+		try { el.setSelectionRange?.(snap.start, snap.end); } catch { /* 有的输入框类型不支持选区 */ }
+	}
+	return true;
+}

@@ -5,6 +5,7 @@ import { dayOf } from '../core/time.ts';
 import { GST, SHOP_RULES, type ShopSiteDef, type ShopTypeDef } from '../data/business.ts';
 import type { PlayerState, Region } from '../core/types.ts';
 import { lu } from './lu.ts';
+import { whyLine } from './flow.ts';
 
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const dis = (why: string | undefined, esc: (s: unknown) => string) => (why ? `disabled title="${esc(why)}"` : '');
@@ -43,7 +44,7 @@ export function bizCard(s: PlayerState, region: Region, esc: (s: unknown) => str
 				<button data-biz="fire" ${dis(can.fire, esc)}>辞退</button>
 				<button data-biz="close">关店</button>
 			</div>
-			${[can.restock, can.tend].some((w) => w && w.startsWith('要到')) ? `<p style="margin-top:4px" class="muted">${esc(can.restock)}。</p>` : ''}</div>`;
+			${whyLine([can.restock, can.tend, can.hire, can.fire], esc)}</div>`;
 	} else if (offers.length) {
 		shopHtml = `<details style="margin-top:10px"><summary class="muted">在这里开店（${new Set(offers.map((o) => o.site.id)).size} 个街区）</summary>
 			${offers.map(({ type, site, cost, blocked }) => `<div class="row" style="margin-top:8px"><span class="ico">${type.icon}</span><span class="body">${esc(site.name)} · ${esc(type.name)} · ${money(cost)}<small>${esc(blocked ?? `${site.desc} 每周租金 ${money(site.rent)}。${type.desc}`)}</small><small>${esc(budgetNote(type, site, s.cash))}</small></span>

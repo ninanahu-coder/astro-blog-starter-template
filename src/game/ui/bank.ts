@@ -77,7 +77,7 @@ export function carLoanButton(s: PlayerState, id: string, net: number, esc: Esc)
 	if (!s.bank.open || net <= 0) return '';
 	const o = carOffer(s.bank, dayOf(s.clock), bankCapacity(s), net);
 	const why = 'blocked' in o ? o.blocked : s.cash < o.down ? `首付需要 $${o.down}` : '';
-	return `<button data-bank="carloan" data-bank-id="${esc(id)}" data-bank-first="${'blocked' in o ? 0 : o.down}" ${why ? `disabled title="${esc(why)}"` : ''}>${'blocked' in o ? '车贷' : `车贷（首付 $${o.down}，每周 $${o.pay}）`}</button>`;
+	return `<button data-bank="carloan" data-bank-id="${esc(id)}" data-bank-first="${'blocked' in o ? 0 : o.down}" ${why ? `disabled title="${esc(why)}"` : ''}>${'blocked' in o ? '车贷' : `车贷（首付 $${o.down}，每周 $${o.pay}）`}${why ? `<small class="why"> · ${esc(why)}</small>` : ''}</button>`;
 }
 
 /** 家具的「先买后付」按钮 */
@@ -86,7 +86,7 @@ export function bnplButton(s: PlayerState, id: string, net: number, esc: Esc): s
 	const { first, amt } = bnplSplit(net);
 	if (amt <= 0) return '';
 	const why = bnplBlocked(s.bank, dayOf(s.clock)) ?? (s.cash < first ? `第一期需要 $${first}` : '');
-	return `<button data-bank="bnpl" data-bank-id="${esc(id)}" data-bank-first="${first}" data-bank-amt="${amt}" ${why ? `disabled title="${esc(why)}"` : ''}>分 ${BANK.bnplParts} 期</button>`;
+	return `<button data-bank="bnpl" data-bank-id="${esc(id)}" data-bank-first="${first}" data-bank-amt="${amt}" ${why ? `disabled title="${esc(why)}"` : ''}>分 ${BANK.bnplParts} 期${why ? `<small class="why"> · ${esc(why)}</small>` : ''}</button>`;
 }
 
 /** 先买后付确认框的文字 */

@@ -2870,3 +2870,58 @@ test('界面：做不了的下一步（第 125 批）——工作抽屉里缺证
 	assert.match(study, /data-cert="first-aid"/);
 	assert.doesNotMatch(study, /data-goal-drawer="study"/, '已经在学习抽屉里，不再画去学习的按钮');
 });
+
+test('交互顺手（v130）：服务器出错时同步点说「服务器忙」；提交中再点有回应；留言没贴上字留在框里；没直达给出中转站的出发按钮', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'ux-v130-a', '顺手');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'perth';
+	rec.state.cash = 3000;
+	data.set('save:' + a.cred.id, rec);
+	const seen = { hudErr: '', busyToast: '', keptBad: '', keptOk: '', via: '', viaBtn: false };
+	let mode: '' | 'boom' | 'slow' | 'noteFail' = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		reply: async (body, res) => {
+			if (body.action === 'act' && mode === 'boom') return new Response('<html>bad gateway</html>', { status: 502 });
+			if (body.action === 'act' && mode === 'slow') { await pause(300); return res(); }
+			if (body.action === 'notes' && body.op === 'post' && mode === 'noteFail') return new Response(JSON.stringify({ ok: false, msg: '今天已经在这里留过言了，明天再来。', notes: [] }), { status: 429 });
+			return res();
+		},
+		after: async ({ click, el, doc }) => {
+			await click({ tab: 'place' });
+			// 提交中又点了一下：说一声，不默默吞掉
+			mode = 'slow';
+			const first = click({ act: 'eat' });
+			await click({ act: 'eat' });
+			seen.busyToast = el('toast').textContent;
+			await first;
+			await pause(400);
+			// 服务器出错（5xx 不是 JSON）：顶栏不再是绿色「已同步」
+			mode = 'boom';
+			await click({ act: 'eat' });
+			seen.hudErr = el('hud').innerHTML;
+			// 留言：服务器没接下，框里的字留着；接下了才清空
+			mode = 'noteFail';
+			el('note-input').value = '珀斯的落日真好看';
+			doc.submit({ target: { id: 'note-form' }, preventDefault() {} });
+			await pause(60);
+			seen.keptBad = el('note-input').value;
+			mode = '';
+			doc.submit({ target: { id: 'note-form' }, preventDefault() {} });
+			await pause(60);
+			seen.keptOk = el('note-input').value;
+			// 没有直达：珀斯去玛格丽特河，先去哪一站、那一段的出发按钮
+			await click({ tab: 'go' });
+			await click({ loc: 'margaret-river' });
+			seen.via = el('panel').innerHTML;
+		},
+	});
+	assert.match(seen.hudErr, /class="sync-dot tone-mid"[^>]*>服务器忙</);
+	assert.doesNotMatch(seen.hudErr, />已同步</);
+	assert.match(seen.busyToast, /上一件事还在提交，稍等一下/);
+	assert.equal(seen.keptBad, '珀斯的落日真好看', '没贴上：字还在');
+	assert.equal(seen.keptOk, '', '贴上了：清空');
+	assert.match(seen.via, /从珀斯没有直达玛格丽特河的路线：先去<b>[^<]+<\/b>/);
+	assert.match(seen.via, /data-go="[a-z-]+" data-mode="[a-z]+">出发去/);
+	assert.doesNotMatch(seen.via, /需要先到别处中转/);
+});
