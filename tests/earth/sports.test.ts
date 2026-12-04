@@ -312,7 +312,7 @@ test('海上比赛遇风暴取消：退原价报名费、去掉报名、不能�
 	assert.deepEqual(c.state.sport.entries, []);
 	assert.equal(c.state.sport.results.length, 0);
 	assert.equal(runRace(c.state, WORLD, r.id).ok, false, '取消后不能再退一次钱');
-	// 卡片（v126）：报了名又取消的，过了发令时段也不算「错过」，「参赛」按钮还在（点了退钱）
+	// 卡片（v127）：报了名又取消的，过了发令时段也不算「错过」，「参赛」按钮还在（点了退钱）
 	const lateStorm = at(s, d, r.start[1] + 2);
 	const lh = sportsCard(lateStorm, WORLD, esc);
 	assert.match(lh, new RegExp(`data-sport="race" data-sport-id="${r.id}"`));
@@ -574,7 +574,7 @@ test('运动卡摘要只数还没比的（和地点抽屉的摘要一致）', ()
 	assert.ok(racesSoon(s, WORLD).some((o) => o.done), '前提：今天这一届已经比过');
 });
 
-test('运动卡摘要 v126：今天比过的那届不算下一场；报过名的写「已报名」', () => {
+test('运动卡摘要 v127：今天比过的那届不算下一场；报过名的写「已报名」', () => {
 	const p5 = race('park-5k');
 	// 找一个只有 parkrun 的周六（别的比赛不在当天）
 	let day = 0;
@@ -605,7 +605,7 @@ test('运动卡摘要 v126：今天比过的那届不算下一场；报过名的
 	assert.ok(sportsCard(entered.state, WORLD, esc).includes(`<span class="muted">${esc(`下一场：${r.name} · 明天（已报名）`)}</span></summary>`), '卡片标题就是这句摘要');
 });
 
-test('运动卡 v126：不能参赛的原因写在按钮下面、不在举办地给「怎么去」、这里能练给「去练」', () => {
+test('运动卡 v127：不能参赛的原因写在按钮下面、不在举办地给「怎么去」、这里能练给「去练」', () => {
 	const r = race('city-coast-12k');
 	const d = raceDay(r);
 	// 比赛当天、人在别处：原因看得见，有「怎么去」
@@ -632,7 +632,7 @@ test('运动卡 v126：不能参赛的原因写在按钮下面、不在举办地
 	assert.doesNotMatch(ph, /数值待平衡/);
 });
 
-test('运动卡 v126：换俱乐部按钮写「换到这家」、提示原会费不退；成绩只给最好那条标「个人最好」', () => {
+test('运动卡 v127：换俱乐部按钮写「换到这家」、提示原会费不退；成绩只给最好那条标「个人最好」', () => {
 	const here = CLUBS.filter((c) => c.loc === 'perth');
 	assert.ok(here.length >= 2, '前提：珀斯至少两家俱乐部');
 	const [a, b] = here;
