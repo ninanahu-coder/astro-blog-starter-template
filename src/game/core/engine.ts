@@ -2118,10 +2118,11 @@ function settleBankWeek(state: PlayerState, before: { id: string; loan: number }
 	if (inDefault(state.bank)) addMoodlet(state, 'debt-collection');
 }
 
-/** 从名下移除一套房；如果正住在里面则搬出（家具折现） */
-function removeProperty(state: PlayerState, id: string) {
-	if (state.home?.owned === id) vacate(state);
+/** 从名下移除一套房；如果正住在里面则搬出（家具折现），返回家具折了多少钱 */
+function removeProperty(state: PlayerState, id: string): number {
+	const sold = state.home?.owned === id ? vacate(state) : 0;
 	state.properties = state.properties.filter((p) => p.id !== id);
+	return sold;
 }
 
 export interface PropertyOffer {
@@ -2182,9 +2183,10 @@ export function sellProperty(prev: PlayerState, id: string): ActionResult {
 	if (!def || !mine) return fail(prev, '你没有这套房。');
 	const state = clone(prev);
 	const got = saleProceeds(def, mine.loan);
-	removeProperty(state, id);
+	const lived = prev.home?.owned === id;
+	const furn = removeProperty(state, id);
 	state.cash += got;
-	const msg = `卖掉了${def.name}，${saleNote(def, mine.loan)}。`;
+	const msg = `卖掉了${def.name}，${saleNote(def, mine.loan)}。${lived ? `这是你住的房子，已经搬出来了${furn ? `，家具折现 $${furn}` : ''}；记得另找住处。` : ''}`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
