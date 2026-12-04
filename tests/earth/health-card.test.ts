@@ -1,4 +1,4 @@
-// 今天页健康卡（v137）：推荐下一步、流程条、病程进度、价钱拆分、最近能看病的地方、就医后的提示。
+// 今天页健康卡（v140）：推荐下一步、流程条、病程进度、价钱拆分、最近能看病的地方、就医后的提示。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyAction } from '../../src/game/core/actions.ts';
