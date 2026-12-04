@@ -698,8 +698,10 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		// 成长页资料分页、任务卡下面：今天到现在（同一张收据，没有「知道了」）
 		await click({ tab: 'grow' });
 		assert.match(panel(), new RegExp(`<div class="card receipt"><h3>今天到现在（第 ${today + 1} 天）</h3><ul class="rc-list"><li class="rc-row flat"><span class="rc-k">现金</span><span class="rc-v">没变</span></li></ul><p class="rc-total">这段日子没有记到长进。</p><p class="muted">过了午夜`));
-		await click({ growtab: 'shelf' });
-		assert.ok(!panel().includes('今天到现在'), '只在资料分页');
+		for (const other of ['wallet', 'shelf']) {
+			await click({ growtab: other });
+			assert.ok(!panel().includes('今天到现在'), `只在资料分页（${other} 没有）`);
+		}
 		await click({ tab: 'place' });
 		/** 把服务端的存档改一下，等页面同步回来、面板里出现 want */
 		const resync = async (edit: (st: any) => void, want: RegExp, tabId = 'place') => {
