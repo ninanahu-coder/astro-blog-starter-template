@@ -80,7 +80,8 @@ test('买东西与用东西', () => {
 });
 
 test('等级', () => {
-	assert.deepEqual(level(0), { lv: 1, title: '新来的', next: 10 });
+	assert.deepEqual(level(0), { lv: 1, title: '新来的', next: 10, floor: 0 });
+	assert.equal(level(30).floor, 25, '这一级从多少声望起（升级进度条从这里算）');
 	assert.equal(level(25).lv, 3);
 	assert.equal(level(9999).next, null);
 });

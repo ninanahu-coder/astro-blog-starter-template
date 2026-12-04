@@ -29,7 +29,7 @@ test('复核修正：减少动态效果时不显示飘字；事件结果页开�
 	assert.match(PAGE, /html\.calm \.ring-delta, html\.calm \.cash-delta \{ display: none; \}/);
 	assert.match(PAGE, /if \(drawer && (?:!lbAsk && )?!eventResult && !\(state && getPendingEvent\(state\)\)\) \{ closeDrawer\(\); return; \}/); // 合并排行榜后多了「上榜提示盖着时不关」
 	assert.match(PAGE, /if \(drawer && (?:!lbAsk && )?!eventResult && (?:!stampQueue\.length && )?e\.target === \$\('modal'\)/); // v116：结算卡盖着时也不关
-	assert.match(PAGE, /if \(stampQueue\.length && !eventResult\) \{ stampQueue\.shift\(\); render\(\); return; \}[^\n]*\n\s*if \(drawer && /, 'Esc 先收结算卡，再轮到抽屉');
+	assert.match(PAGE, /if \(stampQueue\.length && !eventResult\) \{ stampQueue\.shift\(\); render\(\); return; \}[^\n]*\n(?:\s*if \(csPreview && !eventResult[^\n]*\n)?\s*if \(drawer && /, 'Esc 先收结算卡，再轮到抽屉（中间可以有 v124 分享图预览那一行）');
 });
 
 test('复核修正：「刚才」的环变化只给今天页用一次，换页、后台同步换存档时清掉', () => {
