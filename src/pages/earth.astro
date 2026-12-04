@@ -991,7 +991,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { lowCashConfirm } from '../game/ui/cash-confirm.ts';
 			import { flatHtml } from '../game/ui/flatmates.ts';
 			import { activeMates, getFlatEvent } from '../game/core/flatmates.ts';
-			import { taxCard } from '../game/ui/tax.ts';
+			import { lodgeConfirmText, taxCard, taxNudge } from '../game/ui/tax.ts';
 			import { swapCard } from '../game/ui/secondhand.ts';
 			import { buyCost, swapBoard } from '../game/core/secondhand.ts';
 			import type { SwapKind } from '../game/data/secondhand.ts';
@@ -2534,6 +2534,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 今天的心愿里有在这里就能完成的
 				const hr = Math.floor((s.clock % 1440) / 60);
 				const night = hr >= 22 || hr < 6;
+				const nudge = taxNudge(s);
 				const wishAct = s.wishes.map((id) => getWish(id)).flatMap((w) => (w && w.done.t === 'activity' ? w.done.ids.map((aid) => ({ w, act: open.find((x) => x.id === aid) })) : [])).find((x) => x.act);
 				if (v < 40) fixNeed();
 				else if (short && canWork) { title = '周结算钱不够'; text = `还差 $${short.toLocaleString()}，正好在工作的地方，先上个班`; btn = '上班'; attr = 'data-job="work"'; }
@@ -2549,6 +2550,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					else if (bed) { text = `在${esc(loc.name)}找个地方过夜`; suggestAct(bed); }
 					else { text = '这里没地方过夜，换个地方看看'; btn = '去出行'; attr = 'data-tab="go"'; }
 				}
+				// 税务（TFN、报税）：不急的需求之后、上班之前；文案是纯文字，这里转义
+				else if (nudge) { title = esc(nudge.title); text = esc(nudge.text); btn = esc(nudge.btn); attr = nudge.attr; }
 				else if (canWork) { title = '该上班了'; text = '状态不错，正好在工作的地方'; btn = '上班'; attr = 'data-job="work"'; }
 				else if (wishAct) { title = '完成一个心愿'; text = `「${esc(wishAct.w!.text)}」在这里就能做到`; suggestAct(wishAct.act!); }
 				else { title = '状态不错'; text = s.wishes.length ? `今天还有 ${s.wishes.length} 个心愿没完成` : '出去走走，看看会遇到什么'; btn = '去出行'; attr = 'data-tab="go"'; }
@@ -3019,7 +3022,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const doHtml = `${vanHtml ? `<div class="list">${vanHtml}</div>` : ''}<div class="list"${vanHtml ? ' style="margin-top:8px"' : ''}>${openActs.map(actRow).join('') || '<p class="muted">现在这里没有能做的事。</p>'}</div>
 					${laterActs.length ? `<details class="later-acts"><summary>稍后开门或现在做不了 · ${laterActs.length} 项</summary><div class="list">${laterActs.map(actRow).join('')}</div></details>` : ''}`;
 				const favorHere = people.some((p) => p.favor);
-				const sportSoon = sportsSummary(s, region); // 运动和比赛：抽屉摘要写下一场比赛（v129 起写名字和哪天，不再只写场数）
+				const sportSoon = sportsSummary(s, region); // 运动和比赛：抽屉摘要写下一场比赛（v130 起写名字和哪天，不再只写场数）
 				const groups: [string, LucideName, string, string, string][] = [
 					['do', 'sparkles', '做事', doHtml, `现在能做 ${openActs.length + (vanHtml ? 1 : 0)} 项${laterActs.length ? ` · 稍后 ${laterActs.length} 项` : ''}`],
 					['shop', 'shopping-bag', '买东西', groceryHtml(s, region, esc) + shopHtml + (on('garage') ? swapCard(s, region) : ''), [groceriesAt(s, region).length ? '食材' : '', on('garage') && swapBoard(s, region) ? '换手墙' : '', shop.length ? `${shop.length} 件${shop.some((x) => x.markdown) ? ' · 有打折' : ''}` : ''].filter(Boolean).join(' · ')],
@@ -4388,7 +4391,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (!op) return;
 					if (op === 'abn' && !confirm('注册 ABN 后，街头表演算个体户生意收入：挣得更多，但报税时要交税。确定？')) return;
 					const ret = op === 'lodge' ? returnPreview(state) : null;
-					if (ret && !confirmLowCash('报税补税', Math.min(state.cash, Math.max(0, ret.due + ret.penalty)))) return;
+					// 退税直接报；要补税时写清楚补多少、现金够不够、不够怎么分期
+					const ask = ret ? lodgeConfirmText(ret, state.cash, weeklyCosts(state).rent) : undefined;
+					if (ask && !confirm(ask)) return;
 					act({ t: 'tax', op }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if (d.wall) {
