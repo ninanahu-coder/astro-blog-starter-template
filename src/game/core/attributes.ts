@@ -169,10 +169,10 @@ const LEVELS = [0, 10, 25, 50, 90, 150, 240, 360, 520, 720];
 const TITLES = ['新来的', '过客', '常客', '熟面孔', '本地通', '老资格', '传说中的人', '远近闻名', '活地图', '土生土长'];
 
 /** 声望 → 等级与称号 */
-export function level(respect: number): { lv: number; title: string; next: number | null } {
+export function level(respect: number): { lv: number; title: string; next: number | null; floor: number } {
 	let lv = 0;
 	while (lv + 1 < LEVELS.length && respect >= LEVELS[lv + 1]) lv++;
-	return { lv: lv + 1, title: TITLES[lv], next: LEVELS[lv + 1] ?? null };
+	return { lv: lv + 1, title: TITLES[lv], next: LEVELS[lv + 1] ?? null, floor: LEVELS[lv] };
 }
 
 /** 特质组合是否合法：数量、去重、存在、互斥 */

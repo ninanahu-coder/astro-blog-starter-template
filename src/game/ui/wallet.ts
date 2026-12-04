@@ -5,6 +5,7 @@ import { CAREERS } from '../data/careers.ts';
 import { CERTS } from '../data/certs.ts';
 import { PROGRAMS, credentialName } from '../data/education.ts';
 import type { PlayerState, Region, Where } from '../core/types.ts';
+import { hoursLabel } from '../core/time.ts';
 
 type Esc = (v: unknown) => string;
 
@@ -60,7 +61,7 @@ export function walletEntries(s: PlayerState, region: Region): WalletEntry[] {
 			const where = placesText(region, p.where);
 			if (course) how = `签证课程在读，第 ${course.end + 1} 天毕业`;
 			else if (n > 0) how = `在读，已上 ${Math.min(n, p.sessions)}/${p.sessions} 次课`;
-			else how = `${p.sessions} 次课，每次 $${p.fee}${miss ? `，要先有${credentialName(miss)}` : ''}`;
+			else how = `${p.sessions} 次课，每次 $${p.fee}，每天最多上一次${p.hours ? `（${hoursLabel(p.hours)}）` : ''}${miss ? `，要先有${credentialName(miss)}` : ''}`;
 			if (!course && where) how += ` · 在${where}上课`;
 		}
 		out.push({ id: p.award, name: p.name, kind: 'degree', held, opens, how });
@@ -77,7 +78,7 @@ export function walletEntries(s: PlayerState, region: Region): WalletEntry[] {
 		const opens = [...jobsNeeding(c.id), ...PROGRAMS.filter((q) => q.needs?.includes(c.id)).map((q) => `报读${q.name}`), ...(career && c.payBonus > 0 ? [`${career.name}每班工资 +${Math.round(c.payBonus * 100)}%`] : [])];
 		const where = placesText(region, c.where);
 		const hours = Math.round((c.minutes / 60) * 10) / 10;
-		out.push({ id: c.id, name: c.name, kind: 'cert', held, opens, how: held ? '' : `$${c.price}，${hours} 小时${where ? ` · 在${where}考` : ''}` });
+		out.push({ id: c.id, name: c.name, kind: 'cert', held, opens, how: held ? '' : `$${c.price}，${hours} 小时${c.hours ? `，每天 ${hoursLabel(c.hours)} 开课` : ''}${where ? ` · 在${where}考` : ''}` });
 	}
 	// 拿到的排前面；sort 稳定，各自保持原来的先后
 	return out.sort((a, b) => Number(b.held) - Number(a.held));
