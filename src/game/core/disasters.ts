@@ -106,7 +106,7 @@ const reaches = (w: Warning, at: WarnLevel | undefined) => at !== undefined && w
 export const warnTitle = (w: Warning) => `${HAZARDS[w.hazard].icon} ${HAZARDS[w.hazard].name} · ${WARN_LEVELS[w.level].name}`;
 
 // ---------- 玩家应对：封路、户外关闭、停工、停电 ----------
-/** 往后看几天给「按预报哪天恢复」（第 123 批，体验）。灾害由地点和游戏日决定，所以这个预报在游戏里是准的 */
+/** 往后看几天给「按预报哪天恢复」（v143，体验）。灾害由地点和游戏日决定，所以这个预报在游戏里是准的 */
 export const OUTLOOK_DAYS = 3;
 /** 关着的东西按预报哪天恢复：stillClosed(某天) 为假的第一天。只在已经关着时调用，平时不多算 */
 export function reopenNote(stillClosed: (day: number) => boolean, day: number): string {
@@ -234,7 +234,7 @@ export function incidentsFor(state: PlayerState, region: Region, fromDay: number
 }
 
 /**
- * 明天要注意的预警（第 123 批，体验）：明天新出现的、或比今天升级的，只取「注意并行动」及以上。
+ * 明天要注意的预警（v143，体验）：明天新出现的、或比今天升级的，只取「注意并行动」及以上。
  * 让玩家今天就能准备（买应急包、换地方、把要做的户外活动挪到今天）
  */
 export function tomorrowWarnings(loc: GameLocation, day: number): Warning[] {

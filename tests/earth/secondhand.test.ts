@@ -16,7 +16,7 @@ import { FURNITURE, FURNITURE_RESALE } from '../../src/game/data/furniture.ts';
 import { ITEMS } from '../../src/game/data/items.ts';
 import { VEHICLES } from '../../src/game/data/vehicles.ts';
 import { WA } from '../../src/game/data/wa.ts';
-import { swapCard } from '../../src/game/ui/secondhand.ts';
+import { offNew, riskChip, swapCard, wallConfirm } from '../../src/game/ui/secondhand.ts';
 
 const LOCS = new Set(WA.locations.map((l) => l.id));
 const at = (hour: number, day = 3) => day * 1440 + hour * 60;
@@ -362,11 +362,96 @@ test('页面：换手墙卡在「买东西」抽屉里，点击名单有 data-wa
 	assert.match(page, /else if \(d\.swap && swapPick\) \{/, '面交换物的分支还在');
 	const html = swapCard({ ...createCharacter({ id: 'w', name: 'w', avatar: '🧑', origin: 'student', region: 'wa', spawn: 'perth', seed: 1 }), clock: 600 }, WA);
 	assert.ok(html.includes('data-wall="buy"') && !html.includes('data-swap'), '换手墙卡片用 data-wall');
-	// 同一个抽屉重画时砍价勾选框照旧
-	assert.match(page, /if \(haggleOn\) \{ const h = q\('#swap-haggle'\)/);
+	// 同一个抽屉重画时：每条挂单的砍价勾选框、带 data-open-key 的折叠项按 key 放回（v142）
+	assert.match(page, /for \(const id of haggleIds\) \{ const h = q\(`\[data-wall-haggle="\$\{CSS\.escape\(id\)\}"\]`\)/);
+	assert.match(page, /for \(const k of openKeys\) \{ const d = q\(`details\[data-open-key="\$\{CSS\.escape\(k\)\}"\]`\)/);
+	assert.match(page, /details:not\(\[data-open-key\]\)/, '按序号放回的折叠卡不含带 key 的');
+	// 买的时候读的是这一条挂单自己的砍价勾选框
+	assert.match(page, /haggle: !!document\.querySelector<HTMLInputElement>\(`\[data-wall-haggle="\$\{CSS\.escape\(d\.wallId \?\? ''\)\}"\]`\)\?\.checked/);
+	// 只有有风险的交接才再问一句
+	assert.match(page, /const warn = a\.t === 'swap' \? wallConfirm\(state, region, a\) : null;\s*if \(warn && !confirm\(warn\)\) return;/);
+	assert.doesNotMatch(page, /confirm\('[^']*先转账[^']*'\)/);
+});
+
+/** 往后翻游戏日，找第一份满足条件的墙 */
+function findDay<T>(base: PlayerState, pick: (s: PlayerState) => T | undefined): { s: PlayerState; v: T } {
+	for (let day = 3; day < 400; day++) {
+		const s = { ...base, clock: at(10, day) };
+		const v = pick(s);
+		if (v !== undefined) return { s, v };
+	}
+	throw new Error('400 天里没找到');
+}
+
+test('界面 v142：挂单折叠成一行、按分类分组；砍价跟着每条挂单；不用 emoji 小旗', () => {
+	// 两个以上可疑点的多是外地挂单（看不了货），所以同一天另找一条能上门看、能砍价的本地挂单
+	const { s, v: l } = findDay(mk(), (st) => {
+		const ls = swapBoard(st, WA)?.listings ?? [];
+		return ls.some((x) => x.flags.length >= 2) ? ls.find((x) => !x.remote && !x.done && x.haggled < x.ask && x.flags.length && !buyBlocked(st, x, 'pickup') && !buyBlocked(st, x, 'prepay')) : undefined;
+	});
+	const html = swapCard(s, WA);
+	assert.ok(html.includes(`<details class="wall-item" data-open-key="wall-${l.id}">`), '每条挂单是一个带 key 的折叠项');
+	assert.ok(html.includes(`data-wall-haggle="${l.id}"`), '砍价勾选框跟着挂单 id');
+	assert.ok(!html.includes('id="swap-haggle"'), '没有全局砍价勾选框');
+	assert.ok(html.includes('<span class="wall-chip bad">'), '两个以上可疑点标红');
+	assert.ok(html.includes('<p class="wall-cat">'), '按分类分组');
+	assert.ok(html.includes('data-open-key="wall-tips"'), '防骗提示可折叠');
+	assert.ok(html.includes('<svg'), '卡片标题用 lu 图标');
+	assert.ok(!html.includes('🚩'), '不用 emoji 当界面图标');
+	// 稳妥的交接是主按钮，先转账不是
+	assert.match(html, new RegExp(`<button class="primary" data-wall="buy" data-wall-id="${l.id}"[^>]*data-wall-how="pickup">`));
+	assert.match(html, new RegExp(`<button data-wall="buy" data-wall-id="${l.id}"[^>]*data-wall-how="prepay">先转账 \\$`));
+});
+
+test('界面 v142：可疑点色块和「比新的便宜」', () => {
+	assert.ok(riskChip(0).includes('wall-chip ok'));
+	assert.ok(riskChip(1).includes('wall-chip warn') && riskChip(1).includes('1 个可疑点'));
+	assert.ok(riskChip(2).includes('wall-chip bad') && riskChip(3).includes('wall-chip bad'));
+	const good = SWAP_GOODS.find((g) => g.ref === 'mattress')!;
+	const np = newPrice(good);
+	assert.equal(offNew({ good, ask: Math.round(np * 0.4) }), 60);
+	assert.equal(offNew({ good, ask: np * 2 }), 0, '贵过新的也不写负数');
+});
+
+test('界面 v142：只有先转账、有可疑点的买家不等到账才再问一句，写明金额', () => {
+	const { s, v: l } = findDay(mk(), (st) => swapBoard(st, WA)?.listings.find((x) => !x.done && x.flags.length > 0));
+	assert.equal(wallConfirm(s, WA, { op: 'buy', id: l.id, ref: l.good.ref, how: 'pickup' }), null, '上门看货不问');
+	const msg = wallConfirm(s, WA, { op: 'buy', id: l.id, ref: l.good.ref, how: 'prepay' })!;
+	const fee = SWAP.delivery[l.good.kind];
+	assert.ok(msg.includes(`$${(l.ask + fee).toLocaleString('en-US')}`) && msg.includes(`运费 $${fee}`), msg);
+	assert.ok(msg.includes(`${l.flags.length} 个可疑点`), msg);
+	assert.equal(wallConfirm(s, WA, { op: 'buy', id: 'nope', ref: l.good.ref, how: 'prepay' }), null, '找不到挂单不问');
+	// 卖：没可疑点的买家不问；有可疑点、选了等到账不问；有可疑点、不等到账要问
+	const base = mk({ inventory: { surfboard: 1 } });
+	const { s: s2, v: i } = findDay(base, (st) => { const k = sellOffers(st, WA, 'item', 'surfboard')?.offers.findIndex((o) => o.flags.length > 0) ?? -1; return k >= 0 ? k : undefined; });
+	const offers = sellOffers(s2, WA, 'item', 'surfboard')!.offers;
+	assert.equal(wallConfirm(s2, WA, { op: 'sell', kind: 'item', ref: 'surfboard', buyer: i, verify: true }), null);
+	const warn = wallConfirm(s2, WA, { op: 'sell', kind: 'item', ref: 'surfboard', buyer: i, verify: false })!;
+	assert.ok(warn.includes(`买家 ${i + 1} 有 ${offers[i]!.flags.length} 个可疑点`), warn);
+	const { s: s3, v: j } = findDay(base, (st) => { const k = sellOffers(st, WA, 'item', 'surfboard')?.offers.findIndex((o) => o.flags.length === 0) ?? -1; return k >= 0 ? k : undefined; });
+	assert.equal(wallConfirm(s3, WA, { op: 'sell', kind: 'item', ref: 'surfboard', buyer: j, verify: false }), null, '没可疑点的买家一键成交');
+});
+
+test('界面 v142：卖东西时没可疑点的买家一个「当面成交」，有可疑点的默认等到账', () => {
+	const base = mk({ inventory: { surfboard: 1 } });
+	const { s } = findDay(base, (st) => { const o = sellOffers(st, WA, 'item', 'surfboard')?.offers; return o && o.some((x) => x.flags.length) && o.some((x) => !x.flags.length) ? true : undefined; });
+	const html = swapCard(s, WA);
+	assert.ok(html.includes('data-open-key="wall-sell-item-surfboard"'));
+	assert.match(html, /<button class="primary" data-wall="sell"[^>]*data-wall-verify="0">当面成交<\/button>/);
+	assert.match(html, /<button class="primary" data-wall="sell"[^>]*data-wall-verify="1">等钱到账再交货<\/button><button class="wall-link" data-wall="sell"[^>]*data-wall-verify="0">不等了，直接交货<\/button>/);
 });
 
 test('买车的消息不会写成「二手二手轿车」（合并 main 后复核）', () => {
 	const src = readFileSync(new URL('../../src/game/core/secondhand.ts', import.meta.url), 'utf8');
 	assert.doesNotMatch(src, /`[^`]*二手\$\{l\.name\}/);
+});
+
+test('界面 v142：买家具会顶掉同一位置的旧家具时，详情里写明替换谁、折现多少（合并 main 的 v134 后）', () => {
+	const { s, v: l } = findDay(mk(), (st) => swapBoard(st, WA)?.listings.find((x) => !x.done && x.good.ref === 'mattress'));
+	const home = { type: 'room', loc: 'perth', furniture: { bed: 'kingbed' } } as PlayerState['home'];
+	const html = swapCard({ ...s, home }, WA);
+	const back = Math.round(FURNITURE.find((f) => f.id === 'kingbed')!.price * FURNITURE_RESALE);
+	const item = html.slice(html.indexOf(`data-open-key="wall-${l.id}"`));
+	assert.ok(item.slice(0, item.indexOf('</details>')).includes(`买下会替换你现在的大床套装（旧的折现 $${back}）`));
+	assert.ok(!swapCard({ ...s, home: { ...home!, furniture: {} } }, WA).includes('买下会替换'), '那个位置空着不写');
 });

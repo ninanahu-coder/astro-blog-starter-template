@@ -304,7 +304,7 @@ test('公交、火车、步行也按陆路封闭，提示写对交通方式（�
 		const { l, day } = find((l, d) => warningsOn(l, d).some((w) => HAZARDS[w.hazard].closeRoad && w.level >= (HAZARDS[w.hazard].closeRoad as number) && !HAZARDS[w.hazard].inboundOnly));
 		const other = WA.locations.find((x) => x.id !== l.id && !warningsOn(x, day).length)!;
 		const why = routeClosed(other, l, mode, day);
-		assert.ok(why && why.includes(`${what}；按预报`), `${mode}：${why}`); // 第 123 批：原因后面接「按预报哪天恢复」
+		assert.ok(why && why.includes(`${what}；按预报`), `${mode}：${why}`); // v143：原因后面接「按预报哪天恢复」
 	}
 });
 
@@ -344,7 +344,7 @@ test('真实地点打卡：本来就不能在这里干活的，停工那天也�
 	assert.match(r.msg, /对应的职业/);
 });
 
-// ---------- 第 123 批：体验（预报哪天恢复、明天的预警、撤离按钮、顶栏标签能点） ----------
+// ---------- v143：体验（预报哪天恢复、明天的预警、撤离按钮、顶栏标签能点） ----------
 test('封闭的原因带「按预报哪天恢复」，和往后几天的实际情况一致', () => {
 	assert.equal(reopenNote(() => false, 10), '按预报明天恢复');
 	assert.equal(reopenNote((d) => d < 12, 10), '按预报 2 天后恢复');

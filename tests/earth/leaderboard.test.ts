@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // 排行榜与赛季（第一版，docs/earth-game/leaderboard.md）：core 纯函数、页面卡片转义、服务端聚合/同意/复核/结算。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -13,7 +14,7 @@ import { ANIMALS } from '../../src/game/data/wildlife.ts';
 import { FISH } from '../../src/game/data/fish.ts';
 import { WA } from '../../src/game/data/wa.ts';
 import { EarthWorld } from '../../src/game/server/world.ts';
-import { lbAskHtml, lbAskPref, lbCardHtml, lbScoreText, parseLbPref, type LbData } from '../../src/game/ui/board.ts';
+import { lbAskHtml, lbAskPref, lbCardHtml, lbKey, lbScoreText, parseLbPref, parseLbUi, type LbData } from '../../src/game/ui/board.ts';
 
 const DAY = 86_400_000;
 const T0 = Date.parse('2026-11-20T04:00:00Z');
@@ -279,6 +280,55 @@ test('排行榜卡片：服务端来的名字、头像、徽章、称号、地�
 	assert.deepEqual(parseLbPref('on:1,anon:0'), { on: true, anon: false });
 	assert.equal(parseLbPref('on:2'), null);
 	assert.equal(parseLbPref('cash:1'), null);
+});
+
+test('排行榜卡片：切榜时旧榜变淡不消失、保存中禁用、出错给重试、空榜说明', () => {
+	const esc = (v: unknown) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+	const d: LbData = {
+		q: { dim: 'worth', scope: 'season', board: 'global' },
+		top: [{ rank: 1, name: '阿明', avatar: '🧑', score: 5, day: 1, me: true }],
+		me: null, total: 1, mine: { status: 'on', score: 5 },
+		season: { label: 'S3', daysLeft: 3 },
+		pref: { on: true, anon: true, region: true, friends: false },
+		titles: [], region: null,
+	};
+	const base = { loading: false, error: '', dim: 'worth', scope: 'season', board: 'global' } as const;
+	const same = lbCardHtml(d, base, esc);
+	assert.ok(!same.includes('lb-stale') && same.includes('lb-me'), '自己那行高亮');
+	assert.ok(same.includes('匿名：开') && same.includes('好友榜：关'), '开关写清现在的状态');
+	// 刚切到地区榜，新数据还在路上：旧列表留着变淡，设置先收起来
+	const stale = lbCardHtml(d, { ...base, board: 'region', loading: true }, esc);
+	assert.ok(stale.includes('lb-stale') && stale.includes('aria-busy="true"') && stale.includes('阿明'));
+	assert.ok(stale.includes('正在加载') && !stale.includes('data-lbpref'));
+	assert.ok(stale.includes('aria-pressed="true">地区'), '按钮已经切到新榜');
+	const staleErr = lbCardHtml(d, { ...base, board: 'region', error: '排行榜需要联网' }, esc);
+	assert.ok(staleErr.includes('下面还是上一个榜') && staleErr.includes('>重试</button>'));
+	const saving = lbCardHtml(d, { ...base, saving: true }, esc);
+	assert.ok(saving.includes('正在保存设置'));
+	for (const m of saving.matchAll(/<button data-lbpref="[^"]*"([^>]*)>/g)) assert.ok(m[1].includes('disabled'), m[0]);
+	assert.ok(!same.match(/<button data-lbpref="[^"]*"[^>]*disabled/), '平时不禁用');
+	const err = lbCardHtml(null, { ...base, error: '排行榜需要联网' }, esc);
+	assert.ok(err.includes('>重试</button>') && err.includes('data-board'));
+	assert.ok(!lbCardHtml(null, { ...base, loading: true, error: '旧错误' }, esc).includes('重试'), '加载中不显示上次的错误');
+	const friends = lbCardHtml({ ...d, q: { ...d.q, board: 'friends' }, top: [] }, { ...base, board: 'friends' }, esc);
+	assert.ok(friends.includes('常遇见的人里还没有人上榜'));
+	assert.equal(lbKey({ dim: 'dex', scope: 'all', board: 'friends' }), 'dex|all|friends');
+	assert.deepEqual(parseLbUi(null), { dim: 'worth', scope: 'season', board: 'global' });
+	assert.deepEqual(parseLbUi('{"dim":"dex","scope":"all","board":"friends"}'), { dim: 'dex', scope: 'all', board: 'friends' });
+	assert.deepEqual(parseLbUi('{"dim":"contest","scope":"all","board":"x"}'), { dim: 'contest', scope: 'season', board: 'global' }, '比赛只有赛季榜');
+	assert.deepEqual(parseLbUi('{"dim":"__proto__"}'), { dim: 'worth', scope: 'season', board: 'global' });
+	assert.deepEqual(parseLbUi('坏数据'), { dim: 'worth', scope: 'season', board: 'global' });
+});
+
+test('页面：切榜先用缓存、退出要确认、保存中不重发、回答提示说去哪里改', () => {
+	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	assert.match(src, /const hit = boardCache\.get\(lbKey\(lbUi\)\);/);
+	assert.ok(!/board = null;\s*renderPanel\(\);\s*loadBoard\(true\);/.test(src), '切榜不再把榜单清空');
+	assert.match(src, /if \(p\.on === false && !confirm\(/);
+	assert.match(src, /if \(!cred \|\| credBad \|\| boardSaving\) return;/);
+	assert.match(src, /store\.set\(LB_UI_KEY, JSON\.stringify\(lbUi\)\)/);
+	assert.match(src, /boardCache\.clear\(\); \/\/ 上榜设置会影响每个榜/);
+	assert.match(src, /想上榜时去「社交」页的排行榜/);
 });
 
 // ---------- 服务端 ----------
@@ -594,7 +644,7 @@ test('服务端排行榜：旧格式的榜单记录（没有 stats）开新赛�
 });
 
 test('页面：切榜时旧请求的结果作废并重拉；上榜提示盖着抽屉时 Esc、点遮罩不关抽屉；提示弹窗换扁平 emoji（合并 main 后复核）', async () => {
-	const { readFileSync } = await import('node:fs');
+
 	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
 	const fn = src.slice(src.indexOf('async function loadBoard('), src.indexOf('async function setBoardPref('));
 	assert.match(fn, /if \(boardLoading\) \{ if \(force\) boardAgain = true; return; \}/, '请求在路上时的强制刷新不丢');
