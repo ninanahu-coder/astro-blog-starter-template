@@ -647,6 +647,9 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		// 选完先看结果页：弹窗还开着、仍然锁住背后，点「继续」才关闭
 		assert.match(el('modal').innerHTML, /结果/);
 		assert.match(el('modal').innerHTML, /data-result-close/);
+		// v123：结果页写选了哪一项；这一项没有检定也不靠运气，不显示检定结果
+		assert.match(el('modal').innerHTML, /<p class="ev-chosen">你选了：掏零食喂它<\/p>/);
+		assert.doesNotMatch(el('modal').innerHTML, /检定 · |运气/);
 		assert.equal(el('game').inert, true, '结果页也锁住背后');
 		// 键盘：结果页按 Esc 等于点「继续」（弗里曼特尔那段已经点过「继续」按钮）
 		const panelFocus = el('panel').focused;
