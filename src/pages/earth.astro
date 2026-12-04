@@ -163,6 +163,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			body.busy-slow #panel, body.busy-slow #modal { opacity: 0.6; transition: opacity 160ms ease-out; }
 			body.busy-slow #tabs { background-image: linear-gradient(90deg, transparent, var(--accent), transparent); background-repeat: no-repeat; background-size: 40% 3px; background-position: -60% 0; animation: busy-bar 1.1s linear infinite; }
 			@keyframes busy-bar { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+			.lb-stale { opacity: 0.5; transition: opacity 0.15s; }
+			.row.lb-me { background: var(--card2); border-radius: 12px; outline: 1px solid var(--accent); }
+			@media (prefers-reduced-motion: reduce) { .lb-stale { transition: none; } }
 			button { font: inherit; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
 			button:disabled { opacity: 0.5; cursor: not-allowed; }
 			button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
@@ -1005,7 +1008,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { bankDebt } from '../game/core/credit.ts';
 			import { bizCard } from '../game/ui/business.ts';
 			import { gigsAt } from '../game/core/business.ts';
-			import { lbAskHtml, lbAskPref, lbCardHtml, parseLbPref, type LbData, type LbDimId } from '../game/ui/board.ts';
+			import { lbAskHtml, lbAskPref, lbCardHtml, lbKey, parseLbPref, parseLbUi, type LbData, type LbDimId } from '../game/ui/board.ts';
 			import { worldCard } from '../game/ui/world.ts';
 			import { loanRateMult, rentOn } from '../game/core/world.ts';
 			import { lu } from '../game/ui/lu.ts';
@@ -1423,9 +1426,12 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let board: LbData | null = null;
 			let lbAsk = false; // 要不要弹上榜提示（服务端说这个角色还没有上榜设置）
 			let lbAskDone = false; // 这次打开已经回答过：回答还在路上时，后台同步带回的 lbAsk 不再弹
-			const lbUi: { dim: LbDimId; scope: 'all' | 'season'; board: 'global' | 'region' | 'friends' } = { dim: 'worth', scope: 'season', board: 'global' };
+			const LB_UI_KEY = 'earth-lb-ui'; // 上次看的是哪个榜（只存本机）
+			const lbUi = parseLbUi(store.get(LB_UI_KEY));
+			const boardCache = new Map<string, { d: LbData; at: number }>(); // 每个榜各自缓存一分钟：切回刚看过的榜立刻显示
 			let boardAt = 0;
 			let boardLoading = false;
+			let boardSaving = false; // 上榜设置正在保存：按钮先禁用，免得连点发两次
 			let boardError = '';
 			let boardAgain = false; // 请求还在路上时又要强制刷新（切了榜、改了上榜设置）：这次回来后再拉一次
 			async function loadBoard(force = false) {
@@ -1439,7 +1445,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 回来时玩家已经切到别的榜：这份结果作废，按现在的条件再拉（合并 main 后复核）
 					if (q.dim !== lbUi.dim || q.scope !== lbUi.scope || q.board !== lbUi.board) boardAgain = true;
 					else {
-						if (data?.ok && Array.isArray(data.top) && data.q && data.mine && data.season && data.pref) { board = data as LbData; boardError = ''; }
+						if (data?.ok && Array.isArray(data.top) && data.q && data.mine && data.season && data.pref) { board = data as LbData; boardError = ''; boardCache.set(lbKey(q), { d: board, at: Date.now() }); }
 						else boardError = data?.msg || '排行榜暂时拿不到';
 						boardAt = Date.now();
 					}
@@ -1451,15 +1457,21 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (boardAgain) { boardAgain = false; return loadBoard(true); }
 				if (tab === 'social') renderPanel();
 			}
-			async function setBoardPref(pref: Record<string, boolean>) {
-				if (!cred || credBad) return;
+			async function setBoardPref(pref: Record<string, boolean>, done?: (msg: string) => string) {
+				if (!cred || credBad || boardSaving) return;
+				boardSaving = true;
+				if (tab === 'social') renderPanel();
 				try {
 					const { data } = await api({ action: 'boardpref', id: cred.id, key: cred.key, pref });
-					toast(data?.msg || '设置没保存上');
+					if (data?.ok) toast(done ? done(data.msg) : data.msg);
+					else toast(data?.msg || '设置没保存上，再点一次试试', true);
 				} catch {
-					toast('需要联网');
+					toast('设置需要联网才能保存', true);
 				}
+				boardSaving = false;
+				boardCache.clear(); // 上榜设置会影响每个榜
 				loadBoard(true);
+				if (tab === 'social') renderPanel();
 			}
 			// 共同事件：同一地点的大厅列表（服务端为准）；打开社交页和收到在线频道的提醒时拉取
 			type CoopLobby = { id: string; coop: string; loc?: string; host: boolean; mine: boolean; away?: boolean; starting?: boolean; members: { name: string; avatar: string; role: number; me: boolean }[] };
@@ -3027,7 +3039,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					['do', 'sparkles', '做事', doHtml, `现在能做 ${openActs.length + (vanHtml ? 1 : 0)} 项${laterActs.length ? ` · 稍后 ${laterActs.length} 项` : ''}`],
 					['shop', 'shopping-bag', '买东西', groceryHtml(s, region, esc) + shopHtml + (on('garage') ? swapCard(s, region) : ''), [groceriesAt(s, region).length ? '食材' : '', on('garage') && swapBoard(s, region) ? '换手墙' : '', shop.length ? `${shop.length} 件${shop.some((x) => x.markdown) ? ' · 有打折' : ''}` : ''].filter(Boolean).join(' · ')],
 					['work', 'briefcase-business', '工作', workHtml + careerRoutesHtml + bizCard(s, region, esc), [workHere ? `${esc(career!.name)} · ${shiftWhy ? '现在不能上班' : '可以上班'}` : offers.length ? `${offers.length} 个职位在招` : '', gigsAt(s, region).length ? `${gigsAt(s, region).length} 份副业` : '', s.biz.shop ? `你的店${s.biz.shop.debt ? ` · 欠款 $${s.biz.shop.debt}` : ''}` : ''].filter(Boolean).join(' · ')],
-					['home', 'house', '住处', homeHtml + flatAwayHtml, [homeHere ? `你的${esc(homeHere.name)}` : rentals.length ? `${rentals.length} 处可租` : '', s.rental.claim ? `押金扣款待处理 $${s.rental.claim.amount}` : '', ...flatSummary(s).map(esc)].filter(Boolean).join(' · ')], // 室友：要你处理的排前面（v130）
+					['home', 'house', '住处', homeHtml + flatAwayHtml, [homeHere ? `你的${esc(homeHere.name)}` : rentals.length ? `${rentals.length} 处可租` : '', s.rental.claim ? `押金扣款待处理 $${s.rental.claim.amount}` : '', ...flatSummary(s).map(esc)].filter(Boolean).join(' · ')], // 室友：要你处理的排前面（v132）
 					['people', 'users', '这里的人', peopleHtml, people.length ? `${people.length} 位在这里${favorHere ? ' · 有人托你帮忙' : ''}` : '现在没人在'],
 					['fun', 'ticket', '体验和爱好', expHtml + volHtml + sportsCard(s, region, esc) + (on('hobby') ? photoQuestHtml + fishHtml + hobbyHtml + skyCard(s) : ''), [exps.length ? `${exps.length} 项体验` : '', vols.length ? `${vols.length} 项志愿` : '', sportSoon ? `${sportSoon} 场比赛快到了` : '', on('hobby') && pq ? '摄影任务' : '', on('hobby') && spot ? '能钓鱼' : '', on('hobby') && hobbyOpts.length ? `${hobbyOpts.length} 个爱好` : ''].filter(Boolean).join(' · ') || '看看星空'],
 					['study', 'graduation-cap', '学习', on('study') ? courseHtml + certHtml + studyHtml : '', [courses.length ? `${courses.length} 门课` : '', certs.length ? `${certs.length} 个证书` : '', programs.length ? `${programs.length} 个学历` : ''].filter(Boolean).join(' · ')],
@@ -3540,7 +3552,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 
 			function boardCard() {
 				loadBoard();
-				return lbCardHtml(board, { loading: boardLoading, error: boardError, ...lbUi }, esc);
+				return lbCardHtml(board, { loading: boardLoading, error: boardError, saving: boardSaving, ...lbUi }, esc);
 			}
 
 			// 手机上打字麻烦：本地频道的快捷短语，点一下直接发
@@ -4109,7 +4121,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			});
 			document.addEventListener('click', (e) => {
 				gestured = true;
-				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-growtab],[data-rename],[data-cs-card],[data-cs-share],[data-cs-save],[data-cs-close],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go]');
+				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-growtab],[data-rename],[data-cs-card],[data-cs-share],[data-cs-save],[data-cs-close],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-grocery-recipe],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go]');
 				// 打开了环境音或音乐、但还没出过声：第一次点页面任何地方时解锁音频（浏览器的自动播放限制）
 				if (!audio && (prefs.ambience || prefs.music)) { try { ensureAudio(); } catch {} syncScene(); }
 				if (!t || !state || (t as HTMLButtonElement).disabled) return;
@@ -4434,7 +4446,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					act(a).then((r) => { if (r) { toast(r.msg); render(); } });
 				}
 				else if (d.flat) {
-					if (d.flat === 'askout' && !confirm(askOutConfirm(state, d.flatMate!))) return; // 写清是谁、哪天走、房租怎么变（v130）
+					if (d.flat === 'askout' && !confirm(askOutConfirm(state, d.flatMate!))) return; // 写清是谁、哪天走、房租怎么变（v132）
 					if (d.flat === 'resolve') {
 						const choice = state.flatshare.ev && getFlatEvent(state.flatshare.ev.id)?.choices[+d.flatChoice!];
 						const cost = (choice?.cost ?? 0) + (choice?.lend ?? 0);
@@ -4446,8 +4458,13 @@ const cardLines = guilloche(400, 260, 14, 9);
 					act(a).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if (d.cook || d.host) {
-					const a: GameAction = d.cook ? { t: 'home', op: 'cook', recipe: d.cook } : { t: 'home', op: 'host', recipe: d.host! };
+					// data-cook-buy：缺的食材先一趟买齐再做（钱不够的确认已由 data-cash-cost 统一处理）
+					const buy = d.cookBuy ? { buy: true as const } : {};
+					const a: GameAction = d.cook ? { t: 'home', op: 'cook', recipe: d.cook, ...buy } : { t: 'home', op: 'host', recipe: d.host!, ...buy };
 					act(a).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
+				}
+				else if (d.groceryRecipe) {
+					act({ t: 'grocery', recipe: d.groceryRecipe }).then((r) => { if (r) { toast(r.msg); render(); } });
 				}
 				else if (d.grocery) {
 					const n = Number(d.n) || 1;
@@ -4580,18 +4597,27 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (k === 'dim' && ['worth', 'places', 'dex', 'respect', 'contest'].includes(v)) lbUi.dim = v as LbDimId;
 					else if (k === 'scope' && (v === 'all' || v === 'season')) lbUi.scope = v;
 					else if (k === 'board' && (v === 'global' || v === 'region' || v === 'friends')) lbUi.board = v;
-					board = null;
-					renderPanel();
-					loadBoard(true);
+					if (lbUi.dim === 'contest') lbUi.scope = 'season';
+					store.set(LB_UI_KEY, JSON.stringify(lbUi));
+					// 刚看过的榜直接拿缓存；没有就先留着旧榜（变淡），新榜到了再换，页面不会突然塌下去
+					const hit = boardCache.get(lbKey(lbUi));
+					if (hit && Date.now() - hit.at < 60_000) { board = hit.d; boardError = ''; renderPanel(); }
+					else { renderPanel(); loadBoard(true); }
 				}
-				else if (d.lbpref) { const p = parseLbPref(d.lbpref); if (p) setBoardPref(p); }
+				else if (d.lbpref) {
+					const p = parseLbPref(d.lbpref);
+					if (!p) return;
+					if (p.on === false && !confirm('退出排行榜？你的名字会从所有榜上拿掉，赛季奖励也不再发。以后随时可以重新上榜。')) return;
+					setBoardPref(p);
+				}
 				else if (d.lbask) {
 					const p = lbAskPref(d.lbask);
 					if (!p) return;
 					lbAsk = false;
 					lbAskDone = true;
 					renderEvent();
-					setBoardPref(p);
+					// 回答完告诉玩家去哪里改，而不是只说「已退出排行榜」（他本来就没在榜上）
+					setBoardPref(p, (msg) => p.on ? `${msg}。在「社交」页的排行榜里随时能改` : '好的，先不上榜。想上榜时去「社交」页的排行榜');
 				}
 				else if (d.giftpick !== undefined) { giftTo = d.giftpick ? { hash: d.giftpick, name: d.giftName ?? '' } : null; sellPick = false; swapPick = null; renderPanel(); }
 				else if (d.swappick !== undefined) { swapPick = d.swappick ? { to: d.swappick, name: d.giftName ?? '' } : null; giftTo = null; sellPick = false; renderPanel(); }

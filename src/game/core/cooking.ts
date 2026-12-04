@@ -311,5 +311,139 @@ export function orderDelivery(prev: PlayerState, region: Region): ActionResult {
 	return { ok: true, state, msg: `🛵 叫了外卖，$${price}。` };
 }
 
+// ---------- 买齐再做（界面第二版：缺什么一趟买齐，可以直接接着做） ----------
+export interface ShopLine {
+	item: IngredientDef;
+	n: number; // 还缺几份
+	price: number; // 一份，已算特质折扣
+}
+
+/** 做 batches 锅还缺的食材和这里的价钱；有一样这里买不到时 unavailable 列出它们（不看营业时间和余额） */
+export function shoppingList(s: PlayerState, region: Region, r: RecipeDef, batches = 1): { lines: ShopLine[]; cost: number; unavailable: IngredientDef[] } {
+	const have = pantryCount(s);
+	const lines: ShopLine[] = [];
+	const unavailable: IngredientDef[] = [];
+	for (const [id, n] of Object.entries(needFor(r, batches))) {
+		const lack = n - (have[id] ?? 0);
+		const item = getIngredient(id);
+		if (lack <= 0 || !item) continue;
+		if (hasStore(s, region, item.store)) lines.push({ item, n: lack, price: groceryPrice(s, item) });
+		else unavailable.push(item);
+	}
+	return { lines, cost: lines.reduce((a, l) => a + l.n * l.price, 0), unavailable };
+}
+
+/** 做几锅：请客按人数，自己吃一锅 */
+const batchesFor = (s: PlayerState, r: RecipeDef, host: boolean) => (host ? hostBatches(s, r) : 1);
+
+/** 一趟买齐这道菜缺的食材能不能买；undefined 表示可以 */
+export function buyListBlocked(s: PlayerState, region: Region, id: string, host = false): string | undefined {
+	if (s.pending) return '先处理眼前的事件。';
+	const r = getRecipe(id);
+	if (!r || r.cuisine === 'basic') return '没有这道菜。';
+	const { lines, cost, unavailable } = shoppingList(s, region, r, batchesFor(s, r, host));
+	if (unavailable.length) return `这里买不到${unavailable.map((i) => i.name).join('、')}${unavailable.some((i) => i.store === 'asian') ? '（要去亚洲超市）' : ''}`;
+	if (!lines.length) return '食材都有了';
+	if (!isOpen(GROCER_HOURS, s.clock)) return `超市 ${GROCER_HOURS[0]}:00–${GROCER_HOURS[1]}:00 营业`;
+	const n = lines.reduce((a, l) => a + l.n, 0);
+	if (pantryTotal(s) + n > PANTRY_MAX) return `食材柜放不下（还能放 ${Math.max(0, PANTRY_MAX - pantryTotal(s))} 份，要 ${n} 份）`;
+	if (s.cash < cost) return `需要 $${cost}`;
+	return undefined;
+}
+
+/** 一趟买齐一道菜（请客时按一桌的量）缺的食材：一次付钱、一趟时间 */
+export function buyForRecipe(prev: PlayerState, region: Region, id: string, host = false): ActionResult {
+	const why = buyListBlocked(prev, region, id, host);
+	if (why) return fail(prev, why);
+	const r = getRecipe(id)!;
+	const { lines, cost } = shoppingList(prev, region, r, batchesFor(prev, r, host));
+	const state = clone(prev);
+	tossSpoiled(state);
+	for (const l of lines) {
+		const exp = (dayOf(state.clock) + l.item.days + 1) * 1440;
+		const row = state.cooking.pantry.find((x) => x.id === l.item.id && x.exp === exp);
+		if (row) row.n += l.n;
+		else if (state.cooking.pantry.length < PANTRY_ROWS) state.cooking.pantry.push({ id: l.item.id, n: l.n, exp });
+		else return fail(prev, '食材柜太乱了，先用掉一些。');
+	}
+	if (applyEffect(state, { cash: -cost, minutes: GROCER_MINUTES }, region)) return collapsedResult(state);
+	const msg = `🧺 为${r.name}买齐了${lines.map((l) => `${l.item.name}×${l.n}`).join('、')}，$${cost}。`;
+	log(state, msg);
+	return { ok: true, state, msg };
+}
+
+/**
+ * 缺的食材先一趟买齐，再接着做（或请客）。两步要么都成、要么什么都不改：
+ * 买完再判断能不能做（买菜花了 25 分钟，可能过了饭点），做不了就当没买。路上晕倒按晕倒结算。
+ */
+export function cookWithShopping(prev: PlayerState, region: Region, id: string, host = false): ActionResult {
+	if (prev.pending) return fail(prev, '先处理眼前的事件。');
+	const r = getRecipe(id);
+	if (!r) return fail(prev, '没有这道菜。');
+	const make = (s: PlayerState) => (host ? hostDinner(s, region, id) : cookRecipe(s, region, id));
+	// 除了缺食材以外的原因（不在家、不会做、没烤箱、请过客了……）先挡住，不白跑一趟超市
+	const other = host ? hostBlocked(prev, id, region) : cookBlocked(prev, id, region);
+	if (!other) return make(prev);
+	if (!other.startsWith('还缺')) return fail(prev, other);
+	const bought = buyForRecipe(prev, region, id, host);
+	if (!bought.ok || bought.collapsed) return bought;
+	const done = make(bought.state);
+	if (!done.ok) return fail(prev, `买完菜${done.msg.replace(/。$/, '')}，先没买。`);
+	return { ...done, msg: `${bought.msg} ${done.msg}` };
+}
+
+// ---------- 给界面用的厨房概览 ----------
+export type DishState = 'ready' | 'buy' | 'blocked' | 'locked';
+
+export interface DishView {
+	recipe: RecipeDef;
+	state: DishState; // ready 现在能做；buy 买齐就能做；blocked 有别的原因；locked 还没学会
+	why?: string; // 不能直接做的原因
+	shop?: { cost: number; lines: ShopLine[] }; // state 为 buy 时：一趟买齐要花多少
+	usesExpiring: boolean; // 用得上快过期的食材
+	quality: number;
+}
+
+/** 明天结束前就要过期的食材 id */
+export function expiringSoon(s: PlayerState): string[] {
+	const by = (dayOf(s.clock) + 2) * 1440;
+	return [...new Set(freshPantry(s.cooking.pantry, s.clock).rows.filter((r) => r.exp <= by).map((r) => r.id))];
+}
+
+/** 每道菜（不含随手做一顿）现在的状态，顺序：能做 → 买齐能做 → 其他会做的 → 没学会 */
+export function dishViews(s: PlayerState, region: Region): DishView[] {
+	const soon = new Set(expiringSoon(s));
+	const order: Record<DishState, number> = { ready: 0, buy: 1, blocked: 2, locked: 3 };
+	return RECIPES.filter((r) => r.cuisine !== 'basic').map((recipe): DishView => {
+		const usesExpiring = Object.keys(recipe.ingredients).some((id) => soon.has(id));
+		const quality = cookQuality(s, recipe);
+		if (!recipeKnown(s, recipe)) return { recipe, state: 'locked', why: unlockLabel(recipe), usesExpiring, quality };
+		const why = cookBlocked(s, recipe.id, region);
+		if (!why) return { recipe, state: 'ready', usesExpiring, quality };
+		if (!why.startsWith('还缺')) return { recipe, state: 'blocked', why, usesExpiring, quality };
+		const { cost, lines } = shoppingList(s, region, recipe);
+		const buyWhy = buyListBlocked(s, region, recipe.id); // 要另付钱的只有随手做一顿，不在这张表里
+		if (!buyWhy) return { recipe, state: 'buy', why, shop: { cost, lines }, usesExpiring, quality };
+		return { recipe, state: 'blocked', why: `${why}；${buyWhy}`, usesExpiring, quality };
+	}).sort((a, b) => order[a.state] - order[b.state]);
+}
+
+/**
+ * 推荐一道菜：先挑现在能做的（用得上快过期食材的优先，再按饱食），没有就挑买齐最便宜的。都没有返回 undefined
+ */
+export function suggestDish(views: DishView[]): DishView | undefined {
+	const score = (v: DishView) => (v.usesExpiring ? 1000 : 0) + v.recipe.hunger * v.quality;
+	const ready = views.filter((v) => v.state === 'ready').sort((a, b) => score(b) - score(a));
+	if (ready.length) return ready[0];
+	return views.filter((v) => v.state === 'buy').sort((a, b) => (a.shop!.cost - b.shop!.cost) || (b.usesExpiring ? 1 : 0) - (a.usesExpiring ? 1 : 0))[0];
+}
+
+/** 下一道靠烹饪技能解锁的菜和门槛 */
+export function nextSkillUnlock(s: PlayerState): { recipe: RecipeDef; at: number } | undefined {
+	const next = RECIPES.filter((r) => r.unlock && 'skill' in r.unlock && r.unlock.skill > s.cooking.xp)
+		.sort((a, b) => (a.unlock as { skill: number }).skill - (b.unlock as { skill: number }).skill)[0];
+	return next ? { recipe: next, at: (next.unlock as { skill: number }).skill } : undefined;
+}
+
 /** 旧入口：随手做一顿（$6，和做饭分支之前的在家做饭一样） */
 export const cookAtHome = (prev: PlayerState, region: Region): ActionResult => cookRecipe(prev, region, 'quick');
