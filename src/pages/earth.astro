@@ -466,6 +466,28 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.invest .up, .spark.up { color: var(--ok); }
 			.invest .down, .spark.down { color: var(--bad); }
 			.spark { display: block; color: var(--dim); }
+			/* 世界经济卡（第 2 期界面）：对你的影响 → 六格行情 → 新闻 */
+			.world h4 { margin: 12px 0 4px; font-size: 14px; }
+			.world .wx-you { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: var(--card2); }
+			.world .wx-you h4 { margin-top: 0; }
+			.world .wx-you ul { margin: 0; padding-left: 1.1em; }
+			.world .wx-you li { margin: 2px 0; line-height: 1.5; }
+			.world .wx-you li.up { color: var(--ok); }
+			.world .wx-you li.down { color: var(--bad); }
+			.world .wx-grid { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+			.world .wx-chip { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); min-width: 0; }
+			.world .wx-name { font-size: 13px; color: var(--dim); }
+			.world .wx-val { font-size: 17px; font-variant-numeric: tabular-nums; }
+			.world .wx-delta { font-size: 12px; }
+			.world .wx-delta.up { color: var(--ok); }
+			.world .wx-delta.down { color: var(--bad); }
+			.world .wx-delta.flat { color: var(--dim); }
+			.world .wx-chip small { font-size: 12px; color: var(--dim); }
+			.world .wx-tag { margin-left: 4px; padding: 0 6px; border-radius: 8px; background: var(--card2); color: var(--accent); font-size: 12px; font-weight: 700; line-height: 16px; display: inline-block; vertical-align: 1px; }
+			.world .new-tag { margin-left: 4px; }
+			.world .wx-older summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--dim); }
+			.world .wx-note { margin-top: 8px; font-size: 12px; }
+			.here-row .new-tag { margin: 0 2px; padding: 0 5px; border-radius: 8px; background: var(--warm); color: var(--warm-ink); font-size: 12px; font-weight: 700; line-height: 16px; display: inline-block; }
 
 			/* 今天页：角色卡与「下一步」 */
 			.me-card { display: flex; flex-direction: column; gap: 14px; }
@@ -999,7 +1021,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { bizCard } from '../game/ui/business.ts';
 			import { gigsAt } from '../game/core/business.ts';
 			import { lbAskHtml, lbAskPref, lbCardHtml, parseLbPref, type LbData, type LbDimId } from '../game/ui/board.ts';
-			import { worldCard } from '../game/ui/world.ts';
+			import { parseWorldSeen, unseenNews as unseenWorldNews, WORLD_SEEN_KEY, worldCard, worldToast } from '../game/ui/world.ts';
+			import { impactDigest, worldImpacts } from '../game/core/world-impact.ts';
 			import { loanRateMult, rentOn } from '../game/core/world.ts';
 			import { lu } from '../game/ui/lu.ts';
 			import type { LucideName } from '../game/ui/lucide-sprite.ts';
@@ -1363,8 +1386,12 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function paint(el: HTMLElement, html: string) {
 				if (setHtml(el, html)) emo?.emojify(el);
 			}
+			let toastShownAt = -Infinity;
+			/** 火险提示已排上、还没弹（行情提示要让它先） */
+			let fireToastPending = false;
 			function toast(msg: string, bad = false) {
 				const el = $('toast');
+				toastShownAt = Date.now();
 				el.textContent = msg;
 				emo?.emojify(el);
 				el.classList.remove('hidden');
@@ -1372,6 +1399,54 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (bad) { el.classList.remove('shake'); void (el as HTMLElement).offsetWidth; el.classList.add('shake'); }
 				clearTimeout(toastTimer);
 				toastTimer = window.setTimeout(() => el.classList.add('hidden'), 2600);
+			}
+
+			// ---------- 世界经济（第 2 期界面，docs/earth-game/world-events.md §12） ----------
+			/** 本机记的「看过的行情新闻到第几天」 */
+			const worldSeenNow = () => parseWorldSeen(store.get(WORLD_SEEN_KEY)).seen;
+			/** 看过世界经济卡：已读记到今天，也不再为今天以前的新闻弹提示 */
+			function markWorldSeen() {
+				if (!state) return;
+				const day = dayOf(state.clock);
+				const w = parseWorldSeen(store.get(WORLD_SEEN_KEY));
+				if (w.seen < day) store.set(WORLD_SEEN_KEY, JSON.stringify({ seen: day, toasted: Math.max(w.toasted, day) }));
+			}
+			let worldToastTimer = 0;
+			/** 和你有关、没看过的行情新闻弹一次；正在显示别的提示（动作结果）时排在它后面 */
+			let worldToastDay = -1;
+			function maybeWorldToast() {
+				if (!state || !prefs.worldToast) return;
+				const t = worldToast(dayOf(state.clock), parseWorldSeen(store.get(WORLD_SEEN_KEY)), worldImpacts(state));
+				if (!t || t.day === worldToastDay) return; // 已经在排队，不重排
+				worldToastDay = t.day;
+				clearTimeout(worldToastTimer);
+				// 行情提示让路：别的提示（火险、奖励、操作结果）正亮着或火险提示待弹时，再等一轮；
+				// 真正弹出来才记「弹过」，被挡掉的下次打开还会弹。最多等 6 轮，等不到这次就不弹
+				const show = (tries: number) => {
+					const s = state;
+					if (!s || !prefs.worldToast) { worldToastDay = -1; return; }
+					if (fireToastPending || Date.now() - toastShownAt < 3000) {
+						if (tries > 0) worldToastTimer = window.setTimeout(() => show(tries - 1), 1500);
+						else worldToastDay = -1;
+						return;
+					}
+					const w = parseWorldSeen(store.get(WORLD_SEEN_KEY));
+					const now = worldToast(dayOf(s.clock), w, worldImpacts(s));
+					worldToastDay = -1;
+					if (!now) return; // 等的这会儿已经看过世界经济卡
+					store.set(WORLD_SEEN_KEY, JSON.stringify({ ...w, toasted: now.day }));
+					toast(now.text);
+				};
+				worldToastTimer = window.setTimeout(() => show(6), 1200);
+			}
+			/** 今天页「在这里」的世界经济一行 */
+			function worldGroup(s: PlayerState): [string, LucideName, string, string, string] {
+				const day = dayOf(s.clock);
+				const impacts = worldImpacts(s);
+				const w = parseWorldSeen(store.get(WORLD_SEEN_KEY));
+				const fresh = unseenWorldNews(day, w).length;
+				const sum = esc(impactDigest(impacts, unseenWorldNews(day, { seen: -1, toasted: -1 })[0])) + (fresh ? ` · <span class="new-tag">新</span> ${fresh} 条新闻` : '');
+				return ['world', 'landmark', '世界经济', worldCard(day, { impacts, seen: w.seen, inDrawer: true }), sum];
 			}
 
 			// ---------- 存档与云同步 ----------
@@ -2168,7 +2243,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (f.id !== 'extreme' && f.id !== 'catastrophic') return;
 				const key = fireKey(s.loc, dayOf(s.clock));
 				if (parseFireSeen(store.get(FIRE_SEEN_KEY)).includes(key)) return;
+				fireToastPending = true;
 				setTimeout(() => {
+					fireToastPending = false;
 					const now = state;
 					if (!now || tab !== 'place' || document.hidden || fireKey(now.loc, dayOf(now.clock)) !== key) return;
 					const seen = parseFireSeen(store.get(FIRE_SEEN_KEY));
@@ -2980,6 +3057,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					['papers', 'circle-check', '落地清单', paperCard(s), (() => { const p = paperProgress(s); return p.total ? `${p.done}/${p.total} 办好` : ''; })()], // 证件和办事（合并 main 后放进「在这里」的抽屉，不占今天页的卡片）
 					['pet', 'paw-print', '宠物', petHtml, ps ? `${ps.def.icon} ${esc(ps.pet.name)}${petNotes(ps) ? ' · ' + esc(petNotes(ps)) : ''}` : '领养或买一只'],
 					['place', 'map-pin', esc(loc.name), placeInfo, '地点、天气、打卡点、小知识、留言板'],
+					worldGroup(s), // 世界经济（第 2 期界面）：全澳一样，放在最后；摘要写对你的影响，有没看过的新闻标「新」
 				];
 				const shown = groups.filter(([, , , html]) => html.trim());
 				placeGroups = Object.fromEntries(shown.map(([id, icon, title, html]) => [id, { icon, title, html }]));
@@ -3321,7 +3399,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						return `<div class="card"><h3>每日奖励 · 连续 ${s.daily.streak} 天</h3><div class="streak" role="img" aria-label="这一轮 7 天里已到第 ${pos} 天">${dots}</div>
 							<p style="margin-top:8px">明天接着来能领 $${tomorrow.cash}${tomorrow.full ? `（满 ${DAILY.cap} 天大礼，含额外 $${DAILY.bonus}）` : ''}。断一天从头算（$${DAILY.base} 起）。</p></div>`;
 					})(),
-					world: worldCard(dayOf(s.clock)), // 世界事件（第 43 批）
+					world: worldCard(dayOf(s.clock), { impacts: worldImpacts(s), seen: worldSeenNow() }), // 世界事件（第 43 批；第 2 期界面带「对你的影响」）
 					assets: `<div class="card"><h3>资产 · 净值 $${netWorth(s).toLocaleString()}</h3><p>现金 $${s.cash.toLocaleString()}${vdef ? ` · ${esc(vdef.name)} $${resaleValue(vdef.id, s.car.km).toLocaleString()}` : ''}${furnitureValue(s) ? ` · 家具 $${furnitureValue(s)}` : ''}${holdingsValue(s) ? ` · 理财 $${holdingsValue(s).toLocaleString()}` : ''}${bankDebt(s.bank) ? ` · 欠银行 −$${bankDebt(s.bank).toLocaleString()}` : ''}${s.tax?.debt ? ` · 欠税 −$${s.tax.debt.toLocaleString()}` : ''}${s.law?.owed ? ` · 没交的罚款 −$${s.law.owed.toLocaleString()}` : ''}</p>${estate || emptyArt('empty:estate') + '<p>还没有房产。在卡尔古利、珀斯、弗里曼特尔、玛格丽特河可以买房。</p>'}</div>${taxCard(s, esc)}`,
 					invest: investCard(s),
 					bank: bankCardHtml(s, esc), // 银行、信用分和贷款（banking.md）
@@ -3364,6 +3442,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 「更新」页（第 48 轮）：打开时记下已读；没看过的批次在标签上标「新」
 				void loadNews();
 				if (news && meTab === 'news') store.set(news.NEWS_SEEN_KEY, String(news.CHANGELOG_LATEST));
+				if (meTab === 'assets') markWorldSeen(); // 世界经济卡在资产页最后：画完这一页就算看过（卡里的「新」这次照样显示）
 				const fresh = news ? news.unseenNews(news.parseNewsSeen(store.get(news.NEWS_SEEN_KEY))) : 0;
 				const seg = `<div class="seg" role="tablist">${ME_TABS.map(([id, label]) => `<button role="tab" data-metab="${id}" class="${meTab === id ? 'on' : ''}" aria-selected="${meTab === id}">${tx(label)}${id === 'news' && fresh ? `<span class="new-tag">${tx('me.news.new')}</span>` : ''}</button>`).join('')}</div>`;
 				const bodyHtml = meTab === 'career' ? panelCareer() : meTab === 'log' ? panelLog() : meTab === 'sync' ? panelSync() : meTab === 'news' ? panelNews() : (sections[meTab] ?? sections.overview).map((k) => card[k as keyof typeof card]).join('');
@@ -3976,6 +4055,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const pid = skyPhase(getLocation(region, state.loc)!, state.clock);
 				for (const p of PERIOD_IDS) document.documentElement?.classList?.toggle('p-' + p, p === pid);
 				renderPanel(); // 里面会画顶栏和（出行页的）地图
+				maybeWorldToast();
 				renderEvent();
 				syncScene();
 				if (obPending.length) void flushOnboard();
@@ -4039,6 +4119,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (d.drawer) {
 					const g = d.drawer;
 					if (Object.hasOwn(placeGroups, g)) { drawer = g; tm.track('drawer', drawer); }
+					if (drawer === 'world') markWorldSeen();
 					sfx('tap');
 					// 「地点」抽屉里有留言板：打开时重画一遍今天页，顺带去拉最新留言
 					if (drawer === 'place') renderPanel(); else renderEvent();
@@ -4080,7 +4161,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const k = d.pref;
 					if (k === 'font' && FONT_OPTIONS.some(([v]) => v === d.val)) setPrefs({ font: d.val as Prefs['font'] });
 					else if (k === 'motion' && MOTION_OPTIONS.some(([v]) => v === d.val)) setPrefs({ motion: d.val as Prefs['motion'] });
-					else if (TIP_OPTIONS.some(([t]) => t === k)) setPrefs({ [k]: !prefs[k as 'guide' | 'recap' | 'achToast'] });
+					else if (TIP_OPTIONS.some(([t]) => t === k)) setPrefs({ [k]: !prefs[k as 'guide' | 'recap' | 'achToast' | 'worldToast'] });
 					else if (k === 'sound') { setPrefs({ sound: !prefs.sound }); sfx('ok'); }
 					else if (k === 'ambience' || k === 'music') { setPrefs({ [k]: !prefs[k] }); try { ensureAudio(); } catch {} syncScene(); }
 					else if (k === 'volume' && VOLUME_OPTIONS.some(([v]) => v === d.val)) { setPrefs({ volume: d.val as Prefs['volume'] }); syncScene(); sfx('ok'); }
