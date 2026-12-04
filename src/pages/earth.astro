@@ -371,6 +371,18 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.road-trip .wide + .wide { margin-top: 8px; }
 			.budget { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--tint-amber); color: var(--tint-amber-ink); font-size: 13px; }
 			.budget.tight { background: var(--tint-red); color: var(--tint-red-ink); }
+			/* 法律记录（v123） */
+			.law-note { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+			.law-note span { flex: 1 1 200px; }
+			.law-note .law-swap { min-height: 44px; }
+			.law-card .law-row { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); }
+			.law-card .law-row:first-of-type { border-top: 0; padding-top: 4px; }
+			.law-card .law-row small { color: var(--dim); }
+			.law-card .law-row.warn b { color: var(--tint-red-ink); }
+			.law-card .law-row button { justify-self: start; min-height: 44px; margin-top: 2px; }
+			.law-bar { display: block; height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+			.law-bar i { display: block; height: 100%; background: var(--tint-amber-ink); }
+			button.star-chip { border: 0; font: inherit; font-size: 13px; cursor: pointer; min-height: 32px; }
 			.dest .primary.wide { margin-top: 10px; }
 			.hud-row { display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; min-height: 32px; }
 			.hud-row .who { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
@@ -1344,6 +1356,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { ITEM_CATS, itemCat, sellItemBlocked, sellPrice, storesOf } from '../game/core/shop.ts';
 			import { checkScore, furnitureSets, homeComfort, weeklyCosts, getItem, getTrait, level, mood, moodTier, wantedStars, settleDay } from '../game/core/attributes.ts';
 			import { drankAt, lawSummary } from '../game/core/law.ts';
+			import { lawCardHtml, lawNextStep, lawTravelNote } from '../game/ui/law-card.ts';
 			import { MAX_TRAITS, TRAITS } from '../game/data/traits.ts';
 			import { MIND_ACTS } from '../game/core/mind.ts';
 			import { enteredLowSpell, moodCardHtml, moodChip, newWorries, worryNudge } from '../game/ui/mood-card.ts';
@@ -2725,7 +2738,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 喇叭图标：自己画的线条（喇叭 + 声波 / 叉），和 Lucide 图标同样的描边画法
 				const sndIco = `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z"/>${prefs.mute ? '<path d="M16 9l6 6M22 9l-6 6"/>' : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'}</svg>`;
 				const sndBtn = prefs.sound || prefs.ambience || prefs.music ? `<button class="chip snd${prefs.mute ? ' off' : ''}" data-pref="mute" aria-pressed="${prefs.mute}" aria-label="${sndLabel}" title="${sndLabel}">${sndIco}</button>` : '';
-				const starHtml = stars ? `<span class="chip" title="通缉星级（麻烦值 ${Math.round(s.heat)}）">${'★'.repeat(stars)}</span>` : '';
+				const starHtml = stars ? `<button class="chip star-chip" data-tab="me" data-metab-go="overview" title="通缉星级（麻烦值 ${Math.round(s.heat)}），点开看法律记录" aria-label="通缉 ${stars} 星，麻烦值 ${Math.round(s.heat)}，看法律记录">${'★'.repeat(stars)}</button>` : '';
 				let top: string;
 				if (tab === 'place') {
 					// 今天页：时间 + 地点大标题 + 天气；下面一排现金、工作/等级、心情（需求条在页面里）
@@ -3047,11 +3060,14 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const night = hr >= 22 || hr < 6;
 				const nudge = taxNudge(s);
 				const wishAct = s.wishes.map((id) => getWish(id)).flatMap((w) => (w && w.done.t === 'activity' ? w.done.ids.map((aid) => ({ w, act: open.find((x) => x.id === aid) })) : [])).find((x) => x.act);
+				const lawStep = lawNextStep(s, region);
+				const useLaw = (st: NonNullable<typeof lawStep>) => { title = esc(st.title); text = esc(st.text); btn = esc(st.btn); attr = st.attr; };
 				const ill = currentIllness(s);
 				const tip = ill ? careTipNow(s) : null;
 				const tipOffer = tip ? careAt(s, region).find((x) => x.care.id === tip.kind) : undefined;
 				if (tip?.urgent && tipOffer) { title = `${ill!.def.icon} ${ill!.def.name}`; text = esc(tip.why); btn = `${esc(tipOffer.care.name)} · ${tipOffer.out.cost ? '$' + tipOffer.out.cost : '免费'} · ${minutesLabel(tipOffer.out.minutes)}`; attr = `data-care="${tip.kind}"`; }
 				else if (v < 40) fixNeed();
+				else if (lawStep?.level === 'urgent') useLaw(lawStep);
 				else if (short && canWork) { title = '周结算钱不够'; text = `还差 $${short.toLocaleString()}，正好在工作的地方，先上个班`; btn = '上班'; attr = 'data-job="work"'; }
 				else if (short && earner) { title = '周结算钱不够'; text = `还差 $${short.toLocaleString()}，在${esc(loc.name)}${esc(earner.name)}能挣一点`; suggestAct(earner); }
 				else if (v < 60) fixNeed();
@@ -3069,6 +3085,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 税务（TFN、报税）：不急的需求之后、上班之前；文案是纯文字，这里转义
 				else if (nudge) { title = esc(nudge.title); text = esc(nudge.text); btn = esc(nudge.btn); attr = nudge.attr; }
 				else if (canWork) { title = '该上班了'; text = '状态不错，正好在工作的地方'; btn = '上班'; attr = 'data-job="work"'; }
+				else if (lawStep) useLaw(lawStep);
 				else if (wishAct) { title = '完成一个心愿'; text = `「${esc(wishAct.w!.text)}」在这里就能做到`; suggestAct(wishAct.act!); }
 				else if ((carNudge = homeCarNudge(s, region, false))) ({ title, text, btn, attr } = escNudge(carNudge));
 				else { title = '状态不错'; text = s.wishes.length ? `今天还有 ${s.wishes.length} 个心愿没完成` : '出去走走，看看会遇到什么'; btn = '去出行'; attr = 'data-tab="go"'; }
@@ -3628,19 +3645,6 @@ const cardLines = guilloche(400, 260, 14, 9);
 				return `<p class="muted" style="margin-top:4px">气候：${esc(c.zoneName)}。${esc(c.zoneDesc)}（概率参照澳洲气象局${esc(c.station)}站的多年平均）</p>`;
 			}
 
-			/** 档案卡里的法律记录（第 43 批）：只列有的项；全空不显示 */
-			function lawHtml(s: PlayerState): string {
-				const l = lawSummary(s);
-				const parts: string[] = [];
-				if (l.pts) parts.push(`驾照扣分 ${esc(l.pts)}/${esc(l.limit)}（3 年内）`);
-				if (l.banDays) parts.push(`驾照暂停还剩 ${esc(l.banDays)} 天`);
-				if (l.owed) parts.push(`欠罚款 $${esc(l.owed.toLocaleString())}`);
-				if (l.cs) parts.push(`社区服务还差 ${esc(l.cs)} 小时（第 ${esc(l.csDue + 1)} 天前做完，城镇里能做）`);
-				if (l.record) parts.push(`法庭定罪 ${esc(l.record)} 次`);
-				if (!parts.length) return '';
-				return `<p class="law-line">${parts.join(' · ')}</p>${l.visa ? `<p class="muted">${esc(l.visa)}</p>` : ''}`;
-			}
-
 			/** 目的地卡里的走法：并排方块选一种（默认最便宜能走的），下面写路费后剩多少，再一个「出发」大按钮 */
 			function waysHtml(s: PlayerState, destId: string, ways: ReturnType<typeof travelOptions>) {
 				const open = ways.filter((o) => o.available);
@@ -3656,10 +3660,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const days = s.nextWeek - dayOf(s.clock);
 				const settle = wc.total > 0 && days <= 2 ? `，${days ? `${days} 天后` : '今天'}周结算要付 $${wc.total.toLocaleString()}${left < wc.total ? '，会不够' : '，还够'}` : '';
 				const name = getLocation(region, destId)!.name;
-				// 第 43 批：刚喝过酒还选自己开车、驾照暂停中有车不能开，各提醒一句
-				const law = lawSummary(s);
-				const lawNote = drinkDrive(s, chosen) ? '<p class="budget tight">刚喝过酒：现在自己开车遇到路边呼气测试会超标。可以先歇几个小时再走。</p>'
-					: law.banDays && s.vehicle !== 'none' ? `<p class="budget">驾照暂停中（还剩 ${esc(law.banDays)} 天），这段时间只能坐车。</p>` : '';
+				// 法律提醒（v123）：喝酒要等多久、可一键换走法；停驾哪天恢复；麻烦值到了盘查线
+				const lawNote = lawTravelNote(s, destId, chosen, ways, esc);
 				const road = ways.some((o) => o.mode !== 'air') ? roadNote(s.loc, dayOf(s.clock)) : '';
 				return `<div class="tiles">${tiles}</div>${road ? `<p class="budget">${esc(road)}</p>` : ''}${lawNote}
 					<p class="budget${settle && left < wc.total ? ' tight' : ''}">${esc(chosen.label)}路费后剩 $${left.toLocaleString()}${settle}。</p>
@@ -3882,6 +3884,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					today: tab === 'grow' ? todayReceipt(s) : '',
 					hobby: hobbyLv,
 					collect: colHtml,
+					law: lawCardHtml(s, region, esc), // 法律记录（v123）：没有记录时为空串
 					visa: visaCardHtml(s, region, esc), // 签证（第 43 批）：非留学生出身为空串
 					story: storyHtml,
 					dex: dexHtml,
@@ -3893,7 +3896,6 @@ const cardLines = guilloche(400, 260, 14, 9);
 					quests: questHtml,
 					me: `<div class="card"><h3>档案</h3><p>${origin.icon} ${origin.name} · 座驾：${veh}</p>
 					<p>已探索 ${Object.keys(s.visited).length}/${region.locations.length} 个地点 · 麻烦值 ${Math.round(s.heat)}/100（${wantedStars(s.heat)} 星）</p>
-					${lawHtml(s)}
 						<p>Lv${lv.lv} ${lv.title} · 声望 ${fmtHalf(s.respect)}${lv.next !== null ? ` / ${lv.next}` : ''} · 心情 ${m}（${tier.name}，检定 ${tier.check >= 0 ? '+' : ''}${tier.check}）</p>
 						<div class="tags">${traits || '<span class="muted">没有性格特质</span>'}</div>
 						<div class="inline" style="margin-top:10px"><button data-share>分享我的进度</button></div></div>`,
@@ -3942,7 +3944,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const extra = growTab === 'wallet' ? walletCard(walletEntries(s, region), esc) : growTab === 'shelf' ? shelfCard(tiles, esc) : '';
 					return banner('banner:grow') + lvHtml + growSeg + extra + GROW_CARDS[growTab].map((k) => card[k as keyof typeof card]).join('');
 				}
-				const sections: Record<string, string[]> = { overview: ['mood', 'me', 'visa', 'skills', 'derived'], assets: ['assets', 'invest', 'bank', 'life', 'ins', 'bag', 'world'], people: ['rels'] };
+				const sections: Record<string, string[]> = { overview: ['mood', 'me', 'law', 'visa', 'skills', 'derived'], assets: ['assets', 'invest', 'bank', 'life', 'ins', 'bag', 'world'], people: ['rels'] };
 				const head = `<div class="card me-head"><span class="avatar">${s.avatar}</span><span class="name"><b>${esc(s.name)}</b><span>${esc(origin.name)}${s.traits.length ? ' · ' + s.traits.map((id) => esc(getTrait(id)?.name ?? '')).join(' · ') : ''} · 第 ${dayOf(s.clock) + 1} 天</span></span></div>`;
 				// 名字过不了现在的起名规则（多半是带了一长串数字）：在线频道里别人看到的是「旅人」，给一次改名的机会（v112）
 				const renameHtml = nameNeedsFix(s.name) ? `<div class="card"><div class="row"><span class="body">改个名字<small>你的名字带了一长串数字或账号，在线频道里别人看到的是「旅人」。可以改一次。</small></span><button data-rename="1">改名</button></div></div>` : '';
