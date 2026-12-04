@@ -20,7 +20,7 @@ export interface Prefs {
 	music: boolean; // 背景音乐（v37，默认关）
 	volume: VolumeLevel; // 总音量（v37）：轻 / 中 / 响；P2 起默认「轻」
 	basemap: boolean; // 出行页用真实地图（第 31 轮，默认开）
-	mute: boolean; // 顶栏一键静音（v137，默认不静音）：只把总音量关掉，音效、环境音、音乐各自的开关不动
+	mute: boolean; // 顶栏一键静音（v138，默认不静音）：只把总音量关掉，音效、环境音、音乐各自的开关不动
 	haptic: boolean; // 做事成功、失败时手机轻震（体验改造 P1，默认开；只有安卓浏览器支持）
 	lang: Locale; // 界面语言（第 38 批，默认简体中文）
 	visual: VisualMode; // 画面档（体验改造 P3）：跟随系统 / 标准 / 省电 / 省流量，默认跟随系统（见 ui/visual.ts）

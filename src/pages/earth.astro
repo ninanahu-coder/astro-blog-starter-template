@@ -1059,8 +1059,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { careerGuideHtml } from '../game/ui/career-guide.ts';
 			import { handoffFor, handoffHtml } from '../game/ui/handoff.ts';
 			import { lowCashConfirm } from '../game/ui/cash-confirm.ts';
-			import { flatHtml } from '../game/ui/flatmates.ts';
-			import { activeMates, getFlatEvent } from '../game/core/flatmates.ts';
+			import { askOutConfirm, flatHtml, flatSummary } from '../game/ui/flatmates.ts';
+			import { getFlatEvent } from '../game/core/flatmates.ts';
 			import { lodgeConfirmText, taxCard, taxNudge } from '../game/ui/tax.ts';
 			import { swapCard } from '../game/ui/secondhand.ts';
 			import { buyCost, replacedFurniture, swapBoard } from '../game/core/secondhand.ts';
@@ -1378,7 +1378,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let mixer: Mixer | null = null;
 			let beds: Beds | null = null;
 			let bedsLoading = false;
-			/** 有弹窗开着（事件、结果、盖章……）：环境音和音乐压低（v137） */
+			/** 有弹窗开着（事件、结果、盖章……）：环境音和音乐压低（v138） */
 			const modalOpen = () => { try { return !$('modal').classList.contains('hidden'); } catch { return false; } };
 			const chans = () => ({ sfx: prefs.sound, ambience: prefs.ambience && fx.beds, music: prefs.music && fx.beds, volume: prefs.volume, mute: prefs.mute, duck: modalOpen() });
 			/** 建好（或拿到）音频；只能在点击等用户操作里第一次调用 */
@@ -2330,7 +2330,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				cashFx = 0;
 				const cash = `<span class="chip cash${cf ? ' bump' : ''}">$${s.cash.toLocaleString()}${cf ? `<i class="cash-delta ${cf > 0 ? 'up' : 'down'}" aria-hidden="true">${cf > 0 ? '+' : '−'}$${Math.abs(cf).toLocaleString()}</i>` : ''}</span>`;
 				const moodBtn = `<button class="moodchip${moodCls(m)}" data-tab="me" title="看心情的来源"><span>心情 ${moodTier(m).name} ${m}</span></button>`;
-				// 一键静音（v137）：开着任何一种声音时，顶栏放一个喇叭，公交上、课堂上一下就能关；什么声音都没开时不占地方
+				// 一键静音（v138）：开着任何一种声音时，顶栏放一个喇叭，公交上、课堂上一下就能关；什么声音都没开时不占地方
 				const sndLabel = prefs.mute ? tx('hud.unmute') : tx('hud.mute');
 				// 喇叭图标：自己画的线条（喇叭 + 声波 / 叉），和 Lucide 图标同样的描边画法
 				const sndIco = `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z"/>${prefs.mute ? '<path d="M16 9l6 6M22 9l-6 6"/>' : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'}</svg>`;
@@ -3146,7 +3146,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					['do', 'sparkles', '做事', doHtml, `现在能做 ${openActs.length + (vanHtml ? 1 : 0)} 项${laterActs.length ? ` · 稍后 ${laterActs.length} 项` : ''}`],
 					['shop', 'shopping-bag', '买东西', groceryHtml(s, region, esc) + shopHtml + (on('garage') ? swapCard(s, region) : ''), [groceriesAt(s, region).length ? '食材' : '', on('garage') && swapBoard(s, region) ? '换手墙' : '', shop.length ? `${shop.length} 件${shop.some((x) => x.markdown) ? ' · 有打折' : ''}` : ''].filter(Boolean).join(' · ')],
 					['work', 'briefcase-business', '工作', workHtml + careerRoutesHtml + bizCard(s, region, esc), [workHere ? `${esc(career!.name)} · ${shiftWhy ? '现在不能上班' : '可以上班'}` : offers.length ? `${offers.length} 个职位在招` : '', gigsAt(s, region).length ? `${gigsAt(s, region).length} 份副业` : '', s.biz.shop ? `你的店${s.biz.shop.debt ? ` · 欠款 $${s.biz.shop.debt}` : ''}` : ''].filter(Boolean).join(' · ')],
-					['home', 'house', '住处', homeHtml + flatAwayHtml, [homeHere ? `你的${esc(homeHere.name)}` : rentals.length ? `${rentals.length} 处可租` : '', s.rental.claim ? `押金扣款待处理 $${s.rental.claim.amount}` : '', activeMates(s).length ? `${activeMates(s).length} 位室友` : '', s.flatshare.sublet ? '转租中' : '', s.flatshare.ev ? (homeHere ? '室友有事找你' : '室友有事找你（回家处理）') : ''].filter(Boolean).join(' · ')],
+					['home', 'house', '住处', homeHtml + flatAwayHtml, [homeHere ? `你的${esc(homeHere.name)}` : rentals.length ? `${rentals.length} 处可租` : '', s.rental.claim ? `押金扣款待处理 $${s.rental.claim.amount}` : '', ...flatSummary(s).map(esc)].filter(Boolean).join(' · ')], // 室友：要你处理的排前面（v137）
 					['people', 'users', '这里的人', peopleHtml, people.length ? `${people.length} 位在这里${favorHere ? ' · 有人托你帮忙' : ''}` : '现在没人在'],
 					['fun', 'ticket', '体验和爱好', expHtml + volHtml + sportsCard(s, region, esc) + (on('hobby') ? photoQuestHtml + fishHtml + hobbyHtml + skyCard(s) : ''), [exps.length ? `${exps.length} 项体验` : '', volSummary(vols), sportSoon ? `${sportSoon} 场比赛快到了` : '', on('hobby') && pq ? '摄影任务' : '', on('hobby') && spot ? '能钓鱼' : '', on('hobby') && hobbyOpts.length ? `${hobbyOpts.length} 个爱好` : ''].filter(Boolean).join(' · ') || '看看星空'],
 					['study', 'graduation-cap', '学习', on('study') ? courseHtml + certHtml + studyHtml : '', [courses.length ? `${courses.length} 门课` : '', certs.length ? `${certs.length} 个证书` : '', programs.length ? `${programs.length} 个学历` : ''].filter(Boolean).join(' · ')],
@@ -4081,7 +4081,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (eventResult) { eventResult = null; renderEvent(); }
 				else if (drawer) closeDrawer();
 			});
-			// 弹窗开关之后跟着调一次混音（v137：压低或恢复环境音、音乐）；renderModal 有好几个提前返回，统一在这里调
+			// 弹窗开关之后跟着调一次混音（v138：压低或恢复环境音、音乐）；renderModal 有好几个提前返回，统一在这里调
 			function renderEvent() {
 				renderModal();
 				syncBack();
@@ -4644,7 +4644,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					act(a).then((r) => { if (r) { toast(r.msg); render(); } });
 				}
 				else if (d.flat) {
-					if (d.flat === 'askout' && !confirm('请这位室友下周搬走？关系会变差。')) return;
+					if (d.flat === 'askout' && !confirm(askOutConfirm(state, d.flatMate!))) return; // 写清是谁、哪天走、房租怎么变（v137）
 					if (d.flat === 'resolve') {
 						const choice = state.flatshare.ev && getFlatEvent(state.flatshare.ev.id)?.choices[+d.flatChoice!];
 						const cost = (choice?.cost ?? 0) + (choice?.lend ?? 0);

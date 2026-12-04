@@ -1630,7 +1630,7 @@ test('界面：声音（v37）——设置页有音效、环境音、背景音�
 	assert.deepEqual(a11yIssues(html), []);
 });
 
-test('界面：一键静音（v137）——开着声音时顶栏有喇叭；点一下总音量归零、开关都不变、说一声；再点恢复；静音时打开某项声音会顺手取消静音', async () => {
+test('界面：一键静音（v138）——开着声音时顶栏有喇叭；点一下总音量归零、开关都不变、说一声；再点恢复；静音时打开某项声音会顺手取消静音', async () => {
 	const { world } = makeWorld();
 	const a = await makeChar(world, 'audio-mute', '静音');
 	const { Ctx, log } = fakeWebAudio();
@@ -1684,7 +1684,7 @@ test('界面：一键静音（v137）——开着声音时顶栏有喇叭；点�
 	assert.deepEqual(a11yIssues(hud[0]), []);
 });
 
-test('界面：弹窗时压低背景声（v137）——事件弹窗开着时环境音、音乐压到 0.3，关掉后恢复；提示音不压', async () => {
+test('界面：弹窗时压低背景声（v138）——事件弹窗开着时环境音、音乐压到 0.3，关掉后恢复；提示音不压', async () => {
 	const { data, world } = makeWorld();
 	const a = await makeChar(world, 'audio-duck', '压低');
 	const rec = data.get('save:' + a.cred.id) as any;
