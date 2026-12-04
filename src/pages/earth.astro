@@ -310,6 +310,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.chip.cash { background: var(--tint-green); color: var(--tint-green-ink); font-weight: 700; }
 			/* 点击区 44px（体验改造 P1），用负外边距抵掉多出来的高度，顶栏一排的高度不变 */
 			.hud-chips .moodchip { min-height: 44px; margin-block: -6px; }
+			.hud-chips .snd { min-width: 44px; min-height: 44px; margin-block: -6px; display: inline-flex; align-items: center; justify-content: center; border: 0; font-size: 16px; }
+			.hud-chips .snd.off { opacity: 0.7; }
 			.hud-chips .sync-dot { margin-left: auto; font-size: 12px; color: var(--dim); }
 			em.lack { font-style: normal; font-size: 12px; font-weight: 700; color: var(--low-ink); }
 			.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; }
@@ -1376,7 +1378,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let mixer: Mixer | null = null;
 			let beds: Beds | null = null;
 			let bedsLoading = false;
-			const chans = () => ({ sfx: prefs.sound, ambience: prefs.ambience && fx.beds, music: prefs.music && fx.beds, volume: prefs.volume });
+			/** 有弹窗开着（事件、结果、盖章……）：环境音和音乐压低（v138） */
+			const modalOpen = () => { try { return !$('modal').classList.contains('hidden'); } catch { return false; } };
+			const chans = () => ({ sfx: prefs.sound, ambience: prefs.ambience && fx.beds, music: prefs.music && fx.beds, volume: prefs.volume, mute: prefs.mute, duck: modalOpen() });
 			/** 建好（或拿到）音频；只能在点击等用户操作里第一次调用 */
 			function ensureAudio() {
 				if (!audio) {
@@ -1392,7 +1396,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			// 玩家点过、按过键之后才出声（浏览器的自动播放限制）；点之前的提示音直接不放，不攒着
 			let gestured = false;
 			function sfx(cue: Cue) {
-				if (!prefs.sound || !gestured) return;
+				if (!prefs.sound || prefs.mute || !gestured) return;
 				try {
 					const a = ensureAudio();
 					if (a) playCue(a, cue, mixer!.sfx);
@@ -2326,6 +2330,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 				cashFx = 0;
 				const cash = `<span class="chip cash${cf ? ' bump' : ''}">$${s.cash.toLocaleString()}${cf ? `<i class="cash-delta ${cf > 0 ? 'up' : 'down'}" aria-hidden="true">${cf > 0 ? '+' : '−'}$${Math.abs(cf).toLocaleString()}</i>` : ''}</span>`;
 				const moodBtn = `<button class="moodchip${moodCls(m)}" data-tab="me" title="看心情的来源"><span>心情 ${moodTier(m).name} ${m}</span></button>`;
+				// 一键静音（v138）：开着任何一种声音时，顶栏放一个喇叭，公交上、课堂上一下就能关；什么声音都没开时不占地方
+				const sndLabel = prefs.mute ? tx('hud.unmute') : tx('hud.mute');
+				// 喇叭图标：自己画的线条（喇叭 + 声波 / 叉），和 Lucide 图标同样的描边画法
+				const sndIco = `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z"/>${prefs.mute ? '<path d="M16 9l6 6M22 9l-6 6"/>' : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'}</svg>`;
+				const sndBtn = prefs.sound || prefs.ambience || prefs.music ? `<button class="chip snd${prefs.mute ? ' off' : ''}" data-pref="mute" aria-pressed="${prefs.mute}" aria-label="${sndLabel}" title="${sndLabel}">${sndIco}</button>` : '';
 				const starHtml = stars ? `<span class="chip" title="通缉星级（麻烦值 ${Math.round(s.heat)}）">${'★'.repeat(stars)}</span>` : '';
 				let top: string;
 				if (tab === 'place') {
@@ -2345,7 +2354,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						<div class="scene-top">${lvPlate}<div class="scene-right">${cash}
 						<span class="wx-pill${w.closesSea ? ' storm' : ''}">${w.icon} ${esc(w.name)} ${temps(loc, s.clock, w.id).max}°${w.closesSea ? ' · 海上关闭' : ''}</span></div></div>
 						<div class="plate"><h1>${esc(loc.name)}</h1><span class="en" lang="en" aria-hidden="true">${esc(loc.en)}</span><small title="${formatClock(s.clock)}">${time}</small></div>${thought}</div>
-						<div class="hud-chips"><span class="chip">${esc(role)}</span>${starHtml}${warningChip(warningsAt(s, region), esc)}${fireChip(s)}${uvChip(s)}${moodBtn}${sync}</div>`;
+						<div class="hud-chips"><span class="chip">${esc(role)}</span>${starHtml}${warningChip(warningsAt(s, region), esc)}${fireChip(s)}${uvChip(s)}${moodBtn}${sndBtn}${sync}</div>`;
 				} else {
 					// 其他页：副标题 + 页名；右边现金和心情，下面一条迷你需求条
 					const here = [...peers.values()].filter((p) => p.loc === s.loc && p.id !== myPeerId).length;
@@ -2359,7 +2368,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const tabKey = TABS.find(([id]) => id === tab)?.[1]; const title = tab === 'near' ? '附近' : tabKey ? tx(tabKey) : '';
 					top = `<div class="hud-top"><div class="hud-title"><span class="hud-sub">${esc(sub[tab] ?? time)}</span><h1>${title}</h1></div>
 						<div class="hud-right">${cash}${starHtml}</div></div>
-						<div class="hud-chips">${moodBtn}${sync}</div>
+						<div class="hud-chips">${moodBtn}${sndBtn}${sync}</div>
 						<div class="mini-needs">${needList(s).map((n) => `<div class="need" title="${n.name} ${n.v}">${n.icon}<div class="bar"><i class="${barCls(n.v)}" style="width:${n.v}%"></i></div></div>`).join('')}</div>`;
 				}
 				const offline = syncStatus.startsWith('离线') ? `现在离线：可以查看；做事、出行等可以先排队，联网后自动补交${queue.length ? `（已排 ${queue.length} 个）` : ''}` : queue.length ? `有 ${queue.length} 个排队的动作等着补交` : '';
@@ -3933,9 +3942,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 这一档暂停了的单项（环境音、音乐、真实地图）：开关照常能点，提示里说明现在被画面档暂停
 				const { name, hint } = VISUAL_TEXT[preset];
 				const held = (on: boolean) => (on ? '' : tx('pref.visual.held', { mode: tx(name) }));
-				const toggle = (k: 'sound' | 'ambience' | 'music' | 'haptic', name: StrKey, hint: StrKey) => `<div class="row" style="margin-top:8px"><span class="body">${tx(name)}<small>${tx(hint)}${(k === 'ambience' || k === 'music') && prefs[k] ? held(fx.beds) : ''}</small></span><button data-pref="${k}" aria-pressed="${prefs[k]}">${onOff(prefs[k])}</button></div>`;
+				const toggle = (k: 'mute' | 'sound' | 'ambience' | 'music' | 'haptic', name: StrKey, hint: StrKey) => `<div class="row" style="margin-top:8px"><span class="body">${tx(name)}<small>${tx(hint)}${(k === 'ambience' || k === 'music') && prefs[k] ? held(fx.beds) : ''}</small></span><button data-pref="${k}" aria-pressed="${prefs[k]}">${onOff(prefs[k])}</button></div>`;
 				// 声音（v37）：三条分轨各自开关，加一个总音量；默认都关。声音只是点缀，所有信息都有文字和画面
-				const sound = `${toggle('sound', 'pref.sound', 'pref.sound.hint')}${toggle('ambience', 'pref.ambience', 'pref.ambience.hint')}${toggle('music', 'pref.music', 'pref.music.hint')}${seg('volume', 'pref.volume', VOLUME_OPTIONS)}${toggle('haptic', 'pref.haptic', 'pref.haptic.hint')}<p class="muted" style="margin-top:4px">${tx('pref.sound.note')}</p>`;
+				const sound = `${prefs.sound || prefs.ambience || prefs.music || prefs.mute ? toggle('mute', 'pref.mute', 'pref.mute.hint') : ''}${toggle('sound', 'pref.sound', 'pref.sound.hint')}${toggle('ambience', 'pref.ambience', 'pref.ambience.hint')}${toggle('music', 'pref.music', 'pref.music.hint')}${seg('volume', 'pref.volume', VOLUME_OPTIONS)}${toggle('haptic', 'pref.haptic', 'pref.haptic.hint')}<p class="muted" style="margin-top:4px">${tx('pref.sound.note')}</p>`;
 				const real = `<div class="row" style="margin-top:8px"><span class="body">${tx('pref.basemap')}<small>${tx('pref.basemap.hint')}${prefs.basemap ? held(fx.basemap) : ''}${basemapFailed ? tx('pref.basemap.failed') : ''}</small></span><button data-pref="basemap" aria-pressed="${prefs.basemap}">${onOff(prefs.basemap)}</button></div>`;
 				// 画面档：四个按钮，下面一行说明这一档开了什么；跟随系统时先说现在按哪一档、为什么
 				const why = prefs.visual !== 'auto' ? '' : preset === 'data' ? tx('pref.visual.why.data') : preset === 'battery' ? tx('pref.visual.why.motion') : '';
@@ -4072,9 +4081,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (eventResult) { eventResult = null; renderEvent(); }
 				else if (drawer) closeDrawer();
 			});
+			// 弹窗开关之后跟着调一次混音（v138：压低或恢复环境音、音乐）；renderModal 有好几个提前返回，统一在这里调
 			function renderEvent() {
 				renderModal();
 				syncBack();
+				try { mixer?.set(chans()); } catch {}
 			}
 			function renderModal() {
 				const ev = state ? getPendingEvent(state) : null;
@@ -4330,8 +4341,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (k === 'font' && FONT_OPTIONS.some(([v]) => v === d.val)) setPrefs({ font: d.val as Prefs['font'] });
 					else if (k === 'motion' && MOTION_OPTIONS.some(([v]) => v === d.val)) setPrefs({ motion: d.val as Prefs['motion'] });
 					else if (TIP_OPTIONS.some(([t]) => t === k)) setPrefs({ [k]: !prefs[k as 'guide' | 'recap' | 'achToast'] });
-					else if (k === 'sound') { setPrefs({ sound: !prefs.sound }); sfx('ok'); }
-					else if (k === 'ambience' || k === 'music') { setPrefs({ [k]: !prefs[k] }); try { ensureAudio(); } catch {} syncScene(); }
+					// 静音时又打开某一项声音：显然是想听，顺手取消静音
+					else if (k === 'sound') { setPrefs({ sound: !prefs.sound, ...(!prefs.sound ? { mute: false } : {}) }); sfx('ok'); }
+					else if (k === 'ambience' || k === 'music') { setPrefs({ [k]: !prefs[k], ...(!prefs[k] ? { mute: false } : {}) }); try { ensureAudio(); } catch {} syncScene(); }
+					else if (k === 'mute') { setPrefs({ mute: !prefs.mute }); try { ensureAudio(); } catch {} syncScene(); toast(prefs.mute ? tx('hud.muted') : tx('hud.unmuted')); sfx('tap'); }
 					else if (k === 'volume' && VOLUME_OPTIONS.some(([v]) => v === d.val)) { setPrefs({ volume: d.val as Prefs['volume'] }); syncScene(); sfx('ok'); }
 					// 重新打开时再试一次（上次失败的标记清掉）；关掉就把地图拆了，不再向图块服务发请求
 					else if (k === 'stats') { setStats(!statsOn); toast(statsOn ? '匿名统计已开启' : '匿名统计已关闭，不会再发送'); }
