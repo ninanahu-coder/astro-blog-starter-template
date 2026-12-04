@@ -187,12 +187,13 @@ export function growSkill(state: PlayerState, k: SkillKey, d: number) {
  * 付出在前、收获在后：花的钱和用掉的物品先扣，收入等时间走完才到账，晕倒就拿不到；
  * 能力成长仍在时间流逝前结算（学到的就是学到的）。
  */
-export function applyEffect(state: PlayerState, fx: Effect, region: Region): boolean {
+export function applyEffect(state: PlayerState, fx: Effect, region: Region, notes?: string[]): boolean {
 	// 付出在前
 	if (fx.cash && fx.cash < 0) state.cash = Math.max(0, Math.round(state.cash + fx.cash));
 	if (fx.respect && fx.respect < 0) state.respect = Math.max(0, state.respect + fx.respect);
 	if (fx.heat && fx.heat > 0) state.heat = clamp100(state.heat + fx.heat * heatMult(state));
-	if (fx.loss) for (const l of fx.loss) log(state, settleLoss(state, l, dayOf(state.clock), resaleValue(state.vehicle, state.car.km)).text); // 出险：有保险只付免赔额；自己车的损失最多赔到按里程折旧后的车值（合并 main 后复核）
+	// notes：调用方想把理赔结果也告诉玩家时传进来（事件结果里接在文案后面），日志照样记
+	if (fx.loss) for (const l of fx.loss) { const t = settleLoss(state, l, dayOf(state.clock), resaleValue(state.vehicle, state.car.km)).text; log(state, t); notes?.push(t); } // 出险：有保险只付免赔额；自己车的损失最多赔到按里程折旧后的车值（合并 main 后复核）
 	addItems(state, fx.items, -1);
 	if (fx.skills) {
 		for (const k of SKILL_KEYS) {
@@ -623,7 +624,8 @@ export function resolveEvent(prev: PlayerState, region: Region, choiceIdx: numbe
 	if (choice.risk !== undefined && choice.fail && roll(state) < choice.risk) outcome = choice.fail;
 	state.evMem = noteResolved(state.evMem, outcome, state.clock, EVENTS);
 	// 法律后果在晕倒之前记下：拒绝吹气、逃跑时正好晕倒，罚款、停驾、定罪照样算（合并 main 后复核）
-	const collapsed = applyEffect(state, outcome.fx, region);
+	const claims: string[] = [];
+	const collapsed = applyEffect(state, outcome.fx, region, claims);
 	const law = outcome.law ? applyLawOutcome(state, outcome.law) : '';
 	if (collapsed) return collapsedResult(state);
 	const text = law ? `${outcome.text}${law}` : outcome.text;
@@ -631,7 +633,8 @@ export function resolveEvent(prev: PlayerState, region: Region, choiceIdx: numbe
 	// 事件链：同一场景的下一幕，立刻接上
 	const next = outcome.then ? EVENTS.find((e) => e.id === outcome.then) : undefined;
 	if (next) startEvent(state, next, 'chain');
-	return { ok: true, state, msg: text };
+	// 出险的理赔结果（保险赔多少、自付多少）接在结果后面，玩家不用去日志里找；日志里已经各记一条
+	return { ok: true, state, msg: claims.length ? `${text} ${claims.join(' ')}` : text };
 }
 
 // ---------- 地点互动 ----------
