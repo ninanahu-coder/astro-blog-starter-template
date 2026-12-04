@@ -1,4 +1,4 @@
-// 住处、车、房产之间的衔接（v123）：把「要付多少、付完剩多少、下一步去哪」算成短句，
+// 住处、车、房产之间的衔接（v127）：把「要付多少、付完剩多少、下一步去哪」算成短句，
 // 给车行、修车厂、租房、房产卡片和今天页的「下一步」用。只读派生，不改规则、不进存档；结算仍由服务器做。
 import { weeklyCosts } from '../core/attributes.ts';
 import { breakdownChance, CASH_CUSHION, furnitureAt, garageAt, getLocation, getProperty, getVehicle, matches, resaleValue } from '../core/engine.ts';

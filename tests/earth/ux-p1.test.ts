@@ -29,7 +29,7 @@ test('复核修正：减少动态效果时不显示飘字；事件结果页开�
 	assert.match(PAGE, /html\.calm \.ring-delta, html\.calm \.cash-delta \{ display: none; \}/);
 	assert.match(PAGE, /if \(drawer && (?:!lbAsk && )?!eventResult && !\(state && getPendingEvent\(state\)\)\) \{ closeDrawer\(\); return; \}/); // 合并排行榜后多了「上榜提示盖着时不关」
 	assert.match(PAGE, /if \(drawer && (?:!lbAsk && )?!eventResult && (?:!stampQueue\.length && )?e\.target === \$\('modal'\)/); // v116：结算卡盖着时也不关
-	assert.match(PAGE, /if \(stampQueue\.length && !eventResult\) \{ stampQueue\.shift\(\); render\(\); return; \}[^\n]*\n\s*if \(drawer && /, 'Esc 先收结算卡，再轮到抽屉');
+	assert.match(PAGE, /if \(stampQueue\.length && !eventResult\) \{ stampQueue\.shift\(\); render\(\); return; \}[^\n]*\n(?:\s*if \(csPreview && [^\n]*\n)?\s*if \(drawer && /, 'Esc 先收结算卡，再轮到抽屉'); // v124 起中间多了「分享图预览」一行
 });
 
 test('复核修正：「刚才」的环变化只给今天页用一次，换页、后台同步换存档时清掉', () => {
@@ -66,7 +66,7 @@ test('v114 页面修正（读源码）：两组 .quick 分开、换页点地点�
 	// 文案
 	assert.ok(!PAGE.includes('「角色」页'));
 	assert.ok(!PAGE.includes('我 · 同步'));
-	// v123：已买房产改成「去资产页」按钮直接跳过去
+	// v127：已买房产改成「去资产页」按钮直接跳过去
 	assert.ok(PAGE.includes('已是你的房产：搬进去、出租、还贷都在资产页。'));
 	assert.match(PAGE, /<button data-tab="me" data-metab-go="assets">去资产页<\/button>/);
 });
