@@ -31,7 +31,7 @@ const rentIncome = (s: PlayerState) => s.properties.reduce((sum, p) => sum + (p.
 export const taxPlanWeekly = (s: Pick<PlayerState, 'tax'>): number => (s.tax?.debt ? Math.min(s.tax.debt, Math.max(TAX_GAME.planMin, Math.ceil(s.tax.debt * TAX_GAME.planShare))) : 0);
 
 /**
- * 周结算要扣的全部（v133）：房租、车、房产（weeklyCosts），加银行还款（信用卡最低还款、贷款、先买后付）和欠税分期。
+ * 周结算要扣的全部（v134）：房租、车、房产（weeklyCosts），加银行还款（信用卡最低还款、贷款、先买后付）和欠税分期。
  * 「周结算钱不够」的提醒都用这个：只看 weeklyCosts 会漏掉后两项，现金不够还贷会记逾期、扣信用分。
  */
 export function weeklyDue(s: PlayerState) {
