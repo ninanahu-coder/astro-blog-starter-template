@@ -417,6 +417,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.row .ico { font-size: 22px; width: 40px; height: 40px; border-radius: 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; flex: none; }
 			.row .body { flex: 1; min-width: 0; font-weight: 600; }
 			.row .body small { display: block; color: var(--dim); font-size: 12px; font-weight: 400; }
+			/* 做不了的下一步（第 125 批）：跟在灰掉的那一行下面，说还差什么、去哪补 */
+			.fix { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; padding: 2px 0 2px 12px; color: var(--dim); font-size: 13px; line-height: 1.45; }
+			.fix span { flex: 1; min-width: 0; }
+			.fix-go { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--rule); background: transparent; color: var(--pen); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+			.fix-go:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
 			.row .meta { font-size: 12px; color: var(--dim); text-align: right; white-space: nowrap; flex: none; }
 			.row .meta b { display: block; font-size: 15px; color: var(--text); }
 			.row.sel { box-shadow: inset 0 0 0 2px var(--warm); }
@@ -965,6 +970,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { receiptBody, receiptLines } from '../game/ui/receipt.ts';
 			import { fmtHalf } from '../game/ui/numfmt.ts';
 			import { careerGuideHtml } from '../game/ui/career-guide.ts';
+			import { handoffFor, handoffHtml } from '../game/ui/handoff.ts';
 			import { lowCashConfirm } from '../game/ui/cash-confirm.ts';
 			import { flatHtml } from '../game/ui/flatmates.ts';
 			import { activeMates, getFlatEvent } from '../game/core/flatmates.ts';
@@ -2766,12 +2772,19 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function panelPlace() {
 				const s = state!;
 				const loc = getLocation(region, s.loc)!;
+				// 做不了的行后面补一句「还差多少 / 多久以后 / 去哪补」和直达按钮（第 125 批，ui/handoff.ts）；group 是这一行所在的抽屉
+				const fx = (why: string | undefined, group: string) => {
+					const h = handoffFor(why, s, region);
+					// 要去用的功能还被新手引导收着（比如「学习」）时不画按钮，只留说明：点了打不开、到了地方也找不到，反而更困惑
+					return handoffHtml(h?.go && !featureShown(s, h.go.feature) ? { note: h.note } : h, esc, group);
+				};
+				const fxNote = (why: string | undefined) => { const h = handoffFor(why, s, region); return h ? ` · ${esc(h.note)}` : ''; };
 				const actRow = ({ act, blocked }: ReturnType<typeof activitiesAt>[number]) => `
 					<button class="row" data-act="${act.id}" ${blocked ? 'disabled' : ''}>
 						<span class="ico">${act.icon}</span>
 						<span class="body">${esc(act.name)}<small>${esc(blocked ?? act.desc)}${blocked ? '' : act.bed ? ` · ${esc(sleepHint(s, { bed: act.bed }, act.minutes))}` : (() => { const w = timeConflict(s, act.minutes); return w ? ` · ⚠ ${esc(w)}` : ''; })()}</small></span>
 						<span class="meta"><b>${act.fx.cash ? (act.fx.cash > 0 ? '+' : '−') + '$' + Math.abs(act.fx.cash) : '免费'}</b>${minutesLabel(act.minutes)}</span>
-					</button>`;
+					</button>${fx(blocked, 'do')}`;
 				// 现在能做的和做不了的（没开门、钱不够……）分开：做不了的收进「稍后」，不和能做的混在一起
 				const allActs = activitiesAt(s, region);
 				const openActs = allActs.filter((x) => !x.blocked);
@@ -2812,7 +2825,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const visaHtml = visaLeft === null ? '' : `<p class="muted" style="margin-top:4px">🎓 学生签证学期内：这两周还能打工 ${Math.round(visaLeft / 6) / 10} / ${VISA.capHours} 小时</p>`;
 				const workHtml = workHere || offers.length ? `<div class="card"><h3>工作</h3>${visaHtml}
 					${workHere ? `<div class="row" style="margin-top:8px">${thumb('career:' + career!.id)}<span class="body">${esc(career!.name)} · ${esc(career!.levels[job!.level].title)}<small>每班 $${careerPay(s, job!.career, job!.level)}${certBonus(s, job!.career) ? `（含证书 +${Math.round(certBonus(s, job!.career) * 100)}%）` : ''} · ${Math.round(career!.minutes / 60)} 小时 · ${hoursLabel(career!.start)} 开工</small></span><button class="primary" data-job="work" ${shiftWhy ? 'disabled' : ''}>上班</button></div>${shiftWhy ? `<p style="margin-top:4px">${esc(shiftWhy)}</p>` : ''}` : ''}
-					${offers.map(({ career: c, blocked }) => `<div class="row" style="margin-top:8px">${thumb('career:' + c.id)}<span class="body">${esc(c.name)} · 招${esc(c.levels[0].title)}<small>${esc(blocked ?? `每班 $${careerPay(s, c.id, 0)}，最高可升到${c.levels[c.levels.length - 1].title}`)}</small></span><button data-job="apply" data-career="${c.id}" ${blocked ? 'disabled' : ''}>${job ? '跳槽' : '应聘'}</button></div>`).join('')}</div>` : '';
+					${offers.map(({ career: c, blocked }) => `<div class="row" style="margin-top:8px">${thumb('career:' + c.id)}<span class="body">${esc(c.name)} · 招${esc(c.levels[0].title)}<small>${esc(blocked ?? `每班 $${careerPay(s, c.id, 0)}，最高可升到${c.levels[c.levels.length - 1].title}`)}</small></span><button data-job="apply" data-career="${c.id}" ${blocked ? 'disabled' : ''}>${job ? '跳槽' : '应聘'}</button></div>${fx(blocked, 'work')}`).join('')}</div>` : '';
 				const careerRoutesHtml = careerGuideHtml(s, region, esc);
 				const homeHere = s.home && s.home.loc === loc.id ? getHome(s.home.type) : undefined;
 				const rentals = homesAt(s, region);
@@ -2836,7 +2849,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						: `<button data-home="rent" data-home-id="${home.id}" data-term="fixed" ${blocked ? 'disabled' : ''}>申请 · 固定 ${RENTAL.fixedDays} 天</button><button data-home="rent" data-home-id="${home.id}" data-term="periodic" ${blocked ? 'disabled' : ''}>申请 · 周期</button>`;
 					// 两个申请按钮放到下一行（v114）：和说明文字挤在同一行时，窄屏上正文会被压成一列字
 					const below = needsLease(home) && viewed;
-					return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, dayOf(s.clock))}/周<small>${esc(info)}</small></span>${below ? '' : btns}</div>${below ? `<div class="inline" style="margin-top:6px">${btns}</div>` : ''}`;
+					return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, dayOf(s.clock))}/周<small>${esc(info)}</small></span>${below ? '' : btns}</div>${below ? `<div class="inline" style="margin-top:6px">${btns}</div>` : ''}${fx(blocked, 'home')}`;
 				};
 				const homeHtml = homeHere || rentals.length || claim ? `<div class="card"><h3>住处</h3>
 					${homeHere ? `<div class="row" style="margin-top:8px">${thumb('home:' + homeHere.id)}<span class="body">你的${esc(homeHere.name)}<small>${s.home!.owned ? '自有房产，不交房租' : `每周 $${rentDue(s, homeHere, settleDay(s))}${s.home!.bond ? `，押金 $${s.home!.bond}` : ''}`} · ${Math.max(0, s.nextWeek - dayOf(s.clock))} 天后结算 · 心情 +${homeComfort(s)} · ${esc(sleepHint(s, homeSpot(s), SLEEP.fullMinutes))}</small></span><button class="primary" data-home="sleep" ${s.flatshare.sublet ? 'disabled title="房间转租中"' : ''}>回家睡觉</button></div>${leaseHtml}
@@ -2855,16 +2868,16 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const myVeh = getVehicle(s.vehicle);
 				const exps = experiencesAt(s, region);
 				const expHtml = exps.length ? `<div class="card"><h3>体验</h3>${exps.map(({ exp, first, blocked }) => `
-					<div class="row" style="margin-top:8px">${thumb('exp:' + exp.id)}<span class="body">${first ? '✨ ' : '✅ '}${esc(exp.name)} · $${exp.price}<small>${esc(blocked ?? (first ? `${exp.desc} 首次：声望 +${exp.respect}，进收藏册` : '已收藏，再来一次只加心情'))}</small></span><button data-exp="${exp.id}" ${blocked ? 'disabled' : ''}>去</button></div>`).join('')}</div>` : '';
+					<div class="row" style="margin-top:8px">${thumb('exp:' + exp.id)}<span class="body">${first ? '✨ ' : '✅ '}${esc(exp.name)} · $${exp.price}<small>${esc(blocked ?? (first ? `${exp.desc} 首次：声望 +${exp.respect}，进收藏册` : '已收藏，再来一次只加心情'))}</small></span><button data-exp="${exp.id}" ${blocked ? 'disabled' : ''}>去</button></div>${fx(blocked, 'fun')}`).join('')}</div>` : '';
 				const vols = volunteerAt(s, region, srvNow()); // 现实日上限按服务端校正过的时间算，和服务端的判断一致（合并 main 后复核）
 				const volHtml = vols.length ? volCard(s, vols) : '';
 				const certs = certsAt(s, region);
 				const certHtml = certs.length ? `<div class="card"><h3>职业证书</h3><p>考到证后，对应职业每个班的工资上涨；证书跟人走，换工作不丢。</p>${certs.map(({ cert, blocked: b0 }) => ({ cert, blocked: b0 ?? paperGate(s, { t: 'cert', id: cert.id }) })).map(({ cert, blocked }) => `
-					<div class="row" style="margin-top:8px">${thumb('cert:' + cert.id)}<span class="body">${s.certs.includes(cert.id) ? '✅ ' : ''}${esc(cert.name)} · $${cert.price}<small>${esc(blocked ?? `${getCareer(cert.career)?.name ?? ''}工资 +${Math.round(cert.payBonus * 100)}% · ${Math.round(cert.minutes / 60 * 10) / 10} 小时 · ${cert.desc}`)}</small></span><button data-cert="${cert.id}" ${blocked ? 'disabled' : ''}>报名</button></div>`).join('')}</div>` : '';
+					<div class="row" style="margin-top:8px">${thumb('cert:' + cert.id)}<span class="body">${s.certs.includes(cert.id) ? '✅ ' : ''}${esc(cert.name)} · $${cert.price}<small>${esc(blocked ?? `${getCareer(cert.career)?.name ?? ''}工资 +${Math.round(cert.payBonus * 100)}% · ${Math.round(cert.minutes / 60 * 10) / 10} 小时 · ${cert.desc}`)}</small></span><button data-cert="${cert.id}" ${blocked ? 'disabled' : ''}>报名</button></div>${fx(blocked, 'study')}`).join('')}</div>` : '';
 				const programs = programsAt(s, region);
 				const KIND_LABEL = { language: '语言班', tafe: 'TAFE', uni: '大学' } as const;
 				const studyHtml = programs.length ? `<div class="card"><h3>${lu('graduation-cap')}学历课程</h3><p>分多次上完，每天每门一次；毕业拿学历和声望。</p>${programs.map(({ program: p, done, blocked }) => `
-					<div class="row" style="margin-top:8px"><span class="body">${s.certs.includes(p.award) ? '✅ ' : ''}${esc(p.name)} · $${p.fee}/次<small>${esc(KIND_LABEL[p.kind])} · 进度 ${done}/${p.sessions} · ${esc(blocked ?? `每次 ${Math.round(p.minutes / 60 * 10) / 10} 小时 · 毕业声望 +${p.respect} · ${p.desc}`)}</small>${done > 0 && !s.certs.includes(p.award) ? progressRow(`上了 ${done}/${p.sessions} 次`, done, p.sessions, esc) : ''}</span><button data-study="${esc(p.id)}" ${blocked ? 'disabled' : ''}>${done ? '上课' : '报名'}</button></div>`).join('')}</div>` : '';
+					<div class="row" style="margin-top:8px"><span class="body">${s.certs.includes(p.award) ? '✅ ' : ''}${esc(p.name)} · $${p.fee}/次<small>${esc(KIND_LABEL[p.kind])} · 进度 ${done}/${p.sessions} · ${esc(blocked ?? `每次 ${Math.round(p.minutes / 60 * 10) / 10} 小时 · 毕业声望 +${p.respect} · ${p.desc}`)}</small>${done > 0 && !s.certs.includes(p.award) ? progressRow(`上了 ${done}/${p.sessions} 次`, done, p.sessions, esc) : ''}</span><button data-study="${esc(p.id)}" ${blocked ? 'disabled' : ''}>${done ? '上课' : '报名'}</button></div>${fx(blocked, 'study')}`).join('')}</div>` : '';
 				const facts = placeFacts(s, loc.id);
 				const factHtml = facts.length ? `<details class="card"><summary><b>📖 ${esc(loc.name)}小知识 ${facts.filter((f) => f.unlocked).length}/${facts.length}</b></summary>${facts.map(({ fact, unlocked }, i) => unlocked
 					? `<p style="margin-top:8px">${esc(fact.text)} <a class="muted" href="${esc(fact.source)}" target="_blank" rel="noopener">来源</a></p>`
@@ -2902,7 +2915,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					<details style="margin-top:8px"><summary class="muted">宠物须知</summary>${PET_RULES.map((r) => `<p style="margin-top:6px">${esc(r.text)} <a class="muted" href="${esc(r.source)}" target="_blank" rel="noopener">来源</a></p>`).join('')}</details></details>` : '';
 				const courses = coursesAt(s, region);
 				const courseHtml = courses.length ? `<div class="card"><h3>课程</h3>${courses.map(({ course, price, blocked }) => `
-					<div class="row" style="margin-top:8px">${thumb('course:' + course.id)}<span class="body">${esc(course.name)} · $${price}<small>${esc(blocked ?? `${SKILL_META[course.skill].name}（现在 ${Math.floor(s.skills[course.skill])}）· ${Math.round(course.minutes / 60 * 10) / 10} 小时 · ${course.desc}`)}</small></span><button data-course="${course.id}" ${blocked ? 'disabled' : ''}>上课</button></div>`).join('')}</div>` : '';
+					<div class="row" style="margin-top:8px">${thumb('course:' + course.id)}<span class="body">${esc(course.name)} · $${price}<small>${esc(blocked ?? `${SKILL_META[course.skill].name}（现在 ${Math.floor(s.skills[course.skill])}）· ${Math.round(course.minutes / 60 * 10) / 10} 小时 · ${course.desc}`)}</small></span><button data-course="${course.id}" ${blocked ? 'disabled' : ''}>上课</button></div>${fx(blocked, 'study')}`).join('')}</div>` : '';
 				const carHeld = carLoanBlocks(s); // 车是车贷的抵押物：换车、卖车都要先还清（服务端同样拦）
 				const dealer = dealerAt(s, region).map((o) => (carHeld && o.blocked === undefined ? { ...o, blocked: carHeld } : o));
 				const props = propertiesAt(s, region);
@@ -2919,7 +2932,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const shop = shopAt(s, region);
 				const shopHtml = shop.length ? `<div class="card"><h3>商店</h3><div class="list" style="margin-top:8px">${shop.map(({ item, price, markdown, blocked }) => `
 					<button class="row" data-buy="${item.id}" ${blocked ? 'disabled' : ''}><span class="ico">${item.icon}</span>
-					<span class="body">${esc(item.name)}${s.inventory[item.id] ? ` ×${s.inventory[item.id]}` : ''}<small>${esc(ITEM_CATS[itemCat(item)])}${storesOf(item).length ? ` · ${esc(storesOf(item).map((x) => x.name).join('、'))}有卖` : ''} · ${esc(blocked ?? item.desc)}</small></span><span class="meta">${markdown ? `🏷️ <s>$${Math.round(item.price)}</s> ` : ''}$${price}</span></button>`).join('')}</div></div>` : '';
+					<span class="body">${esc(item.name)}${s.inventory[item.id] ? ` ×${s.inventory[item.id]}` : ''}<small>${esc(ITEM_CATS[itemCat(item)])}${storesOf(item).length ? ` · ${esc(storesOf(item).map((x) => x.name).join('、'))}有卖` : ''} · ${esc(blocked ?? item.desc)}${fxNote(blocked)}</small></span><span class="meta">${markdown ? `🏷️ <s>$${Math.round(item.price)}</s> ` : ''}$${price}</span></button>`).join('')}</div></div>` : '';
 				// 风暴天这里的海上活动做不了：和海上活动有关的心愿给个提示（去别处海边还能完成）
 				const seaClosed = weatherAt(s).closesSea;
 				const seaWish = (id: string) => { const w = getWish(id); return !!w && w.done.t === 'activity' && w.done.ids.some((a) => ACTIVITIES.find((x) => x.id === a)?.exposed === 'sea'); };
