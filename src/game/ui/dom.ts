@@ -67,3 +67,21 @@ export function restoreFocus(find: (sel: string) => FocusTarget | null, snap: Fo
 	}
 	return true;
 }
+
+/** root 里有 id、有字的文字输入框：[id, 字]（v130，重画前记下，点了「发送」焦点不在框里的也留住） */
+export function typedValues(root: { querySelectorAll?: (sel: string) => ArrayLike<{ id: string; value: string; type?: string }> }): [string, string][] {
+	if (typeof root.querySelectorAll !== 'function') return [];
+	return Array.from(root.querySelectorAll('input[id], textarea[id]'))
+		.filter((x) => x.value && (!x.type || x.type === 'text' || x.type === 'textarea' || x.type === 'search' || x.type === 'number'))
+		.map((x) => [x.id, x.value]);
+}
+
+/** 把记下的字写回 root 里同 id 的框：新画的框是空的才写（服务器已经清空过、或者玩家又打了新字的不动） */
+export function putTyped(root: { querySelector?: (sel: string) => { value: string } | null }, typed: readonly [string, string][]): void {
+	if (typeof root.querySelector !== 'function') return;
+	for (const [id, v] of typed) {
+		let x: { value: string } | null = null;
+		try { x = root.querySelector(`#${id.replace(/[^\w-]/g, (c) => '\\' + c)}`); } catch { continue; }
+		if (x && !x.value) x.value = v;
+	}
+}

@@ -1007,9 +1007,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { racesSoon } from '../game/core/sports.ts';
 			import { defaultAmount, investCard } from '../game/ui/invest.ts';
 			import { holdingsValue } from '../game/core/market.ts';
-			import { restoreFocus, setHtml, snapFocus } from '../game/ui/dom.ts';
+			import { putTyped, restoreFocus, setHtml, snapFocus, typedValues } from '../game/ui/dom.ts';
 			import { hopsTo, nextHop } from '../game/ui/route-hop.ts';
-			import { ACT_TIMEOUT_MS, geoErrText, parseAmount, SLOW_NOTE_MS, toastDecision, syncChip, syncKindOf, type ToastInfo } from '../game/ui/flow.ts';
+			import type { Route } from '../game/core/types.ts';
+			import { ACT_TIMEOUT_MS, geoErrText, parseAmount, SLOW_NOTE_MS, toastDecision, syncChip, syncKindOf, waitPush, type ToastInfo } from '../game/ui/flow.ts';
 			import { bankCardHtml, bnplButton, bnplConfirmText, carLoanButton, homeLoanNote } from '../game/ui/bank.ts';
 			import { carLoanBlocks } from '../game/core/bank.ts';
 			import { bankDebt } from '../game/core/credit.ts';
@@ -1400,17 +1401,21 @@ const cardLines = guilloche(400, 260, 14, 9);
 			type ToastGo = { label: string; tab: string; metab?: string };
 			// 提示条的先后（v130）：失败原因、带按钮的提示没显示够时间之前，不被聊天、表情这类随手通知盖掉；成就这类等它显示完再出
 			let toastCur: (ToastInfo & { at: number; ms: number }) | null = null;
-			let toastWaitTimer = 0;
+			/** 刚发出去的那句聊天：服务器回「没发出去」时放回输入框 */
+			let chatSent = '';
+			// 等着出的提示排成小队（最多 3 条，挤不下先丢普通的）：当前这条收起后按顺序出，成就「去领奖」不会被后来的普通提示顶掉
+			let toastWait: { msg: string; bad: boolean; go?: ToastGo; low: boolean }[] = [];
 			function toast(msg: string, bad = false, go?: ToastGo, low = false) {
 				const now = Date.now();
 				const next = { bad, go: !!go, low };
 				const how = toastDecision(toastCur, next, toastCur ? now - toastCur.at : 0, toastCur?.ms ?? 0);
 				if (how === 'drop') return;
 				if (how === 'wait' && toastCur) {
-					clearTimeout(toastWaitTimer);
-					toastWaitTimer = window.setTimeout(() => toast(msg, bad, go, low), Math.max(0, toastCur.at + toastCur.ms - now) + 50);
+					toastWait = waitPush(toastWait, { msg, bad, go, low }, 3);
 					return;
 				}
+				// 新的失败原因、按钮提示上屏：排着的普通提示已经过时（比如定位失败后还冒出「正在定位…」），丢掉
+				if (bad || go) toastWait = toastWait.filter((w) => w.bad || w.go);
 				const el = $('toast');
 				if (go) el.innerHTML = `<span>${esc(msg)}</span><button class="toast-go" data-tab="${esc(go.tab)}"${go.metab ? ` data-metab-go="${esc(go.metab)}"` : ''}>${esc(go.label)}</button>`;
 				else el.textContent = msg;
@@ -1422,7 +1427,15 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const ms = toastMs(msg, !!go);
 				toastCur = { ...next, at: now, ms };
 				clearTimeout(toastTimer);
-				toastTimer = window.setTimeout(() => { el.classList.add('hidden'); toastCur = null; }, ms);
+				toastTimer = window.setTimeout(hideToast, ms);
+			}
+			/** 收起提示条（到时间、点了上面的按钮）；排着的下一条接着出 */
+			function hideToast() {
+				clearTimeout(toastTimer);
+				$('toast').classList.add('hidden');
+				toastCur = null;
+				const w = toastWait.shift();
+				if (w) toast(w.msg, w.bad, w.go, w.low);
 			}
 			/** 提示条停留多久：短句 2.6 秒，长句按字数加（约每字 90ms，读得完），最多 7 秒；带按钮的再多 2 秒，来得及点 */
 			function toastMs(msg: string, go = false) {
@@ -2033,7 +2046,14 @@ const cardLines = guilloche(400, 260, 14, 9);
 					} else if (m.t === 'join') peers.set(m.p.id, m.p);
 					else if (m.t === 'leave') peers.delete(m.id);
 					else if (m.t === 'move') { const p = peers.get(m.id); if (p) p.loc = m.loc; }
-					else if (m.t === 'notice') { if (typeof m.msg === 'string') toast(m.msg, false, undefined, true); return; }
+					else if (m.t === 'notice') {
+						if (typeof m.msg !== 'string') return;
+						toast(m.msg, true);
+						const box = document.getElementById('chat-input') as HTMLInputElement | null;
+						if (chatSent && box && !box.value) box.value = chatSent;
+						chatSent = '';
+						return;
+					}
 					else if ((m.t === 'chat' && state && isBlocked(state, m.id)) || (m.t === 'emote' && state && isBlocked(state, m.from))) return;
 					else if (m.t === 'chat') { chats.push(m); chats = chats.slice(-50); if (tab !== 'social') toast(`${m.name}: ${m.text}`, false, undefined, true); }
 					else if (m.t === 'emote') toast(`${m.name} 向你 ${m.kind}`, false, undefined, true);
@@ -2092,7 +2112,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (r.expired) toast(flushSummary({ done: 0, cancelled: 0, expired: r.expired }));
 			}
 			function newOp() { return opId(crypto.getRandomValues(new Uint8Array(8))); }
-			function queueUp(a: GameAction, op: string): null {
+			function queueUp(a: GameAction, op: string, slow = false): null {
 				const next = enqueue(queue, a, actLabel(a, NAMES), Date.now(), op);
 				if (!next) {
 					toast(queueable(a) ? `离线：最多排 ${QUEUE_MAX} 个动作，联网后再来` : '网络断开了，这件事要联网才能做');
@@ -2100,7 +2120,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}
 				queue = next;
 				saveQueue();
-				toast(`离线：「${queue[queue.length - 1].label}」已排队（${queue.length}/${QUEUE_MAX}），联网后自动补交`);
+				const label = queue[queue.length - 1].label;
+				toast(slow ? `服务器没回话：「${label}」已排队（${queue.length}/${QUEUE_MAX}），过一会儿自动再交` : `离线：「${label}」已排队（${queue.length}/${QUEUE_MAX}），联网后自动补交`);
+				if (slow) { flushStop = 'offline'; armFlushRetry(FLUSH_SLOW_RETRY_MS); }
 				render();
 				return null;
 			}
@@ -2133,17 +2155,31 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}
 				const msg = flushSummary({ done, failed, cancelled, expired: pruned.expired, retried });
 				if (msg) toast(msg);
-				// 因为服务器出错停下的：过了等待时间自己再交一次（v130），不用玩家再点一个动作来触发
-				clearTimeout(flushRetryTimer);
-				if (queue.length && flushStop === 'error') flushRetryTimer = window.setTimeout(() => { if (!busy && !flushing) void flushQueue(); }, SRV_ERR_GAP_MS + 500);
+				// 因为服务器出错停下的：过了等待时间自己再交一次（v130），不用玩家再点一个动作来触发；
+				// 停在「没回话」但浏览器没断网的（服务器慢、超时进的队）：过一会儿也再试，真断网的等 online 事件
+				if (queue.length && flushStop === 'error') armFlushRetry(SRV_ERR_GAP_MS + 500);
+				else if (queue.length && flushStop === 'offline' && navigator.onLine !== false) armFlushRetry(FLUSH_SLOW_RETRY_MS);
+				else { clearTimeout(flushRetryTimer); flushRetryTimer = 0; }
 				render();
 			}
 			let flushRetryTimer = 0;
+			const FLUSH_SLOW_RETRY_MS = 15_000;
+			/** 过 ms 再补交一次；到时正忙（别的提交、同步）就过几秒再看，不会一跳过就再也不交 */
+			function armFlushRetry(ms: number) {
+				clearTimeout(flushRetryTimer);
+				flushRetryTimer = window.setTimeout(() => {
+					flushRetryTimer = 0;
+					if (!queue.length) return;
+					if (busy || flushing || syncing) { armFlushRetry(3000); return; }
+					void flushQueue();
+				}, ms);
+			}
 			function queueCard() {
 				if (!queue.length) return '';
 				// 服务器出错停下的，和断网排队说法不同：不是你没网，是服务器忙，过一会儿自己会再交（v130）
 				const err = flushStop === 'error';
-				return `<div class="card"><h3>${err ? '排队中 · 服务器忙，约半分钟后自动再交' : '排队中 · 联网后自动补交'}</h3><p class="muted">服务器按顺序结算；有一个没通过，后面的就取消。</p>
+				const slow = !err && navigator.onLine !== false && flushRetryTimer !== 0;
+				return `<div class="card"><h3>${err ? '排队中 · 服务器忙，约半分钟后自动再交' : slow ? '排队中 · 服务器没回话，过一会儿自动再交' : '排队中 · 联网后自动补交'}</h3><p class="muted">服务器按顺序结算；有一个没通过，后面的就取消。</p>
 					<ol class="queue">${queue.map((q) => `<li>${esc(q.label)}</li>`).join('')}</ol>
 					<div class="inline"><button data-queue-clear>全部取消</button></div></div>`;
 			}
@@ -2166,8 +2202,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const r = await actOnce(a, op);
 				if (r.kind === 'ok') return { ok: true, msg: r.msg };
 				// 等太久没回音：能排队的排上（同一个编号，服务器做过的不会再做）；不能排队的说实话——不知道做成没有
-				if (r.kind === 'offline' && r.slow && !queueable(a)) { toast('网络太慢，没等到服务器回话：这件事可能做成了也可能没有，过一会儿刷新看看', true); return null; }
-				if (r.kind === 'offline') return queueUp(a, op);
+				// 不能排队的：服务器可能已经做了，过两秒拉一次存档对齐，免得下一下撞版本冲突被丢掉
+				if (r.kind === 'offline' && r.slow && !queueable(a)) { toast('网络太慢，没等到服务器回话：这件事可能做成了也可能没有，马上帮你核对存档', true); window.setTimeout(() => { if (!busy && !syncing) void pullCloud(); }, 2000); return null; }
+				if (r.kind === 'offline') return queueUp(a, op, !!r.slow);
 				return null;
 			}
 			type Sent = { kind: 'ok'; msg: string } | { kind: 'fail'; msg: string } | { kind: 'conflict'; msg: string } | { kind: 'error'; msg: string } | { kind: 'offline'; slow?: boolean } | { kind: 'skip' };
@@ -2210,9 +2247,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 						if (!quiet) { sfx('fail'); toast(SRV_ERR_MSG, true); }
 						return { kind: 'error', msg: SRV_ERR_MSG };
 					}
-					syncStatus = '离线：可以查看，联网后才能行动';
+					const slow = e instanceof NetSlow;
+					syncStatus = slow ? '同步失败：服务器没回话，稍后自动再试' : '离线：可以查看，联网后才能行动';
 					renderHud();
-					return { kind: 'offline', slow: e instanceof NetSlow };
+					return { kind: 'offline', slow };
 				} finally {
 					busy = false;
 					busyOff();
@@ -3178,10 +3216,19 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function viaHtml(s: PlayerState, dest: NonNullable<ReturnType<typeof getLocation>>, opts: ReturnType<typeof travelOptions>) {
 				const here = getLocation(region, s.loc)!.name;
 				const usable = [...new Set(opts.filter((o) => o.available).map((o) => o.to))];
-				const hop = nextHop(region.routes, s.loc, dest.id, usable);
-				if (!hop) return `<p style="margin-top:8px">从${esc(here)}没有直达${esc(dest.name)}的路线，现在也没有能走的中转站。</p>`;
+				// 只算你这身条件走得了的路线（土路要四驱、带着没寄养的宠物不坐飞机、不上保护区）：不把人引到走不下去的地方
+				const track = !!getVehicle(s.vehicle)?.trackSpeed && !lawSummary(s).banDays;
+				const petOk = (r: Pick<Route, 'a' | 'b' | 'mode'>) => !petTravelBlocked(s, r.a, r.mode) && !petTravelBlocked(s, r.b, r.mode);
+				const routes = region.routes.filter((r) => (r.mode !== 'track' || track) && petOk(r));
+				const hop = nextHop(routes, s.loc, dest.id, usable);
+				if (!hop) {
+					const why = nextHop(region.routes.filter((r) => r.mode !== 'track' || track), s.loc, dest.id, usable) ? '带着宠物走不了后面的路（不能坐飞机、不能上保护区），先寄养'
+						: !track && nextHop(region.routes.filter(petOk), s.loc, dest.id, usable) ? '后面要走越野土路，得有四驱或露营车'
+							: '现在也没有能走的中转站';
+					return `<p style="margin-top:8px">从${esc(here)}没有直达${esc(dest.name)}的路线：${esc(why)}。</p>`;
+				}
 				const hopName = getLocation(region, hop)?.name ?? hop;
-				const left = hopsTo(region.routes, dest.id).get(hop) ?? 1;
+				const left = hopsTo(routes, dest.id).get(hop) ?? 1;
 				return `<p style="margin-top:8px">从${esc(here)}没有直达${esc(dest.name)}的路线：先去<b>${esc(hopName)}</b>，再从那里${left > 1 ? `转 ${left} 段` : ''}去${esc(dest.name)}。</p>${waysHtml(s, hop, opts.filter((o) => o.to === hop))}`;
 			}
 
@@ -3950,11 +3997,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const chatStick = !chatOld || chatOld.scrollHeight - chatOld.scrollTop - chatOld.clientHeight < 40;
 				const chatTop = chatOld?.scrollTop ?? 0;
 				// 没有焦点的输入框（点了「发送」焦点在按钮上）也留住里面的字：新画的同一个框是空的才写回
-				const typed: [string, string][] = typeof panelEl.querySelectorAll === 'function'
-					? [...panelEl.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[id], textarea[id]')].filter((x) => x.value && (x.type === 'text' || x.type === 'textarea' || x.type === 'search' || x.type === 'number' || !x.type)).map((x) => [x.id, x.value])
-					: [];
+				const typed = typedValues(panelEl);
 				const wrote = setHtmlChanged(panelEl, html);
-				if (wrote) for (const [id, v] of typed) { const x = document.getElementById(id) as HTMLInputElement | null; if (x && !x.value && panelEl.contains?.(x)) x.value = v; }
+				if (wrote) putTyped(panelEl, typed);
 				if (wrote && keep && !restoreFocus((sel) => panelEl.querySelector?.(sel) as HTMLElement | null, keep)) panelEl.focus?.({ preventScroll: true });
 				wireClips(prevClip);
 				tickNumbers();
@@ -4070,6 +4115,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 展开的折叠卡（运动和比赛、步行路线……）按顺序记下，重画后放回去；只补「展开」，模板里本来展开的照旧（合并运动分支后复核）
 					const haggleOn = same && !!(q('#swap-haggle') as HTMLInputElement | null)?.checked; // 换手墙的砍价勾选框：重画后照旧勾着（合并 main 后复核）
 					const openDetails = same && typeof modal.querySelectorAll === 'function' ? [...modal.querySelectorAll<HTMLDetailsElement>('.drawer-body details')].map((d) => d.open) : [];
+					// 留言框这类输入框：重画前记下字和焦点，新画的同一个框是空的才写回（v130，和今天页一样）
+					const typedD = same ? typedValues(modal) : [];
+					const keepD = same ? snapFocus(ae as (HTMLElement & { value?: string }) | null, !!ae && typeof modal.contains === 'function' && modal.contains(ae) && !!ae.id) : null;
 					paint(modal, `<div class="sheet drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
 						<div class="drawer-head"><h2 id="drawer-title">${lu(g.icon as LucideName, 'drawer-ico')} ${g.title}</h2><button class="drawer-x" data-drawer-close aria-label="关闭${g.title}">关闭</button></div>
 						<div class="drawer-body">${g.html}<button class="drawer-foot" data-drawer-close="foot">收起</button></div></div>`);
@@ -4079,10 +4127,12 @@ const cardLines = guilloche(400, 260, 14, 9);
 					else {
 						if (openDetails.length) modal.querySelectorAll<HTMLDetailsElement>('.drawer-body details').forEach((d, i) => { if (openDetails[i]) d.open = true; });
 						if (haggleOn) { const h = q('#swap-haggle') as HTMLInputElement | null; if (h) h.checked = true; }
+						putTyped(modal, typedD);
 						const sh = q('.sheet.drawer');
 						if (sh) sh.scrollTop = prevTop;
 						const f = focusKey ? q(focusKey) : null;
-						if (f && !f.hasAttribute('disabled') && !f.closest('details:not([open])')) f.focus({ preventScroll: true });
+						if (keepD && restoreFocus((sel) => q(sel), keepD)) { /* 输入框按 id 找回 */ }
+						else if (f && !f.hasAttribute('disabled') && !f.closest('details:not([open])')) f.focus({ preventScroll: true });
 						else if (ae && !modal.contains?.(ae)) q('.drawer-x')?.focus({ preventScroll: true });
 					}
 					modalShown = key;
@@ -4225,7 +4275,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (d.tab) {
 					const from = tab;
 					if (d.tab !== from) { sfx('tap'); tabScroll[from] = { y: window.scrollY || 0, loc: state.loc, sub: subTabOf(from) }; }
-					if (t.classList.contains('toast-go')) { clearTimeout(toastTimer); $('toast').classList.add('hidden'); }
+					if (t.classList.contains('toast-go')) hideToast();
 					tab = d.tab;
 					if (drawer) { drawer = null; renderEvent(); }
 					tm.track('tab', tab);
@@ -4250,7 +4300,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if ('obGuide' in d) { const off = !state.onboard.off; if (!off) obHidden.clear(); obSend({ op: off ? 'off' : 'on' }); toast(off ? '引导提示已关闭，所有卡片都会显示' : '引导提示已重新打开，各页的提示会再出现一次'); }
 				else if ('guideClose' in d) { setPrefs({ guide: false }); toast('新手指南已关闭，可以在「我 · 设置」里重新打开'); renderPanel(); }
 				else if ('venuesRetry' in d) { retryVenues(); renderPanel(); }
-				else if ('queueClear' in d) { if (!confirm(`取消排队的 ${queue.length} 个动作？取消后不会再补交。`)) return; queue = []; saveQueue(); clearTimeout(flushRetryTimer); toast('排队的动作已全部取消'); render(); }
+				else if ('queueClear' in d) { if (!confirm(`取消排队的 ${queue.length} 个动作？取消后不会再补交。`)) return; queue = []; saveQueue(); clearTimeout(flushRetryTimer); flushRetryTimer = 0; flushStop = null; srvErr = SRV_ERR_NONE; toast('排队的动作已全部取消'); render(); }
 				else if ('recapClose' in d) { store.set(RECAP_KEY, d.recapClose ?? ''); renderPanel(); }
 				else if ('share' in d) shareProgress();
 				else if (d.csCard) { if (isCsKind(d.csCard)) void makeCareerCard(d.csCard); }
@@ -4791,6 +4841,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (!text) return;
 				if (ws?.readyState !== WebSocket.OPEN) { toast('还没连上聊天，消息留在框里，连上后再发', true); return; }
 				ws.send(JSON.stringify({ t: 'chat', text }));
+				chatSent = text;
 				input.value = '';
 			});
 

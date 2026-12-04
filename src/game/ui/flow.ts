@@ -84,3 +84,28 @@ export function whyLine(reasons: readonly (string | undefined | null | false)[],
 	const list = [...new Set(reasons.filter((r): r is string => typeof r === 'string' && r.trim() !== ''))];
 	return list.length ? `<small class="muted why">${esc(list.join('；'))}</small>` : '';
 }
+
+/**
+ * 提示条的等候队（v130）：已经排着同一句的不重复排；超过 cap 条先丢最早的普通提示（失败原因、带按钮的留着），
+ * 都是重要的才丢最早的那条。返回新数组，不改原数组。
+ */
+export function waitPush<T extends { msg: string; bad: boolean; go?: unknown }>(list: readonly T[], item: T, cap: number): T[] {
+	if (list.some((w) => w.msg === item.msg)) return [...list];
+	const out = [...list, item];
+	while (out.length > cap) {
+		const i = out.findIndex((w) => !w.bad && !w.go);
+		out.splice(i >= 0 ? i : 0, 1);
+	}
+	return out;
+}
+
+/**
+ * 几个按钮各自的原因拼成一行（v130）：每条前面写按钮名（「做：缺 2 个鸡蛋」）；两个以上按钮原因都一样时只写一次、不加名字；
+ * 和上面已经写过的总原因（shown）一样的不再重复。返回给 whyLine 的字符串列表。
+ */
+export function labeledWhy(pairs: readonly (readonly [string, string | undefined | null | false])[], shown?: string | null): string[] {
+	const live = pairs.filter((p): p is readonly [string, string] => typeof p[1] === 'string' && p[1].trim() !== '' && p[1] !== shown);
+	if (!live.length) return [];
+	if (pairs.length === 1 || (live.length > 1 && live.every((p) => p[1] === live[0][1]))) return [live[0][1]];
+	return live.map(([k, v]) => `${k}：${v}`);
+}

@@ -5,7 +5,7 @@ import {
 import { dayOf } from '../core/time.ts';
 import { HOSTING, PANTRY_MAX, RECIPES } from '../data/cooking.ts';
 import type { PlayerState, RecipeDef, Region } from '../core/types.ts';
-import { whyLine } from './flow.ts';
+import { labeledWhy, whyLine } from './flow.ts';
 
 type Esc = (s: unknown) => string;
 
@@ -34,7 +34,7 @@ export function kitchenHtml(s: PlayerState, region: Region, esc: Esc): string {
 		const q = cookQuality(s, r);
 		const made = s.cooking.made[r.id] ?? 0;
 		return `<div class="row" style="margin-top:8px"><span class="ico">${r.icon}</span><span class="body">${esc(r.name)}${made ? ` · 做过 ${made} 次` : ''}<small>${needsLabel(r, esc)} · ${r.minutes} 分钟 · 饱食约 +${Math.round(r.hunger * q)}${r.serves > 1 ? ` · 一锅够 ${r.serves} 人` : ''}</small></span>
-			<span class="inline">${btn(`data-cook="${r.id}"`, '做', cookBlocked(s, r.id, region), esc)}${btn(`data-host="${r.id}"`, `请客${hostBatches(s, r) > 1 ? `（${hostBatches(s, r)} 锅）` : ''}`, hostBlocked(s, r.id, region), esc)}</span></div>${whyLine([cookBlocked(s, r.id, region), hostBlocked(s, r.id, region)], esc)}`;
+			<span class="inline">${btn(`data-cook="${r.id}"`, '做', cookBlocked(s, r.id, region), esc)}${btn(`data-host="${r.id}"`, `请客${hostBatches(s, r) > 1 ? `（${hostBatches(s, r)} 锅）` : ''}`, hostBlocked(s, r.id, region), esc)}</span></div>${whyLine(labeledWhy([['做', cookBlocked(s, r.id, region)], ['请客', hostBlocked(s, r.id, region)]], quick), esc)}`;
 	}).join('');
 	return `<div class="inline" style="margin-top:8px">${btn('data-home="cook"', `随手做一顿 $${getRecipe('quick')?.cash ?? 0}`, quick, esc)}${btn('data-home="delivery"', `叫外卖 $${deliveryPrice(s)}`, delivery, esc)}</div>
 		${quick || delivery ? `<p style="margin-top:4px">${esc([...new Set([quick, delivery].filter(Boolean))].join('；'))}</p>` : ''}
