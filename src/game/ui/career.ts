@@ -1,7 +1,8 @@
 // 「我 · 生涯」页和分享卡（docs/earth-game/career-stats.md）。第一次打开这一页时才加载，不进首屏。
 // careerHtml / cardSvg 是纯函数（同样的存档永远画出同样的字符串），所有插值都经过 esc()。
 // 分享卡是确定性渲染的 SVG（再转成 PNG），不用 AI 生成图表；卡上不带地点名、区域和坐标。
-import { careerSummary, CAT_LABEL, type CareerSummary } from '../core/tally.ts';
+import { arrivalDays, careerSummary, CAT_LABEL, milestoneValue, WEEK_DAYS, type CareerSummary } from '../core/tally.ts';
+import { MILESTONES, type MilestoneKind } from '../data/milestones.ts';
 import type { PlayerState, TallyCard } from '../core/types.ts';
 
 export const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -28,18 +29,60 @@ function periodRows(c: TallyCard) {
 	</dl>`;
 }
 
+/** 新玩家的空状态：直接给两个去处（data-tab 走页面现有的切页） */
+const GO = '<div class="inline cs-go"><button data-tab="place">看看这里能做什么</button><button data-tab="go">出门走走</button></div>';
+
+/** 有数可数的里程碑：还差多少怎么说 */
+const LEFT: Partial<Record<MilestoneKind, (n: number) => string>> = {
+	days: (n) => `再过 ${int(n)} 天`,
+	places: (n) => `再去 ${int(n)} 个新地方`,
+	km: (n) => `再走 ${int(n)} 公里`,
+	earned: (n) => `再赚 ${money(n)}`,
+	people: (n) => `再认识 ${int(n)} 个人`,
+};
+
+/** 下一个里程碑：还没记下的、能数的里程碑里离达成最近的一个（按完成比例，同比例按数据顺序）。都达成了返回 null */
+export function nextMilestone(s: PlayerState): { id: string; title: string; left: string; pct: number } | null {
+	const got = new Set(careerSummary(s).timeline.map((m) => m.id));
+	let best: { id: string; title: string; left: string; pct: number } | null = null;
+	for (const m of MILESTONES) {
+		const say = LEFT[m.kind];
+		if (!say || got.has(m.id)) continue;
+		const v = milestoneValue(s, m.kind);
+		if (v >= m.n) continue; // 已满足、下一步结算就会记下
+		const pct = Math.max(0, Math.min(99, Math.floor((v / m.n) * 100)));
+		if (!best || pct > best.pct) best = { id: m.id, title: m.title, left: say(m.n - v), pct };
+	}
+	return best;
+}
+
+/** 时间线最多先展开几条，其余收进「更早的」 */
+export const TIMELINE_OPEN = 5;
+
+/** 这一周过了几天（含今天，1–7） */
+export const weekDay = (s: PlayerState) => ((arrivalDays(s) - 1) % WEEK_DAYS) + 1;
+
+/** 分享图按钮：data-cs-card（不能叫 data-career：「应聘 / 跳槽」按钮用 data-career 放职业 id，点击分派会被截走）。busy 时显示正在画 */
+const cardBtn = (kind: CardKind, label: string, busy: CardKind | null, primary = false) =>
+	`<button${primary ? ' class="primary"' : ''} data-cs-card="${kind}"${busy ? ` disabled${busy === kind ? ' aria-busy="true"' : ''}` : ''}>${busy === kind ? '正在画…' : label}</button>`;
+
 /**
  * 「我 · 生涯」页的 HTML。placeName 由页面传入（按地点 id 查名字）；名字只出现在页面上，不进分享卡。
  */
-export function careerHtml(s: PlayerState, placeName: (id: string) => string): string {
+export function careerHtml(s: PlayerState, placeName: (id: string) => string, busy: CardKind | null = null): string {
 	const c = careerSummary(s);
 	const since = c.from > 0 ? `收支、公里从第 ${c.from + 1} 天开始统计（这之前的没有记录）` : '从落地那天开始统计';
-	const outs = c.outs.slice(0, 6).map((o) => `<li><span>${esc(o.label)}</span><b>${money(o.amt)}</b><i class="cs-bar" role="img" aria-label="${esc(o.label)}占支出 ${Math.round(o.share * 100)}%"><i style="width:${Math.max(2, Math.round(o.share * 100))}%"></i></i></li>`).join('');
+	const outs = c.outs.slice(0, 6).map((o) => `<li><span>${esc(o.label)}</span><b>${money(o.amt)}<small> · ${Math.round(o.share * 100)}%</small></b><i class="cs-bar" role="img" aria-label="${esc(o.label)}占支出 ${Math.round(o.share * 100)}%"><i style="width:${Math.max(2, Math.round(o.share * 100))}%"></i></i></li>`).join('');
 	const ins = c.ins.slice(0, 3).map((o) => `${esc(o.label)} ${money(o.amt)}`).join(' · ');
 	const places = c.topPlaces.map((p) => `<li><span>${esc(placeName(p.id))}</span><b>${int(p.n)} 次</b></li>`).join('');
+	const row = (m: CareerSummary['timeline'][number], i: number) => `<li${i === 0 ? ' class="new"' : ''}><span>${dayLabel(m.day)}</span>${esc(m.title)}</li>`;
+	const recent = [...c.timeline].reverse();
+	const older = recent.slice(TIMELINE_OPEN);
 	const timeline = c.timeline.length
-		? `<ol class="cs-time">${[...c.timeline].reverse().map((m, i) => `<li${i === 0 ? ' class="new"' : ''}><span>${dayLabel(m.day)}</span>${esc(m.title)}</li>`).join('')}</ol>`
-		: '<p class="cs-empty">还没有里程碑。找份工作、租个住处，或者出门走走。</p>';
+		? `<ol class="cs-time">${recent.slice(0, TIMELINE_OPEN).map(row).join('')}</ol>${older.length ? `<details class="cs-more"><summary>更早的 ${older.length} 个</summary><ol class="cs-time">${older.map((m, i) => row(m, i + TIMELINE_OPEN)).join('')}</ol></details>` : ''}`
+		: `<p class="cs-empty">还没有里程碑。找份工作、租个住处，或者出门走走，做到了会记下是哪一天。</p>${GO}`;
+	const nx = nextMilestone(s);
+	const next = nx ? `<div class="cs-next"><p><b>下一个：${esc(nx.title)}</b><small>${esc(nx.left)}</small></p><i class="cs-bar" role="progressbar" aria-label="${esc(nx.title)}的进度" aria-valuenow="${nx.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(2, nx.pct)}%"></i></i></div>` : '';
 	return `<div class="card cs">
 		<div class="cs-head"><h3>生涯档案<span lang="en">CAREER RECORD</span></h3><p>${since}</p></div>
 		<div class="cs-grid">
@@ -48,22 +91,22 @@ export function careerHtml(s: PlayerState, placeName: (id: string) => string): s
 			<div class="cs-cell">${label('赚到', 'EARNED')}<b>${money(c.earned)}</b><small>${ins || '还没有收入'}</small></div>
 			<div class="cs-cell">${label('认识', 'PEOPLE')}<b>${int(c.people.npc + c.people.players)}</b><small>${int(c.people.npc)} 位本地人 · ${int(c.people.players)} 位玩家</small></div>
 		</div>
-		<div class="cs-field">${label('钱去哪了', 'SPENT', money(c.spent))}${outs ? `<ul class="cs-list">${outs}</ul>` : '<p class="cs-empty">还没花过钱。</p>'}</div>
+		<div class="cs-field">${label('钱去哪了', 'SPENT', money(c.spent))}${outs ? `<ul class="cs-list">${outs}</ul>` : '<p class="cs-empty">还没花过钱。吃饭、坐车、交房租都会记在这里，按去向分好类。</p>'}</div>
 		<div class="cs-field">${label('最常去', 'FAVOURITE PLACES')}<ul class="cs-list">${places}</ul></div>
-		<div class="cs-field">${label('里程碑', 'MILESTONES', `${c.timeline.length} 个`)}${timeline}</div>
+		<div class="cs-field">${label('里程碑', 'MILESTONES', `${c.timeline.length} 个`)}${next}${timeline}</div>
 	</div>
 	<div class="card cs">
-		<div class="cs-head"><h3>本周小结<span lang="en">THIS WEEK</span></h3><p>来澳${span(c.week, '周')}，至今</p></div>
+		<div class="cs-head"><h3>本周小结<span lang="en">THIS WEEK</span></h3><p>来澳${span(c.week, '周')} · 这周第 ${weekDay(s)} 天${weekDay(s) < WEEK_DAYS ? `，还有 ${WEEK_DAYS - weekDay(s)} 天结束` : '，今天过完就换下一周'}</p></div>
 		${periodRows(c.week)}
 		${c.lastWk ? `<div class="cs-field">${label('上周', 'LAST WEEK', span(c.lastWk, '周'))}${periodRows(c.lastWk)}</div>` : ''}
-		<div class="inline cs-actions"><button data-career="week">生成本周小结卡</button></div>
+		<div class="inline cs-actions">${cardBtn('week', '生成本周小结图', busy)}</div>
 	</div>
 	<div class="card cs">
 		<div class="cs-head"><h3>年度回顾<span lang="en">YEAR IN REVIEW</span></h3><p>来澳${span(c.year, '年')}，至今（一年按 365 个游戏日）</p></div>
 		${periodRows(c.year)}
 		${c.lastYr ? `<div class="cs-field">${label('上一年', 'LAST YEAR', span(c.lastYr, '年'))}${periodRows(c.lastYr)}</div>` : ''}
-		<div class="inline cs-actions"><button class="primary" data-career="year">生成年度回顾图</button>${c.lastYr ? '<button data-career="lastyear">上一年的回顾图</button>' : ''}</div>
-		<p class="muted cs-note">分享图只有数字和里程碑，不带地点名和位置。</p>
+		<div class="inline cs-actions">${cardBtn('year', '生成年度回顾图', busy, true)}${c.lastYr ? cardBtn('lastyear', '上一年的回顾图', busy) : ''}</div>
+		<p class="muted cs-note">先给你看一眼，再决定分享还是存到手机。图上只有数字和里程碑，不带地点名和位置。</p>
 	</div>`;
 }
 
@@ -148,4 +191,15 @@ export async function cardPng(svg: string): Promise<Blob> {
 	canvas.height = CARD_H;
 	canvas.getContext('2d')!.drawImage(img, 0, 0);
 	return new Promise((ok, bad) => canvas.toBlob((b) => (b ? ok(b) : bad(new Error('toBlob'))), 'image/png'));
+}
+
+/** 分享图预览弹层：先看图，再选分享或保存。canShare 为 false（电脑浏览器）时只给保存 */
+export function shareSheetHtml(kind: CardKind, url: string, canShare: boolean): string {
+	const title = kind === 'week' ? '本周小结图' : kind === 'lastyear' ? '上一年的回顾图' : '年度回顾图';
+	return `<div class="sheet cs-sheet" role="dialog" aria-modal="true" aria-labelledby="cs-sheet-title">
+		<div class="drawer-head"><h2 id="cs-sheet-title">${title}</h2><button class="drawer-x" data-cs-close aria-label="关闭预览">关闭</button></div>
+		<div class="cs-preview"><img src="${esc(url)}" alt="${title}预览：本期收支、出行、新去的地方和里程碑" width="${CARD_W}" height="${CARD_H}" /></div>
+		<p class="muted cs-note">图上只有数字和里程碑，不带地点名、区域和位置。</p>
+		<div class="inline cs-actions">${canShare ? '<button class="primary" data-cs-share>分享给朋友</button><button data-cs-save>存到手机</button>' : '<button class="primary" data-cs-save>保存图片</button>'}</div>
+	</div>`;
 }
