@@ -2733,7 +2733,7 @@ test('页面模板（v121）：真实底图的标记带上路标——本区域�
 	assert.match(fn, /exit: \{[^}]*\}, goal: !!flagArea && areaOf\(far\.id\)\?\.id === flagArea \};/, '出口标记');
 });
 
-test('界面：做不了的下一步（第 124 批）——工作抽屉里缺证的职位下面写在哪考、多少钱，点「去考证」直接换到学习抽屉', async () => {
+test('界面：做不了的下一步（第 125 批）——工作抽屉里缺证的职位下面写在哪考、多少钱，点「去考证」直接换到学习抽屉', async () => {
 	const { data, world } = makeWorld();
 	const a = asVeteran(data, await makeChar(world, 'handoff-ui', '下一步'));
 	const rec = data.get('save:' + a.cred.id) as any;
