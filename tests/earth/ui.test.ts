@@ -313,7 +313,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 				const PROFILE = ['任务', '每日奖励', '成就 ', '称号 '], SHELF = ['收藏 ', '爱好', '收集册', '收藏册 ', '天气相册 ', '野生动物图鉴 ', '鱼获 ', '见闻录 ', '足迹 '];
 				const segOf = (on: string) => new RegExp(`<div class="seg" role="tablist" aria-label="成长页的分页">${[['profile', '资料'], ['wallet', '证件'], ['shelf', '收藏']].map(([id, label]) => `<button role="tab" data-growtab="${id}" class="${id === on ? 'on' : ''}" aria-selected="${id === on}">${label}${id === 'profile' && on !== 'profile' && ready ? `<span class="new-tag">${ready}</span>` : ''}</button>`).join('')}</div>`);
 				// 可领的成就数：人在别的分页时标在「资料」那一格上；在资料页自己身上不标，别的格子从来不标
-				// 只数成就卡里的领取按钮（任务卡、称号卡上也有领取的入口，v132）
+				// 只数成就卡里的领取按钮（任务卡、称号卡上也有领取的入口，v133）
 				const achCard = panel().slice(panel().indexOf('<h3>成就 '), panel().indexOf('<h3>称号 '));
 				const ready = (achCard.match(/data-claim="/g) ?? []).length;
 				assert.ok(ready > 0, '前提：这个角色有成就可领');
@@ -877,7 +877,7 @@ type HashOpts = {
 async function withDrawers(click: (d: Record<string, string>) => Promise<void>, el: (id: string) => { innerHTML: string }) {
 	const panel = el('panel').innerHTML;
 	let all = panel;
-	// 心愿卡（v132）也带 data-drawer，同一个抽屉只开一次
+	// 心愿卡（v133）也带 data-drawer，同一个抽屉只开一次
 	for (const id of new Set([...panel.matchAll(/data-drawer="([a-z]+)"/g)].map((m) => m[1]))) {
 		await click({ drawer: id });
 		all += '\n' + el('modal').innerHTML;
@@ -2045,7 +2045,7 @@ test('界面：跨州旅行和回国探亲（第 43 批）——珀斯机场列�
 	assert.match(list, /工作保留，不带薪（今年还剩 9 天，这趟用 [0-9]+ 天）/);
 	assert.match(list, /可保留工作的请假共 9 天，离开期间不发工资/);
 	assert.match(list, /别忘了：.*护照/);
-	// 没车（或驾照暂停）时公路那几段是长途巴士：标题写「坐车游」（v132）
+	// 没车（或驾照暂停）时公路那几段是长途巴士：标题写「坐车游」（v133）
 	assert.match(list, saved.vehicle === 'none' ? /🚌 三天坐车游建议[\s\S]*坐车约 \d+ 小时/ : /🚗 三天自驾游建议[\s\S]*开车约 \d+ 小时/);
 	assert.match(list, /飞行约 7 小时 50 分钟/, '时长统一写「分钟」');
 	assert.equal(saved.clock, clock0 + 3 * 1440);

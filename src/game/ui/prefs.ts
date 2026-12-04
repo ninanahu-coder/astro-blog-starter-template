@@ -36,7 +36,7 @@ export const MOTION_OPTIONS: [Motion, StrKey][] = [['auto', 'pref.motion.auto'],
 export const FONT_OPTIONS: [FontSize, StrKey][] = [['m', 'pref.font.m'], ['l', 'pref.font.l'], ['xl', 'pref.font.xl']];
 export const VISUAL_OPTIONS: [VisualMode, StrKey][] = [['auto', 'pref.visual.auto'], ['standard', 'pref.visual.standard'], ['battery', 'pref.visual.battery'], ['data', 'pref.visual.data']];
 export const VOLUME_OPTIONS: [VolumeLevel, StrKey][] = [['low', 'pref.volume.low'], ['mid', 'pref.volume.mid'], ['high', 'pref.volume.high']];
-/** 提示开关：名字和说明存字符串表的键，界面用 tx() 取，切换语言跟着变（v132） */
+/** 提示开关：名字和说明存字符串表的键，界面用 tx() 取，切换语言跟着变（v133） */
 export const TIP_OPTIONS: [keyof Pick<Prefs, 'guide' | 'recap' | 'achToast'>, StrKey, StrKey][] = [
 	['guide', 'pref.tip.guide', 'pref.tip.guide.hint'],
 	['recap', 'pref.tip.recap', 'pref.tip.recap.hint'],

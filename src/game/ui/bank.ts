@@ -72,7 +72,7 @@ export function homeLoanNote(s: PlayerState, id: string): { ok: boolean; text: s
 	return { ok: true, loan: o.loan, text: `房贷可批 $${o.loan.toLocaleString()}${o.lmi ? `（含首付不足 20% 的贷款保险 $${o.lmi}）` : ''}；按利率上浮 3 个百分点测算每周 $${o.test}。` };
 }
 
-/** 信用卡最多能取现多少：取的钱加手续费不超过剩下的额度（v132） */
+/** 信用卡最多能取现多少：取的钱加手续费不超过剩下的额度（v133） */
 export function maxDraw(c: { limit: number; bal: number }): number {
 	const room = c.limit - c.bal;
 	let n = Math.max(0, Math.floor(room / (1 + BANK.cashFee)));
@@ -81,7 +81,7 @@ export function maxDraw(c: { limit: number; bal: number }): number {
 	return n;
 }
 
-/** 申请个人贷款前先在本机按同一套规则算一遍（v132）：能批写每周还多少、利率、总共还多少；批不了写原因。结果仍以服务端为准 */
+/** 申请个人贷款前先在本机按同一套规则算一遍（v133）：能批写每周还多少、利率、总共还多少；批不了写原因。结果仍以服务端为准 */
 export function loanPreview(s: PlayerState, amount: number): { ok: boolean; text: string } {
 	const o = personalOffer(s.bank, dayOf(s.clock), bankCapacity(s), amount);
 	if ('blocked' in o) return { ok: false, text: `借 $${amount} 批不了：${o.blocked}` };
