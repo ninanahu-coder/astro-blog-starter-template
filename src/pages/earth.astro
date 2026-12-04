@@ -552,7 +552,15 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.npc-rel { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12px; color: var(--tint-green-ink); font-weight: 700; min-width: 96px; }
 			.npc-rel .bar { width: 96px; margin: 0; }
 			.npc-talk .bubble { position: relative; margin: 0; padding: 10px 12px; border-radius: 4px 16px 16px 16px; background: var(--card); color: var(--text); font-size: 14px; line-height: 1.6; }
-			.talk-choices button { border-radius: 12px; min-height: 44px; padding: 0 16px; }
+			.talk-choices button { border-radius: 12px; min-height: 44px; padding: 6px 14px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.25; }
+			/* v123：按钮第二行写代价或不能做的原因，手机上看不到悬停提示 */
+			.talk-choices button small { font-size: 12px; font-weight: 500; color: inherit; opacity: 0.75; }
+			.talk-choices button.warn { border-color: var(--bad); }
+			.npc-rel .npc-goal { font-weight: 500; color: var(--text2); }
+			.npc-gifts > summary, .npc-bio > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-size: 13px; }
+			.npc-gifts .talk-choices { margin-top: 6px; }
+			.npc-away .meta { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+			.npc-away .meta small { font-size: 12px; color: var(--text2); }
 			#map .exit-label { font-size: 10px; font-weight: 700; fill: var(--accent); paint-order: stroke; stroke: var(--halo); stroke-width: 3px; }
 			#map .route.exit { stroke-dasharray: 2 3; }
 			/* 真实地图的跨区域出口（v42）：往东的出口圆点在右边，字往左排 */
@@ -1010,7 +1018,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.wallet-more summary::-webkit-details-marker { display: none; }
 			/* summary 改成 flex 后浏览器不画三角：自己补一个，展开时转过来 */
 			.wallet-more summary::after { content: ''; width: 7px; height: 7px; margin-left: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
-			/* 邻里换手墙（v140 改版）：一条挂单一行，点开再选交接方式；稳妥的方式实心主按钮，有风险的描边，可疑点用色块 */
+			/* 邻里换手墙（v141 改版）：一条挂单一行，点开再选交接方式；稳妥的方式实心主按钮，有风险的描边，可疑点用色块 */
 			.wall-status { margin-top: 6px; font-size: 13px; color: var(--text2); font-variant-numeric: tabular-nums; }
 			.wall-season { margin-top: 6px; font-size: 13px; }
 			.wall-chip { display: inline-block; padding: 1px 8px; border-radius: 8px; font-size: 12px; line-height: 20px; font-weight: 600; white-space: nowrap; }
@@ -1142,7 +1150,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { codeOf, exportName, hashAction, makeQr, parseCred, parsePendingKey, parseSyncCode, qrSvg, readSyncHash, syncLink, type Cred } from '../game/ui/transfer.ts';
 			import { basemapBounds, canUseBasemap, createBasemap, exitPoint, mapLabel, webglSupported, type Basemap, type Pin } from '../game/ui/basemap.ts';
 			import { favorToday, isFading } from '../game/core/relations.ts';
-			import { careAt, activitiesAt, photoQuestNow, placeFacts, fishingAt, dexProgress, animalHint, seasonAnimals, breakdownChance, careerPay, sellBlocked, garageAt, certBonus, certsAt, choiceLabel, festivalsSoon, getProperty, netWorth, propertiesAt, firstRent, rentAhead, bondFor, moveInCost, moveInNote, moveInWarn, spendWarn, furnitureAt, furnitureValue, getFurniture, homeActionBlocked, areaTitles, coursesAt, dealerAt, experiencesAt, getVehicle, resaleValue, careersAt, getCareer, getHome, homesAt, getRelation, npcsAt, giftReaction, GIFT_LABEL, promotionStatus, relationTier, getLocation, getPendingEvent, shiftBlocked, shopAt, travelOptions , getAreaBody, leaseBlocked, oddsInput, scamHere } from '../game/core/engine.ts';
+			import { careAt, activitiesAt, photoQuestNow, placeFacts, fishingAt, dexProgress, animalHint, seasonAnimals, breakdownChance, careerPay, sellBlocked, garageAt, certBonus, certsAt, choiceLabel, festivalsSoon, getProperty, netWorth, propertiesAt, firstRent, rentAhead, bondFor, moveInCost, moveInNote, moveInWarn, spendWarn, furnitureAt, furnitureValue, getFurniture, homeActionBlocked, areaTitles, coursesAt, dealerAt, experiencesAt, getVehicle, resaleValue, careersAt, getCareer, getHome, homesAt, npcsAt, giftReaction, GIFT_LABEL, promotionStatus, relationTier, getLocation, getPendingEvent, shiftBlocked, shopAt, travelOptions , getAreaBody, leaseBlocked, oddsInput, scamHere } from '../game/core/engine.ts';
 			import { PROMOTE_GOOD, PROMOTE_SHIFTS } from '../game/data/careers.ts';
 			import { credentialName, VISA } from '../game/data/education.ts';
 			import { programsAt } from '../game/core/education.ts';
@@ -1174,8 +1182,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { volunteerAt } from '../game/core/volunteer.ts';
 			import { volSummary, volunteerCard } from '../game/ui/volunteer-card.ts';
 			import { VISA_ROUTES } from '../game/data/visas.ts';
-			import { NPC_MOOD_ICON, NPC_MOOD_NAME } from '../game/data/npc-behavior.ts';
-			import { npcWhere } from '../game/core/npc-behavior.ts';
+			import { npcAbsentHtml, npcCardHtml } from '../game/ui/npc-card.ts';
 			import { coopBlocked, coopCost, coopCostLabel, coopsAt } from '../game/core/coop.ts';
 			import { getCoop } from '../game/data/coop.ts';
 			import { giveBlocked, saleRange, takeBlocked } from '../game/core/trade.ts';
@@ -3024,27 +3031,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const people = npcsAt(s, region);
 				const absent = NPCS.filter((n) => !people.some((a) => a.npc.id === n.id)).map((n) => ({ n, plan: npcStatus(n, s.clock).plan }))
 					.filter(({ n, plan }) => plan.loc === loc.id || n.loc === loc.id);
-				// 在路上的 NPC 多说一句（第 43 批）
-				const awayHint = (n: (typeof NPCS)[number]) => {
-					const w = npcWhere(n, s.clock, region);
-					return w.kind === 'travel' && w.to ? `正在去${esc(getLocation(region, w.to)?.name ?? '')}的路上。` : '';
-				};
-				const bagIds = Object.keys(s.inventory).filter((id) => s.inventory[id] > 0 && getItem(id));
-				const giftLabel = (npcId: string, itemId: string) => {
-					const n = NPCS.find((x) => x.id === npcId)!;
-					return getRelation(s, npcId).known.includes(itemId) ? `（${GIFT_LABEL[giftReaction(n, itemId)]}）` : '';
-				};
-				const peopleHtml = people.length || absent.length ? `<div class="card"><h3>这里的人</h3>${people.map(({ npc, rel, tier, blocked, nextStory, favor, fading, confidant, mood }) => `
-					<div class="npc-talk"><div class="npc-head">${portrait(npc.id)}<div class="npc-name"><b>${esc(npc.name)}</b><small>${esc(npc.role)}</small></div>
-					<div class="npc-rel"><small>${confidant ? '🫶 知己' : tier} · ${Math.round(rel.score)}/100</small><div class="bar" role="progressbar" aria-label="和${esc(npc.name)}的关系" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(rel.score)}"><i style="width:${Math.round(Math.max(0, Math.min(100, rel.score)))}%"></i></div></div></div>
-					<p class="bubble"><span title="${esc(NPC_MOOD_NAME[mood.level])}">${NPC_MOOD_ICON[mood.level]}</span> ${esc(mood.line)}</p><p class="muted" style="margin-top:4px">${esc(npc.bio)}</p>${greetHtml(esc, npc.id, npc.name, media.voice[npc.id])}
-					${favor ? `<p class="bubble">🙋 ${esc(favor.ask)}</p>` : ''}
-					${fading ? `<p class="muted" style="margin-top:4px">好久没来往了，关系在慢慢变淡。</p>` : ''}
-					<div class="inline talk-choices">${(['chat', 'help'] as const).map((a) => `<button data-npc="${npc.id}" data-npc-act="${a}" ${blocked[a] ? `disabled title="${esc(blocked[a])}"` : ''}>${{ chat: '聊天', help: '帮忙' }[a]}</button>`).join('')}${npc.perk ? `<button data-npc="${npc.id}" data-npc-act="perk" ${blocked.perk ? `disabled title="${esc(blocked.perk)}"` : ''}>✨ ${esc(npc.perk.name)}</button>` : ''}${favor ? `<button data-npc="${npc.id}" data-npc-act="favor" ${blocked.favor ? `disabled title="${esc(blocked.favor)}"` : ''}>🙋 帮忙带 ${getItem(favor.item)?.icon ?? ''} ${esc(getItem(favor.item)?.name ?? '')} ×${favor.qty}</button>` : ''}${'bond' in blocked ? `<button data-npc="${npc.id}" data-npc-act="bond" ${blocked.bond ? `disabled title="${esc(blocked.bond)}"` : ''}>🫶 结为知己</button>` : ''}${confidant ? `<button data-npc="${npc.id}" data-npc-act="unbond">解除知己</button>` : ''}</div>
-					${bagIds.length ? `<div class="inline" style="margin-top:6px"><span class="muted">送礼：</span>${bagIds.map((id) => `<button data-npc="${npc.id}" data-npc-act="gift" data-npc-item="${id}" ${blocked.gift ? `disabled title="${esc(blocked.gift)}"` : ''}>${getItem(id)!.icon} ${esc(getItem(id)!.name)}${giftLabel(npc.id, id)}</button>`).join('')}</div>` : ''}
-					${Object.values(blocked).some(Boolean) ? `<p style="margin-top:4px">${esc([...new Set(Object.values(blocked).filter(Boolean))].join('；'))}</p>` : ''}
-					${nextStory !== undefined ? `<p style="margin-top:4px" class="muted">关系到 ${nextStory}（${relationTier(nextStory)}）会有新故事。</p>` : ''}</div>`).join('')}
-					${absent.map(({ n, plan }) => `<p style="margin-top:8px">${esc(n.name)}（${esc(n.role)}）${plan.away ? `今天${esc(plan.note ?? '')}，不在。平时 ${hoursLabel(n.hours)} 在这里。</p>` : `现在不在。${awayHint(n)}${plan.loc === loc.id ? `今天 ${hoursLabel(plan.hours)} 在这里${plan.note ? `：${esc(plan.note)}` : ''}。` : `今天去了${esc(getLocation(region, plan.loc)?.name ?? '')}${plan.note ? `（${esc(plan.note)}）` : ''}，平时 ${hoursLabel(n.hours)} 在这里。`}</p>`}`).join('')}</div>` : '';
+				// 这里的人（v123）：卡片和不在场的一行由 ui/npc-card.ts 拼
+				const peopleHtml = people.length || absent.length ? `<div class="card"><h3>这里的人</h3>${people.map((a) => npcCardHtml(s, a, { esc, portrait: portrait(a.npc.id), greet: greetHtml(esc, a.npc.id, a.npc.name, media.voice[a.npc.id]) })).join('')}
+					${absent.length ? `<div class="list" style="margin-top:10px">${absent.map(({ n }) => npcAbsentHtml(s, region, n, esc)).join('')}</div>` : ''}</div>` : '';
 				const job = s.job;
 				const career = job ? getCareer(job.career) : undefined;
 				const workHere = job && job.loc === loc.id && career;
@@ -4422,6 +4411,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (text && ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'chat', text }));
 				}
 				else if (d.npc && d.npcAct && d.npcAct === 'unbond' && !confirm('确定不再算知己？关系分数不变，但会重新开始变淡，7 天内不能再结。')) return;
+				// 送 TA 讨厌的东西前确认一下（v123）
+				else if (d.npc && d.npcWarn && !confirm(d.npcWarn)) return;
 				else if (d.npc && d.npcAct) act(d.npcItem ? { t: 'npc', npc: d.npc, act: 'gift', item: d.npcItem } : { t: 'npc', npc: d.npc, act: d.npcAct as NpcAction }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				else if (d.veh) {
 					if (d.veh === 'sell' && !confirm('确定把车卖掉？')) return;
