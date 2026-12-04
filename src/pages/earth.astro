@@ -1167,6 +1167,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.goal-flag { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--gold-2); background: var(--card); color: var(--text); font-size: 13px; text-align: left; }
 			.goal-flag .flag-text { flex: 1; min-width: 0; }
 			.goal-flag .flag-go { flex: none; color: var(--accent); font-weight: 700; }
+			/* 落地清单 v149：进度条 + 「下一件」块（和目标卡同一套蓝底标签） */
+			.paper-next { margin-top: 12px; padding: 10px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--gold-2); }
+			.paper-next .lbl { display: inline-block; padding: 2px 7px; border-radius: 8px; background: var(--tint-blue); color: var(--tint-blue-ink); font-size: 12px; font-weight: 700; }
+			.paper-next .row { margin-top: 6px; }
+			.paper-next .body b { display: block; font-weight: 700; }
 			.wallet { display: grid; gap: 8px; margin-top: 10px; }
 			.wallet-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); }
 			.wallet-item.held { border: 1px solid var(--gold-2); background: var(--soft); }
@@ -1320,8 +1325,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { credentialName, VISA } from '../game/data/education.ts';
 			import { programsAt } from '../game/core/education.ts';
 			import { workMinutesLeft } from '../game/core/visa.ts';
-			import { visaCardHtml, visaConfirmText } from '../game/ui/visa-card.ts';
-			import { applyOdds, breakFee, moveOutSplit, needsLease, oddsLabel, paidAhead, rentDue, viewedOk } from '../game/core/rental.ts';
+			import { courseLossNote, visaCardHtml, visaConfirmText } from '../game/ui/visa-card.ts';
+			import { applyOdds, applyStage, breakFee, leaseTodos, moveOutSplit, needsLease, oddsFactors, oddsLabel, paidAhead, rentDue, viewDaysLeft } from '../game/core/rental.ts';
 			import { RENTAL, SCAM_TIP } from '../game/data/rental.ts';
 			import { SERVICE_KM } from '../game/data/vehicles.ts';
 			import { insuranceCard, insuranceReminder, lossPills } from '../game/ui/insurance.ts';
@@ -1360,7 +1365,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import type { WeeklyGoal } from '../game/core/weekly.ts';
 			import { cleanNote, NOTE_MAX, NOTES_PER_LOC } from '../game/core/notes.ts';
 			import { realDayOf } from '../game/core/daily.ts';
-			import { paperChecklist, paperGate, paperProgress } from '../game/core/paperwork.ts';
+			import { paperChecklist, paperGate, paperNext, paperProgress, paperWaitDays } from '../game/core/paperwork.ts';
 			import { returnPreview } from '../game/core/tax.ts';
 			import { ACTIVITIES } from '../game/data/activities.ts';
 			import { EVENTS } from '../game/data/events.ts';
@@ -3236,30 +3241,61 @@ const cardLines = guilloche(400, 260, 14, 9);
 					<form class="inline" id="note-form" style="margin-top:8px"><input id="note-input" maxlength="${NOTE_MAX}" placeholder="写一句给后来的人…" aria-label="留言内容" autocomplete="off" /><button class="primary">贴上</button></form></div>`;
 			}
 
-			/** 落地清单（第 43 批，core/paperwork.ts）：证件和办事。办完以后收起来，不再占地方 */
+			/** 落地清单（第 43 批，core/paperwork.ts）：证件和办事。
+			 * v149 串流程：最上面「下一件」写办好能干什么，按钮直接办或带你去最近能办的地方；在等的写还要几天；办好的收进一行 */
 			function paperCard(s: PlayerState) {
 				const rows = paperChecklist(s, region);
 				if (!rows.length) return '';
+				type Row = (typeof rows)[number];
 				const { done, total } = paperProgress(s);
 				const mark = { todo: '⬜', waiting: '⏳', done: '✅', stale: '⚠️', retry: '🔁', na: 'ℹ️' } as const;
 				const LINKED_WHERE = { bank: '「我 · 资产」的银行', tfn: '「我 · 资产」的税务', cover: '你的签证' } as const;
+				const waitText = (r: Row) => { const d = paperWaitDays(s, r.paper.id) ?? 0; return d > 0 ? `还要 ${d} 天（第 ${dayOf(s.clock) + d + 1} 天）` : '今天就好'; };
 				// 合并 main 后：银行户、TFN、医保看 main 各自的系统，说明里写在哪看、在哪办
-				const state = (r: (typeof rows)[number]) => r.paper.linked ? (r.status === 'done' ? `已办好（${LINKED_WHERE[r.paper.linked]}）` : r.blocked ?? `点「办理」就在${LINKED_WHERE[r.paper.linked]}办，不花时间`) : r.status === 'done' ? '已办好' : r.status === 'waiting' ? `办理中，第 ${s.papers[r.paper.id].ready + 1} 天办好` : r.status === 'stale' ? '搬家了，地址要更新' : r.blocked ?? `${r.paper.fee ? `$${r.paper.fee} · ` : ''}${r.paper.minutes} 分钟${r.paper.where === 'online' ? ' · 网上办' : ''}`;
+				const state = (r: Row) => r.paper.linked
+					? (r.status === 'done' ? `已办好（${LINKED_WHERE[r.paper.linked]}）` : r.status === 'waiting' ? `寄来的路上，${waitText(r)}` : r.blocked ?? `点「办理」就在${LINKED_WHERE[r.paper.linked]}办，不花时间`)
+					: r.status === 'done' ? '已办好' : r.status === 'waiting' ? `办理中，${waitText(r)}` : r.status === 'stale' ? '搬家了，地址要更新' : r.blocked ?? `${r.paper.fee ? `$${r.paper.fee} · ` : ''}${r.paper.minutes} 分钟${r.paper.where === 'online' ? ' · 网上办' : ''}`;
 				const name = (id: string) => rows.find((x) => x.paper.id === id)?.paper.name ?? id;
-				const item = (r: (typeof rows)[number]) => {
-					const p = r.paper;
+				const verb = (r: Row) => (r.status === 'retry' ? '再考' : r.status === 'stale' ? '更新' : '办理');
+				const how = (p: Row['paper']) => {
 					const wait = p.waitDays ? `游戏里递交后等 ${p.waitDays} 天` : '游戏里当场办好';
 					const pre = [...p.needs.map((id) => `先「${name(id)}」`), ...(p.needsHome ? ['先有住处'] : [])];
-					return `<div style="margin-top:10px"><div class="row"><span class="body">${mark[r.status]} ${esc(p.icon)} ${esc(p.name)}<small>${esc(state(r))}</small></span>${r.status === 'done' || r.status === 'na' ? '' : `<button data-paper="${esc(p.id)}" ${r.blocked ? 'disabled' : ''}>${r.status === 'retry' ? '再考' : r.status === 'stale' ? '更新' : '办理'}</button>`}</div>
-					<details style="margin-top:4px"><summary class="muted">怎么办、办完有什么用</summary>
+					return `<details style="margin-top:4px"><summary class="muted">怎么办、办完有什么用</summary>
 					<p style="margin-top:6px">${esc(p.desc)}</p>
 					${p.linked ? `<p style="margin-top:6px"><b>在哪办：</b>${esc(LINKED_WHERE[p.linked])}${p.linked === 'cover' ? '（按签证自动有，不用另外办）' : '（点「办理」就在那边办，不花时间）'}。</p>` : `<p style="margin-top:6px"><b>在哪办：</b>${esc(p.place)}${p.hours ? `，${hoursLabel(p.hours)}` : ''}。<b>前置：</b>${esc(pre.length ? pre.join('，') : '无')}。<b>材料：</b>${esc(p.docs.join('、'))}。<b>等待：</b>${esc(wait)}。</p>`}
 					<p style="margin-top:6px"><b>办完解锁：</b>${esc([...p.unlocks.now, ...p.unlocks.later.map((x) => `${x}（之后版本）`)].join('；'))}。</p>
-					<p style="margin-top:6px" class="muted"><b>现实中：</b>${esc(p.real.who)}${esc(p.real.steps)}${esc(p.real.wait)}以官方为准：${p.real.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('、')}。</p></details></div>`;
+					<p style="margin-top:6px" class="muted"><b>现实中：</b>${esc(p.real.who)}${esc(p.real.steps)}${esc(p.real.wait)}以官方为准：${p.real.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('、')}。</p></details>`;
 				};
-				return `<div class="card"><p class="paper-prog"><b>${done}/${total}</b> 办好<span class="bar" aria-hidden="true"><i style="width:${total ? Math.round((done / total) * 100) : 0}%"></i></span></p>
-					<p>刚到要办的手续。游戏里的花费、等待天数都是简化过的，现实流程看每项的「现实中」，以官方为准。</p>
-					${rows.map(item).join('')}</div>`;
+				const item = (r: Row) => {
+					const p = r.paper;
+					const btn = r.status === 'done' || r.status === 'na' || r.status === 'waiting' ? '' : `<button data-paper="${esc(p.id)}" ${r.blocked ? 'disabled' : ''}>${verb(r)}</button>`;
+					return `<div class="paper-row" style="margin-top:10px"><div class="row"><span class="body">${mark[r.status]} ${esc(p.icon)} ${esc(p.name)}<small>${esc(state(r))}</small></span>${btn}</div>${how(p)}</div>`;
+				};
+				// 下一件：能办就直接办；要去别处的给「去某地办」（出行页选中那里，看怎么走）；挡在营业时间、钱、精力上的写明在等什么
+				const nx = paperNext(s, region);
+				let nextHtml = '';
+				if (nx) {
+					const p = nx.row.paper;
+					const use = p.unlocks.now.slice(0, 2).join('；');
+					const there = nx.place ? getLocation(region, nx.place) : undefined;
+					const btn = there ? `<button class="primary" data-goal-go="go" data-goal-loc="${esc(there.id)}">去${esc(there.name)}办</button>`
+						: nx.row.blocked ? `<button disabled>${verb(nx.row)}</button>`
+						: `<button class="primary" data-paper="${esc(p.id)}">${verb(nx.row)}${p.fee ? ` · $${p.fee}` : ''}</button>`;
+					const why = there ? `这里办不了，最近能办的是${there.name}（${p.place}）`
+						: nx.row.blocked ?? (p.linked ? `就在${LINKED_WHERE[p.linked]}办，不花时间` : `在这里就能办：${p.fee ? `$${p.fee}` : '免费'} · ${minutesLabel(p.minutes)}${p.waitDays ? ` · 递交后等 ${p.waitDays} 天` : ' · 当场办好'}`);
+					nextHtml = `<div class="paper-next"><span class="lbl">下一件</span><div class="row"><span class="body"><b>${esc(p.icon)} ${esc(p.name)}</b>${use ? `<small>办好后：${esc(use)}</small>` : ''}<small>${esc(why)}</small></span>${btn}</div>${how(p)}</div>`;
+				}
+				const waiting = rows.filter((r) => r.status === 'waiting');
+				const waitHtml = waiting.length ? `<p class="muted" style="margin-top:8px">⏳ 在等：${waiting.map((r) => `${esc(r.paper.name)}${esc(waitText(r))}`).join('；')}。到日子自动办好，不用再跑一趟。</p>` : '';
+				const later = rows.filter((r) => r.status !== 'done' && r.status !== 'na' && r.status !== 'waiting' && r.paper.id !== nx?.row.paper.id);
+				const doneRows = rows.filter((r) => r.status === 'done' || r.status === 'na');
+				const allDone = done >= total;
+				return `<div class="card papers"><p class="paper-prog"><b>${done}/${total}</b> 办好${allDone ? ' · 都办好了' : ''}<span class="bar" aria-hidden="true"><i style="width:${total ? Math.round((done / total) * 100) : 0}%"></i></span></p>
+					<p>${allDone ? '刚到要办的手续都办好了。搬家后记得回来更新地址。' : '刚到要办的手续，按顺序办最省事。游戏里的花费、等待天数都是简化过的，现实流程看每项的「现实中」，以官方为准。'}</p>
+					${nextHtml}${waitHtml}
+					${later.length ? `<p class="muted" style="margin-top:12px">之后要办 · ${later.length} 项</p>${later.map(item).join('')}` : ''}
+					${waiting.map(item).join('')}
+					${doneRows.length ? `<details style="margin-top:12px"><summary class="muted">已办好 ${doneRows.filter((r) => r.status === 'done').length} 项 · ${doneRows.filter((r) => r.status === 'done').map((r) => esc(r.paper.icon)).join(' ')}</summary>${doneRows.map(item).join('')}</details>` : ''}</div>`;
 			}
 			/** 现实活动（第 24 批）：按服务器时间和当地时区自动上线、下线；能不能领以服务器结算为准 */
 			function liveSection(s: PlayerState) {
@@ -3384,25 +3420,37 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const lease = homeHere && !s.home!.owned ? s.rental.lease : null;
 				const claim = s.rental.claim;
 				const scam = scamHere(s, region);
-				// 灰掉的按钮把原因写在下面（v114）：手机上看不到 title
-				const leaseWhy = lease ? [lease.report === 0 && leaseBlocked(s, 'report') ? `检查报告：${leaseBlocked(s, 'report')}` : '', leaseBlocked(s, 'renew') ? `续约：${leaseBlocked(s, 'renew')}` : ''].filter(Boolean) : [];
-				const leaseHtml = lease ? `<div class="row" style="margin-top:8px"><span class="body">租约<small>${esc(`${lease.end ? `固定期限，还有 ${lease.end - today} 天到期` : '周期租约'} · 押金在${getAreaBody(lease.loc).bond}托管${lease.rise ? ` · ${lease.rise.at - today} 天后房租涨到 $${lease.rise.to}` : ''}${lease.fault ? ` · ${lease.fault.name}${lease.fault.asked >= 0 ? '（已报修）' : ''}` : ''}${lease.report === 0 ? ` · 入住检查报告还有 ${lease.start + RENTAL.reportDays - today} 天交回` : lease.report === -1 ? ' · 入住检查报告没交' : ''}`)}</small></span></div>
-					<div class="inline" style="margin-top:8px">${lease.report === 0 ? `<button data-rental="report" ${leaseBlocked(s, 'report') ? 'disabled' : ''}>交入住检查报告</button>` : ''}${lease.fault && lease.fault.asked < 0 ? `<button data-rental="repair">书面报修</button>` : ''}<button data-rental="renew" ${leaseBlocked(s, 'renew') ? 'disabled' : ''}>续约 ${RENTAL.fixedDays} 天</button></div>${leaseWhy.length ? `<p class="muted" style="margin-top:4px">${esc(leaseWhy.join('；'))}</p>` : ''}` : '';
-				const claimHtml = claim ? `<div class="row" style="margin-top:8px"><span class="body">押金扣款 $${claim.amount}<small>${esc(`房东申请从押金里扣钱修损坏，钱还在托管机构。${claim.prior ? '你交过入住检查报告，申诉能要回入住时就有的损坏那部分。' : '申诉要不回钱：没交入住检查报告，或者入住时房子本来没有损坏。'}`)}</small></span><span class="inline"><button data-rental="accept">接受</button><button data-rental="dispute">申诉</button></span></div>` : '';
-				const scamHtml = scam ? `<div class="row" style="margin-top:8px"><span class="body">${esc(scam.home.name)} · $${scam.rent}/周<small>${esc(`房东在国外，不能看房；先转押金和 ${RENTAL.scamWeeks} 周房租共 $${scam.ask}，钥匙快递给你。`)}</small></span><span class="inline"><button data-rental="scam-pay" data-cash-cost="${scam.ask}" data-cash-label="预付租房款">先转钱订下</button><button data-rental="scam-check">核实一下</button></span></div>` : '';
+				// 租约：先一行概况，再按「接下来该做什么」列待办，能做的直接给按钮，做不了的写明原因（不只灰掉按钮）
+				const todoBtn: Record<'report' | 'repair' | 'renew', string> = { report: `交报告（${RENTAL.reportMin} 分钟）`, repair: `书面报修（${RENTAL.repairMin} 分钟）`, renew: `续约 ${RENTAL.fixedDays} 天` };
+				const leaseHtml = lease ? `<div class="row" style="margin-top:8px"><span class="body">📋 ${lease.end ? '固定期租约' : '周期租约'}<small>${esc(`押金在${getAreaBody(lease.loc).bond}托管，房东不能自己扣${lease.report === -1 ? ' · 入住检查报告没交，退房时原有损坏可能算你的' : lease.report === 1 ? ' · 入住检查报告已交' : ''}`)}</small></span></div>
+					${leaseTodos(s, today).map((t) => {
+						const why = t.op ? leaseBlocked(s, t.op) : undefined;
+						return `<div class="row" style="margin-top:6px;min-height:0"><span class="body" style="font-weight:400;font-size:14px">${t.urgent ? '⚠️' : '📌'} ${esc(t.text)}${why ? `<span class="muted">（${esc(why)}）</span>` : ''}</span>${t.op && !why ? `<button ${t.urgent ? 'class="primary" ' : ''}data-rental="${t.op}">${esc(todoBtn[t.op])}</button>` : ''}</div>`;
+					}).join('')}` : '';
+				// 押金扣款：把两个选项的结果先算给玩家看，推荐更划算的那个
+				const claimBody = getAreaBody(loc.id);
+				const claimHtml = claim ? `<div class="row" style="margin-top:8px"><span class="body">💰 退房押金：房东申请扣 $${claim.amount}<small>${esc(`这笔钱还在托管机构，你同意或申诉后才放。接受：$${claim.amount} 归房东，马上结案。申诉：交${claimBody.dispute}，花 ${RENTAL.disputeMin} 分钟，${claim.prior ? `入住检查报告能证明入住时就有的损坏，预计退回 $${claim.prior}。` : '你没有入住检查报告作证（或入住时房子本来没有损坏），申诉要不回钱。'}`)}</small></span><span class="inline">${claim.prior ? `<button class="primary" data-rental="dispute">申诉（退 $${claim.prior}）</button><button data-rental="accept">接受</button>` : `<button class="primary" data-rental="accept">接受</button><button data-rental="dispute">还是申诉</button>`}</span></div>` : '';
+				// 骗租广告：照常出现在房源里（让玩家自己识别），但标出这一带同类房的行情价供对比；「核实一下」放前面
+				const scamHtml = scam ? `<div class="row" style="margin-top:8px">${thumb('home:' + scam.home.id)}<span class="body">${esc(scam.home.name)} · $${scam.rent}/周<small>${esc(`网上广告：房东在国外，不能看房；先转押金和 ${RENTAL.scamWeeks} 周房租共 $${scam.ask}，钥匙快递给你。（这一带同类房 $${rentOn(scam.home.rentWeek, today)}/周）`)}</small></span><span class="inline"><button data-rental="scam-check">核实一下（${RENTAL.checkMin} 分钟）</button><button data-rental="scam-pay" data-cash-cost="${scam.ask}" data-cash-label="预付租房款">先转钱订下</button></span></div>` : '';
+				const termTip = { fixed: `固定 ${RENTAL.fixedDays} 天：期内不涨租；提前搬走付 ${RENTAL.breakWeeks} 周房租违约金`, periodic: '周期：随时可以搬走，不收违约金；房东满一年可以按规定涨租' };
 				const offerHtml = ({ home, blocked }: (typeof rentals)[number]) => {
-					const viewed = viewedOk(s.rental, loc.id, home.id, today);
-					const info = blocked ?? `${home.desc}${home.comfort ? ` 心情 +${home.comfort}` : ''}${viewed ? ` · 看房来了 ${s.rental.viewed!.n} 组人，你的申请${oddsLabel(applyOdds(oddsInput(s, home)))}` : ''}`;
+					const base = `${home.desc}${home.comfort ? ` 心情 +${home.comfort}` : ''}`;
 					// 入住要先付的钱单独一行（v139）：总数在前，明细在后；押金会退写明；付完剩得少标黄
 					const warn = moveInWarn(s, home);
 					const pay = moveInCost(s, home);
 					const costLine = blocked ? '' : `<p class="budget${warn ? ' tight' : ''}">${esc(`入住先付 $${pay.toLocaleString()}：${moveInNote(s, home)}${bondFor(home) ? '（押金搬走时退）' : ''}${pay !== firstRent(s, home) + rentAhead(s, home) + bondFor(home) ? '，已扣掉旧住处退回的钱' : ''}。${warn ?? `付完剩 $${Math.round(s.cash - pay).toLocaleString()}。`}`)}</p>`;
-					const btns = !needsLease(home) ? `<button data-home="rent" data-home-id="${home.id}" ${blocked ? 'disabled' : ''}>${s.home ? '搬来' : '租下'}</button>`
-						: !viewed ? `<button data-rental="inspect" data-home-id="${home.id}">看房</button>`
-						: `<button data-home="rent" data-home-id="${home.id}" data-term="fixed" ${blocked ? 'disabled' : ''}>申请 · 固定 ${RENTAL.fixedDays} 天</button><button data-home="rent" data-home-id="${home.id}" data-term="periodic" ${blocked ? 'disabled' : ''}>申请 · 周期</button>`;
-					// 两个申请按钮放到下一行（v114）：和说明文字挤在同一行时，窄屏上正文会被压成一列字
-					const below = needsLease(home) && viewed;
-					return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, dayOf(s.clock))}/周<small>${esc(info)}</small></span>${below ? '' : btns}</div>${costLine}${below ? `<div class="inline" style="margin-top:6px">${btns}</div>` : ''}${fx(blocked, 'home')}`;
+
+					if (!needsLease(home)) return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, today)}/周<small>${esc(blocked ?? `${base} · 营地不签租约，直接租`)}</small></span><button data-home="rent" data-home-id="${home.id}" ${blocked ? 'disabled' : ''}>${s.home ? '搬来' : '租下'}</button></div>${costLine}${fx(blocked, 'home')}`;
+					const stage = applyStage(s.rental, loc.id, home.id, today);
+					const odds = oddsInput(s, home);
+					const f = oddsFactors(odds);
+					const oddsLine = stage === 'view' ? `估计${oddsLabel(applyOdds(odds))}（看房才知道有几组人在抢）` : `来了 ${s.rental.viewed!.n} 组人，你的申请${oddsLabel(applyOdds(odds))} · 看房记录还剩 ${viewDaysLeft(s.rental, today)} 天`;
+					const steps = ['看房', '递申请', '签约'].map((n, i) => `${i < (stage === 'view' ? 0 : 1) ? '✅' : i === (stage === 'view' ? 0 : 1) ? '📍' : '○'} ${n}`).join(' → ');
+					const btns = stage === 'view' ? `<button data-rental="inspect" data-home-id="${home.id}">看房（${RENTAL.inspectMin} 分钟）</button>`
+						: stage === 'rejected' ? `<button disabled>明天再试</button>`
+						: `<button class="primary" data-home="rent" data-home-id="${home.id}" data-term="fixed" title="${esc(termTip.fixed)}" ${blocked ? 'disabled' : ''}>申请 · 固定 ${RENTAL.fixedDays} 天</button><button data-home="rent" data-home-id="${home.id}" data-term="periodic" title="${esc(termTip.periodic)}" ${blocked ? 'disabled' : ''}>申请 · 周期</button>`;
+					// 按钮放到下一行（v114）：和说明文字挤在同一行时，窄屏上正文会被压成一列字
+					return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, today)}/周<small>${esc(base)}</small><small>${esc(`${steps} · ${oddsLine}`)}</small>${f.good.length || f.bad.length ? `<small>${f.good.map((g) => `<span class="pill up">${esc(g)}</span>`).join(' ')} ${f.bad.map((b) => `<span class="pill bad">${esc(b)}</span>`).join(' ')}</small>` : ''}${stage === 'apply' && !blocked ? `<small class="muted">${esc(`${termTip.fixed}；${termTip.periodic}。申请要 ${RENTAL.applyMin} 分钟。`)}</small>` : ''}${blocked ? `<small style="color:var(--tint-red-ink)">${esc(blocked)}</small>` : ''}</span></div>${costLine}<div class="inline" style="margin-top:6px">${btns}</div>${fx(blocked, 'home')}`;
 				};
 				const homeHtml = homeHere || rentals.length || claim ? `<div class="card"><h3>住处</h3>
 					${homeHere ? `<div class="row" style="margin-top:8px">${thumb('home:' + homeHere.id)}<span class="body">你的${esc(homeHere.name)}<small>${s.home!.owned ? '自有房产，不交房租' : `每周 $${rentDue(s, homeHere, settleDay(s))}${s.home!.bond ? `，押金 $${s.home!.bond}` : ''}`} · ${Math.max(0, s.nextWeek - dayOf(s.clock))} 天后结算 · 心情 +${homeComfort(s)} · ${esc(sleepHint(s, homeSpot(s), SLEEP.fullMinutes))}</small></span><button class="primary" data-home="sleep" ${s.flatshare.sublet ? 'disabled title="房间转租中"' : ''}>回家睡觉</button></div>${leaseHtml}
@@ -3415,7 +3463,14 @@ const cardLines = guilloche(400, 260, 14, 9);
 					${furnitureAt(s).map(({ item, owned, net, blocked }) => `<div class="row" style="margin-top:8px"><span class="body">${owned ? '✅ ' : ''}${esc(FURNITURE_SLOTS[item.slot])} · ${esc(item.name)}<small>${esc(item.desc)}${!owned && net !== item.price ? ` 换购价 $${net}` : ''}</small></span>${owned ? `<button data-furn="sell" data-slot="${item.slot}">卖</button>` : `<button data-furn="buy" data-furn-id="${item.id}" ${blocked ? 'disabled' : ''}>$${item.price}</button>${bnplButton(s, item.id, net, esc, bankForm)}`}</div>${owned ? '' : bankDealPanel(s, bankForm, 'bnpl', item.id, esc, weeklyCosts(s).rent)}`).join('')}
 					<p style="margin-top:8px" class="muted">成套摆放有额外心情：${furnitureSets(s).map(({ set, have, done }) => `${done ? '✅ ' : ''}${esc(set.name)}（${set.items.map((id) => esc(getFurniture(id)?.name ?? id)).join(' + ')}，${have}/${set.items.length}，心情 +${set.comfort}）`).join('；')}</p></details>` : ''}
 					${claimHtml}${rentals.filter((o) => !(homeHere && o.home.id === s.home!.type)).map(offerHtml).join('')}${scamHtml}
-					${rentals.some((o) => needsLease(o.home)) ? `<p style="margin-top:8px" class="muted">${esc(`租房先看房，再递申请；房东从申请人里挑。${SCAM_TIP}`)}</p>` : ''}</div>` : '';
+					${rentals.some((o) => needsLease(o.home)) || lease || claim ? `<details style="margin-top:8px"><summary class="muted">租房怎么走（看房 → 申请 → 签约 → 入住 → 退房）</summary><ol class="muted" style="margin:6px 0 0 18px;padding:0">${[
+						`看房：花 ${RENTAL.inspectMin} 分钟，看看有几组人在抢；看房记录 ${RENTAL.viewDays} 天内有效。`,
+						'递申请：房东从申请人里挑。有工作、房租不超过收入三成、存款够几周房租、以前退租干净，都会加分；被拒了明天可以再试。',
+						`签约：交首期房租和押金，押金由${claimBody.bond}托管。固定 ${RENTAL.fixedDays} 天期内不涨租，提前走要付违约金；周期租约随时可走。`,
+						`入住 ${RENTAL.reportDays} 天内交回入住检查报告，记下原有损坏；东西坏了书面报修，房东才会来修。`,
+						`退房：房东要扣押金得说明理由，你可以接受，或交${claimBody.dispute}申诉。`,
+						SCAM_TIP,
+					].map((x) => `<li>${esc(x)}</li>`).join('')}</ol></details>` : ''}</div>` : '';
 				const flatAway = s.home && s.home.loc !== loc.id ? flatHtml(s, esc) : ''; // 人不在住处：转租 / 收回
 				const flatAwayHtml = flatAway ? `<div class="card"><h3>你的住处</h3>${flatAway}</div>` : '';
 				const myVeh = getVehicle(s.vehicle);
@@ -3426,7 +3481,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const volHtml = volunteerCard(s, region, vols, srvNow(), esc, (m) => timeConflict(s, m)); // 卡片拆到 ui/volunteer-card.ts
 				const certs = certsAt(s, region);
 				const certHtml = certs.length ? `<div class="card"><h3>职业证书</h3><p>考到证后，对应职业每个班的工资上涨；证书跟人走，换工作不丢。</p>${certs.map(({ cert, blocked: b0 }) => ({ cert, blocked: b0 ?? paperGate(s, { t: 'cert', id: cert.id }) })).map(({ cert, blocked }) => `
-					<div class="row" style="margin-top:8px">${thumb('cert:' + cert.id)}<span class="body">${s.certs.includes(cert.id) ? '✅ ' : ''}${esc(cert.name)} · $${cert.price}<small>${esc(blocked ?? `${getCareer(cert.career)?.name ?? ''}工资 +${Math.round(cert.payBonus * 100)}% · ${Math.round(cert.minutes / 60 * 10) / 10} 小时 · ${cert.desc}`)}</small></span><button data-cert="${cert.id}" ${blocked ? 'disabled' : ''}>报名</button></div>${fx(blocked, 'study')}`).join('')}</div>` : '';
+					<div class="row" style="margin-top:8px">${thumb('cert:' + cert.id)}<span class="body">${s.certs.includes(cert.id) ? '✅ ' : ''}${esc(cert.name)} · $${cert.price}<small>${esc(blocked ?? `${getCareer(cert.career)?.name ?? ''}工资 +${Math.round(cert.payBonus * 100)}% · ${Math.round(cert.minutes / 60 * 10) / 10} 小时 · ${cert.desc}`)}</small></span>${blocked && paperGate(s, { t: 'cert', id: cert.id }) === blocked ? '<button data-drawer="papers">去落地清单</button>' : `<button data-cert="${cert.id}" ${blocked ? 'disabled' : ''}>报名</button>`}</div>${blocked && paperGate(s, { t: 'cert', id: cert.id }) === blocked ? '' : fx(blocked, 'study')}`).join('')}</div>` : '';
 				const programs = programsAt(s, region);
 				const KIND_LABEL = { language: '语言班', tafe: 'TAFE', uni: '大学' } as const;
 				const studyHtml = programs.length ? `<div class="card"><h3>${lu('graduation-cap')}学历课程</h3><p>分多次上完，每天每门一次；毕业拿学历和声望。</p>${programs.map(({ program: p, done, blocked }) => `
@@ -3530,7 +3585,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					['fun', 'ticket', '体验和爱好', expHtml + volHtml + sportsCard(s, region, esc) + (on('hobby') ? photoQuestHtml + fishHtml + hobbyHtml + skyCard(s) : ''), [exps.length ? `${exps.length} 项体验` : '', volSummary(vols), sportSoon ? `${sportSoon} 场比赛快到了` : '', on('hobby') && pq ? '摄影任务' : '', on('hobby') && spot ? '能钓鱼' : '', on('hobby') && hobbyOpts.length ? `${hobbyOpts.length} 个爱好` : ''].filter(Boolean).join(' · ') || '看看星空'],
 					['study', 'graduation-cap', '学习', on('study') ? courseHtml + certHtml + studyHtml : '', [courses.length ? `${courses.length} 门课` : '', certs.length ? `${certs.length} 个证书` : '', programs.length ? `${programs.length} 个学历` : ''].filter(Boolean).join(' · ')],
 					['garage', 'car', '车和房产', (on('garage') ? dealerHtml + garageHtml : '') + (on('estate') ? propHtml : ''), [on('garage') && dealer.length ? '车行' : '', on('garage') && garage ? '修车厂' : '', on('estate') && props.some((x) => !x.owned) ? `${props.filter((x) => !x.owned).length} 套房出售` : '', on('estate') && props.some((x) => x.owned) ? '你的房产' : ''].filter(Boolean).join(' · ')],
-					['papers', 'circle-check', '落地清单', paperCard(s), (() => { const p = paperProgress(s); return p.total ? `${p.done}/${p.total} 办好` : ''; })()], // 证件和办事（合并 main 后放进「在这里」的抽屉，不占今天页的卡片）
+					['papers', 'circle-check', '落地清单', paperCard(s), (() => { const p = paperProgress(s); const nx = paperNext(s, region); return p.total ? `${p.done}/${p.total} 办好${nx ? ` · 下一件：${esc(nx.row.paper.name)}` : ''}` : ''; })()], // 证件和办事（合并 main 后放进「在这里」的抽屉，不占今天页的卡片）
 					['pet', 'paw-print', '宠物', petHtml, ps ? `${ps.def.icon} ${esc(ps.pet.name)}${petNotes(ps) ? ' · ' + esc(petNotes(ps)) : ''}` : '领养或买一只'],
 					['place', 'map-pin', esc(loc.name), placeInfo, '地点、天气、打卡点、小知识、留言板'],
 					worldGroup(s), // 世界经济（第 2 期界面）：全澳一样，放在最后；摘要写对你的影响，有没看过的新闻标「新」
@@ -4761,7 +4816,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.paper) {
 					const row = paperChecklist(state, region).find((x) => x.paper.id === d.paper);
 					if (row && !confirmLowCash(`办理${row.paper.name}`, row.paper.fee)) return;
-					act({ t: 'paper', id: d.paper }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
+					// 办完顺手说下一件（v149）：不用再翻清单找
+					act({ t: 'paper', id: d.paper }).then((r) => { if (r) { const nx = state && paperNext(state, region); const tail = nx && nx.row.paper.id !== d.paper ? ` 下一件：${nx.row.paper.name}${nx.place ? `（去${getLocation(region, nx.place)?.name ?? '别处'}办）` : ''}。` : ''; lastOutcome = r.msg + tail; toast(lastOutcome); render(); } });
 				}
 				else if (d.biz) {
 					// 副业与生意（ui/business.ts 的按钮）：只转发形状，合不合规则由服务端 parseAction + 引擎判断

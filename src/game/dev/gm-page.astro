@@ -14,126 +14,441 @@ if (!import.meta.env.DEV) return new Response(null, { status: 404 });
 		<meta name="robots" content="noindex" />
 		<title>GM 沙盒（开发）</title>
 		<style>
-			:root { --bg: #f4f6f5; --card: #fff; --ink: #18211d; --mute: #5b6862; --line: #d5dcd8; --warn-bg: #fff1d6; --warn-ink: #6b4500; --ok: #1d6b45; --bad: #a12a2a; }
+			:root { --bg: #f4f6f5; --card: #fff; --ink: #18211d; --mute: #5b6862; --line: #d5dcd8; --soft: #eaefec; --accent: #1d6b45; --accent-ink: #fff; --warn-bg: #fff1d6; --warn-ink: #6b4500; --ok: #1d6b45; --bad: #a12a2a; --bar: #3f9c6c; --bar-low: #d2691e; }
 			@media (prefers-color-scheme: dark) {
-				:root { --bg: #0e1513; --card: #17201d; --ink: #e6ece9; --mute: #9aa8a1; --line: #2c3833; --warn-bg: #3a2c0d; --warn-ink: #f4d58d; --ok: #7fd3a6; --bad: #f19a9a; }
+				:root { --bg: #0e1513; --card: #17201d; --ink: #e6ece9; --mute: #9aa8a1; --line: #2c3833; --soft: #1f2a26; --accent: #7fd3a6; --accent-ink: #0e1513; --warn-bg: #3a2c0d; --warn-ink: #f4d58d; --ok: #7fd3a6; --bad: #f19a9a; --bar: #5cbf8b; --bar-low: #f0a35e; }
 			}
 			* { box-sizing: border-box; }
 			body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, 'PingFang SC', sans-serif; }
-			main { max-width: 720px; margin: 0 auto; display: grid; gap: 12px; }
-			.warn { background: var(--warn-bg); color: var(--warn-ink); padding: 10px 12px; border-radius: 10px; font-weight: 600; }
-			section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
+			main { max-width: 1080px; margin: 0 auto; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+			@media (min-width: 900px) {
+				main { grid-template-columns: 340px minmax(0, 1fr); align-items: start; }
+				.top { grid-column: 1 / -1; }
+				#side { position: sticky; top: 16px; }
+			}
+			.top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 			h1 { font-size: 20px; margin: 0; }
-			h2 { font-size: 15px; margin: 0; color: var(--mute); }
+			.warn { background: var(--warn-bg); color: var(--warn-ink); padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; margin: 0; }
+			.col { display: grid; gap: 12px; min-width: 0; }
+			section, details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; min-width: 0; }
+			details:not([open]) { display: block; }
+			summary { cursor: pointer; font-weight: 600; color: var(--mute); }
+			h2 { font-size: 14px; margin: 0; color: var(--mute); font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 			.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+			.chips { display: flex; flex-wrap: wrap; gap: 6px; }
 			input, select, textarea, button { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 36px; }
 			input, select { flex: 1 1 140px; min-width: 0; }
-			textarea { width: 100%; min-height: 90px; font-family: ui-monospace, monospace; font-size: 12px; }
-			button { cursor: pointer; background: var(--card); }
-			#log { margin: 0; padding-left: 18px; font-size: 13px; }
-			.ok { color: var(--ok); }
-			.bad { color: var(--bad); }
+			textarea { width: 100%; min-height: 110px; font-family: ui-monospace, monospace; font-size: 12px; }
+			button { cursor: pointer; background: var(--card); white-space: nowrap; }
+			button:hover:not(:disabled) { border-color: var(--mute); }
+			button:disabled { opacity: 0.45; cursor: not-allowed; }
+			button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+			.chip { min-height: 30px; padding: 2px 10px; border-radius: 999px; font-size: 13px; background: var(--soft); }
+			:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+			.hint { font-size: 12px; color: var(--mute); margin: 0; min-height: 18px; }
+			.hint.bad { color: var(--bad); }
+			kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; background: var(--soft); }
+
+			/* 状态卡 */
+			.when { font-size: 17px; font-weight: 700; }
+			.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+			.fact { background: var(--soft); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+			.fact b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+			.fact span { font-size: 12px; color: var(--mute); }
+			.needs { display: grid; gap: 4px; }
+			.need { display: grid; grid-template-columns: 64px 1fr 34px; gap: 8px; align-items: center; font-size: 13px; }
+			.need .track { height: 8px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+			.need .fill { height: 100%; background: var(--bar); border-radius: 999px; transition: width 0.25s; }
+			.need.low .fill { background: var(--bar-low); }
+			.need .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--mute); }
+			.pending { border: 2px solid var(--bar-low); border-radius: 10px; padding: 8px; display: grid; gap: 6px; }
+			.pending p { margin: 0; font-weight: 600; }
+			.pending .row button { flex: 1 1 auto; text-align: left; white-space: normal; }
+			.flash { animation: flash 0.6s; }
+			@keyframes flash { from { background: var(--warn-bg); } to { background: var(--card); } }
+			@media (prefers-reduced-motion: reduce) { .flash { animation: none; } .need .fill { transition: none; } }
+
+			/* 事件列表 */
+			#events { max-height: 220px; overflow: auto; display: grid; gap: 4px; padding: 2px; }
+			#events button { text-align: left; white-space: normal; display: flex; justify-content: space-between; gap: 8px; }
+			#events small { color: var(--mute); font-family: ui-monospace, monospace; }
+
+			/* 日志 */
+			#log { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 360px; overflow: auto; font-size: 13px; }
+			#log li { padding: 4px 8px; border-left: 3px solid var(--ok); background: var(--soft); border-radius: 4px; }
+			#log li.bad { border-left-color: var(--bad); }
+			#log .meta { color: var(--mute); font-size: 12px; }
+			#log code { font-family: ui-monospace, monospace; font-size: 12px; }
+			#log li.bad .msg { color: var(--bad); }
+			.empty { color: var(--mute); font-size: 13px; margin: 0; }
+
+			#drop.over { outline: 2px dashed var(--accent); }
+			#toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: min(92vw, 520px); padding: 8px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 14px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.2); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+			#toast.show { opacity: 1; }
+			#toast.bad { background: var(--bad); color: #fff; }
 		</style>
 	</head>
 	<body>
 		<main data-gm="__earth_gm_console__">
-			<h1>GM 沙盒</h1>
-			<p class="warn">仅开发环境。这里改的是浏览器里的一份沙盒存档，不连服务器，也不会同步到任何线上存档。</p>
-			<section><h2>当前状态</h2><div id="status"></div><div id="pending" class="row"></div></section>
-			<section>
-				<h2>存档</h2>
-				<div class="row"><select id="origin"></select><button id="new">新建角色</button></div>
-				<textarea id="json" placeholder="粘贴存档 JSON 后点导入；点导出会把当前存档放进来"></textarea>
-				<div class="row"><button id="import">导入</button><button id="export">导出</button></div>
-			</section>
-			<section>
-				<h2>改现金</h2>
-				<div class="row"><input id="cash" inputmode="numeric" placeholder="5000" /><button id="setcash">设为</button><button id="addcash">加上</button></div>
-			</section>
-			<section>
-				<h2>改时间</h2>
-				<div class="row"><input id="dur" placeholder="2d、3h、90m、1d6h" /><button id="skip">跳过（不结算）</button><button id="pass">快进（按规则歇着过）</button></div>
-			</section>
-			<section>
-				<h2>触发事件</h2>
-				<div class="row"><select id="event"></select><button id="trigger">触发</button></div>
-			</section>
-			<section>
-				<h2>命令</h2>
-				<div class="row"><input id="cmd" placeholder='cash+=300 · act={"t":"activity","id":"swim"}' /><button id="run">执行</button></div>
-				<ol id="log"></ol>
-			</section>
+			<div class="top">
+				<h1>GM 沙盒</h1>
+				<p class="warn">仅开发环境 · 改的是浏览器里的沙盒存档，不连服务器</p>
+				<div class="row" style="margin-left:auto">
+					<button id="undo" title="撤销上一步（Ctrl/⌘+Z）">↶ 撤销</button>
+				</div>
+			</div>
+
+			<div id="side" class="col">
+				<section aria-labelledby="h-status">
+					<h2 id="h-status">当前状态 <span class="hint" id="clockraw"></span></h2>
+					<div class="when" id="when"></div>
+					<div class="facts">
+						<div class="fact"><span>地点</span><b id="loc"></b></div>
+						<div class="fact"><span>现金</span><b id="money"></b></div>
+						<div class="fact"><span>健康</span><b id="health"></b></div>
+					</div>
+					<div class="needs" id="needs"></div>
+					<div id="pending" aria-live="polite"></div>
+				</section>
+				<details id="savebox">
+					<summary>存档：新建 / 导入 / 导出</summary>
+					<div class="row" style="margin-top:8px"><select id="origin" aria-label="出身"></select><button id="new">新建角色</button></div>
+					<div id="drop">
+						<textarea id="json" placeholder="粘贴存档 JSON，或把 .json 文件拖到这里，再点导入"></textarea>
+					</div>
+					<div class="row">
+						<button id="import">导入</button>
+						<button id="copy">复制当前存档</button>
+						<button id="download">下载 .json</button>
+						<label class="chip" style="display:inline-flex;align-items:center;cursor:pointer">选文件…<input id="file" type="file" accept=".json,application/json" hidden /></label>
+					</div>
+					<p class="hint" id="savehint">导入会先过存档校验；导入、新建都能撤销。</p>
+				</details>
+			</div>
+
+			<div class="col">
+				<section aria-labelledby="h-cash">
+					<h2 id="h-cash">现金</h2>
+					<div class="chips" id="cashchips">
+						<button class="chip" data-cmd="cash+=100">+100</button>
+						<button class="chip" data-cmd="cash+=1000">+1,000</button>
+						<button class="chip" data-cmd="cash+=10000">+10,000</button>
+						<button class="chip" data-cmd="cash-=1000">−1,000</button>
+						<button class="chip" data-cmd="cash=0">清零</button>
+						<button class="chip" data-cmd="cash=1000000">设为 100 万</button>
+					</div>
+					<div class="row">
+						<input id="cash" inputmode="numeric" placeholder="金额，例 5000" aria-label="金额" />
+						<button id="setcash" class="primary">设为</button><button id="addcash">加上</button><button id="subcash">减去</button>
+					</div>
+					<p class="hint">回车 = 设为。范围 0 到 10 亿，超出会自动钳住。</p>
+				</section>
+
+				<section aria-labelledby="h-time">
+					<h2 id="h-time">时间</h2>
+					<div class="chips" id="timechips">
+						<button class="chip" data-dur="1h">1 小时</button>
+						<button class="chip" data-dur="6h">6 小时</button>
+						<button class="chip" data-dur="1d">1 天</button>
+						<button class="chip" data-dur="7d">7 天</button>
+						<button class="chip" data-dur="28d">一季</button>
+						<button class="chip" id="morning">到明早 8 点</button>
+					</div>
+					<div class="row">
+						<input id="dur" placeholder="2d、3h、90m、1d6h" aria-label="时长" aria-describedby="durhint" />
+						<button id="pass" class="primary" title="按规则歇着过：需求照扣，碰到事件停下">快进</button>
+						<button id="skip" title="只拨钟，不扣需求、不结算">跳过</button>
+					</div>
+					<p class="hint" id="durhint">快捷时长先填进框里，再选「快进」（按规则过，回车也是它）或「跳过」（只拨钟不结算）。</p>
+				</section>
+
+				<section aria-labelledby="h-event">
+					<h2 id="h-event">触发事件 <span class="hint" id="evcount"></span></h2>
+					<input id="evq" type="search" placeholder="搜事件名或 id" aria-label="搜事件" />
+					<p class="hint bad" id="evblock" hidden>先在左边把当前事件选掉，才能触发下一个。</p>
+					<div id="events" role="list"></div>
+				</section>
+
+				<section aria-labelledby="h-cmd">
+					<h2 id="h-cmd">命令 <span class="hint"><kbd>/</kbd> 聚焦 · <kbd>↑</kbd><kbd>↓</kbd> 历史</span></h2>
+					<div class="row">
+						<input id="cmd" list="cmdhints" autocomplete="off" spellcheck="false" placeholder='cash+=300 · act={"t":"activity","id":"swim"}' aria-label="命令" />
+						<button id="run" class="primary">执行</button>
+					</div>
+					<datalist id="cmdhints">
+						<option value="cash=5000"></option>
+						<option value="cash+=1000"></option>
+						<option value="cash-=500"></option>
+						<option value="skip=1d"></option>
+						<option value="pass=6h"></option>
+						<option value="clock=0"></option>
+						<option value="choose=0"></option>
+						<option value='act={"t":"activity","id":"rest"}'></option>
+					</datalist>
+				</section>
+
+				<section aria-labelledby="h-log">
+					<h2 id="h-log">记录 <button class="chip" id="clearlog">清空</button></h2>
+					<ol id="log"></ol>
+					<p class="empty" id="logempty">还没有操作。上面每一步的结果都会记在这里，最新的在最上面。</p>
+				</section>
+			</div>
 		</main>
+		<div id="toast" role="status" aria-live="polite"></div>
 		<script>
-			import { createCharacter, ORIGINS, sanitizeState } from '../core/character.ts';
+			import { createCharacter, NEED_META, ORIGINS, sanitizeState } from '../core/character.ts';
 			import { getPendingEvent } from '../core/engine.ts';
-			import type { PlayerState } from '../core/types.ts';
+			import { NEED_KEYS, type PlayerState } from '../core/types.ts';
 			import { WORLD } from '../data/wa.ts';
-			import { gmCommand, gmEvents, gmWhen, type GmResult } from './gm.ts';
+			import { gmCommand, gmEvents, gmWhen, parseDuration, type GmResult } from './gm.ts';
 
 			const KEY = 'earth-gm-sandbox';
+			const HISTORY_KEY = `${KEY}:history`;
+			const UNDO_MAX = 30;
+			const LOG_MAX = 60;
 			const region = WORLD;
 			const locs = new Set(region.locations.map((l) => l.id));
+			const locName = new Map(region.locations.map((l) => [l.id, l.name]));
+			const events = gmEvents();
 			const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 			const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 			const fresh = (origin: string) => createCharacter({ id: 'gm-sandbox-0001', name: 'GM', avatar: '🧑', origin, region: region.id, spawn: region.spawn, seed: 1 });
+			const money = (n: number) => `$${Math.round(n).toLocaleString('en-AU')}`;
+			const store = {
+				get(k: string) { try { return localStorage.getItem(k); } catch { return null; } },
+				set(k: string, v: string) { try { localStorage.setItem(k, v); } catch {} },
+			};
 
 			let state: PlayerState = (() => {
 				try {
-					const raw = localStorage.getItem(KEY);
+					const raw = store.get(KEY);
 					if (raw) return sanitizeState(JSON.parse(raw), locs, { fallbackLoc: region.spawn }) ?? fresh('backpacker');
 				} catch {}
 				return fresh('backpacker');
 			})();
+			const undo: { state: PlayerState; what: string }[] = [];
+			let history: string[] = (() => { try { const h = JSON.parse(store.get(HISTORY_KEY) ?? '[]'); return Array.isArray(h) ? h.filter((x) => typeof x === 'string').slice(-50) : []; } catch { return []; } })();
+			let histAt = -1;
 
-			function save() {
-				try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+			// ---------- 反馈 ----------
+			let toastTimer = 0;
+			function toast(msg: string, ok = true) {
+				const t = $('toast');
+				t.textContent = msg;
+				t.className = `show${ok ? '' : ' bad'}`;
+				clearTimeout(toastTimer);
+				toastTimer = window.setTimeout(() => { t.className = ok ? '' : 'bad'; }, ok ? 1800 : 3200);
 			}
 			function log(r: Pick<GmResult, 'ok' | 'msg'>, what: string) {
 				const li = document.createElement('li');
 				li.className = r.ok ? 'ok' : 'bad';
-				li.textContent = `${what}：${r.msg}`;
-				$('log').prepend(li);
-			}
-			function run(cmd: string) {
-				const r = gmCommand(state, region, cmd);
-				state = r.state;
-				log(r, cmd);
-				save();
-				render();
-			}
-			function render() {
-				const ev = getPendingEvent(state);
-				$('status').innerHTML = `${esc(gmWhen(state.clock))}（clock ${esc(state.clock)}）· ${esc(state.loc)} · 现金 $${esc(state.cash)} · 健康 ${esc(Math.round(state.health))}`;
-				$('pending').innerHTML = ev ? `待选事件「${esc(ev.title)}」：${ev.choices.map((c, i) => `<button data-choose="${i}">${esc(c.label)}</button>`).join('')}` : '';
+				const now = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+				li.innerHTML = `<div class="meta">${esc(now)} · 游戏 ${esc(gmWhen(state.clock))} · <code>${esc(what)}</code></div><div class="msg">${esc(r.msg)}</div>`;
+				const ol = $('log');
+				ol.prepend(li);
+				while (ol.children.length > LOG_MAX) ol.lastElementChild!.remove();
+				$('logempty').hidden = true;
+				toast(r.msg, r.ok);
 			}
 
+			// ---------- 改状态：每次成功都能撤销 ----------
+			function commit(next: PlayerState, r: Pick<GmResult, 'ok' | 'msg'>, what: string) {
+				if (r.ok && next !== state) {
+					undo.push({ state, what });
+					if (undo.length > UNDO_MAX) undo.shift();
+					state = next;
+					store.set(KEY, JSON.stringify(state));
+				}
+				log(r, what);
+				render(r.ok);
+			}
+			function run(cmd: string) {
+				cmd = cmd.trim();
+				if (!cmd) { toast('先输入要做什么', false); return false; }
+				const r = gmCommand(state, region, cmd);
+				commit(r.state, r, cmd);
+				return r.ok;
+			}
+			function doUndo() {
+				const last = undo.pop();
+				if (!last) { toast('没有可以撤销的操作', false); return; }
+				state = last.state;
+				store.set(KEY, JSON.stringify(state));
+				log({ ok: true, msg: `已撤销「${last.what}」` }, '撤销');
+				render(true);
+			}
+
+			// ---------- 画面 ----------
+			function render(changed = false) {
+				$('when').textContent = gmWhen(state.clock);
+				$('clockraw').textContent = `clock ${state.clock}`;
+				$('loc').textContent = locName.get(state.loc) ?? state.loc;
+				$('loc').title = state.loc;
+				$('money').textContent = money(state.cash);
+				$('health').textContent = String(Math.round(state.health));
+				$('needs').innerHTML = NEED_KEYS.map((k) => {
+					const v = Math.round(state.needs[k] ?? 0);
+					const m = NEED_META[k] ?? { name: k, icon: '' };
+					return `<div class="need${v < 25 ? ' low' : ''}"><span>${esc(m.icon)} ${esc(m.name)}</span><div class="track" role="meter" aria-label="${esc(m.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}"><div class="fill" style="width:${Math.max(0, Math.min(100, v))}%"></div></div><span class="num">${v}</span></div>`;
+				}).join('');
+
+				const ev = getPendingEvent(state);
+				$('pending').innerHTML = ev
+					? `<div class="pending"><p>待选事件：${esc(ev.title)}</p><div class="row">${ev.choices.map((c, i) => `<button data-choose="${i}"><kbd>${i + 1}</kbd> ${esc(c.label)}</button>`).join('')}</div></div>`
+					: '';
+				$('evblock').hidden = !ev;
+				for (const b of $('events').querySelectorAll<HTMLButtonElement>('button')) b.disabled = !!ev;
+
+				const u = $<HTMLButtonElement>('undo');
+				u.disabled = undo.length === 0;
+				u.textContent = undo.length ? `↶ 撤销（${undo.length}）` : '↶ 撤销';
+				u.title = undo.length ? `撤销「${undo.at(-1)!.what}」（Ctrl/⌘+Z）` : '没有可以撤销的操作';
+
+				if (changed) {
+					const card = $('side').firstElementChild as HTMLElement;
+					card.classList.remove('flash');
+					void card.offsetWidth;
+					card.classList.add('flash');
+				}
+			}
+
+			function renderEvents() {
+				const q = $<HTMLInputElement>('evq').value.trim().toLowerCase();
+				const list = q ? events.filter((e) => e.title.toLowerCase().includes(q) || e.id.includes(q)) : events;
+				const blocked = !!getPendingEvent(state);
+				$('events').innerHTML = list.length
+					? list.map((e) => `<button role="listitem" data-event="${esc(e.id)}"${blocked ? ' disabled' : ''}><span>${esc(e.title)}</span><small>${esc(e.id)}</small></button>`).join('')
+					: '<p class="empty">没有匹配的事件</p>';
+				$('evcount').textContent = q ? `${list.length} / ${events.length}` : `共 ${events.length} 个`;
+			}
+
+			// 时长输入的即时提示：看得懂就显示换算结果，看不懂就标红
+			function fmtMinutes(m: number) {
+				const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+				return [d && `${d} 天`, h && `${h} 小时`, mm && `${mm} 分钟`].filter(Boolean).join(' ') || '0 分钟';
+			}
+			function durHint() {
+				const v = $<HTMLInputElement>('dur').value.trim();
+				const hint = $('durhint');
+				if (!v) { hint.className = 'hint'; hint.textContent = '快捷时长先填进框里，再选「快进」（按规则过，回车也是它）或「跳过」（只拨钟不结算）。'; return; }
+				const m = parseDuration(v);
+				const okDur = Number.isFinite(m) && m > 0;
+				hint.className = okDur ? 'hint' : 'hint bad';
+				hint.textContent = okDur ? `= ${fmtMinutes(m)}，到 ${gmWhen(state.clock + m)}` : '看不懂这个时长：用 2d、3h、90m、1d6h 这样的写法';
+			}
+			const minutesToMorning = () => { const t = (8 * 60 - (state.clock % 1440) + 1440) % 1440; return t || 1440; };
+
+			// ---------- 绑定 ----------
 			$('origin').innerHTML = ORIGINS.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('');
-			$('event').innerHTML = gmEvents().map((e) => `<option value="${esc(e.id)}">${esc(e.title)}（${esc(e.id)}）</option>`).join('');
-			$('new').onclick = () => { state = fresh($<HTMLSelectElement>('origin').value); log({ ok: true, msg: '新建了沙盒角色' }, '新建'); save(); render(); };
-			$('export').onclick = () => { $<HTMLTextAreaElement>('json').value = JSON.stringify(state, null, 2); };
-			$('import').onclick = () => {
+			$('undo').onclick = doUndo;
+			$('new').onclick = () => {
+				const o = $<HTMLSelectElement>('origin');
+				commit(fresh(o.value), { ok: true, msg: `新建了沙盒角色（${o.selectedOptions[0]?.textContent ?? o.value}）` }, '新建');
+			};
+
+			// 存档
+			const saveText = () => JSON.stringify(state, null, 2);
+			function importText(text: string) {
 				let next: PlayerState | null = null;
 				try {
-					const raw = JSON.parse($<HTMLTextAreaElement>('json').value);
+					const raw = JSON.parse(text);
 					next = sanitizeState(raw?.save ?? raw?.state ?? raw, locs, { fallbackLoc: region.spawn });
 				} catch {}
-				if (next) state = next;
-				log({ ok: !!next, msg: next ? '已导入' : '不是有效的存档' }, '导入');
-				save();
-				render();
+				commit(next ?? state, { ok: !!next, msg: next ? '已导入存档' : '不是有效的存档 JSON' }, '导入');
+			}
+			$('import').onclick = () => importText($<HTMLTextAreaElement>('json').value);
+			$('copy').onclick = async () => {
+				const text = saveText();
+				$<HTMLTextAreaElement>('json').value = text;
+				try { await navigator.clipboard.writeText(text); toast('存档已复制到剪贴板'); } catch { toast('浏览器不让写剪贴板，已放进文本框，请手动复制', false); }
 			};
-			$('setcash').onclick = () => run(`cash=${$<HTMLInputElement>('cash').value}`);
-			$('addcash').onclick = () => run(`cash+=${$<HTMLInputElement>('cash').value}`);
-			$('skip').onclick = () => run(`skip=${$<HTMLInputElement>('dur').value}`);
-			$('pass').onclick = () => run(`pass=${$<HTMLInputElement>('dur').value}`);
-			$('trigger').onclick = () => run(`event=${$<HTMLSelectElement>('event').value}`);
-			$('run').onclick = () => run($<HTMLInputElement>('cmd').value);
+			$('download').onclick = () => {
+				const a = document.createElement('a');
+				a.href = URL.createObjectURL(new Blob([saveText()], { type: 'application/json' }));
+				a.download = `earth-gm-${state.origin}-d${Math.floor(state.clock / 1440)}.json`;
+				a.click();
+				setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+				toast('已下载存档');
+			};
+			const readFile = (f: File | undefined) => { if (f) f.text().then((t) => { $<HTMLTextAreaElement>('json').value = t; importText(t); }); };
+			$<HTMLInputElement>('file').onchange = (e) => { const i = e.target as HTMLInputElement; readFile(i.files?.[0]); i.value = ''; };
+			const drop = $('drop');
+			drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+			drop.ondragleave = () => drop.classList.remove('over');
+			drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); readFile(e.dataTransfer?.files[0]); };
+
+			// 现金
+			const cashVal = () => $<HTMLInputElement>('cash').value.replace(/[,\s$]/g, '');
+			const cashCmd = (op: '=' | '+=' | '-=') => { const v = cashVal(); if (!v) { toast('先填金额', false); $('cash').focus(); return; } run(`cash${op}${v}`); };
+			$('setcash').onclick = () => cashCmd('=');
+			$('addcash').onclick = () => cashCmd('+=');
+			$('subcash').onclick = () => cashCmd('-=');
+			$('cash').onkeydown = (e) => { if (e.key === 'Enter') cashCmd('='); };
+			$('cashchips').onclick = (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-cmd]'); if (b) run(b.dataset.cmd!); };
+
+			// 时间
+			const durVal = () => $<HTMLInputElement>('dur').value.trim();
+			const timeCmd = (op: 'pass' | 'skip') => { const v = durVal(); if (!v) { toast('先填时长或点上面的快捷时长', false); $('dur').focus(); return; } run(`${op}=${v}`); durHint(); };
+			$('pass').onclick = () => timeCmd('pass');
+			$('skip').onclick = () => timeCmd('skip');
+			$('dur').oninput = durHint;
+			$('dur').onkeydown = (e) => { if (e.key === 'Enter') timeCmd('pass'); };
+			const setDur = (v: string) => { const i = $<HTMLInputElement>('dur'); i.value = v; durHint(); i.focus(); };
+			$('timechips').onclick = (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-dur]'); if (b) setDur(b.dataset.dur!); };
+			$('morning').onclick = () => setDur(`${minutesToMorning()}m`);
+
+			// 事件
+			$('evq').oninput = renderEvents;
+			$('events').onclick = (e) => {
+				const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-event]');
+				if (b && !b.disabled) { run(`event=${b.dataset.event}`); renderEvents(); }
+			};
 			$('pending').onclick = (e) => {
 				const b = (e.target as HTMLElement).closest<HTMLElement>('[data-choose]');
-				if (b) run(`choose=${b.dataset.choose}`);
+				if (b) { run(`choose=${b.dataset.choose}`); renderEvents(); }
 			};
+
+			// 命令：回车执行，↑↓ 翻历史（存在本机）
+			function runCmd() {
+				const i = $<HTMLInputElement>('cmd');
+				const v = i.value.trim();
+				if (!v) { toast('先输入命令', false); return; }
+				history = [...history.filter((h) => h !== v), v].slice(-50);
+				store.set(HISTORY_KEY, JSON.stringify(history));
+				histAt = -1;
+				if (run(v)) i.value = '';
+				renderEvents();
+			}
+			$('run').onclick = runCmd;
+			$('cmd').onkeydown = (e) => {
+				const i = e.target as HTMLInputElement;
+				if (e.key === 'Enter') { e.preventDefault(); runCmd(); }
+				else if (e.key === 'ArrowUp' && history.length) {
+					e.preventDefault();
+					histAt = histAt < 0 ? history.length - 1 : Math.max(0, histAt - 1);
+					i.value = history[histAt];
+				} else if (e.key === 'ArrowDown' && histAt >= 0) {
+					e.preventDefault();
+					histAt = histAt + 1 >= history.length ? -1 : histAt + 1;
+					i.value = histAt < 0 ? '' : history[histAt];
+				}
+			};
+			$('clearlog').onclick = () => { $('log').innerHTML = ''; $('logempty').hidden = false; };
+
+			// 全局快捷键（焦点在输入框里时不抢）：Ctrl/⌘+Z 撤销，/ 聚焦命令，1–9 选当前事件的选项
+			document.addEventListener('keydown', (e) => {
+				const t = e.target as HTMLElement;
+				if (t.closest('input, textarea, select')) return;
+				if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); doUndo(); return; }
+				if (e.metaKey || e.ctrlKey || e.altKey) return;
+				if (e.key === '/') { e.preventDefault(); $('cmd').focus(); return; }
+				const ev = getPendingEvent(state);
+				const n = Number(e.key);
+				if (ev && Number.isInteger(n) && n >= 1 && n <= ev.choices.length) { run(`choose=${n - 1}`); renderEvents(); }
+			});
+
 			render();
+			renderEvents();
 		</script>
 	</body>
 </html>
