@@ -621,6 +621,25 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.seg { display: flex; gap: 4px; padding: 4px; background: var(--seg-bg); border-radius: 14px; }
 			.seg button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: transparent; font-size: 14px; color: var(--text2); padding: 0 4px; }
 			.seg button.on { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 2px var(--shadow); }
+			/* 交易所和面交（player-trade.md §6.1） */
+			.mk-step { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--dim); }
+			.trade-pick { margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed var(--line); }
+			.mk-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+			.mk-tag { font-size: 12px; line-height: 18px; padding: 0 7px; border-radius: 8px; background: var(--soft); color: var(--text2); }
+			.mk-tag.cheap { background: var(--tint-green); color: var(--tint-green-ink); }
+			.mk-tag.dear { background: var(--tint-amber); color: var(--tint-amber-ink); }
+			.mk-tag.warn { background: var(--tint-red); color: var(--tint-red-ink); }
+			.mk-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+			.mk-filter button { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card2); color: var(--text2); font-size: 13px; }
+			.mk-filter button.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+			.mk-mail { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--tint-green); color: var(--tint-green-ink); }
+			.mk-mail .body { flex: 1; min-width: 0; }
+			.mk-mail small { display: block; font-size: 12px; opacity: 0.85; }
+			.mk-mail-list > summary, .mk-rules > summary { min-height: 44px; display: flex; align-items: center; color: var(--dim); font-size: 14px; cursor: pointer; }
+			.mk-rules ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--text2); }
+			.mk-note, .mk-empty { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--soft); font-size: 14px; color: var(--text2); }
+			.mk-offer { margin-top: 10px; padding: 4px 12px 10px; border: 1px solid var(--line); border-radius: 12px; }
+			.mk-lot .meta button { white-space: nowrap; }
 			.seg .new-tag { margin-left: 3px; padding: 0 5px; border-radius: 8px; background: var(--warm); color: var(--warm-ink); font-size: 12px; font-weight: 700; line-height: 16px; display: inline-block; vertical-align: 1px; }
 			/* 「我 · 生涯」：入境卡的纸色、打孔虚线和缺口、中英栏位标签、圆珠笔蓝的数字（DESIGN.md）；纸色不随深色主题变 */
 			.card.cs { --stock: #f3f7f5; --stock-2: #e6eeeb; --ink-p: #18263f; --ink-p2: #4a586c; --rule: #9db8b0; --pen: #1d3fbf; --pen-bg: #e2e8fb; --stamp: #b3155c; background: var(--stock); color: var(--ink-p); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); font-variant-numeric: tabular-nums; }
@@ -1226,7 +1245,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { coopBlocked, coopCost, coopCostLabel, coopsAt } from '../game/core/coop.ts';
 			import { getCoop } from '../game/data/coop.ts';
 			import { giveBlocked, saleRange, takeBlocked } from '../game/core/trade.ts';
-			import { marketCard, swapDesc, swapPicker, type MarketData, type SellPick, type SwapPick } from '../game/ui/market.ts';
+			import type { MarketData, MarketView, SellPick, SwapPick } from '../game/ui/market.ts'; // 界面模块按需加载，见 marketUi
 			import { EXCHANGE, feeOf, swapReceiverBlocked } from '../game/core/exchange.ts';
 			import type { SwapSide } from '../game/core/exchange.ts';
 			import { metList } from '../game/core/social.ts';
@@ -1820,6 +1839,17 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let marketLoading = false;
 			let marketPick: SellPick | null = null;
 			let swapPick: SwapPick | null = null;
+			let marketView: MarketView = { tab: 'browse', filter: 'all' };
+			// 交易所和面交的界面（ui/market.ts）只在社交页用：按需加载，不进首屏；失败 30 秒后再画社交页时重试
+			let marketUi: typeof import('../game/ui/market.ts') | null = null;
+			let marketUiLoad: Promise<void> | null = null;
+			let marketUiFailedAt = -Infinity;
+			function needMarketUi() {
+				if (!marketUi && Date.now() - marketUiFailedAt >= 30000) marketUiLoad ??= import('../game/ui/market.ts')
+					.then((m) => { marketUi = m; if (state && tab === 'social') renderPanel(); })
+					.catch(() => { marketUiLoad = null; marketUiFailedAt = Date.now(); });
+				return marketUi;
+			}
 			function takeMarket(data: any) {
 				if (Array.isArray(data?.lots) && Array.isArray(data?.mine) && Array.isArray(data?.mail) && data?.quota) market = data as MarketData;
 			}
@@ -1850,7 +1880,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					}
 					takeMarket(data);
 					marketAt = Date.now();
-					if (data.ok) marketPick = null;
+					if (data.ok) { if (op === 'sell') marketView = { ...marketView, tab: 'mine' }; marketPick = null; }
 					if (data.msg) toast(data.msg);
 				} catch {
 					syncStatus = '离线：可以查看，联网后才能行动';
@@ -3846,16 +3876,21 @@ const cardLines = guilloche(400, 260, 14, 9);
 					}).join('');
 					parts.push(`<div class="trade-pick"><b>送给${esc(giftTo.name)}什么？</b>${rows ? `<div class="list" style="margin-top:8px">${rows}</div>` : '<p class="muted">背包里没有能送的东西。</p>'}<div class="inline" style="margin-top:8px"><button data-trade="pickcancel">不送了</button></div></div>`);
 				}
-				if (swapPick) parts.push(swapPicker(esc, s, swapPick));
+				const mui = needMarketUi();
+				if (swapPick) parts.push(mui ? mui.swapPicker(esc, s, swapPick) : '<p class="muted">正在打开面交…</p>');
 				for (const o of tradeOffers) {
 					const it = getItem(o.item);
 					if (!it) continue;
 					const lid = esc(o.id);
 					if (o.kind === 'swap') {
 						// 面交换物：结算时服务端再查双方背包和额度，这里只显示
-						parts.push(o.mine
-							? `<div class="row"><span class="body">🤝 等${esc(o.toName)}回应：${swapDesc(esc, o.give, o.want)}</span><span class="meta">${o.taking ? '正在交接…' : `<button data-trade="cancel" data-offer="${lid}">撤回</button>`}</span></div>`
-							: `<div class="row"><span class="ico">${esc(o.avatar)}</span><span class="body">🤝 ${esc(o.name)}想面交：${swapDesc(esc, o.give, o.want)}<small>${(() => { const why = swapReceiverBlocked(s, o.give!, o.want!, realDayOf(srvNow())); return why ? esc(why) : '先当面核对清楚；带钱的交易按商店价限价'; })()}</small></span><span class="meta"><button class="primary" data-trade="accept" data-offer="${lid}" ${o.taking || swapReceiverBlocked(s, o.give!, o.want!, realDayOf(srvNow())) ? 'disabled' : ''}>同意</button> <button data-trade="decline" data-offer="${lid}" ${o.taking ? 'disabled' : ''}>不换</button></span></div>`);
+						const desc = mui ? mui.swapDesc(esc, o.give, o.want) : '';
+						if (o.mine) parts.push(`<div class="row"><span class="body">等${esc(o.toName)}回应面交<small>${desc}</small></span><span class="meta">${o.taking ? '正在交接…' : `<button data-trade="cancel" data-offer="${lid}">撤回</button>`}</span></div>`);
+						else {
+							const why = swapReceiverBlocked(s, o.give!, o.want!, realDayOf(srvNow()));
+							const fair = mui ? mui.swapFairness(o.give, o.want) : { text: '', tone: '' };
+							parts.push(`<div class="row mk-lot"><span class="ico">${esc(o.avatar)}</span><span class="body">${esc(o.name)}想和你面交<small>${desc}</small><span class="mk-tags">${fair.text ? `<span class="mk-tag ${fair.tone}">${esc(fair.text)}</span>` : ''}${why ? `<span class="mk-tag warn">${esc(why)}</span>` : ''}</span></span><span class="meta"><button class="primary" data-trade="accept" data-offer="${lid}" ${o.taking || why ? 'disabled' : ''}>同意</button> <button data-trade="decline" data-offer="${lid}" ${o.taking ? 'disabled' : ''}>不换</button></span></div>`);
+						}
 						continue;
 					}
 					if (o.mine) {
@@ -3914,7 +3949,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				return `${banner('banner:social')}${reportPick && !reportPick.note ? reportCard() : ''}${knownHtml}<div class="card"><h3>${esc(getLocation(region, s.loc)!.name)}的人</h3><p>${online ? `全区在线 ${peers.size} 人` : '未连接，稍后自动重连…'}</p><div class="list" style="margin-top:8px">${people}</div>${more}</div>
 					${weekCard(s)}
 					${tradeCard(s)}
-					${cred && !credBad ? (loadMarket(), marketCard(esc, s, market, marketPick, srvNow())) : ''}
+					${cred && !credBad ? (loadMarket(), needMarketUi()?.marketCard(esc, s, market, marketPick, srvNow(), marketView) ?? '<div class="card market"><p class="muted">正在打开交易所…</p></div>') : ''}
 					${coopCard(s)}
 					${metCard(s)}
 					<div class="card"><h3>本地频道</h3><p>只有同一地点的玩家能看到。不能发网址、电话、账号和坐标；别人看不到你的真实位置。</p>
@@ -5076,7 +5111,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.swappick !== undefined) { swapPick = d.swappick ? { to: d.swappick, name: d.giftName ?? '' } : null; giftTo = null; sellPick = false; renderPanel(); }
 				else if (d.swap && swapPick) {
 					if (d.swap === 'cancel') swapPick = null;
-					else if (d.swap === 'give') swapPick = { ...swapPick, give: d.item ?? '' };
+					else if (d.swap === 'back') swapPick = swapPick.want !== undefined ? { ...swapPick, want: undefined } : { to: swapPick.to, name: swapPick.name };
+					else if (d.swap === 'all') swapPick = { ...swapPick, all: true };
+					else if (d.swap === 'give') swapPick = { ...swapPick, give: d.item ?? '', want: undefined, all: false };
 					else if (d.swap === 'want') swapPick = { ...swapPick, want: d.item ?? '' };
 					else if (d.swap === 'send') {
 						const sp = swapPick;
@@ -5089,6 +5126,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}
 				else if (d.mkt) {
 					if (d.mkt === 'pickcancel') { marketPick = null; renderPanel(); }
+					else if (d.mkt === 'tab' && (d.v === 'browse' || d.v === 'mine')) { marketView = { ...marketView, tab: d.v }; renderPanel(); }
+					else if (d.mkt === 'filter' && (d.v === 'all' || d.v === 'fixed' || d.v === 'auction' || d.v === 'afford')) { marketView = { ...marketView, filter: d.v }; renderPanel(); }
+					else if (d.mkt === 'back' && marketPick) { marketPick = marketPick.kind ? { item: marketPick.item } : {}; renderPanel(); }
+					else if (d.mkt === 'pickhours' && marketPick) { marketPick = { ...marketPick, hours: Number(d.hours) }; renderPanel(); }
 					else if (d.mkt === 'sellpick') { marketPick = {}; renderPanel(); revealPick('[data-mkt="pickcancel"]'); }
 					else if (d.mkt === 'pickitem') { marketPick = { item: d.item }; renderPanel(); }
 					else if (d.mkt === 'pickkind' && marketPick) { marketPick = { ...marketPick, kind: d.kind === 'auction' ? 'auction' : 'fixed' }; renderPanel(); }
