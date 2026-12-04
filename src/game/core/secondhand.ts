@@ -161,6 +161,15 @@ function makeListing(id: string, r: () => number, win: SwapSeason, loc: { id: st
 }
 
 /** 当前地点的换手墙：不在有换手墙的地点返回 null */
+/** 买下这件家具会顶掉同一位置上的哪件旧家具、折现多少（和 grant() 的算法一样）；不是家具或那个位置空着返回 null */
+export function replacedFurniture(state: PlayerState, l: SwapListing): { name: string; back: number } | null {
+	if (l.good.kind !== 'furniture' || !state.home) return null;
+	const slot = getFurniture(l.good.ref)?.slot;
+	const old = slot ? getFurniture(state.home.furniture[slot] ?? '') : undefined;
+	if (!old || old.id === l.good.ref) return null;
+	return { name: old.name, back: Math.round(old.price * FURNITURE_RESALE) };
+}
+
 export function swapBoard(state: PlayerState, region: Region): SwapBoard | null {
 	const loc = marketHere(region, state.loc);
 	if (!loc) return null;

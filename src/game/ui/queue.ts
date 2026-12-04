@@ -30,7 +30,7 @@ export function queueable(a: GameAction): boolean {
 		case 'photo':
 			return true;
 		case 'home':
-			return a.op === 'sleep' || a.op === 'nap' || a.op === 'cook' || a.op === 'relax';
+			return a.op === 'sleep' || a.op === 'nap' || a.op === 'relax' || (a.op === 'cook' && !a.buy); // 买齐再做要花钱买菜，在线确认
 		case 'job':
 			return a.op === 'work';
 		case 'npc':
