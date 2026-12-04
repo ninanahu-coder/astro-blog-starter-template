@@ -62,7 +62,7 @@ function planHtml(s: PlayerState, region: Region, o: TripOption, days: number, e
 	const short = pv.short && !why ? `<p class="warn-text">付完机票以后，现金可能不够离开期间的周结算（还差约 ${money(pv.weeklyDue - (s.cash - upfront))}），付不起房租会被收房。</p>` : '';
 	const later = cheaperLater(s, o.fare, o.dest.kind);
 	const laterHtml = later ? `<p class="muted">现在是旺季。${later.inDays} 天后出发，往返约 ${money(later.price)}（省 ${money(o.price - later.price)}）。</p>` : '';
-	const fly = o.fare.flightMin ? ` · 飞行约 ${Math.floor(o.fare.flightMin / 60)} 小时 ${o.fare.flightMin % 60} 分` : '';
+	const fly = o.fare.flightMin ? ` · 飞行约 ${Math.floor(o.fare.flightMin / 60)} 小时${o.fare.flightMin % 60 ? ` ${o.fare.flightMin % 60} 分钟` : ''}` : ''; // 时长统一写「分钟」（合并 main）
 	const remind = packingReminders(o.dest.kind).map(esc).join('；');
 	const go = why
 		? `<p class="warn-text">${esc(why)}。</p><button class="primary wide" data-trip="${esc(o.dest.id)}" data-days="${days}" disabled>去不了</button>`
@@ -118,8 +118,8 @@ export function tripHint(s: PlayerState, region: Region, esc: Esc): string {
 	return `<button class="row" data-loc="${esc(near.id)}"><span class="ico" aria-hidden="true">${lu('ticket')}</span><span class="body">跨州旅行、回国探亲<small>要从${ports.map((id) => esc(getLocation(region, id)?.name ?? id)).join('或')}机场出发；点这里看怎么去${esc(near.name)}</small></span><span class="chev" aria-hidden="true">${lu('chevron-right')}</span></button>`;
 }
 
-/** 三天自驾游建议：路线、总账，能直接出发去第一站，也能先在地图上看 */
-export function roadTripCard(s: PlayerState, region: Region, plan: RoadTripPlan, opts: TravelOption[], esc: Esc): string {
+/** 三天自驾游建议：路线、总账，能直接出发去第一站，也能先在地图上看。drive=false（没车或驾照暂停）时公路段排的是长途巴士，标题和说明写「坐车」（合并 main 的 v134） */
+export function roadTripCard(s: PlayerState, region: Region, plan: RoadTripPlan, opts: TravelOption[], drive: boolean, esc: Esc): string {
 	if (plan.stops.length < 2) return ''; // 只能到一站的不算「三天自驾游」
 	const name = (id: string) => esc(getLocation(region, id)?.name ?? id);
 	const stops = plan.stops.map((st) => `<li>${name(st.to)}${st.fresh ? '<small>没去过</small>' : ''}</li>`).join('');
@@ -128,8 +128,8 @@ export function roadTripCard(s: PlayerState, region: Region, plan: RoadTripPlan,
 	const go = way?.available
 		? `<button class="primary wide" data-go="${esc(first.to)}" data-mode="${esc(first.mode)}">出发去第一站：${name(first.to)} · ${money(way.cost)}</button>`
 		: '';
-	return `<div class="card road-trip"><h3>${lu('car')}三天自驾游建议</h3>
+	return `<div class="card road-trip"><h3>${lu('car')}${drive ? '三天自驾游建议' : '三天坐车游建议'}</h3>
 		<ol class="trip-route"><li>${name(s.loc)}<small>出发</small></li>${stops}</ol>
-		<p class="muted">共 ${plan.km} km，开车约 ${Math.round(plan.minutes / 60)} 小时，路费约 ${money(plan.cost)}。每天最多开 6 小时，不出本州；住宿、吃饭另算。先去没去过的地方。</p>
+		<p class="muted">共 ${plan.km} km，${drive ? '开车' : '坐车'}约 ${Math.round(plan.minutes / 60)} 小时，路费约 ${money(plan.cost)}。每天最多${drive ? '开' : '坐'} 6 小时，不出本州；住宿、吃饭另算。先去没去过的地方。</p>
 		${go}<button class="wide" data-loc="${esc(first.to)}">先在地图上看${name(first.to)}</button></div>`;
 }

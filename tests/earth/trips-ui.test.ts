@@ -107,10 +107,11 @@ test('自驾游卡片：路线、第一站按钮只在走得了时出', () => {
 	const s = mk({ clock: OFF });
 	const plan = planRoadTrip(s, W, 3);
 	assert.ok(plan.stops.length >= 2);
-	const html = roadTripCard(s, W, plan, travelOptions(s, W), esc);
+	const html = roadTripCard(s, W, plan, travelOptions(s, W), true, esc);
 	assert.match(html, new RegExp(`data-go="${plan.stops[0].to}" data-mode="${plan.stops[0].mode}">出发去第一站：`));
 	assert.equal((html.match(/<li>/g) ?? []).length, plan.stops.length + 1);
 	const blocked = travelOptions(s, W).map((o) => ({ ...o, available: false }));
-	assert.doesNotMatch(roadTripCard(s, W, plan, blocked, esc), /data-go=/);
-	assert.equal(roadTripCard(s, W, { ...plan, stops: plan.stops.slice(0, 1) }, travelOptions(s, W), esc), '');
+	assert.doesNotMatch(roadTripCard(s, W, plan, blocked, true, esc), /data-go=/);
+	assert.match(roadTripCard(s, W, plan, travelOptions(s, W), false, esc), /三天坐车游建议[^]*坐车约 \d+ 小时[^]*每天最多坐 6 小时/, '没车时写坐车');
+	assert.equal(roadTripCard(s, W, { ...plan, stops: plan.stops.slice(0, 1) }, travelOptions(s, W), true, esc), '');
 });

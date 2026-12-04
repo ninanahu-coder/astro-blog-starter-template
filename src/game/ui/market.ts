@@ -107,7 +107,7 @@ function sellPicker(esc: Esc, s: PlayerState, d: MarketData, pick: SellPick): st
 	const btns = hours.map((h) => pricePresets(it.id).map((pr) => {
 		const why = listBlocked(s, { kind: pick.kind!, item: it.id, price: pr, hours: h }, open);
 		const fee = feeOf(pr, EXCHANGE.listFeeRate);
-		return `<button data-mkt="sell" data-item="${esc(it.id)}" data-kind="${pick.kind}" data-price="${pr}" data-hours="${h}" ${why ? `disabled title="${esc(why)}"` : ''}>$${pr}${pick.kind === 'auction' ? ` · ${h} 小时` : ''}<small> 挂单费 $${fee}</small></button>`;
+		return `<button data-mkt="sell" data-item="${esc(it.id)}" data-kind="${pick.kind}" data-price="${pr}" data-hours="${h}" ${why ? `disabled title="${esc(why)}"` : ''}>$${pr}${pick.kind === 'auction' ? ` · ${h} 小时` : ''}<small> ${why ? esc(why) : `挂单费 $${fee}`}</small></button>`;
 	}).join(' ')).join('<br>');
 	return `<div class="trade-pick"><b>${it.icon} ${esc(it.name)}：${pick.kind === 'fixed' ? '一口价' : '起拍价'}多少？</b><p class="muted">价格在商店价 $${it.price} 的 ${EXCHANGE.priceMin}–${EXCHANGE.priceMax} 倍之间。</p><div class="inline" style="margin-top:8px;flex-wrap:wrap">${btns}</div>${cancel}</div>`;
 }

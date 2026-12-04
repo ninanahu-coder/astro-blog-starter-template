@@ -104,12 +104,12 @@ export interface CoverDef {
 export const COVERS: CoverDef[] = [
 	{
 		id: 'medicare', name: 'Medicare', gpRebate: 1, pbs: true, publicEd: true,
-		note: '看 GP 按 MBS 收费标准报销 100%；处方药按 PBS 自付上限；公立医院急诊免费。',
+		note: '看家庭医生（GP）按国家收费标准全额报销，诊所收得比标准高的部分自己付；处方药每张有自付上限；公立医院急诊免费。',
 		source: 'Services Australia「Medicare」；MBS 非转诊 GP 门诊按收费标准 100% 报销（MBS Online 说明）；PBS 自付上限见 PBS.gov.au（2026-11-20 核对）',
 	},
 	{
 		id: 'oshc', name: '留学生保险 OSHC', gpRebate: 1, pbs: false, publicEd: true,
-		note: '学生签证必须持有（签证条件 8501）。GP 按 MBS 收费标准报销；处方药和急诊的具体赔付看保险公司条款（待核实）。',
+		note: '学生签证必须买这份保险。看家庭医生（GP）按国家收费标准报销；处方药和急诊怎么赔看各家保险公司的条款。',
 		source: 'Home Affairs「Adequate health insurance」说明（条件 8501）；卫生部 OSHC Deed（2025-07-01 起）。GP 报销比例、药品、急诊条款未取到 Deed 原文：待核实',
 	},
 	{

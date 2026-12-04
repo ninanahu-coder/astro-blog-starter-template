@@ -109,6 +109,6 @@ test('旧页面接线：两个按钮在点击白名单里，并且各有分支�
 });
 
 test('旧页面接线：只有卡在不认识的事件上时才换失败提示，其余照旧显示服务器给的原因', () => {
-	assert.match(PAGE, /toast\(staleBlocked \? '页面是旧版本，刷新后才能继续' : data\.msg \|\| '操作失败', true\)/);
+	assert.match(PAGE, /toast\(staleBlocked \? '页面是旧版本，刷新后才能继续' : data\.msg \|\| '没做成，过一会儿再试；一直不行就刷新页面', true\)/);
 	assert.doesNotMatch(PAGE, /toast\(stalePage \?/, '不能用粘性的 stalePage 盖掉所有失败原因');
 });

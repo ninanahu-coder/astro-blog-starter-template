@@ -53,9 +53,9 @@ test('页面接上了：查找表按需加载（不进首屏），下好后补�
 	assert.match(PAGE, /void import\('\.\.\/game\/ui\/emoji\.ts'\)\.then\(\(m\) => \{ emo = m; for \(const id of \['hud', 'panel', 'modal', 'toast'\]\) m\.emojify\(document\.getElementById\(id\)\); \}\)/);
 	assert.doesNotMatch(PAGE, /import \{ emojify \} from/, '不能静态 import（会进首屏）');
 	assert.match(PAGE, /function paint\(el: HTMLElement, html: string\) \{\n\t*if \(setHtml\(el, html\)\) emo\?\.emojify\(el\);/);
-	for (const w of ["paint($('hud')", "paint($('panel'), html)", 'paint(modal, `<div class="sheet drawer"']) assert.ok(PAGE.includes(w), w);
+	for (const w of ["paint($('hud')", "setHtmlChanged(panelEl, html)", 'paint(modal, `<div class="sheet drawer"']) assert.ok(PAGE.includes(w), w);
 	assert.equal((PAGE.match(/paint\(modal, `<div class="sheet" role="dialog"/g) ?? []).length, 2, '事件和结果页');
-	assert.match(PAGE, /el\.textContent = msg;\n\t*emo\?\.emojify\(el\);/, '提示条');
+	assert.match(PAGE, /else el\.textContent = msg;\n\t*el\.classList\.toggle\('has-go', !!go\);\n\t*emo\?\.emojify\(el\);/, '提示条');
 	assert.match(PAGE, /#app img\.emo, #modal img\.emo, #toast img\.emo \{[^}]*width: 1\.2em; height: 1\.2em;/);
 });
 
@@ -120,7 +120,7 @@ test('复核修正：风暴是低通滤过的闷雷（高频成分远小于整�
 
 test('复核修正：页面把「进账」传给提示音；玩家点过或按过键之前不出声（不在没手势时建音频、攒着声音）', () => {
 	assert.match(PAGE, /weather: weatherAt\(state\)\.id, coin: state\.cash > before\.cash \}\);/);
-	assert.match(PAGE, /function sfx\(cue: Cue\) \{\n\t*if \(!prefs\.sound \|\| !gestured\) return;/);
+	assert.match(PAGE, /function sfx\(cue: Cue\) \{\n\t*if \(!prefs\.sound \|\| prefs\.mute \|\| !gestured\) return;/);
 	assert.match(PAGE, /document\.addEventListener\('keydown', \(e\) => \{\n\t*gestured = true;/);
 	assert.match(PAGE, /gestured = true;\n\t*const t = \(e\.target as Element\)\.closest<HTMLElement>\('\[data-tab\],/);
 	assert.match(PAGE, /#app img\.emo, #modal img\.emo, #toast img\.emo \{ position: static; inset: auto;[^}]*opacity: 1;/, 'emoji 小图不被事件主视觉的 img 规则拉满、压暗');
