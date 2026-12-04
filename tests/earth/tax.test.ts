@@ -9,7 +9,7 @@ import { dayOf, YEAR_DAYS } from '../../src/game/core/time.ts';
 import { ACTIVITY_INCOME, NO_TFN_RATE, ORIGIN_TAX, TAX_BANDS, TAX_GAME } from '../../src/game/data/tax.ts';
 import { ACTIVITIES } from '../../src/game/data/activities.ts';
 import { getProperty } from '../../src/game/core/engine.ts';
-import { taxCard } from '../../src/game/ui/tax.ts';
+import { lodgeConfirmText, nextInstalment, taxCard, taxNudge } from '../../src/game/ui/tax.ts';
 import { WA } from '../../src/game/data/wa.ts';
 import type { PlayerState, TaxBook } from '../../src/game/core/types.ts';
 import { coverOf } from '../../src/game/core/health.ts';
@@ -288,11 +288,84 @@ test('界面卡片：按状态出按钮；插值都经过 esc', () => {
 	const ok = withTfn(make('student', { clock: at(9, YEAR_DAYS + 1) }), { fy: 2, ret: { fy: 1, ...book({ wages: 3000, withheld: 900 }) } });
 	const html = taxCard(ok, esc);
 	assert.match(html, /data-tax="abn"/);
-	assert.match(html, /data-tax="lodge" >/);
-	assert.match(html, /退税/);
-	assert.match(html, /«第 1 财年待申报»|«1»/, '数字经过 esc');
-	assert.match(taxCard({ ...ok, tax: { ...ok.tax, tfn: -1 } }, esc), /data-tax="lodge" disabled/);
-	assert.match(taxCard({ ...ok, tax: { ...ok.tax, debt: 300 } }, esc), /欠税/);
+	assert.match(html, /<button data-tax="lodge">«报税 · 退 \$\d/, '「现在要做」在最上面，按钮写明退多少');
+	assert.ok(html.indexOf('data-tax="lodge"') < html.indexOf('data-tax="abn"'), '报税排在注册 ABN 前面');
+	assert.match(html, /«第 1 财年：应纳税 \$[\d,]+，已预扣 \$900 → 退税/, '细账折叠在「怎么算的」里');
+	assert.match(html, /<details[^>]*><summary>怎么算的<\/summary>/);
+	// 没 TFN：不出报税按钮，最上面是申请 TFN；TFN 办理中：报税按钮灰掉并说明在等几天
+	const noTfn = taxCard({ ...ok, tax: { ...ok.tax, tfn: -1 } }, esc);
+	assert.match(noTfn, /«报税要先有 TFN»/);
+	assert.doesNotMatch(noTfn, /data-tax="lodge"/);
+	assert.equal(noTfn.match(/data-tax="tfn"/g)!.length, 1, 'TFN 按钮只出一个');
+	const waiting = taxCard({ ...ok, tax: { ...ok.tax, tfn: dayOf(ok.clock) + 2 } }, esc);
+	assert.match(waiting, /data-tax="lodge" disabled>«等 TFN（2 天）»/);
+	const debt = taxCard({ ...ok, tax: { ...ok.tax, debt: 300 } }, esc);
+	assert.match(debt, /«欠税 \$300»/);
+	assert.match(debt, new RegExp(`下一期 \\$${nextInstalment(300)}`));
+	// 所有文字都经过 esc：拿一个会被 HTML 解析的转义函数换掉，卡片里不能残留未转义的尖括号内容
+	const evil = taxCard(ok, () => '<x>');
+	assert.doesNotMatch(evil.replace(/<x>/g, ''), /退税|报税能退|应纳税/, '文案都走 esc');
+});
+
+test('税务提示：逾期 > 报税期内 > 没 TFN 报不了 > 有工作没 TFN；办理中不提示', () => {
+	const base = withTfn(make('student', { clock: at(9, YEAR_DAYS + 1) }), { fy: 2 });
+	const owe = { ...base, tax: { ...base.tax, ret: { fy: 1, ...book({ wages: 18000, withheld: 0 }) } } };
+	const p = returnPreview(owe)!;
+	const n1 = taxNudge(owe)!;
+	assert.equal(n1.attr, 'data-tax="lodge"');
+	assert.equal(n1.btn, `报税 · 补 $${p.due.toLocaleString('en-US')}`);
+	assert.match(n1.text, new RegExp(`报税期还剩 ${TAX_GAME.lodgeDays - 1} 天`));
+	assert.equal(n1.urgent, false, '报税期还早，不标红');
+	const lastWeek = { ...owe, clock: at(9, lodgeWindow(1).end - 3) };
+	assert.equal(taxNudge(lastWeek)!.urgent, true, '最后一周要醒目');
+	// 逾期：按钮金额含罚款
+	const late = { ...owe, clock: at(9, lodgeWindow(1).end + 10) };
+	const lp = returnPreview(late)!;
+	assert.ok(lp.penalty > 0);
+	const n2 = taxNudge(late)!;
+	assert.equal(n2.title, '报税逾期了');
+	assert.equal(n2.btn, `报税 · 补 $${(lp.due + lp.penalty).toLocaleString('en-US')}`);
+	assert.match(n2.text, new RegExp(`逾期罚款 \\$${lp.penalty}`));
+	assert.equal(n2.urgent, true);
+	// 逾期但是退税：不罚、不标红
+	const lateRefund = { ...late, tax: { ...late.tax, ret: { fy: 1, ...book({ wages: 3000, withheld: 900 }) } } };
+	assert.equal(taxNudge(lateRefund)!.title, '去年的税还没报');
+	assert.equal(taxNudge(lateRefund)!.urgent, false);
+	// 没 TFN 有待申报 → 先办 TFN；办理中 → 没事可做
+	assert.equal(taxNudge({ ...owe, tax: { ...owe.tax, tfn: -1 } })!.attr, 'data-tax="tfn"');
+	assert.equal(taxNudge({ ...owe, tax: { ...owe.tax, tfn: dayOf(owe.clock) + 1 } }), null);
+	// 没待申报：有工作或已经领过工资才催 TFN
+	const fresh = make('student');
+	assert.equal(fresh.tax.tfn, -1);
+	assert.equal(taxNudge({ ...fresh, job: null }), null, '没工作不催');
+	assert.equal(taxNudge({ ...fresh, job: { career: 'barista', level: 0 } as PlayerState['job'] })!.attr, 'data-tax="tfn"');
+	assert.equal(taxNudge({ ...fresh, job: null, tax: { ...fresh.tax, book: book({ wages: 50 }) } })!.attr, 'data-tax="tfn"');
+	assert.equal(taxNudge(withTfn(fresh)), null, '有 TFN、没待申报：没事');
+});
+
+test('报税确认：退税不问；补税写清金额、现金够不够、分期和房租', () => {
+	const pv = (due: number, penalty = 0) => ({ fy: 1, due, penalty, withheld: 0, late: penalty > 0, daysLeft: 0, assess: { taxable: 0, gross: 0, offset: 0, medicare: 0, tax: 0 } });
+	assert.equal(lodgeConfirmText(pv(-200), 0, 300), undefined);
+	assert.equal(lodgeConfirmText(pv(0), 0, 300), undefined);
+	const enough = lodgeConfirmText(pv(400, 60), 1000, 300)!;
+	assert.match(enough, /要补 \$460（含逾期罚款 \$60）/);
+	assert.match(enough, /剩 \$540/);
+	assert.doesNotMatch(enough, /房租|欠税/);
+	assert.match(lodgeConfirmText(pv(400), 500, 300)!, /剩 \$100。下周房租 \$300/);
+	const short = lodgeConfirmText(pv(1000), 200, 0)!;
+	assert.match(short, /先付 \$200，剩下 \$800 记成欠税/);
+	assert.match(short, new RegExp(`下一期 \\$${nextInstalment(800)}`));
+	assert.match(lodgeConfirmText(pv(1000), -50, 0)!, /现金 \$0 不够/);
+});
+
+test('欠税分期金额：卡片上写的「下一期」和周结算实际扣的一样', () => {
+	for (const debt of [10, 300, 5000]) {
+		const s = withTfn(make('student', { cash: 1e6 }), { debt });
+		const before = s.cash;
+		taxTick(s);
+		assert.equal(before - s.cash, nextInstalment(debt), `欠 ${debt}`);
+	}
+	assert.equal(nextInstalment(0), 0);
 });
 
 // ---------- 合并 main 后：签证保障、ABN 共用、副业收入、生涯统计 ----------

@@ -991,7 +991,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { lowCashConfirm } from '../game/ui/cash-confirm.ts';
 			import { flatHtml } from '../game/ui/flatmates.ts';
 			import { activeMates, getFlatEvent } from '../game/core/flatmates.ts';
-			import { taxCard } from '../game/ui/tax.ts';
+			import { lodgeConfirmText, taxCard, taxNudge } from '../game/ui/tax.ts';
 			import { swapCard } from '../game/ui/secondhand.ts';
 			import { buyCost, swapBoard } from '../game/core/secondhand.ts';
 			import type { SwapKind } from '../game/data/secondhand.ts';
@@ -2510,9 +2510,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const vals: [string, string, number][] = [['health', '健康', s.health], ...NEED_KEYS.map((k) => [k, NEED_META[k].name, s.needs[k]] as [string, string, number])];
 				const [key, name, v] = vals.reduce((a, b) => (b[2] < a[2] ? b : a));
 				let title = '', text = '', btn = '', attr = '';
-				let nudge: ReturnType<typeof homeCarNudge> = null;
+				let carNudge: ReturnType<typeof homeCarNudge> = null;
 				// 文案里有地名、家具名：转义后再拼进 HTML；attr 是模块里写死的属性串
-				const escNudge = (n: NonNullable<typeof nudge>) => ({ title: esc(n.title), text: esc(n.text), btn: esc(n.btn), attr: n.attr });
+				const escNudge = (n: NonNullable<typeof carNudge>) => ({ title: esc(n.title), text: esc(n.text), btn: esc(n.btn), attr: n.attr });
 				const open = activitiesAt(s, region).filter((x) => !x.blocked).map((x) => x.act);
 				const costLabel = (c?: number) => (c ? (c > 0 ? '+' : '') + '$' + Math.abs(c) : '免费');
 				const suggestAct = (act: (typeof open)[number]) => { btn = `${esc(act.name)} · ${costLabel(act.fx.cash)} · ${minutesLabel(act.minutes)}`; attr = `data-act="${act.id}"`; };
@@ -2538,6 +2538,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 今天的心愿里有在这里就能完成的
 				const hr = Math.floor((s.clock % 1440) / 60);
 				const night = hr >= 22 || hr < 6;
+				const nudge = taxNudge(s);
 				const wishAct = s.wishes.map((id) => getWish(id)).flatMap((w) => (w && w.done.t === 'activity' ? w.done.ids.map((aid) => ({ w, act: open.find((x) => x.id === aid) })) : [])).find((x) => x.act);
 				if (v < 40) fixNeed();
 				else if (short && canWork) { title = '周结算钱不够'; text = `还差 $${short.toLocaleString()}，正好在工作的地方，先上个班`; btn = '上班'; attr = 'data-job="work"'; }
@@ -2553,10 +2554,12 @@ const cardLines = guilloche(400, 260, 14, 9);
 					else if (bed) { text = `在${esc(loc.name)}找个地方过夜`; suggestAct(bed); }
 					else { text = '这里没地方过夜，换个地方看看'; btn = '去出行'; attr = 'data-tab="go"'; }
 				}
-				else if ((nudge = homeCarNudge(s, region, true))) ({ title, text, btn, attr } = escNudge(nudge));
+				else if ((carNudge = homeCarNudge(s, region, true))) ({ title, text, btn, attr } = escNudge(carNudge));
+				// 税务（TFN、报税）：不急的需求之后、上班之前；文案是纯文字，这里转义
+				else if (nudge) { title = esc(nudge.title); text = esc(nudge.text); btn = esc(nudge.btn); attr = nudge.attr; }
 				else if (canWork) { title = '该上班了'; text = '状态不错，正好在工作的地方'; btn = '上班'; attr = 'data-job="work"'; }
 				else if (wishAct) { title = '完成一个心愿'; text = `「${esc(wishAct.w!.text)}」在这里就能做到`; suggestAct(wishAct.act!); }
-				else if ((nudge = homeCarNudge(s, region, false))) ({ title, text, btn, attr } = escNudge(nudge));
+				else if ((carNudge = homeCarNudge(s, region, false))) ({ title, text, btn, attr } = escNudge(carNudge));
 				else { title = '状态不错'; text = s.wishes.length ? `今天还有 ${s.wishes.length} 个心愿没完成` : '出去走走，看看会遇到什么'; btn = '去出行'; attr = 'data-tab="go"'; }
 				return `<div class="next"><span class="lbl">下一步<i lang="en" aria-hidden="true">NEXT</i></span><h2>${title}</h2><p>${text}</p><button ${attr}>${btn}</button></div>`;
 			}
@@ -2913,7 +2916,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const offerHtml = ({ home, blocked }: (typeof rentals)[number]) => {
 					const viewed = viewedOk(s.rental, loc.id, home.id, today);
 					const info = blocked ?? `${home.desc}${home.comfort ? ` 心情 +${home.comfort}` : ''}${viewed ? ` · 看房来了 ${s.rental.viewed!.n} 组人，你的申请${oddsLabel(applyOdds(oddsInput(s, home)))}` : ''}`;
-					// 入住要先付的钱单独一行（v129）：总数在前，明细在后；押金会退写明；付完剩得少标黄
+					// 入住要先付的钱单独一行（v131）：总数在前，明细在后；押金会退写明；付完剩得少标黄
 					const warn = moveInWarn(s, home);
 					const pay = moveInCost(s, home);
 					const costLine = blocked ? '' : `<p class="budget${warn ? ' tight' : ''}">${esc(`入住先付 $${pay.toLocaleString()}：${moveInNote(s, home)}${bondFor(home) ? '（押金搬走时退）' : ''}${pay !== firstRent(s, home) + rentAhead(s, home) + bondFor(home) ? '，已扣掉旧住处退回的钱' : ''}。${warn ?? `付完剩 $${Math.round(s.cash - pay).toLocaleString()}。`}`)}</p>`;
@@ -4118,7 +4121,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			});
 			document.addEventListener('click', (e) => {
 				gestured = true;
-				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-growtab],[data-rename],[data-cs-card],[data-cs-share],[data-cs-save],[data-cs-close],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go]');
+				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-growtab],[data-rename],[data-cs-card],[data-cs-share],[data-cs-save],[data-cs-close],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-grocery-recipe],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go]');
 				// 打开了环境音或音乐、但还没出过声：第一次点页面任何地方时解锁音频（浏览器的自动播放限制）
 				if (!audio && (prefs.ambience || prefs.music)) { try { ensureAudio(); } catch {} syncScene(); }
 				if (!t || !state || (t as HTMLButtonElement).disabled) return;
@@ -4398,7 +4401,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (!op) return;
 					if (op === 'abn' && !confirm('注册 ABN 后，街头表演算个体户生意收入：挣得更多，但报税时要交税。确定？')) return;
 					const ret = op === 'lodge' ? returnPreview(state) : null;
-					if (ret && !confirmLowCash('报税补税', Math.min(state.cash, Math.max(0, ret.due + ret.penalty)))) return;
+					// 退税直接报；要补税时写清楚补多少、现金够不够、不够怎么分期
+					const ask = ret ? lodgeConfirmText(ret, state.cash, weeklyCosts(state).rent) : undefined;
+					if (ask && !confirm(ask)) return;
 					act({ t: 'tax', op }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if (d.wall) {
@@ -4453,8 +4458,13 @@ const cardLines = guilloche(400, 260, 14, 9);
 					act(a).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if (d.cook || d.host) {
-					const a: GameAction = d.cook ? { t: 'home', op: 'cook', recipe: d.cook } : { t: 'home', op: 'host', recipe: d.host! };
+					// data-cook-buy：缺的食材先一趟买齐再做（钱不够的确认已由 data-cash-cost 统一处理）
+					const buy = d.cookBuy ? { buy: true as const } : {};
+					const a: GameAction = d.cook ? { t: 'home', op: 'cook', recipe: d.cook, ...buy } : { t: 'home', op: 'host', recipe: d.host!, ...buy };
 					act(a).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
+				}
+				else if (d.groceryRecipe) {
+					act({ t: 'grocery', recipe: d.groceryRecipe }).then((r) => { if (r) { toast(r.msg); render(); } });
 				}
 				else if (d.grocery) {
 					const n = Number(d.n) || 1;
