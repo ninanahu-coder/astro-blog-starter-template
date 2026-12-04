@@ -17,7 +17,7 @@ export function isSafeIcon(inner) {
 	});
 	return rest.trim() === '';
 }
-export const NAMES = ['sparkles', 'shopping-bag', 'briefcase-business', 'house', 'users', 'ticket', 'graduation-cap', 'car', 'paw-print', 'map-pin', 'locate-fixed', 'chevron-right', 'circle-check', 'circle', 'x', 'notebook-pen', 'camera', 'fish', 'gift', 'landmark', 'trophy', 'receipt'];
+export const NAMES = ['sparkles', 'shopping-bag', 'briefcase-business', 'house', 'users', 'ticket', 'graduation-cap', 'car', 'paw-print', 'map-pin', 'locate-fixed', 'chevron-right', 'circle-check', 'circle', 'x', 'notebook-pen', 'camera', 'fish', 'gift', 'landmark', 'trophy', 'receipt', 'heart', 'life-buoy'];
 function main() {
 	const dir = process.argv[2];
 	if (!dir || !existsSync(join(dir, 'icons'))) { console.error('用法：node tools/earth/icons/build-lucide.mjs <lucide 目录>'); process.exit(2); }

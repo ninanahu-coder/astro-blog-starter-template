@@ -5,6 +5,8 @@ import { achievements } from '../core/achievements.ts';
 import { level } from '../core/attributes.ts';
 import { SKILL_META } from '../core/character.ts';
 import { getLocation, matches, promotionStatus } from '../core/engine.ts';
+import { dayOf } from '../core/time.ts';
+import { getPaper, paperChecklist, paperDone, paperNext, paperPlace, paperProgress, papersFor } from '../core/paperwork.ts';
 import { storyProgress } from '../core/story.ts';
 import { SKILL_KEYS } from '../core/types.ts';
 import { ACTIVITIES } from '../data/activities.ts';
@@ -16,7 +18,7 @@ import type { PlayerState, Region, SkillKey, Where } from '../core/types.ts';
 
 type Esc = (v: unknown) => string;
 
-export type GoalKind = 'story' | 'promo' | 'skill' | 'study' | 'pet' | 'level' | 'ach';
+export type GoalKind = 'story' | 'promo' | 'skill' | 'study' | 'pet' | 'level' | 'ach' | 'paper';
 
 export interface Goal {
 	/** 稳定的 id：钉住用。写明是哪一件事（哪项能力到几、哪门课、哪个成就），不随「现在谁最近」变 */
@@ -30,7 +32,7 @@ export interface Goal {
 	/** 完成度 0–99 */
 	pct: number;
 	/** 去哪做：主标签，可带「我」页的子页或今天页的抽屉 */
-	go: { tab: string; metab?: string; drawer?: string };
+	go: { tab: string; metab?: string; drawer?: string; /** 跳过去以后滚到哪张卡（卡片 id 是 card-<这个值>） */ card?: string };
 	/** 在哪做（v121）：游戏地点 id。地图上给它画路标；人不在那里时，点目标先去出行页看怎么走。没有固定地点的目标不带 */
 	place?: string;
 }
@@ -74,7 +76,7 @@ function skillGoal(s: PlayerState, k: SkillKey, v: number): Goal | undefined {
 	const cur = s.skills[k];
 	if (!(v > 0) || cur >= v) return undefined;
 	const label = skillMarks(k, cur).find((m) => m.v === v)?.label ?? nextSkillMark(k, v - 0.01)?.label ?? '';
-	return { id: `skill:${k}:${v}`, kind: 'skill', tag: '能力', title: `${SKILL_META[k].name}到 ${v}`, detail: `还差 ${Math.max(0.1, Math.round((v - cur) * 10) / 10)}${label ? ` · 到了可以：${label}` : ''}`, pct: clampPct((cur / v) * 100), go: { tab: 'me', metab: 'overview' } };
+	return { id: `skill:${k}:${v}`, kind: 'skill', tag: '能力', title: `${SKILL_META[k].name}到 ${v}`, detail: `还差 ${Math.max(0.1, Math.round((v - cur) * 10) / 10)}${label ? ` · 到了可以：${label}` : ''}`, pct: clampPct((cur / v) * 100), go: { tab: 'me', metab: 'overview', card: 'skills' } };
 }
 
 function studyGoal(s: PlayerState, id: string): Goal | undefined {
@@ -94,6 +96,19 @@ function petGoal(s: PlayerState, min?: number): Goal | undefined {
 	return { id: `pet:${target.min}`, kind: 'pet', tag: '陪伴', title: `和${s.pet.name}到「${target.name}」`, detail: `好感还差 ${Math.max(1, Math.ceil(target.min - s.pet.bond))}${s.pet.board ? ' · 现在在寄养，接回来才能照顾' : ''}`, pct: clampPct(pct), go: { tab: 'place', drawer: 'pet' } };
 }
 
+/** 落地清单（证件和办事）：没指定就是「下一件该办」；指定了就是那一件（钉住用），办好或不适用了返回 undefined */
+function paperGoal(s: PlayerState, region: Region, id?: string): Goal | undefined {
+	const row = id ? paperChecklist(s, region).find((r) => r.paper.id === id) : paperNext(s, region)?.row;
+	if (!row || row.status === 'done' || row.status === 'na') return undefined;
+	const { done, total } = paperProgress(s);
+	const p = row.paper;
+	const detail = row.status === 'waiting' ? row.blocked ?? '在办理中' : row.blocked ?? (p.unlocks.now[0] ? `办好后：${p.unlocks.now[0]}` : '现在就能办');
+	return { id: `paper:${p.id}`, kind: 'paper', tag: '手续', title: p.name, detail: `清单 ${done}/${total} · ${detail}`, pct: clampPct((done / Math.max(1, total)) * 100), go: { tab: 'place', drawer: 'papers' } };
+}
+
+/** 落地头两周，手续排在主线后面优先给；之后和其他目标一样按完成度排 */
+export const PAPER_FIRST_DAYS = 14;
+
 function levelGoal(s: PlayerState): Goal | undefined {
 	const lv = level(s.respect);
 	if (lv.next === null) return undefined;
@@ -106,7 +121,7 @@ function achGoal(s: PlayerState, region: Region, id?: string): Goal | undefined 
 	// 没指定：已经动过手的里面做得最多的；并列时按数据表里的先后（sort 稳定）
 	const a = id ? open.find((x) => x.def.id === id) : open.filter((x) => x.cur > 0).sort((x, y) => y.cur / y.goal - x.cur / x.goal)[0];
 	if (!a) return undefined;
-	return { id: `ach:${a.def.id}`, kind: 'ach', tag: '成就', title: a.def.name, detail: `${a.def.desc} · ${a.cur.toLocaleString()}/${a.goal.toLocaleString()}`, pct: clampPct((a.cur / a.goal) * 100), go: { tab: 'grow' } };
+	return { id: `ach:${a.def.id}`, kind: 'ach', tag: '成就', title: a.def.name, detail: `${a.def.desc} · ${a.cur.toLocaleString()}/${a.goal.toLocaleString()}`, pct: clampPct((a.cur / a.goal) * 100), go: { tab: 'grow', card: 'ach' } };
 }
 
 // ---------- 在哪做（v121，地图路标） ----------
@@ -130,6 +145,7 @@ export function goalPlace(s: PlayerState, region: Region, g: Goal): string | und
 		const at = storyProgress(s)?.steps.find((x) => x.got < x.need)?.step.at;
 		return at && getLocation(region, at) ? at : undefined;
 	}
+	if (g.kind === 'paper') { const p = getPaper(a); return p ? paperPlace(s, region, p) : undefined; }
 	if (g.kind === 'promo') return s.job && getLocation(region, s.job.loc) ? s.job.loc : undefined;
 	if (g.kind === 'study') {
 		const p = PROGRAMS.find((x) => x.id === a);
@@ -169,7 +185,7 @@ export function goalCandidates(s: PlayerState, region: Region): Goal[] {
 	}
 	if (prog) out.push(studyGoal(s, prog.id));
 	if (s.pet && !s.pet.board) out.push(petGoal(s)); // 寄养中不主动推荐（钉住的照样留着）
-	out.push(levelGoal(s), achGoal(s, region));
+	out.push(paperGoal(s, region), levelGoal(s), achGoal(s, region));
 	return out.filter((g): g is Goal => !!g).map((g) => placed(s, region, g));
 }
 
@@ -184,6 +200,7 @@ export function goalById(s: PlayerState, region: Region, id: string): Goal | und
 	else if (kind === 'pet') g = petGoal(s, Number(a));
 	else if (kind === 'level') g = levelGoal(s);
 	else if (kind === 'ach') g = achGoal(s, region, a);
+	else if (kind === 'paper') g = paperGoal(s, region, a);
 	return g && g.id === id ? placed(s, region, g) : undefined;
 }
 
@@ -208,6 +225,7 @@ export function goalState(s: PlayerState, region: Region, id: string): 'active' 
 	if (kind === 'pet') return s.pet && PET_STAGES.some((x) => x.min === Number(a)) && s.pet.bond >= Number(a) ? 'done' : 'gone';
 	if (kind === 'level') return Number(a) > 1 && level(s.respect).lv >= Number(a) ? 'done' : 'gone';
 	if (kind === 'ach') return achievements(s, region).some((x) => x.def.id === a && x.done) ? 'done' : 'gone';
+	if (kind === 'paper') return papersFor(s).some((p) => p.id === a) && paperDone(s, a) ? 'done' : 'gone';
 	return 'gone';
 }
 
@@ -215,15 +233,16 @@ export function goalState(s: PlayerState, region: Region, id: string): 'active' 
 export const GOALS_SHOWN = 3;
 
 /**
- * 最近的几个目标：钉住的那条排第一（哪怕它不是那一类里最近的），主线一定在，其余按完成度从高到低补满。
+ * 最近的几个目标：钉住的那条排第一（哪怕它不是那一类里最近的），主线一定在；落地头两周手续排在主线后面；其余按完成度从高到低补满。
  * 同一类不出两条：钉住的那条顶掉同类的候选
  */
 export function nextGoals(s: PlayerState, region: Region, pinned = ''): Goal[] {
 	const pin = pinned ? goalById(s, region, pinned) : undefined;
 	const all = goalCandidates(s, region).filter((g) => !pin || g.kind !== pin.kind);
 	const story = all.find((g) => g.kind === 'story');
-	const rest = all.filter((g) => g !== story).sort((a, b) => b.pct - a.pct);
-	return [pin, story, ...rest].filter((g): g is Goal => !!g).slice(0, GOALS_SHOWN);
+	const paper = dayOf(s.clock) < PAPER_FIRST_DAYS ? all.find((g) => g.kind === 'paper') : undefined;
+	const rest = all.filter((g) => g !== story && g !== paper).sort((a, b) => b.pct - a.pct);
+	return [pin, story, paper, ...rest].filter((g): g is Goal => !!g).slice(0, GOALS_SHOWN);
 }
 
 // ---------- 钉住的记录：绑在角色上 ----------
@@ -237,7 +256,7 @@ export function pinOf(raw: string | null | undefined, charId: string): string {
 }
 
 // data-goal-loc：这件事在哪做。页面只在「去今天页或出行页」的目标上用它：人不在那里就改去出行页，并选中那个地点
-const goAttrs = (g: Goal) => `data-goal-go="${g.go.tab}"${g.go.metab ? ` data-goal-metab="${g.go.metab}"` : ''}${g.go.drawer ? ` data-goal-drawer="${g.go.drawer}"` : ''}${g.place ? ` data-goal-loc="${g.place}"` : ''}`;
+const goAttrs = (g: Goal) => `data-goal-go="${g.go.tab}"${g.go.metab ? ` data-goal-metab="${g.go.metab}"` : ''}${g.go.drawer ? ` data-goal-drawer="${g.go.drawer}"` : ''}${g.go.card ? ` data-goal-card="${g.go.card}"` : ''}${g.place ? ` data-goal-loc="${g.place}"` : ''}`;
 
 /** 今天页的目标卡。进度条在按钮里只是画给眼睛看的（对读屏隐藏），完成度另外写成字 */
 export function goalsCard(goals: Goal[], pinned: string, esc: Esc): string {
