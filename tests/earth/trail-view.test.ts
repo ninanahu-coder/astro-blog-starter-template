@@ -1,4 +1,4 @@
-// 定位与路线的界面文字（v127）：方向、步行时间、导航链接只带站点坐标、定位失败说清楚怎么办、「接着做」的有效期。
+// 定位与路线的界面文字（v128）：方向、步行时间、导航链接只带站点坐标、定位失败说清楚怎么办、「接着做」的有效期。
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
