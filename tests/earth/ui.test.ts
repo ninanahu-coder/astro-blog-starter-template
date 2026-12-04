@@ -2732,3 +2732,30 @@ test('页面模板（v121）：真实底图的标记带上路标——本区域�
 	assert.match(fn, /area\.locations\.map\(\(l\) => \(\{[^\n]*goal: flag\?\.loc\.id === l\.id \}\)\)/, '地点标记');
 	assert.match(fn, /exit: \{[^}]*\}, goal: !!flagArea && areaOf\(far\.id\)\?\.id === flagArea \};/, '出口标记');
 });
+
+test('界面：做不了的下一步（第 125 批）——工作抽屉里缺证的职位下面写在哪考、多少钱，点「去考证」直接换到学习抽屉', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'handoff-ui', '下一步'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, { loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 } });
+	data.set('save:' + a.cred.id, rec);
+	let work = '', study = '', open = false;
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ drawer: 'work' });
+			work = el('modal').innerHTML;
+			await click({ goalGo: 'place', goalDrawer: 'study' });
+			study = el('modal').innerHTML;
+			open = !el('modal').classList.contains('hidden');
+		},
+	});
+	assert.match(work, /<small>需要急救证（HLTAID011）<\/small><\/span><button data-job="apply" data-career="carer" disabled>/, '前提：护理职位缺急救证');
+	assert.match(work, /<div class="fix"><span>这里就能考（\$145，一次考完）<\/span><button class="fix-go" data-goal-go="place" data-goal-drawer="study">去考证<\/button><\/div>/);
+	assert.deepEqual(a11yIssues(work), []);
+	assert.ok(open, '换抽屉后弹层还开着');
+	assert.match(study, /<h2 id="drawer-title">.*学习<\/h2>/);
+	assert.match(study, /data-cert="first-aid"/);
+	assert.doesNotMatch(study, /data-goal-drawer="study"/, '已经在学习抽屉里，不再画去学习的按钮');
+});
