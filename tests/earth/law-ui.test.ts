@@ -1,4 +1,4 @@
-// 法律记录的界面（v123）：记录卡、「下一步」的法律建议、出行卡提醒。只读派生，不改规则
+// 法律记录的界面（v154）：记录卡、「下一步」的法律建议、出行卡提醒。只读派生，不改规则
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCharacter } from '../../src/game/core/character.ts';
