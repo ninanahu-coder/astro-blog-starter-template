@@ -132,7 +132,9 @@ test('接线：页面在八处列表后面接了下一步，按钮在新手引�
 	const page = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
 	assert.match(page, /import \{ handoffFor, handoffHtml \} from '\.\.\/game\/ui\/handoff\.ts';/);
 	for (const g of ['do', 'work', 'home', 'fun', 'study']) assert.ok(page.includes(`\${fx(blocked, '${g}')}`), g);
-	assert.equal(page.split("${fx(blocked, 'study')}").length - 1, 3, '证书、学历、课程三处');
+	assert.equal(page.split("fx(blocked, 'study')").length - 1, 3, '证书、学历、课程三处');
+	// v149：证书被落地手续挡住时，落地清单那行已经说了原因，下一步就不再重复
+	assert.ok(page.includes("paperGate(s, { t: 'cert', id: cert.id }) === blocked ? '' : fx(blocked, 'study')"), '证书行被手续挡住时不重复');
 	assert.ok(page.includes('${fxNote(blocked)}'), '商店只补一句话');
 	assert.ok(page.includes('!featureShown(s, h.go.feature)'));
 	assert.ok(page.includes("closest<HTMLElement>('[data-tab]") && /\[data-goal-go\]/.test(page), '点击委托里有 data-goal-go');
