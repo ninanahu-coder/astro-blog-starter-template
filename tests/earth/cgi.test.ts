@@ -119,10 +119,10 @@ test('界面配图（页面模板）：各行小图、横幅、空状态插图�
 	has(/\$\{thumb\('home:' \+ homeHere\.id\)\}<span class="body">你的\$\{esc\(homeHere\.name\)\}<small>[^\n]*s\.home!\.bond/, '自己住处小图和押金');
 	// 合并租房市场后：房源行由 offerHtml 拼（看房 / 申请按钮），押金写在上一行算好的 info 里
 	has(/\$\{thumb\('home:' \+ home\.id\)\}<span class="body">\$\{esc\(home\.name\)\} · \$\$\{rentOn\(home\.rentWeek, dayOf\(s\.clock\)\)\}\/周<small>\$\{esc\(info\)\}/, '可租住处小图');
-	// v138：入住要付的钱（含押金）从 info 挪到单独一行 costLine，押金那句仍在
+	// v139：入住要付的钱（含押金）从 info 挪到单独一行 costLine，押金那句仍在
 	has(/const costLine = blocked \? '' : [^\n]*\$\{moveInNote\(s, home\)\}\$\{bondFor\(home\) \? '（押金搬走时退）'/, '可租住处押金');
 	has(/\$\{thumb\('cert:' \+ cert\.id\)\}<span class="body">/, '证书行小图');
-	// v138：印花税和折抵挪到每行下面的账单行（ui/homecar.ts 的 dealerBill）
+	// v139：印花税和折抵挪到每行下面的账单行（ui/homecar.ts 的 dealerBill）
 	has(/\$\{thumb\('veh:' \+ vehicle\.id, `<span class="ico">\$\{vehicle\.icon\}<\/span>`\)\}<span class="body">/, '车行小图（没图退回 emoji）');
 	has(/const bill = dealerBill\(s, \{ vehicle, duty, net \}\)/, '车行账单（含印花税）');
 	has(/\$\{estate \|\| emptyArt\('empty:estate'\) \+ [`']<p>还没有房产/, '没有房产的插图');

@@ -1,4 +1,4 @@
-// v138：住处、车、房产之间的衔接提示（src/game/ui/homecar.ts）。只读派生，不改规则。
+// v139：住处、车、房产之间的衔接提示（src/game/ui/homecar.ts）。只读派生，不改规则。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCharacter } from '../../src/game/core/character.ts';
