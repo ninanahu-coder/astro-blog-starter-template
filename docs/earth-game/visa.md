@@ -266,6 +266,21 @@ export const visaCapped = (state) => state.visa.kind === 'student' && inSession(
   状态和到期天数、年龄、雅思、学历或在读、经验、担保进度；打分明细（折叠）；能申请的路线，每条写缺什么或说明；城市里显示考雅思；
   底部写「以官方为准、游戏简化，不是移民建议」和 Home Affairs 链接。申请前弹确认（申请费不退）。
 - **转签提醒（v120）**：`applyVisa` 里除了续读硕士，换任何签证都会把 `visa.course` 清空，在读的学历拿不到（差一天毕业也一样）。规则不变；`ui/visa-card.ts` 的 `courseLossNote` 在能申请的那一行用红字写「现在申请会退学：在读的本科作废，拿不到学历（还差 N 天毕业）」，确认框里再说一遍。点不了的行不提醒；本科已经另外读出来（`certs` 里有 `bachelor`）的人不提醒，因为清掉签证课程不少什么。到了毕业日课程还挂着（合作动作跨过午夜不结算签证，毕业没发）时照样提醒，文字改成「今天毕业，还没结算；先做一件别的事再来申请」。起因：v119 留学生开局带英语后入职早 10 天，模拟里两成 IT 留学生在毕业前一两天转了雇主担保，本科作废，升不到 IT 主管（要本科），永居从第 94 天左右推迟到第 236 天左右。
+- **卡片重排（v123）**：只改界面，规则和数值没动。从上到下：
+  1. 头：签证名和描述，右边一枚状态牌（`visaStatus`：剩 > 30 天绿、≤ 30 天黄、≤ `warnDays` 天和过期红、PR 蓝），下面一条有效期进度（剩下的比例）。30 天是界面阈值 `VISA_UI.soonDays`，不影响规则。
+  2. 路线进度（`visaPathSteps`）：学生签 500 → 毕业生签 485 → 工作签 482/491 → 永居。按 `visa.had` 标走过 / 现在 / 跳过 / 还没到；过期时停在最后拿过的那一站。
+  3. 关键数字：年龄、雅思、学历或在读、清单职业经验（前两个）、担保。
+  4. 快到期（≤ 30 天）或过期时一句提醒。
+  5. 「下一步」（`visaNextStep`）：能申请的路线里按 `ROUTE_PRIORITY`（离永居越近越先：186 > 189 > 190 > 191 > 491 > 482 > 第二次 485 > 485 > 续读）挑一条，给主按钮和「批下来有效到第 N 天」；
+     都不能申请时：条件都满足只差钱的单独说差多少；否则挑没满足条件最少的那条，列出全部没满足的条件、现在的数和怎么补。续读硕士只在过期或 30 天内到期时推荐。
+     189 在没有职业能走时不推荐（和卡片末尾的说明一致）。在读时能申请，框里只点一句「会中断在读的课程」，整句 v120 提醒在下面那一行和确认框里。
+  6. 全部路线（折叠）：能申请的排前面，再按还差几项排；每条带条件清单 `routeChecklist`（✓ / ✗，屏幕阅读器读「已满足 / 未满足」）。
+  7. 雅思：在城市给报名按钮；不在城市、又有路线差雅思时，写明哪几个城市能考。
+  8. 打分明细（折叠）、189 说明、免责声明，和以前一样。
+- `core/immigration.ts` 新增两个纯函数给界面用：`routeChecklist`（一条路线的全部条件，和 `routeUnmet` 同一套数值；约定「全部打勾 ⇔ `routeUnmet` 为空」，测试用 400 个状态 × 全部路线核对）、
+  `visaGrantPreview`（批下来是什么签证、有效到哪天，和 `applyVisa` 共用 `grantedUntil`；测试拿它和真的申请结果比）。
+- 申请确认（v123）：原来是「钱不够时的确认」+「确定申请？申请费不退」两个对话框，改成钱不够时照旧先问，再弹一个 `visaConfirmText`：申请费多少、不退；批下来是什么签证、有效到第几天（PR 写不再有到期日）；会退学时整句提醒。
+- 首屏体积（v123）：未压缩 934,258 → 945,087（+10.8KB），gzip 303,411 → 306,633（+3.2KB），`tests/earth/bundle.test.ts` 上限按约定调到实测 + 3KB / + 1KB。
 - `earth.astro` 只改了 5 处：一行 import、`card.visa`、概览的卡片顺序、点击选择器、两行点击处理。
 
 ## 6. 代码位置
@@ -275,7 +290,7 @@ export const visaCapped = (state) => state.visa.kind === 'student' && inSession(
 | `src/game/data/visas.ts`（新） | `VISA_KINDS`、`VISA_ROUTES`、`VISA_RULES`、`POINTS`、`OCCUPATIONS`、`CATEGORY2_POSTCODES` / `CATEGORY2_RANGES`、`VISA_GIGS`、出处和免责声明 |
 | `src/game/core/immigration.ts`（新） | 纯函数：`visaAge`、`daysLeft`、`visaKindNow`、`canWork`、`regionalCategory`、`occupationFor`、`visaPoints`、`routeUnmet`、`visaOptions`、`applyVisa`、`ieltsAt`、`takeIelts`、`visaWorkBlocked`、`settleVisa`。单向依赖 engine |
 | `src/game/core/visa-save.ts`（新） | `newVisa`、`cleanVisa`（只依赖数据表，character.ts 用，避免循环引用） |
-| `src/game/ui/visa-card.ts`（新） | 签证卡片 HTML |
+| `src/game/ui/visa-card.ts`（新） | 签证卡片 HTML；v123 起还有 `visaStatus`、`visaPathSteps`、`visaNextStep`、`visaConfirmText` |
 | `src/game/core/types.ts` | `VisaState`、`PlayerState.visa` |
 | `src/game/core/character.ts` | `createCharacter` 一行、`sanitizeState` 一行 |
 | `src/game/core/actions.ts` | `GameAction` 两种、`parseAction` 一段、`applyAction` 开头查过期、分发一行、收尾 `settleVisa` |
