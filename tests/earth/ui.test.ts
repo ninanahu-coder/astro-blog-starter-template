@@ -1495,7 +1495,31 @@ test('界面：没有存档时显示创建页，选完四步能创建角色并�
 		assert.equal(el('c-start').disabled, false, '选够两个特质可以开始');
 		assert.equal(el('c-start').textContent, '盖章入境 · 开始生活');
 		assert.equal(el('c-trait-n').textContent, '已勾 2 项');
+		// v126：勾满了其余性格不灰掉，卡上写明会换掉谁；点了就换掉最早那一项
+		assert.doesNotMatch(el('c-traits').innerHTML, /data-trait="[^"]+"[^>]*disabled/, '勾满后其余性格仍可点');
+		assert.match(el('c-traits').innerHTML, /会换掉「/);
+		const third = pickIn('c-traits', 'trait').find((t) => !el('c-traits').innerHTML.includes(`trait on" data-trait="${t}"`) && t !== 'loner' && t !== 'charming' && t !== 'lawful' && t !== 'daredevil')!;
+		await tap({ trait: third });
+		assert.match(el('c-traits').innerHTML, new RegExp(`trait on" data-trait="${third}"`), '第三个点了就勾上');
+		assert.equal(el('c-trait-n').textContent, '已勾 2 项', '仍是两项');
+		// 出身简介和一键推荐（矿区轮班工：矿工、农场；运动健将 + 皮糙肉厚）
+		assert.match(el('c-brief').innerHTML, /体力 · 高薪<\/span>开局就能应聘：矿业公司 · 农场/);
+		assert.match(el('c-brief').innerHTML, /推荐性格：运动健将 \+ 皮糙肉厚/);
+		await tap({ suggest: 'fifo' });
+		assert.match(el('c-traits').innerHTML, /trait on" data-trait="athletic"/);
+		assert.match(el('c-traits').innerHTML, /trait on" data-trait="tough"/);
+		assert.match(el('c-brief').innerHTML, /data-suggest="fifo" disabled>已用推荐性格/);
+		// 草稿：每次改动都存在本机
+		const draft = JSON.parse(store.get('earth.create.v1') ?? 'null');
+		assert.deepEqual([draft?.origin, draft?.traits], ['fifo', ['athletic', 'tough']]);
+		// 名字边打边查
+		el('c-name').value = 'abc.com';
+		el('c-name').ls.input({});
+		assert.ok(el('c-name-hint').classList.contains('bad'), '不合规的名字马上提示');
+		assert.equal(el('c-name').attrs['aria-invalid'], 'true');
 		el('c-name').value = '新来的';
+		el('c-name').ls.input({});
+		assert.equal(el('c-name-hint').classList.contains('bad'), false);
 		el('c-start').ls.click({});
 		await pause(80);
 		assert.equal(el('game').classList.contains('hidden'), false, '创建后进入游戏');
@@ -1503,7 +1527,8 @@ test('界面：没有存档时显示创建页，选完四步能创建角色并�
 		assert.ok(cred?.id && cred?.key, '凭证存到本机');
 		const rec = data.get('save:' + cred.id) as any;
 		assert.equal(rec.state.name, '新来的');
-		assert.equal(rec.state.traits.length, 2);
+		assert.deepEqual(rec.state.traits, ['athletic', 'tough']);
+		assert.equal(store.has('earth.create.v1'), false, '建好角色后草稿删掉');
 	} finally {
 		for (const id of timers) clearTimeout(id);
 		rmSync(dir, { recursive: true, force: true });
