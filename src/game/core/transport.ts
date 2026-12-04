@@ -97,7 +97,7 @@ export function modeNeeds(mode: TravelMode): Partial<Record<NeedKey, number>> | 
 }
 
 /**
- * 没有直达时怎么中转（v130）：在 region.routes 和公共交通线路连成的图上找段数最少的一条路，
+ * 没有直达时怎么中转（v132）：在 region.routes 和公共交通线路连成的图上找段数最少的一条路，
  * 返回途经的地点 id（不含起点、含终点）；到不了或就在原地返回 null。只给界面写「先去哪」，不改规则。
  */
 export function transferPath(region: Region, from: string, to: string): string[] | null {
