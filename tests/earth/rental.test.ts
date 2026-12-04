@@ -9,7 +9,7 @@ import {
 } from '../../src/game/core/engine.ts';
 import { homeComfort } from '../../src/game/core/attributes.ts';
 import {
-	applicantsFor, applyOdds, bondCapWeeks, cleanRental, damageClaim, emptyRental, oddsLabel, renew, rentalTick, rentalWeek, riseNoticeFrom, scamAd, startLease, type OddsInput,
+	applicantsFor, applyOdds, applyStage, rejectKey, bondCapWeeks, cleanRental, leaseTodos, oddsFactors, viewDaysLeft, damageClaim, emptyRental, oddsLabel, renew, rentalTick, rentalWeek, riseNoticeFrom, scamAd, startLease, type OddsInput,
 } from '../../src/game/core/rental.ts';
 import { dayOf } from '../../src/game/core/time.ts';
 import type { Lease, PlayerState } from '../../src/game/core/types.ts';
@@ -549,6 +549,82 @@ test('复核修正：同一天被拒的每套都记下；旧形状读档转换�
 	const rising = { ...h, rental: { ...h.rental, lease: { ...l, rise: { at: h.nextWeek - 1, to: l.rent + 30 } } } };
 	assert.equal(weeklyCosts(rising).rent, l.rent + 30);
 	assert.equal(rentDue(rising, home('room'), dayOf(rising.clock)), dayOf(rising.clock) >= h.nextWeek - 1 ? l.rent + 30 : l.rent, '还没到生效日按原房租');
+});
+
+// ---------- 界面提示（住处卡片：待办、成功率因素、申请进度） ----------
+test('租约待办：没报修的故障和快到期的报告排前面并标紧急，做完就消失', () => {
+	const h = housed({}, 'room', 'fixed');
+	const day = dayOf(h.clock);
+	let todos = leaseTodos(h, day);
+	assert.deepEqual(todos.map((t) => t.key), ['report', 'term'], '刚签固定期：交报告 + 固定期说明');
+	assert.equal(todos[0].op, 'report');
+	assert.equal(todos[0].urgent, false, `还有 ${RENTAL.reportDays} 天不算紧急`);
+	assert.equal(leaseTodos(h, day + RENTAL.reportDays - 2)[0].urgent, true, '只剩 2 天变紧急');
+	assert.equal(todos[1].op, undefined, '固定期前段不能续约，不给按钮');
+	const l = h.rental.lease!;
+	l.fault = { urgent: true, name: '热水器坏了', since: day, asked: -1 };
+	todos = leaseTodos(h, day);
+	assert.deepEqual(todos.map((t) => t.key), ['fault', 'report', 'term'], '没报修的故障排第一');
+	assert.ok(todos[0].urgent && todos[0].op === 'repair');
+	l.fault.asked = day;
+	l.report = 1;
+	todos = leaseTodos(h, day);
+	assert.deepEqual(todos.map((t) => t.key), ['fixing', 'term'], '报修后变成等修，报告交了就不再提');
+	assert.match(todos[0].text, new RegExp(`${RENTAL.urgentFixDays} 天内`));
+	assert.deepEqual(leaseTodos(h, l.end - 3).map((t) => [t.key, t.urgent]).at(-1), ['renew', true], '到期前 3 天：续约且紧急');
+	assert.equal(leaseTodos(h, l.end - RENTAL.renewWindow).at(-1)!.key, 'renew', '续约窗口第一天就给续约');
+	assert.equal(leaseTodos(h, l.end - RENTAL.renewWindow - 1).at(-1)!.key, 'term', '窗口前一天还不能续');
+	const late = { ...h, clock: (l.end - 3) * 1440 + 600 };
+	for (const t of leaseTodos(late, l.end - 3)) if (t.op) assert.equal(leaseBlocked(late, t.op), undefined, `给了按钮的 ${t.op} 引擎也放行`);
+});
+
+test('租约待办：周期租约随时可改签；涨租通知列出来；没有租约（营地、自有房）为空', () => {
+	const h = housed({}, 'room', 'periodic');
+	const day = dayOf(h.clock);
+	h.rental.lease!.report = 1;
+	h.rental.lease!.rise = { at: day + 10, to: h.rental.lease!.rent + 20 };
+	const todos = leaseTodos(h, day);
+	assert.deepEqual(todos.map((t) => t.key), ['rise', 'renew']);
+	assert.match(todos[0].text, /10 天后/);
+	assert.equal(todos[1].urgent, false);
+	assert.equal(todos[1].op, 'renew', '周期租约随时可以改签，给按钮');
+	assert.equal(leaseBlocked(h, 'renew'), undefined);
+	assert.deepEqual(leaseTodos(make(), 0), [], '没住处');
+	const other = { ...h, home: { ...h.home!, owned: 'x' } };
+	assert.deepEqual(leaseTodos(other, day), [], '自有房不算租约');
+});
+
+test('成功率因素：加分、减分各自对应 applyOdds 的项', () => {
+	const f = (o: Partial<OddsInput>) => oddsFactors({ rent: 160, income: 1000, cash: 0, refs: 0, marks: 0, applicants: ODDS.crowdFree, ...o });
+	assert.deepEqual(f({}), { good: ['房租占收入 16%'], bad: [`存款不到 ${ODDS.savingsWeeks} 周房租`] });
+	assert.deepEqual(f({ income: 0 }).bad[0], '没有工作');
+	assert.match(f({ income: 300 }).bad[0], /偏高/);
+	assert.equal(f({ income: 400 }).good.length + f({ income: 400 }).bad.length, 1, '收入占比中档不加不减，只剩存款一项');
+	assert.ok(f({ cash: 160 * ODDS.savingsWeeks }).good.includes(`存款够 ${ODDS.savingsWeeks} 周房租`));
+	assert.ok(f({ cash: 160 * ODDS.savingsWeeks - 1 }).bad.includes(`存款不到 ${ODDS.savingsWeeks} 周房租`), '差 $1 也不够');
+	assert.ok(f({ refs: 2 }).good.includes('2 份好的退租记录'));
+	assert.ok(f({ marks: 1 }).bad.includes('有 1 次被收房记录'));
+	assert.ok(f({ applicants: ODDS.crowdFree + 2 }).bad.includes(`${ODDS.crowdFree + 2} 组人在抢`));
+	assert.equal(f({ applicants: ODDS.crowdFree }).bad.some((b) => b.includes('在抢')), false, '不超过免费人数不算减分');
+});
+
+test('申请进度：看房 → 可申请（记录有效期递减）→ 被拒当天显示明天再试', () => {
+	const s = make({ cash: 5000, clock: at(9) });
+	const offer = homesAt(s, WA).find((o) => o.home.id === 'room');
+	assert.ok(offer);
+	const day = dayOf(s.clock);
+	assert.equal(applyStage(s.rental, s.loc, 'room', day), 'view');
+	const v = inspectHome(s, WA, 'room');
+	assert.ok(v.ok, v.msg);
+	assert.match(v.msg, new RegExp(`${RENTAL.viewDays} 天内回这里递申请`), '看完房告诉下一步');
+	assert.equal(applyStage(v.state.rental, s.loc, 'room', day), 'apply');
+	assert.equal(viewDaysLeft(v.state.rental, day), RENTAL.viewDays);
+	assert.equal(viewDaysLeft(v.state.rental, day + RENTAL.viewDays - 1), 1);
+	assert.equal(applyStage(v.state.rental, s.loc, 'room', day + RENTAL.viewDays), 'view', '过期要重新看房');
+	assert.equal(viewDaysLeft(emptyRental(), day), 0);
+	const r = { ...v.state.rental, rejected: { day, homes: [rejectKey(s.loc, 'room')] } };
+	assert.equal(applyStage(r, s.loc, 'room', day), 'rejected');
+	assert.equal(applyStage(r, s.loc, 'room', day + 1), 'apply', '第二天看房记录还在，可以再申请');
 });
 
 test('第十五轮：签完剩的钱不够两周房租、事件选完剩的钱少于应急线时提醒（只提醒不拦）', () => {

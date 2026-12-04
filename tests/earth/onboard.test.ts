@@ -254,7 +254,7 @@ test('页面模板（v36，合并 main 时这些行两边都改过）：渐进�
 	assert.match(src, /on\('study'\) \? courseHtml \+ certHtml \+ studyHtml : ''/, '学历课程跟课程、证书同一组');
 	assert.match(src, /\(on\('garage'\) \? dealerHtml \+ garageHtml : ''\) \+ \(on\('estate'\) \? propHtml : ''\)/, '车行和房产各自受渐进出现控制');
 	assert.match(src, /<button data-ob-guide aria-pressed="\$\{!state!\.onboard\.off\}">/, '设置里的引导开关');
-	assert.match(src, /<div class="card"><h3>提示<\/h3>\$\{tips\}[\s\S]{0,600}?<\/div><\/div>\n\t*\$\{blockedCard\(state!\)\}/, '提示卡后面是屏蔽名单');
+	assert.match(src, /<div class="card"><h3>\$\{tx\('pref.tips'\)\}<\/h3>\$\{tips\}[\s\S]{0,600}?<\/div><\/div>\n\t*\$\{blockedCard\(state!\)\}/, '提示卡后面是屏蔽名单');
 	assert.match(src, /tab === 'place' && returnView\(state, state\.daily\.day\) && !obHidden\.has\('back'\)\)\)\) renderPanel\(\)/, '更新日志下完，今天页有回流卡片就重画');
 });
 

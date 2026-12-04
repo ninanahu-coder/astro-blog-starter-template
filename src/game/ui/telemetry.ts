@@ -18,7 +18,7 @@ export const PERF_PER_SESSION = 5;
 
 const TABS = ['place', 'near', 'go', 'grow', 'me', 'social'];
 const METABS = ['overview', 'career', 'assets', 'people', 'log', 'news', 'sync'];
-const ERRORS = ['js', 'promise', 'net', 'api4xx', 'api5xx', 'ws'];
+const ERRORS = ['js', 'promise', 'net', 'timeout', 'api4xx', 'api5xx', 'ws'];
 const PERF = ['load', 'api'];
 /** 今天页「在这里」打开了哪一组（体验改造 P1）：只记组名 */
 const DRAWERS = ['do', 'shop', 'work', 'home', 'people', 'fun', 'study', 'garage', 'pet', 'papers', 'place'];

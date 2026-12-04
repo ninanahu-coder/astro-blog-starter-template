@@ -4,7 +4,8 @@
 // 纯函数：只读存档和地图数据，不改存档、不读时钟。
 import { SKILL_META } from '../core/character.ts';
 import { haversineKm } from '../core/geo.ts';
-import { matches } from '../core/engine.ts';
+import { matches, travelOptions } from '../core/engine.ts';
+import { evacuationTarget } from '../core/disasters.ts';
 import { weatherOn } from '../core/weather.ts';
 import type { GameLocation, PlayerState, Region, SkillKey, Where } from '../core/types.ts';
 import { CERTS } from '../data/certs.ts';
@@ -18,8 +19,8 @@ export interface HandoffGo {
 	drawer?: string;
 	/** 在别处：出行页选中这个地点 */
 	loc?: string;
-	/** 要去用的功能（新手引导的功能 id）：还没解开时页面不画按钮，免得到了地方却找不到 */
-	feature: string;
+	/** 要去用的功能（新手引导的功能 id）：还没解开时页面不画按钮，免得到了地方却找不到。出行页一直都在，去别处避开灾害时不写 */
+	feature?: string;
 }
 export interface Handoff {
 	/** 补在原因后面的一句话 */
@@ -59,6 +60,8 @@ const RE_SKILL = /^(.+?)需达到 (\d+)$/;
 /** 证书 / 学历：`需要急救证（HLTAID011）`、`需要先拿到英语强化班`（名字要能在证书或学历里找到） */
 const RE_CRED = /^需要(?:先拿到)?(.+)$/;
 const RE_STORM = /^今天有风暴，海上的活动取消了$/;
+/** 灾害（v143，core/disasters.ts 的 activityClosed）：`山火注意并行动，户外活动暂停；按预报明天恢复`。哪天恢复原因里已经写了，这里只补「去哪能做」 */
+const RE_OUTDOOR_CLOSED = /^.+(?:提示|注意并行动|紧急警告)，户外活动暂停；按预报.+$/;
 
 function hoursNote(state: PlayerState, m: RegExpMatchArray): string {
 	const open = Number(m[2]) * 60 + Number(m[3]);
@@ -86,6 +89,14 @@ export function handoffFor(reason: string | undefined, state: PlayerState, regio
 	if (RE_STORM.test(reason)) {
 		const tomorrow = weatherOn(state.loc, Math.floor(state.clock / 1440) + 1);
 		return { note: tomorrow.closesSea ? '明天还是风暴，过两天再看' : `明天${tomorrow.icon}${tomorrow.name}，可以再来` };
+	}
+	if (RE_OUTDOOR_CLOSED.test(reason)) {
+		// 去处：玩家现在真能直达、今天没有「注意并行动」以上预警的最近地点（和撤离建议同一套挑法）
+		const here = region.locations.find((l) => l.id === state.loc);
+		if (!here) return null;
+		const reachable = new Set(travelOptions(state, region).filter((o) => o.available).map((o) => o.to));
+		const safe = evacuationTarget(region, here, Math.floor(state.clock / 1440), reachable);
+		return safe ? { note: `${safe.name}今天没有预警，可以去那边做`, go: { label: `去${safe.name}`, loc: safe.id } } : { note: '附近能直达的地方也都有预警，等恢复了再做' };
 	}
 	if ((m = reason.match(RE_SKILL))) {
 		const key = (Object.keys(SKILL_META) as SkillKey[]).find((k) => SKILL_META[k].name === m![1]);

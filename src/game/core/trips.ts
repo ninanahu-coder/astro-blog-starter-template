@@ -37,6 +37,19 @@ export function tripFare(state: PlayerState, fare: TripFare, kind: TripKind): nu
 	return Math.round(base * costMult(state));
 }
 
+/**
+ * 机票过几天会不会便宜（体验优化）：从明天起往后看 maxDays 天，返回第一个比今天便宜的出发日和那天的价钱；
+ * 今天已经最便宜、或者这段时间都不会更便宜，返回 null。只是提示，不能提前订
+ */
+export function cheaperLater(state: PlayerState, fare: TripFare, kind: TripKind, maxDays = 40): { inDays: number; price: number } | null {
+	const now = tripFare(state, fare, kind);
+	for (let d = 1; d <= maxDays; d++) {
+		const price = tripFare({ ...state, clock: state.clock + d * TRIP_DAY_MIN }, fare, kind);
+		if (price < now) return { inDays: d, price };
+	}
+	return null;
+}
+
 export interface PackingCheck {
 	id: string;
 	label: string;
@@ -170,6 +183,7 @@ export function takeTrip(prev: PlayerState, region: Region, destId: string, days
 	const state = clone(prev);
 	const here = getLocation(region, state.loc)?.name ?? '';
 	const debtBefore = debtNow(prev);
+	const settlements = awayPreview(prev, days, opt.price + opt.packing).settlements;
 	state.cash -= opt.price + opt.packing;
 	log(state, `从${here}出发去${dest.name}，机票 $${opt.price}${opt.packing ? `，在当地补买没带的东西 $${opt.packing}` : ''}，要离开 ${days} 天。`);
 	let lostJob = false, lostHome = '', keptLeft = -1;
@@ -205,7 +219,13 @@ export function takeTrip(prev: PlayerState, region: Region, destId: string, days
 	log(state, `从${dest.name}回到${here}${item ? `，带回了${item.icon}${item.name}` : ''}。`);
 	const ev = pickReturnEvent(state, dest.kind);
 	if (ev) state.pending = { eventId: ev };
-	return { ok: true, state, msg: `离开 ${days} 天后回到${here}。${lostJob ? `工作已经没了。${lostHome}` : ''}` };
+	const parts = [
+		`在${dest.name}待了 ${days} 天，回到${here}。`,
+		settlements ? `离开期间过了 ${settlements} 次周结算。` : '',
+		item ? `带回了${item.icon}${item.name}。` : '',
+		lostJob ? `工作已经没了。${lostHome}` : keptLeft >= 0 && state.job ? `工作还在，今年可保留工作的请假还剩 ${keptLeft} 天。` : '',
+	];
+	return { ok: true, state, msg: parts.join('') };
 }
 
 // ---------- 州内自驾游规划 ----------
