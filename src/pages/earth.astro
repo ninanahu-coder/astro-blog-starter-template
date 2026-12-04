@@ -899,6 +899,54 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.wallet-more summary::-webkit-details-marker { display: none; }
 			/* summary 改成 flex 后浏览器不画三角：自己补一个，展开时转过来 */
 			.wallet-more summary::after { content: ''; width: 7px; height: 7px; margin-left: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+			/* 邻里换手墙（v123 改版）：一条挂单一行，点开再选交接方式；稳妥的方式实心主按钮，有风险的描边，可疑点用色块 */
+			.wall-status { margin-top: 6px; font-size: 13px; color: var(--text2); font-variant-numeric: tabular-nums; }
+			.wall-season { margin-top: 6px; font-size: 13px; }
+			.wall-chip { display: inline-block; padding: 1px 8px; border-radius: 8px; font-size: 12px; line-height: 20px; font-weight: 600; white-space: nowrap; }
+			.wall-chip.ok { background: var(--tint-green); color: var(--tint-green-ink); }
+			.wall-chip.warn { background: var(--tint-amber); color: var(--tint-amber-ink); }
+			.wall-chip.bad { background: var(--tint-red); color: var(--tint-red-ink); }
+			.wall-chip.done { background: var(--soft); color: var(--text2); }
+			.wall-chip.season { background: var(--tint-blue); color: var(--tint-blue-ink); }
+			.wall-tips { margin-top: 8px; padding: 0 12px; border-radius: 12px; background: var(--soft); }
+			.wall-tips summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; }
+			.wall-tips summary::-webkit-details-marker { display: none; }
+			.wall-tips summary::after { content: ''; width: 7px; height: 7px; margin-left: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+			.wall-tips[open] summary::after { transform: translateY(1px) rotate(-135deg); }
+			.wall-tips ul, .wall-flags { margin: 0 0 10px; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+			.wall-flags { color: var(--tint-red-ink); }
+			.wall-cat { display: flex; align-items: baseline; gap: 8px; margin: 12px 2px 4px; font-size: 13px; font-weight: 700; color: var(--text2); }
+			.wall-cat small { font-weight: 400; }
+			.wall-item { margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+			.wall-item.done { opacity: .72; }
+			.wall-item[open] { border-color: var(--primary); }
+			.wall-sum { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 10px; cursor: pointer; list-style: none; }
+			.wall-sum::-webkit-details-marker { display: none; }
+			.wall-sum .ico { font-size: 22px; width: 40px; height: 40px; border-radius: 10px; background: var(--soft); display: flex; align-items: center; justify-content: center; flex: none; }
+			.wall-sum .body { flex: 1; min-width: 0; font-weight: 600; }
+			.wall-sum .body small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--text2); }
+			.wall-price { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; font-variant-numeric: tabular-nums; }
+			.wall-body { padding: 0 12px 12px; border-top: 1px dashed var(--line); }
+			.wall-note { margin-top: 8px; font-size: 13px; }
+			.wall-sub { margin: 12px 0 6px; font-size: 13px; font-weight: 700; color: var(--text2); }
+			.wall-haggle { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 12px; background: var(--soft); font-size: 13px; line-height: 1.5; cursor: pointer; }
+			.wall-haggle input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--primary); }
+			.wall-way { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 10px; border-radius: 12px; border: 1px solid var(--line); }
+			.wall-way.safe { background: var(--tint-green); border-color: transparent; color: var(--tint-green-ink); }
+			.wall-way-text { flex: 1; min-width: 0; }
+			.wall-way-text b { display: block; font-size: 14px; }
+			.wall-way-text small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.5; }
+			.wall-way.risky .wall-way-text small { color: var(--text2); }
+			.wall-way button { flex: none; min-height: 44px; }
+			.wall-why { display: block; margin-top: 4px; font-size: 12px; color: var(--text2); }
+			.wall-buyer { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+			.wall-buyer:first-of-type { border-top: 0; }
+			.wall-buyer.done { opacity: .72; }
+			.wall-buyer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+			.wall-buyer .wall-flags { margin-top: 6px; }
+			.wall-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+			.wall-btns button { min-height: 44px; }
+			button.wall-link { background: none; border-color: transparent; color: var(--text2); text-decoration: underline; padding-left: 4px; padding-right: 4px; }
 			.wallet-more[open] summary::after { transform: translateY(1px) rotate(-135deg); }
 			.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 10px; }
 			.shelf-cell { display: grid; gap: 2px; padding: 10px; border-radius: 12px; background: var(--soft); font-size: 12px; }
@@ -946,7 +994,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { flatHtml } from '../game/ui/flatmates.ts';
 			import { activeMates, getFlatEvent } from '../game/core/flatmates.ts';
 			import { taxCard } from '../game/ui/tax.ts';
-			import { swapCard } from '../game/ui/secondhand.ts';
+			import { swapCard, wallConfirm } from '../game/ui/secondhand.ts';
 			import { buyCost, swapBoard } from '../game/core/secondhand.ts';
 			import type { SwapKind } from '../game/data/secondhand.ts';
 			import { sportsCard } from '../game/ui/sports-card.ts';
@@ -3808,8 +3856,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const focusKey = same && ae && typeof modal.contains === 'function' && modal.contains(ae) ? Object.entries(ae.dataset ?? {}).map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${CSS.escape(String(v))}"]`).join('') : '';
 					const prevClip = q('video.loc-clip') as HTMLVideoElement | null;
 					// 展开的折叠卡（运动和比赛、步行路线……）按顺序记下，重画后放回去；只补「展开」，模板里本来展开的照旧（合并运动分支后复核）
-					const haggleOn = same && !!(q('#swap-haggle') as HTMLInputElement | null)?.checked; // 换手墙的砍价勾选框：重画后照旧勾着（合并 main 后复核）
-					const openDetails = same && typeof modal.querySelectorAll === 'function' ? [...modal.querySelectorAll<HTMLDetailsElement>('.drawer-body details')].map((d) => d.open) : [];
+					// 换手墙：每条挂单的砍价勾选框、带 data-open-key 的折叠项按 key 记（卖掉一件东西后序号会错位，不能按序号放回）
+					const haggleIds = same && typeof modal.querySelectorAll === 'function' ? [...modal.querySelectorAll<HTMLInputElement>('[data-wall-haggle]')].filter((x) => x.checked).map((x) => x.dataset.wallHaggle ?? '') : [];
+					const openKeys = same && typeof modal.querySelectorAll === 'function' ? [...modal.querySelectorAll<HTMLDetailsElement>('.drawer-body details[data-open-key]')].filter((d) => d.open).map((d) => d.dataset.openKey ?? '') : [];
+					const openDetails = same && typeof modal.querySelectorAll === 'function' ? [...modal.querySelectorAll<HTMLDetailsElement>('.drawer-body details:not([data-open-key])')].map((d) => d.open) : [];
 					paint(modal, `<div class="sheet drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
 						<div class="drawer-head"><h2 id="drawer-title">${lu(g.icon as LucideName, 'drawer-ico')} ${g.title}</h2><button class="drawer-x" data-drawer-close aria-label="关闭${g.title}">关闭</button></div>
 						<div class="drawer-body">${g.html}</div></div>`);
@@ -3817,8 +3867,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 					game.inert = true;
 					if (!same) q('.drawer-x')?.focus();
 					else {
-						if (openDetails.length) modal.querySelectorAll<HTMLDetailsElement>('.drawer-body details').forEach((d, i) => { if (openDetails[i]) d.open = true; });
-						if (haggleOn) { const h = q('#swap-haggle') as HTMLInputElement | null; if (h) h.checked = true; }
+						if (openDetails.length) modal.querySelectorAll<HTMLDetailsElement>('.drawer-body details:not([data-open-key])').forEach((d, i) => { if (openDetails[i]) d.open = true; });
+						for (const k of openKeys) { const d = q(`details[data-open-key="${CSS.escape(k)}"]`) as HTMLDetailsElement | null; if (d) d.open = true; }
+						for (const id of haggleIds) { const h = q(`[data-wall-haggle="${CSS.escape(id)}"]`) as HTMLInputElement | null; if (h) h.checked = true; }
 						const sh = q('.sheet.drawer');
 						if (sh) sh.scrollTop = prevTop;
 						const f = focusKey ? q(focusKey) : null;
@@ -4211,7 +4262,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.wall) {
 					// 邻里换手墙（二手市场）；属性叫 data-wall，不和 main 面交换物的 data-swap 撞（合并 main 后复核）
 					const a: GameAction = d.wall === 'buy'
-						? { t: 'swap', op: 'buy', id: d.wallId!, ref: d.wallRef!, how: d.wallHow === 'prepay' ? 'prepay' : 'pickup', haggle: !!document.querySelector<HTMLInputElement>('#swap-haggle')?.checked }
+						? { t: 'swap', op: 'buy', id: d.wallId!, ref: d.wallRef!, how: d.wallHow === 'prepay' ? 'prepay' : 'pickup', haggle: !!document.querySelector<HTMLInputElement>(`[data-wall-haggle="${CSS.escape(d.wallId ?? '')}"]`)?.checked }
 						: { t: 'swap', op: 'sell', kind: d.wallKind as SwapKind, ref: d.wallRef!, buyer: Number(d.wallBuyer), verify: d.wallVerify === '1' };
 					if (a.t === 'swap' && a.op === 'buy') {
 						const listing = swapBoard(state, region)?.listings.find((x) => x.id === a.id && x.good.ref === a.ref);
@@ -4220,8 +4271,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 							if (!confirmLowCash(a.haggle ? '购买二手物品（按砍价前最高价）' : '购买二手物品', quote.price + quote.fee)) return;
 						}
 					}
-					if (a.t === 'swap' && a.op === 'buy' && a.how === 'prepay' && !confirm('没见到东西先转账：如果对方是骗子，钱就拿不回来了。确定？')) return;
-					if (a.t === 'swap' && a.op === 'sell' && !a.verify && !confirm('不等钱到账就交货：如果对方是假付款，东西就拿不回来了。确定？')) return;
+					// 只在有风险时再问一句，写明金额和可疑点（先转账；有可疑点的买家不等到账）；稳妥的交接一键完成
+					const warn = a.t === 'swap' ? wallConfirm(state, region, a) : null;
+					if (warn && !confirm(warn)) return;
 					act(a).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if (d.rental) {
