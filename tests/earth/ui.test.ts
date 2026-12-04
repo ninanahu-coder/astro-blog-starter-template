@@ -360,7 +360,8 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 			assert.deepEqual(a11yIssues(panel()), [], `我 · ${mt}`);
 			if (mt === 'log') assert.match(panel(), /class="log-day">第 1 天 · 春季第 1 天/, '日志按天分组');
 			// 世界事件（第 43 批）：资产页有世界经济卡，开局第 1 天利率 4.00%、还没有新闻
-			if (mt === 'assets') assert.match(panel(), /<h3>世界经济<\/h3>.*现金利率<\/span><b>4\.00%<\/b>.*最近四周没有大新闻.*不是真实行情/s, '资产页的世界经济卡');
+			if (mt === 'assets') assert.equal(JSON.parse(g.localStorage.getItem('earth.world.v1')).seen, 0, '画了资产页的世界经济卡就算看过（第 2 期）');
+			if (mt === 'assets') assert.match(panel(), /世界经济 <span class="muted">全澳同一天都一样<\/span><\/h3>.*对你的影响.*现金利率<\/span><b class="wx-val">4\.00%<\/b>.*下次议息 14 天后.*最近四周没有大新闻.*不是真实行情/s, '资产页的世界经济卡');
 			if (mt === 'sync') {
 				// 设置（第 28 轮）：字号三档、动画三档、三个提示开关，只存在本机
 				assert.match(panel(), /data-pref="font" data-val="m" class="on" aria-pressed="true"/, '默认标准字号');
@@ -3067,4 +3068,46 @@ test('交互顺手（v144）：服务器出错时同步点说「服务器忙」�
 	assert.match(seen.via, /从珀斯没有直达玛格丽特河的路线：先去<b>[^<]+<\/b>/);
 	assert.match(seen.via, /data-go="[a-z-]+" data-mode="[a-z]+">出发去/);
 	assert.doesNotMatch(seen.via, /需要先到别处中转/);
+});
+
+test('界面：世界经济第 2 期——今天页一行摘要写对你的影响和新新闻；点开是抽屉，看过后「新」消失；和你有关的新闻弹一次提示', async () => {
+	const { fuelMult } = await import('../../src/game/core/world.ts');
+	const { worldNews } = await import('../../src/game/core/world.ts');
+	// 挑一天：油价明显偏高、当天有油价新闻（背包客没车，影响是长途巴士和机票）
+	const day = Array.from({ length: 400 }, (_, i) => i).find((d) => d > 30 && fuelMult(d, 'bus') >= 1.03 && worldNews(d).some((n) => n.id === 'oil' && n.day === d))!;
+	assert.ok(day, '能找到这样的一天');
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'world-ui-a', '行情甲');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.clock = day * 1440 + 9 * 60;
+	rec.state.nextWeek = day + 3;
+	rec.state.vehicle = 'none';
+	data.set('save:' + a.cred.id, rec);
+	let before = '', drawer = '', afterOpen = '', toastText = '', first = '', afterToast = '';
+	const r = await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			before = el('panel').innerHTML;
+			await pause(1200);
+			first = el('toast').textContent ?? '';
+			await pause(5000); // 当天先弹火险提示：行情提示等它亮满 3 秒再弹，不盖掉它
+			toastText = el('toast').textContent ?? '';
+			afterToast = (globalThis as any).localStorage.getItem('earth.world.v1');
+			await click({ drawer: 'world' });
+			drawer = el('modal').innerHTML;
+			await click({ drawerClose: '' });
+			await click({ tab: 'place' });
+			afterOpen = el('panel').innerHTML;
+		},
+	});
+	const pct = Math.round((fuelMult(day, 'bus') - 1) * 100);
+	assert.match(before, new RegExp(`data-drawer="world"[^>]*>[\\s\\S]*?世界经济<small>[^<]*长途巴士和机票 \\+${pct}%[\\s\\S]*?<span class="new-tag">新</span> \\d+ 条新闻`), '摘要写影响和新新闻数');
+	assert.match(first, /^🔥 今天这里火险/, '这一天先弹火险提示，没被行情提示盖掉');
+	assert.deepEqual(JSON.parse(afterToast), { seen: -1, toasted: day }, '弹出来才记「弹过」，还没算看过');
+	const oilTitle = worldNews(day).find((n) => n.id === 'oil' && n.day === day)!.title;
+	assert.match(toastText, new RegExp(`^📈 ${oilTitle}：长途巴士和机票 \\+${pct}%`), '和你有关的新闻弹一次');
+	assert.match(drawer, /role="dialog"[\s\S]*世界经济[\s\S]*对你的影响[\s\S]*长途巴士和机票[\s\S]*wx-grid[\s\S]*和你有关/, '抽屉里是完整的世界经济');
+	assert.ok(!/<div class="card news world"><h3>/.test(drawer), '抽屉里不重复卡片标题');
+	assert.ok(!/data-drawer="world"[^>]*>[\s\S]*?new-tag[\s\S]*?<\/button>/.test(afterOpen.match(/<button class="row here-row" data-drawer="world"[\s\S]*?<\/button>/)?.[0] ?? 'x'), '看过后摘要不再标「新」');
+	assert.deepEqual(JSON.parse(r.store.get('earth.world.v1') as string), { seen: day, toasted: day });
 });
