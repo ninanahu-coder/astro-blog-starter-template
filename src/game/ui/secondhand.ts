@@ -1,14 +1,14 @@
 // 二手市场「邻里换手墙」卡片：只拼 HTML 字符串，所有来自数据和存档的文字都过 esc()。
 // 点击由 earth.astro 的 [data-wall] 处理（不用 data-swap：那是 main 面交换物的选择器在用），发 { t: 'swap', ... } 给服务端结算。
 //
-// 交互（v134 改版）：先看清、再交接。
+// 交互（v137 改版）：先看清、再交接。
 // - 挂单按分类分组，每条收成一行（东西、价钱、比新的便宜多少、可疑点色块），点开才是「怎么交接」两种方式；
 // - 砍价跟着每条挂单走（勾选框 data-wall-haggle），旁边直接写成功率和砍下来的价；
 // - 稳妥的方式是实心主按钮、写明为什么稳；有风险的方式是描边按钮、写明会亏什么；
 // - 卖东西时没有可疑点的买家一键当面成交，有可疑点的买家默认「等钱到账再交货」。
 // 展开状态用 data-open-key 记，重画后按 key 放回（不按序号：卖掉一件东西后序号会错位）。
 import { lu } from './lu.ts';
-import { buyBlocked, buyCost, goodName, haggleChance, newPrice, sellOffers, swapBoard, swapOwned, swapToday, type SwapListing, type SwapOffer } from '../core/secondhand.ts';
+import { buyBlocked, buyCost, goodName, haggleChance, newPrice, replacedFurniture, sellOffers, swapBoard, swapOwned, swapToday, type SwapListing, type SwapOffer } from '../core/secondhand.ts';
 import type { PlayerState, Region } from '../core/types.ts';
 import { BUYER_FLAGS, LISTING_FLAGS, SWAP, SWAP_GOODS, SWAP_NAME, SWAP_TIPS, type SwapFlag, type SwapKind } from '../data/secondhand.ts';
 
@@ -45,6 +45,8 @@ function listingItem(s: PlayerState, l: SwapListing, chance: number): string {
 	if (l.done) return `<details class="wall-item done" data-open-key="wall-${esc(l.id)}">${head}<div class="wall-body"><p class="muted">这条你今天已经处理过了，明天墙上会换一批。</p></div></details>`;
 	const facts: string[] = [`新的要 ${money(newPrice(l.good))}`];
 	if (l.good.kind === 'vehicle') facts.push(`已开 ${l.km.toLocaleString('en-US')} 公里`, `离上次保养 ${l.since.toLocaleString('en-US')} 公里`);
+	const swapOut = replacedFurniture(s, l);
+	if (swapOut) facts.push(`买下会替换你现在的${swapOut.name}（旧的折现 ${money(swapOut.back)}）`);
 	const pickBlocked = buyBlocked(s, l, 'pickup');
 	const preBlocked = buyBlocked(s, l, 'prepay');
 	const carry = buyCost(s, l, 'pickup').fee;

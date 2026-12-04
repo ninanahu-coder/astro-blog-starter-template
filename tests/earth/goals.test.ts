@@ -59,7 +59,7 @@ test('各类目标的内容和别处显示的是同一个数', () => {
 	const near = [...gaps].sort((a, b) => a.gap - b.gap)[0];
 	assert.equal(by.skill.id, `skill:${near.k}:${near.v}`);
 	assert.equal(by.skill.pct, Math.round((s.skills[near.k] / near.v) * 100));
-	assert.deepEqual(by.skill.go, { tab: 'me', metab: 'overview' });
+	assert.deepEqual(by.skill.go, { tab: 'me', metab: 'overview', card: 'skills' }, '跳过去以后滚到能力卡');
 	// 学业、宠物、等级
 	assert.match(by.study.detail, /还差 6 次课/);
 	assert.equal(by.study.pct, 40);
