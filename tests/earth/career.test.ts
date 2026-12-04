@@ -466,14 +466,14 @@ test('页面和统计：「生涯」标签进统计白名单；系统分享被�
 	assert.ok(STAT_EVENTS.metab!.includes('career'));
 	const { readFileSync } = await import('node:fs');
 	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
-	// v123：系统分享放在预览里的那一下点击里调；被拒（不是玩家取消）时退回存图
+	// v124：系统分享放在预览里的那一下点击里调；被拒（不是玩家取消）时退回存图
 	assert.match(src, /await nav\.share!\(\{ files: \[csPreview\.file\], title: '地球人生' \}\);/);
 	assert.match(src, /if \(\(e as Error\)\?\.name === 'AbortError'\) return; \/\/ 玩家自己取消，预览留着\n\t+saveCareerCard\(\);/);
 });
 
-// ---------- v123：生涯页交互 ----------
+// ---------- v124：生涯页交互 ----------
 
-test('v123 回归：生涯页的按钮不用 data-career（应聘 / 跳槽按钮用它放职业 id，点击分派会被截走）', async () => {
+test('v124 回归：生涯页的按钮不用 data-career（应聘 / 跳槽按钮用它放职业 id，点击分派会被截走）', async () => {
 	const html = careerHtml(veteran(), (id) => id);
 	assert.ok(!/data-career=/.test(html), '生涯页里不能出现 data-career');
 	assert.match(html, /data-cs-card="week"/);
@@ -485,7 +485,7 @@ test('v123 回归：生涯页的按钮不用 data-career（应聘 / 跳槽按钮
 	assert.match(src, /data-job="apply" data-career="\$\{c\.id\}"/, '前提：应聘按钮确实用 data-career 放职业 id');
 });
 
-test('v123：分享按钮忙碌时显示「正在画…」，三个按钮都不能再点；平时都能点', () => {
+test('v124：分享按钮忙碌时显示「正在画…」，三个按钮都不能再点；平时都能点', () => {
 	const s = veteran();
 	const idle = careerHtml(s, (id) => id);
 	assert.ok(!idle.includes(' disabled'), '平时都能点');
@@ -496,7 +496,7 @@ test('v123：分享按钮忙碌时显示「正在画…」，三个按钮都不�
 	assert.match(busy, /<button data-cs-card="lastyear" disabled>上一年的回顾图<\/button>/);
 });
 
-test('v123：下一个里程碑挑完成比例最高的、能数的那个；已记下的和「有没有」类的不算；全齐了返回 null', () => {
+test('v124：下一个里程碑挑完成比例最高的、能数的那个；已记下的和「有没有」类的不算；全齐了返回 null', () => {
 	const s = make({ clock: 2 * 1440 + 600 }); // 来澳第 3 天
 	s.tally.km = 80; // 100 公里完成 80%
 	s.visited = Object.fromEntries(WA.locations.slice(0, 4).map((l) => [l.id, 1])); // 10 个地方完成 40%
@@ -519,7 +519,7 @@ test('v123：下一个里程碑挑完成比例最高的、能数的那个；已�
 	assert.ok(!careerHtml(all, (id) => id).includes('cs-next'), '全齐了不画「下一个」');
 });
 
-test('v123：里程碑时间线先展开最近的几个，更早的收进「更早的 N 个」，新的在上', () => {
+test('v124：里程碑时间线先展开最近的几个，更早的收进「更早的 N 个」，新的在上', () => {
 	const s = veteran(); // 全部里程碑都记在第 3 天
 	const html = careerHtml(s, (id) => id);
 	const total = careerSummaryCount(s);
@@ -538,7 +538,7 @@ test('v123：里程碑时间线先展开最近的几个，更早的收进「更�
 });
 const careerSummaryCount = (s: PlayerState) => MILESTONES.filter((m) => Object.hasOwn(s.tally.ms, m.id)).length;
 
-test('v123：新玩家的空状态给去处按钮（走页面现有的 data-tab）；本周写第几天、还有几天', () => {
+test('v124：新玩家的空状态给去处按钮（走页面现有的 data-tab）；本周写第几天、还有几天', () => {
 	const s = make();
 	s.tally.ms = {};
 	const html = careerHtml(s, (id) => id);
@@ -552,7 +552,7 @@ test('v123：新玩家的空状态给去处按钮（走页面现有的 data-tab�
 	assert.equal(weekDay(make({ clock: 7 * 1440 + 600 })), 1, '第 8 天是新一周的第 1 天');
 });
 
-test('v123：分享图预览——能分享文件时给「分享给朋友」和「存到手机」，不能时只给「保存图片」；地址经过转义', () => {
+test('v124：分享图预览——能分享文件时给「分享给朋友」和「存到手机」，不能时只给「保存图片」；地址经过转义', () => {
 	const a = shareSheetHtml('year', 'blob:x/1', true);
 	assert.match(a, /role="dialog" aria-modal="true" aria-labelledby="cs-sheet-title"/);
 	assert.match(a, /<h2 id="cs-sheet-title">年度回顾图<\/h2>/);
@@ -566,12 +566,12 @@ test('v123：分享图预览——能分享文件时给「分享给朋友」和�
 	assert.match(shareSheetHtml('lastyear', 'u', false), /上一年的回顾图/);
 });
 
-test('v123：支出每一类后面写占比，读屏和看不清长条的人也知道比例', () => {
+test('v124：支出每一类后面写占比，读屏和看不清长条的人也知道比例', () => {
 	const html = careerHtml(veteran(), (id) => id);
 	assert.match(html, /<b>\$9,000<small> · 58%<\/small><\/b>/);
 });
 
-test('v123：下一个里程碑同比例时按数据顺序取前面那个', () => {
+test('v124：下一个里程碑同比例时按数据顺序取前面那个', () => {
 	const s = make();
 	s.tally.ms = Object.fromEntries(MILESTONES.filter((m) => m.id !== 'ms-places-10' && m.id !== 'ms-km-100').map((m) => [m.id, 0]));
 	s.visited = Object.fromEntries(WA.locations.slice(0, 5).map((l) => [l.id, 1])); // 10 个地方完成 50%
