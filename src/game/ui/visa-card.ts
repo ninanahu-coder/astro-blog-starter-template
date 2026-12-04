@@ -1,4 +1,4 @@
-// 「我」页的签证卡片（第 43 批；v127 重排成「状态 → 路线进度 → 下一步 → 全部路线」）：纯函数，返回 HTML 字符串，所有插值都过 esc()。页面和测试共用。
+// 「我」页的签证卡片（第 43 批；v128 重排成「状态 → 路线进度 → 下一步 → 全部路线」）：纯函数，返回 HTML 字符串，所有插值都过 esc()。页面和测试共用。
 import { daysLeft, ieltsAt, getVisaKind, routeChecklist, visaAge, visaExperienceDays, visaGrantPreview, visaKindNow, visaOptions, visaPoints, years, type CheckItem, type RouteOffer } from '../core/immigration.ts';
 import { dayOf } from '../core/time.ts';
 import { getCareer } from '../core/engine.ts';
