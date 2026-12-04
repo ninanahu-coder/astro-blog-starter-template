@@ -178,10 +178,10 @@ test('服务器出错的计数：拖得久但次数不够不放弃；有界；�
 test('页面接线：读回复、动作出错分类、补交循环都走 ui/queue.ts', () => {
 	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
 	const body = (from: string, to: string) => { const a = src.indexOf(from); const b = src.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return src.slice(a, b); };
-	const api = body('async function api(body: unknown)', 'function adopt(');
+	const api = body('async function api(body: unknown', 'function adopt(');
 	assert.ok(api.includes('await readReply(res)') && !api.includes('res.json()'), 'api() 用 readReply 读回复');
 	const once = body('async function actOnce(', 'function ringChanges(');
-	const i = once.indexOf('e instanceof SrvError'), j = once.indexOf("return { kind: 'error', msg: SRV_ERR_MSG }"), k = once.indexOf("return { kind: 'offline' }");
+	const i = once.indexOf('e instanceof SrvError'), j = once.indexOf("return { kind: 'error', msg: SRV_ERR_MSG }"), k = once.indexOf("return { kind: 'offline'");
 	assert.ok(i >= 0 && i < j && j < k, 'actOnce 先分出服务器出错，再按离线处理');
 	const flush = body('async function flushQueue()', 'function queueCard()');
 	// 循环里不再自己判断结果种类：全部交给 flushStep，返回值逐项套用
