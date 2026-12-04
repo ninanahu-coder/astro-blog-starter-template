@@ -62,6 +62,17 @@ export function agenda(state: PlayerState, region: Region): AgendaItem[] {
 	return items;
 }
 
+/** 只看上班：今天的班还没上、开工窗口开着或没到，做完这件事就过了窗口 → 返回提醒；否则 undefined */
+export function shiftConflict(state: PlayerState, minutes: number): string | undefined {
+	if (!(minutes > 0)) return undefined;
+	const job = state.job;
+	const c = job && CAREERS.find((x) => x.id === job.career);
+	const st = shiftStatus(state);
+	if (!c || (st !== 'now' && st !== 'later') || c.start[0] >= c.start[1]) return undefined;
+	const closeAt = dayOf(state.clock) * 1440 + c.start[1] * 60;
+	return state.clock < closeAt && state.clock + minutes >= closeAt ? `做完就过了 ${c.start[1]}:00，赶不上今天${c.name}的班` : undefined;
+}
+
 /**
  * 做一件要 minutes 分钟的事之前的提醒（不拦）：
  * - 今天的班还没上、开工窗口还开着或没到，做完就过了窗口 → 提醒会错过；
@@ -71,13 +82,8 @@ export function agenda(state: PlayerState, region: Region): AgendaItem[] {
 export function timeConflict(state: PlayerState, minutes: number, sleeping = false): string | undefined {
 	if (!(minutes > 0)) return undefined;
 	const out: string[] = [];
-	const job = state.job;
-	const c = job && CAREERS.find((x) => x.id === job.career);
-	const st = shiftStatus(state);
-	if (c && (st === 'now' || st === 'later') && c.start[0] < c.start[1]) {
-		const closeAt = dayOf(state.clock) * 1440 + c.start[1] * 60;
-		if (state.clock < closeAt && state.clock + minutes >= closeAt) out.push(`做完就过了 ${c.start[1]}:00，赶不上今天${c.name}的班`);
-	}
+	const shift = shiftConflict(state, minutes);
+	if (shift) out.push(shift);
 	const late = minutesToLate(state);
 	if (!sleeping && late > 0 && minutes >= late) out.push('做完就开始熬夜了'); // 睡觉本身不提熬夜，只提会不会赶不上班
 	return out.length ? out.join('；') : undefined;
