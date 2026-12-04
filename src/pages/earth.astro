@@ -328,6 +328,26 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.tile.on { border: 2px solid var(--accent); background: var(--tint-blue); }
 			.tile.on small { color: var(--tint-blue-ink); }
 			.tile:disabled { opacity: 0.55; }
+			/* 旅行卡片（体验优化）：展开的那条航线像一张登机牌的下半截，上沿是打孔虚线 */
+			.trip-plan { margin: 4px 0 8px; padding: 12px 4px 4px; border-top: 1.5px dashed var(--line); }
+			.trip-plan > p { margin: 6px 0 0; }
+			.trip-step { margin: 14px 0 0; font-size: 13px; font-weight: 700; color: var(--text2); }
+			.trip-bill { margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+			.trip-bill div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+			.trip-bill dt { color: var(--text2); }
+			.trip-bill dd { margin: 0; white-space: nowrap; }
+			.trip-bill .sum { border-bottom: 0; font-weight: 700; }
+			.trip-bill .sum dt { color: var(--text); }
+			.trip-pack { list-style: none; margin: 6px 0 0; padding: 0; }
+			.trip-pack li { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; }
+			.trip-pack li .lu { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--dim); }
+			.trip-pack li.ok .lu { color: var(--accent); }
+			.trip-pack small { display: block; color: var(--dim); font-size: 12px; }
+			.trip-plan .primary { margin-top: 12px; }
+			.trip-route { margin: 6px 0 0; padding-left: 20px; }
+			.trip-route li { padding: 2px 0; }
+			.trip-route small { margin-left: 6px; color: var(--dim); font-size: 12px; }
+			.road-trip .wide + .wide { margin-top: 8px; }
 			.budget { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: var(--tint-amber); color: var(--tint-amber-ink); font-size: 13px; }
 			.budget.tight { background: var(--tint-red); color: var(--tint-red-ink); }
 			.dest .primary.wide { margin-top: 10px; }
@@ -488,9 +508,74 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.mood-row:last-child { border-bottom: 0; }
 			.mood-row .up { color: var(--ok); }
 			.mood-row .down { color: var(--bad); }
+			/* 心情卡（v146，ui/mood-card.ts）：心情条、心事行、一键缓解、求助渠道 */
+			.mood-row > span small { display: block; color: var(--dim); font-size: 12px; font-weight: 400; }
+			.mood-card h3 .mood-check { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--dim); }
+			.mood-gauge { margin: 10px 0 4px; }
+			.mg-track { position: relative; display: flex; height: 10px; border-radius: 12px; overflow: visible; }
+			.mg-seg { display: block; height: 100%; }
+			.mg-seg.mg-0 { background: var(--tint-red); border-radius: 12px 0 0 12px; }
+			.mg-seg.mg-1 { background: var(--tint-amber); }
+			.mg-seg.mg-2 { background: var(--tint-green); }
+			.mg-seg.mg-3 { background: var(--tint-blue); border-radius: 0 12px 12px 0; }
+			.mg-pin { position: absolute; top: -4px; width: 4px; height: 18px; margin-left: -2px; border-radius: 4px; background: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); transition: left 500ms cubic-bezier(0.16, 1, 0.3, 1); }
+			.mg-scale { display: grid; grid-template-columns: 25fr 25fr 35fr 15fr; margin-top: 6px; font-size: 12px; color: var(--dim); }
+			.mood-card .mood-next { margin: 2px 0 10px; font-variant-numeric: tabular-nums; }
+			.mood-lead { display: flex; flex-direction: column; gap: 2px; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--tint-amber); color: var(--tint-amber-ink); font-size: 13px; }
+			.mood-lead.low { background: var(--tint-blue); color: var(--tint-blue-ink); }
+			.mood-sub { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 6px; font-size: 14px; }
+			.mood-sub small { color: var(--dim); font-size: 12px; font-weight: 400; }
+			.worry { padding: 10px 0; border-top: 1px solid var(--line); }
+			.worry-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+			.worry-name { font-weight: 600; }
+			.worry-tag { flex: none; max-width: 62%; padding: 2px 8px; border-radius: 12px; font-size: 12px; text-align: right; background: var(--card2); color: var(--dim); }
+			.worry.on .worry-tag { background: var(--tint-red); color: var(--tint-red-ink); font-weight: 600; }
+			.worry.soon .worry-tag { background: var(--tint-amber); color: var(--tint-amber-ink); }
+			.worry.guarded .worry-tag { background: var(--tint-green); color: var(--tint-green-ink); }
+			.worry-why, .worry-tip { display: block; margin-top: 4px; color: var(--dim); font-size: 12px; }
+			.worry-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+			.worry-acts.quiet { margin-top: 12px; }
+			.mind-btn { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; padding: 6px 12px; border-radius: 12px; text-align: left; }
+			.mind-btn small { font-size: 12px; font-weight: 400; opacity: 0.85; }
+			.worry-calm { display: flex; align-items: center; gap: 6px; padding: 8px 0; }
+			.worry-calm svg.lu { color: var(--ok); }
+			.mood-why, .help { margin-top: 10px; border-top: 1px solid var(--line); }
+			.mood-why > summary, .help > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 14px; cursor: pointer; }
+			.help > summary svg.lu { color: var(--accent); }
+			.help p { font-size: 13px; }
+			.help ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 13px; }
+			.help li { display: flex; flex-direction: column; gap: 4px; }
+			.help .help-desc { color: var(--dim); }
+			.help .help-links { display: flex; flex-wrap: wrap; gap: 8px; }
+			.help a.help-call { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--accent); color: var(--accent); font-weight: 600; text-decoration: none; font-variant-numeric: tabular-nums; }
+			.help li small { font-size: 12px; color: var(--dim); }
+			.moodchip.worried > span { position: relative; }
+			.moodchip.worried > span::after { content: ''; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--low-ink); box-shadow: 0 0 0 2px var(--card); }
 			.invest .up, .spark.up { color: var(--ok); }
 			.invest .down, .spark.down { color: var(--bad); }
 			.spark { display: block; color: var(--dim); }
+			/* 世界经济卡（第 2 期界面）：对你的影响 → 六格行情 → 新闻 */
+			.world h4 { margin: 12px 0 4px; font-size: 14px; }
+			.world .wx-you { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: var(--card2); }
+			.world .wx-you h4 { margin-top: 0; }
+			.world .wx-you ul { margin: 0; padding-left: 1.1em; }
+			.world .wx-you li { margin: 2px 0; line-height: 1.5; }
+			.world .wx-you li.up { color: var(--ok); }
+			.world .wx-you li.down { color: var(--bad); }
+			.world .wx-grid { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+			.world .wx-chip { display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); min-width: 0; }
+			.world .wx-name { font-size: 13px; color: var(--dim); }
+			.world .wx-val { font-size: 17px; font-variant-numeric: tabular-nums; }
+			.world .wx-delta { font-size: 12px; }
+			.world .wx-delta.up { color: var(--ok); }
+			.world .wx-delta.down { color: var(--bad); }
+			.world .wx-delta.flat { color: var(--dim); }
+			.world .wx-chip small { font-size: 12px; color: var(--dim); }
+			.world .wx-tag { margin-left: 4px; padding: 0 6px; border-radius: 8px; background: var(--card2); color: var(--accent); font-size: 12px; font-weight: 700; line-height: 16px; display: inline-block; vertical-align: 1px; }
+			.world .new-tag { margin-left: 4px; }
+			.world .wx-older summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--dim); }
+			.world .wx-note { margin-top: 8px; font-size: 12px; }
+			.here-row .new-tag { margin: 0 2px; padding: 0 5px; border-radius: 8px; background: var(--warm); color: var(--warm-ink); font-size: 12px; font-weight: 700; line-height: 16px; display: inline-block; }
 
 			/* 今天页：角色卡与「下一步」 */
 			.me-card { display: flex; flex-direction: column; gap: 14px; }
@@ -621,6 +706,25 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.seg { display: flex; gap: 4px; padding: 4px; background: var(--seg-bg); border-radius: 14px; }
 			.seg button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; background: transparent; font-size: 14px; color: var(--text2); padding: 0 4px; }
 			.seg button.on { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 2px var(--shadow); }
+			/* 交易所和面交（player-trade.md §6.1） */
+			.mk-step { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--dim); }
+			.trade-pick { margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed var(--line); }
+			.mk-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+			.mk-tag { font-size: 12px; line-height: 18px; padding: 0 7px; border-radius: 8px; background: var(--soft); color: var(--text2); }
+			.mk-tag.cheap { background: var(--tint-green); color: var(--tint-green-ink); }
+			.mk-tag.dear { background: var(--tint-amber); color: var(--tint-amber-ink); }
+			.mk-tag.warn { background: var(--tint-red); color: var(--tint-red-ink); }
+			.mk-filter { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+			.mk-filter button { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--card2); color: var(--text2); font-size: 13px; }
+			.mk-filter button.on { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+			.mk-mail { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--tint-green); color: var(--tint-green-ink); }
+			.mk-mail .body { flex: 1; min-width: 0; }
+			.mk-mail small { display: block; font-size: 12px; opacity: 0.85; }
+			.mk-mail-list > summary, .mk-rules > summary { min-height: 44px; display: flex; align-items: center; color: var(--dim); font-size: 14px; cursor: pointer; }
+			.mk-rules ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--text2); }
+			.mk-note, .mk-empty { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--soft); font-size: 14px; color: var(--text2); }
+			.mk-offer { margin-top: 10px; padding: 4px 12px 10px; border: 1px solid var(--line); border-radius: 12px; }
+			.mk-lot .meta button { white-space: nowrap; }
 			.seg .new-tag { margin-left: 3px; padding: 0 5px; border-radius: 8px; background: var(--warm); color: var(--warm-ink); font-size: 12px; font-weight: 700; line-height: 16px; display: inline-block; vertical-align: 1px; }
 			/* 「我 · 生涯」：入境卡的纸色、打孔虚线和缺口、中英栏位标签、圆珠笔蓝的数字（DESIGN.md）；纸色不随深色主题变 */
 			.card.cs { --stock: #f3f7f5; --stock-2: #e6eeeb; --ink-p: #18263f; --ink-p2: #4a586c; --rule: #9db8b0; --pen: #1d3fbf; --pen-bg: #e2e8fb; --stamp: #b3155c; background: var(--stock); color: var(--ink-p); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); font-variant-numeric: tabular-nums; }
@@ -1178,7 +1282,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { bizCard } from '../game/ui/business.ts';
 			import { gigsAt } from '../game/core/business.ts';
 			import { lbAskHtml, lbAskPref, lbCardHtml, lbKey, parseLbPref, parseLbUi, type LbData, type LbDimId } from '../game/ui/board.ts';
-			import { worldCard } from '../game/ui/world.ts';
+			import { parseWorldSeen, unseenNews as unseenWorldNews, WORLD_SEEN_KEY, worldCard, worldToast } from '../game/ui/world.ts';
+			import { impactDigest, worldImpacts } from '../game/core/world-impact.ts';
 			import { loanRateMult, rentOn } from '../game/core/world.ts';
 			import { lu } from '../game/ui/lu.ts';
 			import type { LucideName } from '../game/ui/lucide-sprite.ts';
@@ -1217,11 +1322,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { homeSpot } from '../game/core/engine.ts';
 			import { SLEEP } from '../game/data/sleep.ts';
 			import { ITEM_CATS, itemCat, sellItemBlocked, sellPrice, storesOf } from '../game/core/shop.ts';
-			import { checkScore, furnitureSets, moodBreakdown, homeComfort, weeklyCosts, getItem, getTrait, level, mood, moodTier, wantedStars, settleDay } from '../game/core/attributes.ts';
+			import { checkScore, furnitureSets, homeComfort, weeklyCosts, getItem, getTrait, level, mood, moodTier, wantedStars, settleDay } from '../game/core/attributes.ts';
 			import { drankAt, lawSummary } from '../game/core/law.ts';
 			import { MAX_TRAITS, TRAITS } from '../game/data/traits.ts';
-			import { HELP_LINES, lowSpell, MIND_ACTS, mindMoodlet, moodletName, mindSignals, pressureSources } from '../game/core/mind.ts';
-			import { MIND_TIPS } from '../game/data/mind.ts';
+			import { MIND_ACTS } from '../game/core/mind.ts';
+			import { enteredLowSpell, moodCardHtml, moodChip, newWorries, worryNudge } from '../game/ui/mood-card.ts';
 			import { NPCS } from '../game/data/npcs.ts';
 			import { NPC_DUOS } from '../game/data/npc-duos.ts';
 			import { volunteerAt } from '../game/core/volunteer.ts';
@@ -1231,7 +1336,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { coopBlocked, coopCost, coopCostLabel, coopsAt } from '../game/core/coop.ts';
 			import { getCoop } from '../game/data/coop.ts';
 			import { giveBlocked, saleRange, takeBlocked } from '../game/core/trade.ts';
-			import { marketCard, swapDesc, swapPicker, type MarketData, type SellPick, type SwapPick } from '../game/ui/market.ts';
+			import type { MarketData, MarketView, SellPick, SwapPick } from '../game/ui/market.ts'; // 界面模块按需加载，见 marketUi
 			import { EXCHANGE, feeOf, swapReceiverBlocked } from '../game/core/exchange.ts';
 			import type { SwapSide } from '../game/core/exchange.ts';
 			import { metList } from '../game/core/social.ts';
@@ -1279,8 +1384,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { NEED_KEYS, SKILL_KEYS } from '../game/core/types.ts';
 			import type { NpcAction, PlayerState, Region, TravelMode, Venue } from '../game/core/types.ts';
 			import { AREAS as MAP_AREAS, areaOf, exitsOf, WORLD_BASE } from '../game/data/areas-base.ts';
-			import { awayPreview, fareSeasonsOn, packingList, packingReminders, planRoadTrip, tripDaysBlocked, tripOptions } from '../game/core/trips.ts';
-			import { AWAY_DESTS, JOB_LEAVE_DAYS } from '../game/data/trips.ts';
+			import { fareSeasonsOn, planRoadTrip, tripOptions } from '../game/core/trips.ts';
+			import { roadTripCard, tripHint, tripsCard } from '../game/ui/trips.ts';
 			import { PROPERTIES } from '../game/data/properties.ts';
 			import { TRANSIT } from '../game/data/transport.ts';
 
@@ -1350,6 +1455,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let selected: string | null = null;
 			// 目的地卡上选中的交通方式（只对那个目的地有效）
 			let destMode: { dest: string; mode: string } | null = null;
+			// 旅行卡片（体验优化）：展开的目的地、各目的地选过的天数。只在本页内存里，不存档
+			let tripPick: string | null = null;
+			const tripDays: Record<string, number> = {};
 			let lastOutcome: string | null = null;
 			// 上一个成功动作带来的数值变化，显示在今天页（只在本机内存里）
 			let lastDelta: { text: string; up: boolean; gold?: boolean }[] = [];
@@ -1386,6 +1494,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				};
 				push('现金', b.cash - a.cash, 1, 0, true);
 				push('健康', b.health - a.health, 1);
+				push('心情', mood(b) - mood(a), 1); // v146：每个动作之后都看得到心情变了多少
 				push('声望', b.respect - a.respect, 0.5, -1); // 整数不带 .0，半点显示 .5
 				for (const k of NEED_KEYS) push(NEED_META[k].name, b.needs[k] - a.needs[k], 1);
 				for (const k of SKILL_KEYS) {
@@ -1564,6 +1673,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function paint(el: HTMLElement, html: string) {
 				if (setHtml(el, html)) emo?.emojify(el);
 			}
+			/** 火险提示已排上、还没弹（行情提示要让它先） */
+			let fireToastPending = false;
 			/** 同 paint，返回是不是真的写了（面板重画要知道，决定要不要放回焦点） */
 			function setHtmlChanged(el: HTMLElement, html: string) {
 				const w = setHtml(el, html);
@@ -1630,6 +1741,54 @@ const cardLines = guilloche(400, 260, 14, 9);
 				document.body.classList.remove('busy');
 				document.body.classList.remove('busy-slow');
 				$('panel').setAttribute('aria-busy', 'false');
+			}
+
+			// ---------- 世界经济（第 2 期界面，docs/earth-game/world-events.md §12） ----------
+			/** 本机记的「看过的行情新闻到第几天」 */
+			const worldSeenNow = () => parseWorldSeen(store.get(WORLD_SEEN_KEY)).seen;
+			/** 看过世界经济卡：已读记到今天，也不再为今天以前的新闻弹提示 */
+			function markWorldSeen() {
+				if (!state) return;
+				const day = dayOf(state.clock);
+				const w = parseWorldSeen(store.get(WORLD_SEEN_KEY));
+				if (w.seen < day) store.set(WORLD_SEEN_KEY, JSON.stringify({ seen: day, toasted: Math.max(w.toasted, day) }));
+			}
+			let worldToastTimer = 0;
+			/** 和你有关、没看过的行情新闻弹一次；正在显示别的提示（动作结果）时排在它后面 */
+			let worldToastDay = -1;
+			function maybeWorldToast() {
+				if (!state || !prefs.worldToast) return;
+				const t = worldToast(dayOf(state.clock), parseWorldSeen(store.get(WORLD_SEEN_KEY)), worldImpacts(state));
+				if (!t || t.day === worldToastDay) return; // 已经在排队，不重排
+				worldToastDay = t.day;
+				clearTimeout(worldToastTimer);
+				// 行情提示让路：别的提示（火险、奖励、操作结果）正亮着或火险提示待弹时，再等一轮；
+				// 真正弹出来才记「弹过」，被挡掉的下次打开还会弹。最多等 6 轮，等不到这次就不弹
+				const show = (tries: number) => {
+					const s = state;
+					if (!s || !prefs.worldToast) { worldToastDay = -1; return; }
+					if (fireToastPending || (toastCur && Date.now() - toastCur.at < 3000)) {
+						if (tries > 0) worldToastTimer = window.setTimeout(() => show(tries - 1), 1500);
+						else worldToastDay = -1;
+						return;
+					}
+					const w = parseWorldSeen(store.get(WORLD_SEEN_KEY));
+					const now = worldToast(dayOf(s.clock), w, worldImpacts(s));
+					worldToastDay = -1;
+					if (!now) return; // 等的这会儿已经看过世界经济卡
+					store.set(WORLD_SEEN_KEY, JSON.stringify({ ...w, toasted: now.day }));
+					toast(now.text);
+				};
+				worldToastTimer = window.setTimeout(() => show(6), 1200);
+			}
+			/** 今天页「在这里」的世界经济一行 */
+			function worldGroup(s: PlayerState): [string, LucideName, string, string, string] {
+				const day = dayOf(s.clock);
+				const impacts = worldImpacts(s);
+				const w = parseWorldSeen(store.get(WORLD_SEEN_KEY));
+				const fresh = unseenWorldNews(day, w).length;
+				const sum = esc(impactDigest(impacts, unseenWorldNews(day, { seen: -1, toasted: -1 })[0])) + (fresh ? ` · <span class="new-tag">新</span> ${fresh} 条新闻` : '');
+				return ['world', 'landmark', '世界经济', worldCard(day, { impacts, seen: w.seen, inDrawer: true }), sum];
 			}
 
 			// ---------- 存档与云同步 ----------
@@ -1825,6 +1984,17 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let marketLoading = false;
 			let marketPick: SellPick | null = null;
 			let swapPick: SwapPick | null = null;
+			let marketView: MarketView = { tab: 'browse', filter: 'all' };
+			// 交易所和面交的界面（ui/market.ts）只在社交页用：按需加载，不进首屏；失败 30 秒后再画社交页时重试
+			let marketUi: typeof import('../game/ui/market.ts') | null = null;
+			let marketUiLoad: Promise<void> | null = null;
+			let marketUiFailedAt = -Infinity;
+			function needMarketUi() {
+				if (!marketUi && Date.now() - marketUiFailedAt >= 30000) marketUiLoad ??= import('../game/ui/market.ts')
+					.then((m) => { marketUi = m; if (state && tab === 'social') renderPanel(); })
+					.catch(() => { marketUiLoad = null; marketUiFailedAt = Date.now(); });
+				return marketUi;
+			}
 			function takeMarket(data: any) {
 				if (Array.isArray(data?.lots) && Array.isArray(data?.mine) && Array.isArray(data?.mail) && data?.quota) market = data as MarketData;
 			}
@@ -1855,7 +2025,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					}
 					takeMarket(data);
 					marketAt = Date.now();
-					if (data.ok) marketPick = null;
+					if (data.ok) { if (op === 'sell') marketView = { ...marketView, tab: 'mine' }; marketPick = null; }
 					if (data.msg) toast(data.msg);
 				} catch {
 					syncStatus = '离线：可以查看，联网后才能行动';
@@ -2425,6 +2595,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 						if (got.length && prefs.achToast) setTimeout(() => toast(`🏅 达成成就：${got.map((d) => d.name).join('、')}`, false, { label: '去领奖', tab: 'grow' }), 1200);
 						const cue = cueAfter({ ok: true, ach: got.length > 0, levelUp: level(state.respect).lv > level(before.respect).lv, travel: a.t === 'travel', pending: !!state.pending, weather: weatherAt(state).id, coin: state.cash > before.cash });
 						if (cue) sfx(cue);
+						// 过了午夜冒出新心事、或刚进入低谷期：等动作结果念完，再轻轻提一句去哪里缓解（v146，不弹窗）
+						const worries = newWorries(before, state);
+						const nudge = enteredLowSpell(before, state) ? '这几天心情一直很低。点顶上的心情签，看看能做点什么，不用一下子全好起来' : worryNudge(worries);
+						if (nudge) setTimeout(() => toast(nudge), got.length && prefs.achToast ? 4000 : 2800);
 					}
 					else { lastDelta = []; lastAch = []; }
 					if (!data.ok) { sfx('fail'); buzz([12, 50, 12]); lastOutcome = null; if (!quiet) toast(staleBlocked ? '页面是旧版本，刷新后才能继续' : data.msg || '没做成，过一会儿再试；一直不行就刷新页面', true); render(); return { kind: 'fail', msg: data.msg || '没做成，过一会儿再试；一直不行就刷新页面' }; }
@@ -2468,7 +2642,6 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function needList(s: PlayerState) {
 				return [{ key: 'health', name: '健康', icon: '❤️', v: Math.round(s.health) }, ...NEED_KEYS.map((k) => ({ key: k as string, name: NEED_META[k].name, icon: NEED_META[k].icon, v: Math.round(s.needs[k]) }))];
 			}
-			function moodCls(m: number) { return m < 25 ? ' low' : m < 50 ? ' mid' : ''; }
 			const PERIOD_ICON: Record<string, string> = { dawn: '🌅', day: '🌤️', dusk: '🌇', night: '🌙' };
 			/** 紫外线现在「很高」及以上（≥ 8）时顶栏提醒（第 40 轮，只做提示） */
 			function uvChip(s: PlayerState) {
@@ -2492,7 +2665,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (f.id !== 'extreme' && f.id !== 'catastrophic') return;
 				const key = fireKey(s.loc, dayOf(s.clock));
 				if (parseFireSeen(store.get(FIRE_SEEN_KEY)).includes(key)) return;
+				fireToastPending = true;
 				setTimeout(() => {
+					fireToastPending = false;
 					const now = state;
 					if (!now || tab !== 'place' || document.hidden || fireKey(now.loc, dayOf(now.clock)) !== key) return;
 					const seen = parseFireSeen(store.get(FIRE_SEEN_KEY));
@@ -2520,7 +2695,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const cf = Math.round(cashFx);
 				cashFx = 0;
 				const cash = `<span class="chip cash${cf ? ' bump' : ''}">$${s.cash.toLocaleString()}${cf ? `<i class="cash-delta ${cf > 0 ? 'up' : 'down'}" aria-hidden="true">${cf > 0 ? '+' : '−'}$${Math.abs(cf).toLocaleString()}</i>` : ''}</span>`;
-				const moodBtn = `<button class="moodchip${moodCls(m)}" data-tab="me" title="看心情的来源"><span>心情 ${moodTier(m).name} ${m}</span></button>`;
+				// 心情签（v146）：有心事时右上角一个小圆点，读屏念出是哪几件
+				const mc = moodChip(s, m);
+				const moodBtn = `<button class="moodchip${mc.cls}${mc.dot ? ' worried' : ''}" data-tab="me" title="${esc(mc.aria)}" aria-label="${esc(mc.aria)}"><span>${esc(mc.text)}</span></button>`;
 				// 一键静音（v138）：开着任何一种声音时，顶栏放一个喇叭，公交上、课堂上一下就能关；什么声音都没开时不占地方
 				const sndLabel = prefs.mute ? tx('hud.unmute') : tx('hud.mute');
 				// 喇叭图标：自己画的线条（喇叭 + 声波 / 叉），和 Lucide 图标同样的描边画法
@@ -3370,6 +3547,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					['papers', 'circle-check', '落地清单', paperCard(s), (() => { const p = paperProgress(s); const nx = paperNext(s, region); return p.total ? `${p.done}/${p.total} 办好${nx ? ` · 下一件：${esc(nx.row.paper.name)}` : ''}` : ''; })()], // 证件和办事（合并 main 后放进「在这里」的抽屉，不占今天页的卡片）
 					['pet', 'paw-print', '宠物', petHtml, ps ? `${ps.def.icon} ${esc(ps.pet.name)}${petNotes(ps) ? ' · ' + esc(petNotes(ps)) : ''}` : '领养或买一只'],
 					['place', 'map-pin', esc(loc.name), placeInfo, '地点、天气、打卡点、小知识、留言板'],
+					worldGroup(s), // 世界经济（第 2 期界面）：全澳一样，放在最后；摘要写对你的影响，有没看过的新闻标「新」
 				];
 				const shown = groups.filter(([, , , html]) => html.trim());
 				placeGroups = Object.fromEntries(shown.map(([id, icon, title, html]) => [id, { icon, title, html }]));
@@ -3514,52 +3692,18 @@ const cardLines = guilloche(400, 260, 14, 9);
 				return `${flagHtml}${note}<p class="section-title">从${esc(getLocation(region, s.loc)!.name)}出发</p><div class="list"><button class="row" data-gps><span class="ico" aria-hidden="true">📍</span><span class="body">真实定位抵达或打卡<small>你本人到了某个地点？打开定位直接抵达</small></span></button>${rows}</div><p class="muted">点地图上的地点会出现它的卡片：介绍、天气、谁在那里、怎么去。手绘地图上亮着的是从这里出发的路线，虚线是航班，长虚线是越野土路（需四驱），玫红点是没去过的地方。公交、火车和步行不画在地图上，列在下面；票价照真实票价表，四舍五入到整元。</p>${roadTripHtml(s)}${tripsHtml(s)}`;
 			}
 
-			/** 州内自驾游建议（第 43 批）：3 天、不出州，只是建议，点第一站开始 */
+			/** 州内自驾游建议（第 43 批）：3 天、不出州；能直接出发去第一站（拼 HTML 见 ui/trips.ts） */
 			function roadTripHtml(s: PlayerState) {
-				const plan = planRoadTrip(s, region, 3);
-				if (plan.stops.length < 2) return ''; // 只能到一站的不算「三天自驾游」（合并 main 时复核）
-				const names = plan.stops.map((st) => `${esc(getLocation(region, st.to)?.name ?? st.to)}${st.fresh ? '🆕' : ''}`).join(' → ');
-				const first = plan.stops[0].to;
-				// 没车或驾照暂停时，公路那几段排的是长途巴士：标题和说明照实写「坐车」
+				// 没车或驾照暂停时，公路那几段排的是长途巴士：标题和说明照实写「坐车」（合并 main 时保留）
 				const drive = s.vehicle !== 'none' && !lawSummary(s).banDays;
-				return `<p class="section-title">${drive ? '🚗 三天自驾游建议' : '🚌 三天坐车游建议'}</p><div class="card"><p>${esc(getLocation(region, s.loc)!.name)} → ${names}</p>
-					<p class="muted">共 ${plan.km} km，${drive ? '开车' : '坐车'}约 ${Math.round(plan.minutes / 60)} 小时，路费约 $${plan.cost}。每天最多${drive ? '开' : '坐'} 6 小时，不出本州；住宿、吃饭另算。</p>
-					<button class="wide" data-loc="${esc(first)}">看第一站：${esc(getLocation(region, first)?.name ?? first)}</button></div>`;
+				return roadTripCard(s, region, planRoadTrip(s, region, 3), travelOptions(s, region), drive, esc);
 			}
 
-			/** 离开地图的旅行（第 43 批）：只在有这些航线的机场显示 */
+			/** 离开地图的旅行（第 43 批）：在机场时一张卡片先选目的地再看账单；不在机场时一行告诉去哪出发 */
 			function tripsHtml(s: PlayerState) {
 				const opts = tripOptions(s);
-				if (!opts.length) {
-					// 航线只从有国际或州际航班的机场出发：别的地方也给个指路
-					const hubs = [...new Set(AWAY_DESTS.flatMap((d) => d.fares.map((f) => f.from)))].filter((id) => getLocation(region, id));
-					return hubs.length ? `<p class="section-title">🧳 跨州旅行和回国探亲</p><p class="muted">到${hubs.map((id) => esc(getLocation(region, id)!.name)).join('或')}的机场可以订跨州机票和回国探亲。</p><div class="inline">${hubs.map((id) => `<button data-loc="${esc(id)}">看${esc(getLocation(region, id)!.name)}</button>`).join('')}</div>` : '';
-				}
-				const seasons = fareSeasonsOn(s.clock).map((x) => esc(x.name)).join('、');
-				const cards = opts.map((o) => {
-					const pack = packingList(s, o.dest.kind).map((p) => `${p.packed ? '✅' : '⬜'}${esc(p.label)}${p.packed ? '' : `（当地补买 $${p.missCost}）`}`).join(' · ');
-					const remind = packingReminders(o.dest.kind).map(esc).join('；');
-					const fly = o.fare.flightMin ? `<span class="pill">飞行约 ${durLabel(o.fare.flightMin)}</span>` : '';
-					const btns = o.dest.days.map((d) => {
-						const pv = awayPreview(s, d, o.price + o.packing);
-						const why = o.blocked ?? tripDaysBlocked(s, o.dest.kind, d); // 宠物寄养、签证（合并 main 后）
-						const bits = [
-							pv.settlements ? `经过 ${pv.settlements} 次周结算，约 $${pv.weeklyDue}` : '期间没有周结算',
-							pv.loseJob ? `<span class="warn-text">超过可保留工作的请假（今年还剩 ${pv.leaveLeft} 天），工作会丢</span>` : s.job ? `工作保留，不带薪（今年还剩 ${pv.leaveLeft} 天，这趟用 ${d} 天）` : '',
-							pv.short ? '<span class="warn-text">现金可能不够周结算</span>' : '',
-						].filter(Boolean).join(' · ');
-						return `<button class="row" data-trip="${esc(o.dest.id)}" data-days="${d}" ${why ? 'disabled' : ''}>
-							<span class="body">离开 ${d} 天<small>${bits}${why ? ' · ' + esc(why) : ''}</small></span>
-							<span class="meta"><b>$${o.price + o.packing}</b></span></button>`;
-					}).join('');
-					return `<div class="card"><h3>${esc(o.dest.icon)} ${esc(o.dest.name)} <span class="muted">${esc(o.fare.carrier)}</span></h3>
-						<p>${esc(o.dest.blurb)}</p>
-						<div class="pills" style="margin-top:8px"><span class="pill">往返 $${o.price}</span>${fly}${o.fare.note === 'verify' ? '<span class="pill cost">票价待核对</span>' : ''}</div>
-						<p class="muted">行李：${pack}</p><p class="muted">别忘了：${remind}</p>
-						<div class="list">${btns}</div>
-						<p class="muted"><small>票价出处：${esc(o.fare.source)}</small></p></div>`;
-				}).join('');
-				return `<p class="section-title">🧳 跨州旅行和回国探亲</p><p class="muted">离开期间房租、车险、贷款照常扣；${s.job ? `有工作的话，一年里可保留工作的请假共 ${JOB_LEAVE_DAYS} 天，离开期间不发工资；` : ''}旅途吃住不另收费，不掉需求。${seasons ? `现在是${seasons}，机票偏贵。` : ''}</p>${cards}`;
+				if (!opts.length) return tripHint(s, region, esc);
+				return tripsCard(s, region, opts, fareSeasonsOn(s.clock).map((x) => x.name), tripPick, tripDays, esc);
 			}
 
 			/** 出行页顶上的分页：路线（地图）和附近（真实地点）；附近原来是单独的底部标签 */
@@ -3588,28 +3732,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const strip = all.filter((e) => cgi['exp:' + e.id]).map((e) => `<img src="${esc(cgi['exp:' + e.id])}" alt="" loading="lazy" width="40" height="40" class="${s.collected.includes(e.id) ? '' : 'off'}" />`).join('');
 					return `<div class="row" style="margin-top:6px"><span class="body">${esc(a.name)} ${got.length}/${all.length}${strip ? `<span class="album-strip" aria-hidden="true">${strip}</span>` : ''}<small>${all.map((e) => (s.collected.includes(e.id) ? '✅' : '⬜') + esc(e.name)).join(' · ')}</small></span></div>`;
 				}).join('');
-				// 心事（第 43 批）：孤独、思乡、压力每天结算一次；低谷期展开恢复建议和现实求助渠道。所有插值经过 esc()
-				const mindHtml = () => {
-					const sig = mindSignals(s);
-					const why = pressureSources(s).map((p) => p.label);
-					const rows = sig.map((x) => {
-						const md = mindMoodlet(x.key);
-						const rel = x.relievedBy ? moodletName(x.relievedBy) : '';
-						const state = x.active ? '现在有' : rel ? `被「${rel}」缓解着` : x.score >= x.trigger ? '明天可能会有' : '暂时没有';
-						const extra = x.key === 'stressed' && why.length ? ` · ${why.join('、')}` : '';
-						return `<div class="mood-row"><span>${md.icon} ${esc(md.name)} <span class="muted">${esc(state + extra)}</span>${x.active ? `<small style="display:block">${esc(MIND_TIPS[x.key])}</small>` : ''}</span><b class="${x.active ? 'down' : ''}">${x.active ? md.value : '—'}</b></div>`;
-					}).join('');
-					const spell = lowSpell(s);
-					const help = HELP_LINES.map((h) => `<li><b>${esc(h.name)}</b> ${esc(h.contact)}<small style="display:block">${esc(h.desc)} 来源：<a href="${esc(h.url)}" target="_blank" rel="noopener noreferrer">${esc(new URL(h.url).hostname)}</a></small></li>`).join('');
-					return `<h4 style="margin-top:12px">心事</h4><p class="muted" style="font-size:12px">每天过了午夜结算一次：社交太少会孤单，刚来的几周容易想家，钱、身体和麻烦会带来压力。</p>${rows}
-						${spell ? `<p style="margin-top:8px">已经连续 ${s.mind.low} 天心情低落。慢慢来：先吃饱睡好，再做点运动、玩点喜欢的、和人说说话。</p>` : ''}
-						<div class="inline" style="margin-top:8px;flex-wrap:wrap">${(Object.keys(MIND_ACTS) as (keyof typeof MIND_ACTS)[]).map((k) => `<button data-mind="${esc(k)}">${MIND_ACTS[k].icon} ${esc(MIND_ACTS[k].name)}（${MIND_ACTS[k].minutes} 分钟）</button>`).join('')}</div>
-						<details style="margin-top:10px"${spell ? ' open' : ''}><summary>现实中也觉得撑不住？</summary><p style="font-size:13px;margin-top:6px">游戏里的心情只是数字。现实里如果持续低落、焦虑，可以联系下面的服务，也可以找学校的辅导服务（counselling）或家庭医生（GP）。</p><ul style="font-size:13px;padding-left:18px">${help}</ul></details>`;
-				};
 				const lv = level(s.respect);
 				const m = mood(s);
 				const tier = moodTier(m);
-				const mb = moodBreakdown(s);
 				const traits = s.traits.map((id) => getTrait(id)).filter(Boolean).map((t) => `<span class="tag" title="${esc(t!.desc)}">${esc(t!.name)}</span>`).join('');
 				const jc = s.job ? getCareer(s.job.career) : undefined;
 				const promo = promotionStatus(s);
@@ -3731,16 +3856,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						<p>Lv${lv.lv} ${lv.title} · 声望 ${fmtHalf(s.respect)}${lv.next !== null ? ` / ${lv.next}` : ''} · 心情 ${m}（${tier.name}，检定 ${tier.check >= 0 ? '+' : ''}${tier.check}）</p>
 						<div class="tags">${traits || '<span class="muted">没有性格特质</span>'}</div>
 						<div class="inline" style="margin-top:10px"><button data-share>分享我的进度</button></div></div>`,
-					mood: `<div class="card"><h3>心情 ${mb.total}（${tier.name}，检定 ${tier.check >= 0 ? '+' : ''}${tier.check}）</h3>
-						<div style="margin-top:6px">
-							<div class="mood-row"><span>生活需求（最低的一项拉低整体）</span><b>${mb.needs}</b></div>
-							${mb.traits ? `<div class="mood-row"><span>性格特质</span><b class="${mb.traits > 0 ? 'up' : 'down'}">${mb.traits > 0 ? '+' : ''}${mb.traits}</b></div>` : ''}
-							${mb.home ? `<div class="mood-row"><span>住处</span><b class="up">+${mb.home}</b></div>` : ''}
-							${mb.moodlets.map((x) => `<div class="mood-row"><span>${x.def.icon} ${esc(x.def.name)} <span class="muted">还剩 ${x.minutesLeft >= 120 ? Math.round(x.minutesLeft / 60) + ' 小时' : Math.max(1, Math.round(x.minutesLeft)) + ' 分钟'}</span></span><b class="${x.def.value > 0 ? 'up' : 'down'}">${x.def.value > 0 ? '+' : ''}${x.def.value}</b></div>`).join('')}
-						</div>
-						${mb.moodlets.length ? '' : '<p style="margin-top:6px">做点开心的事——好好吃一顿、睡个好觉、完成心愿、去新地方——会留下几小时到几天的好心情。</p>'}
-						${mindHtml()}
-					</div>`,
+					mood: moodCardHtml(s, esc), // v146：心情卡搬到 ui/mood-card.ts（心情条、心事一键缓解、求助渠道）
 					daily: (() => {
 						// 一周 7 格：今天在第几格；明天接着来能领多少
 						const pos = ((Math.max(1, s.daily.streak) - 1) % DAILY.cap) + 1;
@@ -3749,7 +3865,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						return `<div class="card"><h3>每日奖励 · 连续 ${s.daily.streak} 天</h3><div class="streak" role="img" aria-label="这一轮 7 天里已到第 ${pos} 天">${dots}</div>
 							<p style="margin-top:8px">明天接着来能领 $${tomorrow.cash}${tomorrow.full ? `（满 ${DAILY.cap} 天大礼，含额外 $${DAILY.bonus}）` : ''}。断一天从头算（$${DAILY.base} 起）。</p></div>`;
 					})(),
-					world: worldCard(dayOf(s.clock)), // 世界事件（第 43 批）
+					world: worldCard(dayOf(s.clock), { impacts: worldImpacts(s), seen: worldSeenNow() }), // 世界事件（第 43 批；第 2 期界面带「对你的影响」）
 					assets: `<div class="card"><h3>资产 · 净值 $${netWorth(s).toLocaleString()}</h3><p>现金 $${s.cash.toLocaleString()}${vdef ? ` · ${esc(vdef.name)} $${resaleValue(vdef.id, s.car.km).toLocaleString()}` : ''}${furnitureValue(s) ? ` · 家具 $${furnitureValue(s)}` : ''}${holdingsValue(s) ? ` · 理财 $${holdingsValue(s).toLocaleString()}` : ''}${bankDebt(s.bank) ? ` · 欠银行 −$${bankDebt(s.bank).toLocaleString()}` : ''}${s.tax?.debt ? ` · 欠税 −$${s.tax.debt.toLocaleString()}` : ''}${s.law?.owed ? ` · 没交的罚款 −$${s.law.owed.toLocaleString()}` : ''}</p>${estate || emptyArt('empty:estate') + `<p>还没有房产。在${[...new Set(PROPERTIES.map((x) => x.loc))].map((id) => getLocation(region, id)?.name).filter(Boolean).map((n) => esc(n!)).join('、') || '有房产出售的地方'}可以买房。`+'</p>'}</div>${taxCard(s, esc)}`,
 					invest: investCard(s),
 					bank: bankCardHtml(s, esc), // 银行、信用分和贷款（banking.md）
@@ -3792,6 +3908,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 「更新」页（第 48 轮）：打开时记下已读；没看过的批次在标签上标「新」
 				void loadNews();
 				if (news && meTab === 'news') store.set(news.NEWS_SEEN_KEY, String(news.CHANGELOG_LATEST));
+				if (meTab === 'assets') markWorldSeen(); // 世界经济卡在资产页最后：画完这一页就算看过（卡里的「新」这次照样显示）
 				const fresh = news ? news.unseenNews(news.parseNewsSeen(store.get(news.NEWS_SEEN_KEY))) : 0;
 				const seg = `<div class="seg" role="tablist">${ME_TABS.map(([id, label]) => `<button role="tab" data-metab="${id}" class="${meTab === id ? 'on' : ''}" aria-selected="${meTab === id}">${tx(label)}${id === 'news' && fresh ? `<span class="new-tag">${tx('me.news.new')}</span>` : ''}</button>`).join('')}</div>`;
 				const bodyHtml = meTab === 'career' ? panelCareer() : meTab === 'log' ? panelLog() : meTab === 'sync' ? panelSync() : meTab === 'news' ? panelNews() : (sections[meTab] ?? sections.overview).map((k) => card[k as keyof typeof card]).join('');
@@ -3882,16 +3999,21 @@ const cardLines = guilloche(400, 260, 14, 9);
 					}).join('');
 					parts.push(`<div class="trade-pick"><b>送给${esc(giftTo.name)}什么？</b>${rows ? `<div class="list" style="margin-top:8px">${rows}</div>` : '<p class="muted">背包里没有能送的东西。</p>'}<div class="inline" style="margin-top:8px"><button data-trade="pickcancel">不送了</button></div></div>`);
 				}
-				if (swapPick) parts.push(swapPicker(esc, s, swapPick));
+				const mui = needMarketUi();
+				if (swapPick) parts.push(mui ? mui.swapPicker(esc, s, swapPick) : '<p class="muted">正在打开面交…</p>');
 				for (const o of tradeOffers) {
 					const it = getItem(o.item);
 					if (!it) continue;
 					const lid = esc(o.id);
 					if (o.kind === 'swap') {
 						// 面交换物：结算时服务端再查双方背包和额度，这里只显示
-						parts.push(o.mine
-							? `<div class="row"><span class="body">🤝 等${esc(o.toName)}回应：${swapDesc(esc, o.give, o.want)}</span><span class="meta">${o.taking ? '正在交接…' : `<button data-trade="cancel" data-offer="${lid}">撤回</button>`}</span></div>`
-							: `<div class="row"><span class="ico">${esc(o.avatar)}</span><span class="body">🤝 ${esc(o.name)}想面交：${swapDesc(esc, o.give, o.want)}<small>${(() => { const why = swapReceiverBlocked(s, o.give!, o.want!, realDayOf(srvNow())); return why ? esc(why) : '先当面核对清楚；带钱的交易按商店价限价'; })()}</small></span><span class="meta"><button class="primary" data-trade="accept" data-offer="${lid}" ${o.taking || swapReceiverBlocked(s, o.give!, o.want!, realDayOf(srvNow())) ? 'disabled' : ''}>同意</button> <button data-trade="decline" data-offer="${lid}" ${o.taking ? 'disabled' : ''}>不换</button></span></div>`);
+						const desc = mui ? mui.swapDesc(esc, o.give, o.want) : '';
+						if (o.mine) parts.push(`<div class="row"><span class="body">等${esc(o.toName)}回应面交<small>${desc}</small></span><span class="meta">${o.taking ? '正在交接…' : `<button data-trade="cancel" data-offer="${lid}">撤回</button>`}</span></div>`);
+						else {
+							const why = swapReceiverBlocked(s, o.give!, o.want!, realDayOf(srvNow()));
+							const fair = mui ? mui.swapFairness(o.give, o.want) : { text: '', tone: '' };
+							parts.push(`<div class="row mk-lot"><span class="ico">${esc(o.avatar)}</span><span class="body">${esc(o.name)}想和你面交<small>${desc}</small><span class="mk-tags">${fair.text ? `<span class="mk-tag ${fair.tone}">${esc(fair.text)}</span>` : ''}${why ? `<span class="mk-tag warn">${esc(why)}</span>` : ''}</span></span><span class="meta"><button class="primary" data-trade="accept" data-offer="${lid}" ${o.taking || why ? 'disabled' : ''}>同意</button> <button data-trade="decline" data-offer="${lid}" ${o.taking ? 'disabled' : ''}>不换</button></span></div>`);
+						}
 						continue;
 					}
 					if (o.mine) {
@@ -3950,7 +4072,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				return `${banner('banner:social')}${reportPick && !reportPick.note ? reportCard() : ''}${knownHtml}<div class="card"><h3>${esc(getLocation(region, s.loc)!.name)}的人</h3><p>${online ? `全区在线 ${peers.size} 人` : '未连接，稍后自动重连…'}</p><div class="list" style="margin-top:8px">${people}</div>${more}</div>
 					${weekCard(s)}
 					${tradeCard(s)}
-					${cred && !credBad ? (loadMarket(), marketCard(esc, s, market, marketPick, srvNow())) : ''}
+					${cred && !credBad ? (loadMarket(), needMarketUi()?.marketCard(esc, s, market, marketPick, srvNow(), marketView) ?? '<div class="card market"><p class="muted">正在打开交易所…</p></div>') : ''}
 					${coopCard(s)}
 					${metCard(s)}
 					<div class="card"><h3>本地频道</h3><p>只有同一地点的玩家能看到。不能发网址、电话、账号和坐标；别人看不到你的真实位置。</p>
@@ -4476,6 +4598,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const pid = skyPhase(getLocation(region, state.loc)!, state.clock);
 				for (const p of PERIOD_IDS) document.documentElement?.classList?.toggle('p-' + p, p === pid);
 				renderPanel(); // 里面会画顶栏和（出行页的）地图
+				maybeWorldToast();
 				renderEvent();
 				syncScene();
 				if (obPending.length) void flushOnboard();
@@ -4542,7 +4665,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			});
 			document.addEventListener('click', (e) => {
 				gestured = true;
-				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-growtab],[data-rename],[data-cs-card],[data-cs-share],[data-cs-save],[data-cs-close],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-grocery-recipe],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-resume],[data-resume-drop],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go],[data-warn-jump]');
+				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-growtab],[data-rename],[data-cs-card],[data-cs-share],[data-cs-save],[data-cs-close],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-grocery-recipe],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-tripdest],[data-tripday],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-resume],[data-resume-drop],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go],[data-warn-jump]');
 				// 打开了环境音或音乐、但还没出过声：第一次点页面任何地方时解锁音频（浏览器的自动播放限制）
 				if (!audio && (prefs.ambience || prefs.music)) { try { ensureAudio(); } catch {} syncScene(); }
 				if (!t || !state || (t as HTMLButtonElement).disabled) return;
@@ -4551,6 +4674,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (d.drawer) {
 					const g = d.drawer;
 					if (Object.hasOwn(placeGroups, g)) { drawer = g; tm.track('drawer', drawer); }
+					if (drawer === 'world') markWorldSeen();
 					sfx('tap');
 					// 「地点」抽屉里有留言板：打开时重画一遍今天页，顺带去拉最新留言
 					if (drawer === 'place') renderPanel(); else renderEvent();
@@ -4596,7 +4720,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const k = d.pref;
 					if (k === 'font' && FONT_OPTIONS.some(([v]) => v === d.val)) setPrefs({ font: d.val as Prefs['font'] });
 					else if (k === 'motion' && MOTION_OPTIONS.some(([v]) => v === d.val)) setPrefs({ motion: d.val as Prefs['motion'] });
-					else if (TIP_OPTIONS.some(([t]) => t === k)) setPrefs({ [k]: !prefs[k as 'guide' | 'recap' | 'achToast'] });
+					else if (TIP_OPTIONS.some(([t]) => t === k)) setPrefs({ [k]: !prefs[k as 'guide' | 'recap' | 'achToast' | 'worldToast'] });
 					// 静音时又打开某一项声音：显然是想听，顺手取消静音
 					else if (k === 'sound') { setPrefs({ sound: !prefs.sound, ...(!prefs.sound ? { mute: false } : {}) }); sfx('ok'); }
 					else if (k === 'ambience' || k === 'music') { setPrefs({ [k]: !prefs[k], ...(!prefs[k] ? { mute: false } : {}) }); try { ensureAudio(); } catch {} syncScene(); }
@@ -4783,10 +4907,12 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (offer && !confirmLowCash(`参加${offer.exp.name}`, offer.exp.price)) return;
 					act({ t: 'experience', id: d.exp }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
+				else if (d.tripdest) { tripPick = tripPick === d.tripdest ? null : d.tripdest; renderPanel(); }
+				else if (d.tripday) { if (tripPick) tripDays[tripPick] = Number(d.tripday); renderPanel(); }
 				else if (d.trip) {
 					const offer = tripOptions(state).find((x) => x.dest.id === d.trip);
 					if (offer && !confirmLowCash(`前往${offer.dest.name}`, offer.price + offer.packing)) return;
-					act({ t: 'trip', dest: d.trip, days: Number(d.days) }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
+					act({ t: 'trip', dest: d.trip, days: Number(d.days) }).then((r) => { if (r) { if (r.ok) tripPick = null; lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if (d.job) {
 					if (d.job === 'quit' && !confirm('确定辞职？当前等级的进度会清零。')) return;
@@ -5113,7 +5239,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.swappick !== undefined) { swapPick = d.swappick ? { to: d.swappick, name: d.giftName ?? '' } : null; giftTo = null; sellPick = false; renderPanel(); }
 				else if (d.swap && swapPick) {
 					if (d.swap === 'cancel') swapPick = null;
-					else if (d.swap === 'give') swapPick = { ...swapPick, give: d.item ?? '' };
+					else if (d.swap === 'back') swapPick = swapPick.want !== undefined ? { ...swapPick, want: undefined } : { to: swapPick.to, name: swapPick.name };
+					else if (d.swap === 'all') swapPick = { ...swapPick, all: true };
+					else if (d.swap === 'give') swapPick = { ...swapPick, give: d.item ?? '', want: undefined, all: false };
 					else if (d.swap === 'want') swapPick = { ...swapPick, want: d.item ?? '' };
 					else if (d.swap === 'send') {
 						const sp = swapPick;
@@ -5126,6 +5254,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}
 				else if (d.mkt) {
 					if (d.mkt === 'pickcancel') { marketPick = null; renderPanel(); }
+					else if (d.mkt === 'tab' && (d.v === 'browse' || d.v === 'mine')) { marketView = { ...marketView, tab: d.v }; renderPanel(); }
+					else if (d.mkt === 'filter' && (d.v === 'all' || d.v === 'fixed' || d.v === 'auction' || d.v === 'afford')) { marketView = { ...marketView, filter: d.v }; renderPanel(); }
+					else if (d.mkt === 'back' && marketPick) { marketPick = marketPick.kind ? { item: marketPick.item } : {}; renderPanel(); }
+					else if (d.mkt === 'pickhours' && marketPick) { marketPick = { ...marketPick, hours: Number(d.hours) }; renderPanel(); }
 					else if (d.mkt === 'sellpick') { marketPick = {}; renderPanel(); revealPick('[data-mkt="pickcancel"]'); }
 					else if (d.mkt === 'pickitem') { marketPick = { item: d.item }; renderPanel(); }
 					else if (d.mkt === 'pickkind' && marketPick) { marketPick = { ...marketPick, kind: d.kind === 'auction' ? 'auction' : 'fixed' }; renderPanel(); }

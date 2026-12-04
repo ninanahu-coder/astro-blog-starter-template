@@ -232,17 +232,76 @@ test('界面：交易所卡片和面交说明里的玩家名字、邮箱文字�
 	const evil = '<img src=x onerror=alert(1)>';
 	const s = mk('ex-ui', { inventory: { surfboard: 1 }, cash: 1000 });
 	const lot = { id: 'abcdefabcdef', kind: 'auction' as const, item: 'surfboard', price: 200, bid: 0, next: 200, name: evil, avatar: evil, endsAt: T0 + 3_600_000, mine: false, leading: false };
-	const html = marketCard(esc, s, { lots: [lot, { ...lot, id: 'fedcbafedcba', kind: 'fixed', price: 300 }], mine: [], mail: [{ id: 'm', cash: 5, item: null, n: 0, text: evil, at: T0 }], quota: { deals: 0, volume: 0, maxDeals: 8, maxVolume: 1500 }, newbie: null }, { item: 'surfboard', kind: 'auction' }, T0);
-	assert.equal(html.includes('<img'), false);
+	const data = { lots: [lot, { ...lot, id: 'fedcbafedcba', kind: 'fixed' as const, price: 300 }], mine: [], mail: [{ id: 'm', cash: 5, item: null, n: 0, text: evil, at: T0 }], quota: { deals: 0, volume: 0, maxDeals: 8, maxVolume: 1500 }, newbie: null };
+	// 逛：拍品列表（没在挂东西时）
+	const html = marketCard(esc, s, data, null, T0);
+	// 挂：第三步定价
+	const sell = marketCard(esc, s, data, { item: 'surfboard', kind: 'auction' }, T0);
+	for (const h of [html, sell]) {
+		assert.equal(h.includes('<img'), false);
+		assert.ok(h.includes(esc(SAFETY_TIP)), '折叠区里有安全须知全文');
+	}
 	assert.ok(html.includes('&lt;img'));
-	assert.ok(html.includes(esc(SAFETY_TIP)));
 	assert.match(SAFETY_TIP, /真钱/);
 	assert.match(SAFETY_TIP, /同步码/);
-	assert.ok(html.includes('data-mkt="bid"') && html.includes('data-mkt="buy"') && html.includes('data-mkt="sell"'));
+	assert.ok(html.includes('data-mkt="bid"') && html.includes('data-mkt="buy"') && html.includes('data-mkt="claim"'));
+	assert.ok(sell.includes('data-mkt="sell"') && sell.includes('data-mkt="back"') && sell.includes('第 3 / 3 步'));
 	const picker = swapPicker(esc, s, { to: 'a'.repeat(12), name: evil, give: 'surfboard', want: 'snack' });
 	assert.equal(picker.includes('<img'), false);
 	assert.ok(picker.includes('data-swap="send"'));
 	assert.equal(swapDesc(esc, { items: [{ item: 'snack', n: 2 }], cash: 0 }, { items: [], cash: 9 }), '拿出 🍫能量棒×2，想换你的 $9');
+});
+
+test('界面第二版：剩余时间、和商店价比、到手金额、筛选、邮箱汇总、面交排序与划算提示', async () => {
+	const m = await import('../../src/game/ui/market.ts');
+	const esc = (x: unknown) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+	assert.deepEqual(m.timeLeft(T0 + 20_000, T0), { text: '马上结束', soon: true });
+	assert.deepEqual(m.timeLeft(T0 + 10 * 60_000, T0), { text: '还剩 10 分钟', soon: true });
+	assert.equal(m.timeLeft(T0 + 45 * 60_000, T0).soon, false);
+	assert.equal(m.timeLeft(T0 + 90 * 60_000, T0).text, '还剩 1 小时 30 分');
+	assert.equal(m.timeLeft(T0 + 26 * 3_600_000, T0).text, '还剩 1 天 2 小时');
+	assert.equal(m.timeLeft(T0 - 5_000, T0).text, '马上结束', '已过期不出负数');
+	const ref = getItem('surfboard')!.price;
+	assert.equal(m.vsShop('surfboard', ref).tone, '');
+	assert.equal(m.vsShop('surfboard', Math.round(ref * 0.6)).tone, 'cheap');
+	assert.equal(m.vsShop('surfboard', Math.round(ref * 1.5)).tone, 'dear');
+	assert.equal(m.vsShop('no-such-item', 10).text, '');
+	assert.equal(m.netOf(100), 100 - feeOf(100, EXCHANGE.commission));
+	const presets = m.pricePresets('surfboard');
+	assert.ok(presets.length >= 2 && presets.includes(ref) && presets.every((p, i) => i === 0 || p > presets[i - 1]!));
+	// 筛选
+	const s = mk('ex-ui2', { cash: ref });
+	const base = { item: 'surfboard', bid: 0, name: 'x', avatar: 'x', endsAt: T0 + 3_600_000, mine: false, leading: false };
+	const lots = [
+		{ ...base, id: 'a', kind: 'fixed' as const, price: ref, next: ref },
+		{ ...base, id: 'b', kind: 'auction' as const, price: ref, next: ref + 1 },
+		{ ...base, id: 'c', kind: 'auction' as const, price: 1, next: 1, leading: true },
+	];
+	assert.deepEqual(m.filterLots(lots, 'fixed', s).map((l) => l.id), ['a']);
+	assert.deepEqual(m.filterLots(lots, 'auction', s).map((l) => l.id), ['b', 'c']);
+	assert.deepEqual(m.filterLots(lots, 'afford', s).map((l) => l.id), ['a'], '钱刚好够一口价；出价差 $1 不算；自己领先的不算');
+	assert.equal(m.filterLots(lots, 'all', s).length, 3);
+	assert.deepEqual(m.mailSummary([{ id: '1', cash: 5, item: null, n: 0, text: '', at: 0 }, { id: '2', cash: 0, item: 'snack', n: 2, text: '', at: 0 }]), { cash: 5, items: 2 });
+	// 分页「我挂的」：写卖出到手和撤回
+	const mine = [{ ...base, id: 'd', kind: 'fixed' as const, price: ref, next: ref, mine: true }];
+	const mineHtml = m.marketCard(esc, s, { lots: [], mine, mail: [], quota: { deals: 0, volume: 0, maxDeals: 8, maxVolume: 1500 }, newbie: null }, null, T0, { tab: 'mine', filter: 'all' });
+	assert.ok(mineHtml.includes('data-mkt="cancel"') && mineHtml.includes(`$${m.netOf(ref)}`));
+	// 面交：想要的东西按价值接近排序，默认只列几件，能看全部
+	const order = m.wantOrder('surfboard');
+	assert.ok(!order.some((it) => it.id === 'surfboard'));
+	for (let i = 1; i < order.length; i++) assert.ok(Math.abs(order[i]!.price - ref) >= Math.abs(order[i - 1]!.price - ref));
+	const ps = mk('ex-ui3', { inventory: { surfboard: 1 }, cash: 0 });
+	const step2 = m.swapPicker(esc, ps, { to: 'a'.repeat(12), name: 'B', give: 'surfboard' });
+	assert.equal((step2.match(/data-swap="want" data-item="[^"]+"/g) ?? []).length, m.WANT_SHOWN);
+	assert.ok(step2.includes('data-swap="all"') && step2.includes('data-swap="back"') && step2.includes('第 2 / 3 步'));
+	const all = m.swapPicker(esc, ps, { to: 'a'.repeat(12), name: 'B', give: 'surfboard', all: true });
+	assert.equal((all.match(/data-swap="want" data-item="[^"]+"/g) ?? []).length, order.length);
+	// 收件人视角的划算提示
+	const board = { items: [{ item: 'surfboard', n: 1 }], cash: 0 };
+	assert.equal(m.swapFairness(board, { items: [], cash: ref }).tone, '');
+	assert.equal(m.swapFairness(board, { items: [], cash: 1 }).tone, 'cheap', '对方给冲浪板只要 $1：收件人多拿');
+	assert.equal(m.swapFairness({ items: [], cash: 1 }, board).tone, 'dear', '对方只给 $1 要冲浪板：收件人亏');
+	assert.equal(m.swapFairness(undefined, board).text, '');
 });
 
 test('换物预检（合并 main 后，界面用来把「同意」置灰）：东西、钱、背包、待处理事件、今天收下的次数', () => {

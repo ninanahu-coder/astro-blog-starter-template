@@ -56,6 +56,8 @@ export const ZH_HANS = {
 	'pref.tip.recap.hint': '跨过一天后在今天页显示前一天长了什么',
 	'pref.tip.ach-toast': '成就提示',
 	'pref.tip.ach-toast.hint': '达成成就时在屏幕底部弹出一句',
+	'pref.tip.world-toast': '行情提示',
+	'pref.tip.world-toast.hint': '加息、油价、房租这类变化影响到你时弹出一句，每条只弹一次',
 	'pref.sound': '音效',
 	'pref.sound.hint': '做事、到达、事件、升级、成就时的轻提示音，默认关闭',
 	'pref.ambience': '环境音',

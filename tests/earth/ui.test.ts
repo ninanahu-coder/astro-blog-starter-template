@@ -360,7 +360,8 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 			assert.deepEqual(a11yIssues(panel()), [], `我 · ${mt}`);
 			if (mt === 'log') assert.match(panel(), /class="log-day">第 1 天 · 春季第 1 天/, '日志按天分组');
 			// 世界事件（第 43 批）：资产页有世界经济卡，开局第 1 天利率 4.00%、还没有新闻
-			if (mt === 'assets') assert.match(panel(), /<h3>世界经济<\/h3>.*现金利率<\/span><b>4\.00%<\/b>.*最近四周没有大新闻.*不是真实行情/s, '资产页的世界经济卡');
+			if (mt === 'assets') assert.equal(JSON.parse(g.localStorage.getItem('earth.world.v1')).seen, 0, '画了资产页的世界经济卡就算看过（第 2 期）');
+			if (mt === 'assets') assert.match(panel(), /世界经济 <span class="muted">全澳同一天都一样<\/span><\/h3>.*对你的影响.*现金利率<\/span><b class="wx-val">4\.00%<\/b>.*下次议息 14 天后.*最近四周没有大新闻.*不是真实行情/s, '资产页的世界经济卡');
 			if (mt === 'sync') {
 				// 设置（第 28 轮）：字号三档、动画三档、三个提示开关，只存在本机
 				assert.match(panel(), /data-pref="font" data-val="m" class="on" aria-pressed="true"/, '默认标准字号');
@@ -2186,28 +2187,54 @@ test('界面：跨州旅行和回国探亲（第 43 批）——珀斯机场列�
 	rec.state.job = { career: 'barista', loc: 'perth', level: 0, shifts: 0, good: 0, lastDay: -1 };
 	data.set('save:' + a.cred.id, rec);
 	const clock0 = rec.state.clock;
-	let list = '', saved: any = null;
+	let list = '', open7 = '', open14 = '', closed = '', saved: any = null;
 	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
 		after: async ({ click, el }) => {
 			await click({ tab: 'go' });
 			list = el('panel').innerHTML;
+			await click({ tripdest: 'home-cn' });
+			open7 = el('panel').innerHTML;
+			await click({ tripday: '14' });
+			open14 = el('panel').innerHTML;
+			await click({ tripdest: 'home-cn' });
+			closed = el('panel').innerHTML;
 			await click({ trip: 'sydney', days: '3' });
 			for (let i = 0; i < 100 && (data.get('save:' + a.cred.id) as any).state.clock === clock0; i++) await pause(20);
 			saved = (data.get('save:' + a.cred.id) as any).state;
 		},
 	});
-	assert.match(list, /🧳 跨州旅行和回国探亲/);
-	assert.match(list, /data-trip="home-cn" data-days="14"/);
-	assert.match(list, /南航 CZ320 直飞广州/);
-	assert.match(list, /票价出处：Google Flights/);
-	assert.match(list, /飞行约 7 小时 50 分/);
-	assert.match(list, /超过可保留工作的请假（今年还剩 9 天），工作会丢/, '14 天超过请假上限');
-	assert.match(list, /工作保留，不带薪（今年还剩 9 天，这趟用 [0-9]+ 天）/);
+	// 收起时：一张卡片，每个目的地一行（往返价、航司），没有账单和出发按钮
+	assert.match(list, /跨州旅行和回国探亲/);
+	assert.doesNotMatch(list, /<h3>🧳/, '卡片标题用线条图标，不用 emoji（DESIGN.md）');
+	assert.match(list, /data-tripdest="home-cn" aria-expanded="false"/);
+	assert.match(list, /data-tripdest="sydney"/);
 	assert.match(list, /可保留工作的请假共 9 天，离开期间不发工资/);
-	assert.match(list, /别忘了：.*护照/);
+	assert.doesNotMatch(list, /data-trip="/, '没选目的地时不出出发按钮');
+	// 点开回国：默认 7 天，天数方块、账单、回来的日子、工作、行李、提醒、出处、一个出发按钮
+	assert.match(open7, /data-tripdest="home-cn" aria-expanded="true"/);
+	assert.match(open7, /data-tripday="7" aria-pressed="true"/);
+	assert.match(open7, /data-tripday="14" aria-pressed="false"/);
+	assert.match(open7, /南航 CZ320 直飞广州/);
+	assert.match(open7, /飞行约 7 小时 50 分钟/, '时长统一写「分钟」');
+	assert.match(open7, /往返机票/);
+	assert.match(open7, /合计约/);
+	assert.match(open7, /回来是[春夏秋冬]季第 \d+ 天（周./);
+	assert.match(open7, /工作保留，不带薪（今年还剩 9 天，这趟用 7 天）/);
+	assert.match(open7, /别忘了：.*护照/);
+	assert.match(open7, /票价出处：Google Flights/);
+	assert.match(open7, /data-trip="home-cn" data-days="7">出发去回国探亲 · 7 天 · 现在付 \$/);
+	assert.equal((open7.match(/data-trip="/g) ?? []).length, 1, '只有一个出发按钮');
+	// 换成 14 天：超过请假上限，提醒工作会丢
+	assert.match(open14, /data-tripday="14" aria-pressed="true"/);
+	assert.match(open14, /超过可保留工作的请假（今年还剩 9 天），工作会丢/);
+	assert.match(open14, /data-trip="home-cn" data-days="14"/);
+	// 再点一次收起
+	assert.match(closed, /data-tripdest="home-cn" aria-expanded="false"/);
+	assert.doesNotMatch(closed, /data-trip="/);
+	// 自驾游建议能直接出发去第一站
 	// 没车（或驾照暂停）时公路那几段是长途巴士：标题写「坐车游」（v134）
-	assert.match(list, saved.vehicle === 'none' ? /🚌 三天坐车游建议[\s\S]*坐车约 \d+ 小时/ : /🚗 三天自驾游建议[\s\S]*开车约 \d+ 小时/);
-	assert.match(list, /飞行约 7 小时 50 分钟/, '时长统一写「分钟」');
+	assert.match(list, saved.vehicle === 'none' ? /三天坐车游建议[\s\S]*坐车约 \d+ 小时/ : /三天自驾游建议[\s\S]*开车约 \d+ 小时/);
+	assert.match(list, /data-go="[a-z-]+" data-mode="[a-z]+">出发去第一站：/);
 	assert.equal(saved.clock, clock0 + 3 * 1440);
 	assert.equal(saved.inventory['souvenir-syd'], 1);
 	assert.equal(saved.loc, 'perth');
@@ -2527,10 +2554,11 @@ test('界面：跨州旅行（合并 main 后）——带着没寄养的宠物�
 	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
 		after: async ({ click, el }) => {
 			await click({ tab: 'go' });
+			await click({ tripdest: 'sydney' });
 			list = el('panel').innerHTML;
 		},
 	});
-	assert.match(list, /data-trip="sydney" data-days="3" disabled/);
+	assert.match(list, /data-trip="sydney" data-days="3" disabled>去不了/);
 	assert.match(list, /豆豆不能随你坐飞机，先寄养/);
 });
 
@@ -2929,6 +2957,26 @@ test('页面模板（v121）：真实底图的标记带上路标——本区域�
 	assert.match(fn, /exit: \{[^}]*\}, goal: !!flagArea && areaOf\(far\.id\)\?\.id === flagArea \};/, '出口标记');
 });
 
+test('界面：旅行（体验优化）——不在机场时一行告诉去哪出发，点了在地图上选中珀斯', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'trip-ui-hint', '不在机场');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.cash = 5000;
+	rec.state.loc = 'fremantle';
+	data.set('save:' + a.cred.id, rec);
+	let list = '', after = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'go' });
+			list = el('panel').innerHTML;
+			await click({ loc: 'perth' });
+			after = el('panel').innerHTML;
+		},
+	});
+	assert.match(list, /data-loc="perth"><span class="ico" aria-hidden="true">[^]*跨州旅行、回国探亲<small>要从珀斯或阿德莱德机场出发；点这里看怎么去珀斯/);
+	assert.doesNotMatch(list, /data-tripdest=/);
+	assert.match(after, /data-go="perth"/, '点了以后出珀斯的目的地卡片和走法');
+});
 test('界面：衔接顺手（v128）——系统返回先关抽屉；切标签回到离开时的位置；提交慢了才压暗；提示条能带「去设置」按钮', async () => {
 	const { data, world } = makeWorld();
 	const a = await makeChar(world, 'ux-flow-a', '衔接');
@@ -3095,4 +3143,46 @@ test('交互顺手（v144）：服务器出错时同步点说「服务器忙」�
 	assert.match(seen.via, /从珀斯没有直达玛格丽特河的路线：先去<b>[^<]+<\/b>/);
 	assert.match(seen.via, /data-go="[a-z-]+" data-mode="[a-z]+">出发去/);
 	assert.doesNotMatch(seen.via, /需要先到别处中转/);
+});
+
+test('界面：世界经济第 2 期——今天页一行摘要写对你的影响和新新闻；点开是抽屉，看过后「新」消失；和你有关的新闻弹一次提示', async () => {
+	const { fuelMult } = await import('../../src/game/core/world.ts');
+	const { worldNews } = await import('../../src/game/core/world.ts');
+	// 挑一天：油价明显偏高、当天有油价新闻（背包客没车，影响是长途巴士和机票）
+	const day = Array.from({ length: 400 }, (_, i) => i).find((d) => d > 30 && fuelMult(d, 'bus') >= 1.03 && worldNews(d).some((n) => n.id === 'oil' && n.day === d))!;
+	assert.ok(day, '能找到这样的一天');
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'world-ui-a', '行情甲');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.clock = day * 1440 + 9 * 60;
+	rec.state.nextWeek = day + 3;
+	rec.state.vehicle = 'none';
+	data.set('save:' + a.cred.id, rec);
+	let before = '', drawer = '', afterOpen = '', toastText = '', first = '', afterToast = '';
+	const r = await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			before = el('panel').innerHTML;
+			await pause(1200);
+			first = el('toast').textContent ?? '';
+			await pause(5000); // 当天先弹火险提示：行情提示等它亮满 3 秒再弹，不盖掉它
+			toastText = el('toast').textContent ?? '';
+			afterToast = (globalThis as any).localStorage.getItem('earth.world.v1');
+			await click({ drawer: 'world' });
+			drawer = el('modal').innerHTML;
+			await click({ drawerClose: '' });
+			await click({ tab: 'place' });
+			afterOpen = el('panel').innerHTML;
+		},
+	});
+	const pct = Math.round((fuelMult(day, 'bus') - 1) * 100);
+	assert.match(before, new RegExp(`data-drawer="world"[^>]*>[\\s\\S]*?世界经济<small>[^<]*长途巴士和机票 \\+${pct}%[\\s\\S]*?<span class="new-tag">新</span> \\d+ 条新闻`), '摘要写影响和新新闻数');
+	assert.match(first, /^🔥 今天这里火险/, '这一天先弹火险提示，没被行情提示盖掉');
+	assert.deepEqual(JSON.parse(afterToast), { seen: -1, toasted: day }, '弹出来才记「弹过」，还没算看过');
+	const oilTitle = worldNews(day).find((n) => n.id === 'oil' && n.day === day)!.title;
+	assert.match(toastText, new RegExp(`^📈 ${oilTitle}：长途巴士和机票 \\+${pct}%`), '和你有关的新闻弹一次');
+	assert.match(drawer, /role="dialog"[\s\S]*世界经济[\s\S]*对你的影响[\s\S]*长途巴士和机票[\s\S]*wx-grid[\s\S]*和你有关/, '抽屉里是完整的世界经济');
+	assert.ok(!/<div class="card news world"><h3>/.test(drawer), '抽屉里不重复卡片标题');
+	assert.ok(!/data-drawer="world"[^>]*>[\s\S]*?new-tag[\s\S]*?<\/button>/.test(afterOpen.match(/<button class="row here-row" data-drawer="world"[\s\S]*?<\/button>/)?.[0] ?? 'x'), '看过后摘要不再标「新」');
+	assert.deepEqual(JSON.parse(r.store.get('earth.world.v1') as string), { seen: day, toasted: day });
 });
