@@ -2758,7 +2758,7 @@ test('页面模板（v121）：真实底图的标记带上路标——本区域�
 	assert.match(fn, /exit: \{[^}]*\}, goal: !!flagArea && areaOf\(far\.id\)\?\.id === flagArea \};/, '出口标记');
 });
 
-test('界面：衔接顺手（v127）——系统返回先关抽屉；切标签回到离开时的位置；提交慢了才压暗；提示条能带「去设置」按钮', async () => {
+test('界面：衔接顺手（v128）——系统返回先关抽屉；切标签回到离开时的位置；提交慢了才压暗；提示条能带「去设置」按钮', async () => {
 	const { data, world } = makeWorld();
 	const a = await makeChar(world, 'ux-flow-a', '衔接');
 	const rec = data.get('save:' + a.cred.id) as any;
@@ -2837,7 +2837,7 @@ test('界面：衔接顺手（v127）——系统返回先关抽屉；切标签�
 	assert.ok(meOn, '点「去设置」到「我 · 设置」');
 });
 
-test('界面：衔接顺手（v127）——成就提示条带「去领奖」；长提示按字数多停一会儿', () => {
+test('界面：衔接顺手（v128）——成就提示条带「去领奖」；长提示按字数多停一会儿', () => {
 	const src = readFileSync(join(ROOT, 'src/pages/earth.astro'), 'utf8');
 	assert.match(src, /toast\(`🏅 达成成就：\$\{got\.map\(\(d\) => d\.name\)\.join\('、'\)\}`, false, \{ label: '去领奖', tab: 'grow' \}\)/);
 	assert.match(src, /return Math\.min\(7000, Math\.max\(2600, 1400 \+ \[\.\.\.msg\]\.length \* 90\)\) \+ \(go \? 2000 : 0\);/);
