@@ -146,6 +146,97 @@ export function visaOptions(s: PlayerState, region: Region): RouteOffer[] {
 	});
 }
 
+export interface CheckItem {
+	/** 条件，玩家看的话（如「雅思 ≥ 6.5」） */
+	label: string;
+	ok: boolean;
+	/** 现在的情况（如「现在 6」）；没什么好说的为空 */
+	now?: string;
+	/** 没满足时怎么补：给「下一步」用的一句提示 */
+	hint?: string;
+}
+
+/**
+ * 一条路线的全部条件（界面用，v135）：和 routeUnmet 用同一套数值，routeUnmet 只给第一条没满足的原因，这里列出全部，
+ * 让玩家一次看清还差几项。不含「现在的签证能不能申请这一类」（列表本来只列能申请的类别）和钱（另外显示）。
+ * 约定：routeUnmet 为 undefined ⇔ 全部 ok（测试逐条路线、随机状态核对）。
+ */
+export function routeChecklist(s: PlayerState, _region: Region, id: VisaRoute): CheckItem[] {
+	const v = s.visa;
+	const today = dayOf(s.clock);
+	const age = visaAge(s);
+	const now = visaKindNow(s);
+	const ieltsItem = (min: number): CheckItem => ({ label: `雅思 ≥ ${min}`, ok: v.ielts >= min, now: `现在 ${v.ielts || '未考'}`, hint: '在城市考雅思（每次有几率涨半分）' });
+	const expItem = (y: number, days: number, what: string): CheckItem => ({ label: `${what}经验 ≥ ${y} 年`, ok: days >= y * R.daysPerYear, now: `现在 ${years(days)} 年`, hint: '做清单职业、到够级别后，每上一天班记一天' });
+	const ageItem = (max: number, inclusive: boolean): CheckItem => ({ label: inclusive ? `年龄 ≤ ${max} 岁` : `年龄 < ${max} 岁`, ok: inclusive ? age <= max : age < max, now: `现在 ${age} 岁` });
+	switch (id) {
+		case 'student':
+			return [
+				{ label: '现在的课程读完', ok: !(v.course && v.course.end > today), now: v.course && v.course.end > today ? `还差 ${v.course.end - today} 天` : undefined, hint: '等课程读完' },
+				{ label: '本科毕业', ok: degreeOf(s) !== 'none', hint: '先读完本科' },
+			];
+		case 'graduate':
+			return [
+				{ label: '已经毕业', ok: !v.course && degreeOf(s) !== 'none', now: v.course ? `还差 ${Math.max(0, v.course.end - today)} 天` : undefined, hint: '等毕业' },
+				ageItem(R.graduate.maxAge, true),
+				{ label: '没拿过毕业生签证', ok: !v.had.includes('graduate') },
+				ieltsItem(R.graduate.minIelts),
+			];
+		case 'graduate2':
+			return [{ label: '没拿过第二次毕业生签证', ok: !v.had.includes('graduate2') }, ageItem(R.graduate.maxAge, true)];
+		case 'sponsored': {
+			const o = s.job ? occupationFor(s.job.career, s.job.level) : undefined;
+			const title = s.job ? getCareer(s.job.career)?.levels[s.job.level]?.title ?? '' : '';
+			const listed = OCCUPATIONS.find((x) => x.career === s.job?.career && x.sponsor);
+			const minTitle = listed ? getCareer(listed.career)?.levels[listed.minLevel]?.title ?? '' : '';
+			return [
+				{ label: '有一份工作（雇主担保）', ok: !!s.job, hint: '先应聘一份工作' },
+				{ label: '这份工作在担保职业里、级别够', ok: !!o?.sponsor, now: s.job ? title : undefined, hint: listed ? `升到「${minTitle}」` : '换一份在担保清单上的职业' },
+				...(now === 'sponsored' && v.sponsor?.career === s.job?.career ? [{ label: '不是已经在这份职业的担保下', ok: false }] : []),
+				expItem(R.sponsored.minExpYears, listed ? visaExperienceDays(s, listed.career) : 0, '这份职业的'), // 级别还不够时也照实写已经攒了多少（routeUnmet 在级别那一步就停了）
+				ieltsItem(R.sponsored.minIelts),
+			];
+		}
+		case 'ens':
+			return [
+				{ label: `在担保下工作满 ${R.ens.sponsorYears} 年`, ok: (v.sponsor?.days ?? 0) >= R.ens.sponsorYears * R.daysPerYear, now: `现在 ${years(v.sponsor?.days ?? 0)} 年`, hint: '继续在担保的职业上班' },
+				ageItem(R.ens.maxAge, false),
+				ieltsItem(R.ens.minIelts),
+			];
+		case 'skilled':
+		case 'state':
+		case 'regional': {
+			const best = bestOccupation(s, id);
+			const days = best?.days ?? 0;
+			const list = id === 'regional' ? '州担保偏远地区清单' : id === 'state' ? '州担保（190）清单' : '技术移民（189）清单';
+			const pts = visaPoints(s, id === 'skilled' ? undefined : id, days).total;
+			return [
+				{ label: `做过${list}上的职业`, ok: days > 0, now: best && days > 0 ? best.occupation.title : undefined, hint: `找一份${list}上的职业` },
+				ageItem(R.points.maxAge, false),
+				expItem(R.points.minExpYears, days, '本行'),
+				ieltsItem(R.points.minIelts),
+				{ label: `打分 ≥ ${R.points.pass}`, ok: pts >= R.points.pass, now: `现在 ${pts}`, hint: '雅思、经验、年龄都影响打分' },
+			];
+		}
+		case 'regionalPr': {
+			const need = R.regionalPr.years * R.daysPerYear;
+			const worked = v.exp - v.expAt;
+			const want = Math.ceil(need * R.regionalPr.workShare);
+			return [
+				{ label: `持 491 满 ${R.regionalPr.years} 年`, ok: today - v.since >= need, now: today - v.since >= need ? undefined : `还差 ${need - (today - v.since)} 天` },
+				{ label: `持 491 期间做清单职业上班 ≥ ${want} 天`, ok: worked >= want, now: `现在 ${worked} 天`, hint: '继续做清单职业上班' },
+			];
+		}
+	}
+}
+
+/** 批下来会怎样（界面的确认框用）：变成哪种签证、有效到哪天；PR 为 −1 */
+export function visaGrantPreview(s: PlayerState, region: Region, id: string): { to: VisaKind; until: number } | undefined {
+	const route = getRoute(id);
+	if (!route) return undefined;
+	return { to: route.to, until: grantedUntil(s, region, route.id, dayOf(s.clock)) };
+}
+
 /** 批下来的新签证有效期（游戏日）。学生签跟课程走 */
 function grantedUntil(s: PlayerState, region: Region, id: VisaRoute, today: number): number {
 	const d = R.daysPerYear;

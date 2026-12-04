@@ -341,7 +341,7 @@ export function bankCardHtml(s: PlayerState, esc: Esc, form: BankForm | null = n
 		const c = b.card;
 		const top = maxDraw(s);
 		const drawWhy = c.def || c.missed ? '有欠款没还上，暂停取现' : top < 1 ? '额度用完了' : '';
-		rows.push(`<div class="row" style="margin-top:8px"><span class="body">💳 信用卡 · 额度 ${money(c.limit)}<small>欠款 ${money(c.bal)}${c.bal ? `，每周最低还 ${money(cardMinPay(c.bal))}` : ''}${warn(c)} · 还能取 ${money(top)}</small></span></div>
+		rows.push(`<div class="row" style="margin-top:8px"><span class="body">💳 信用卡 · 额度 ${money(c.limit)}<small>欠款 ${money(c.bal)}${c.bal ? `，每周最低还 ${money(cardMinPay(c.bal))}` : ''}${warn(c)} · 还能取 ${money(top)}；取现手续费 ${BANK.cashFee * 100}%（至少 $${BANK.cashFeeMin}）、当天起计息</small></span></div>
 			<div class="inline" style="margin-top:6px"><button ${formAttrs(form, 'draw')} ${drawWhy ? `disabled title="${esc(drawWhy)}"` : ''}>取现</button>${c.bal ? `<button ${formAttrs(form, 'repay', { kind: 'card' })}>还款</button>` : ''}</div>${panel('draw')}${panel('repay', 'card')}`);
 	} else {
 		const o = cardOffer(b, day, cap);
@@ -378,7 +378,7 @@ export function carLoanButton(s: PlayerState, id: string, net: number, esc: Esc,
 	const o = carOffer(s.bank, dayOf(s.clock), bankCapacity(s), net);
 	const why = 'blocked' in o ? o.blocked : s.cash < o.down ? `首付需要 $${o.down}` : '';
 	const open = isOpen(form, 'carloan', undefined, id);
-	return `<button data-bank="form" data-bank-op="carloan" data-bank-id="${esc(id)}" data-bank-net="${Math.floor(net)}" aria-expanded="${open}" ${why ? `disabled title="${esc(why)}"` : ''}>${'blocked' in o ? '车贷' : `车贷 · 首付 $${o.down}`}</button>`;
+	return `<button data-bank="form" data-bank-op="carloan" data-bank-id="${esc(id)}" data-bank-net="${Math.floor(net)}" aria-expanded="${open}" ${why ? `disabled title="${esc(why)}"` : ''}>${'blocked' in o ? '车贷' : `车贷 · 首付 $${o.down}，每周 $${o.pay}`}</button>${why ? `<small class="btn-why">${esc(why)}</small>` : ''}`;
 }
 
 /** 家具的「先买后付」按钮 */
@@ -388,7 +388,7 @@ export function bnplButton(s: PlayerState, id: string, net: number, esc: Esc, fo
 	if (amt <= 0) return '';
 	const why = bnplBlocked(s.bank, dayOf(s.clock)) ?? (s.cash < first ? `第一期需要 $${first}` : '');
 	const open = isOpen(form, 'bnpl', undefined, id);
-	return `<button data-bank="form" data-bank-op="bnpl" data-bank-id="${esc(id)}" data-bank-net="${Math.floor(net)}" aria-expanded="${open}" ${why ? `disabled title="${esc(why)}"` : ''}>分 ${BANK.bnplParts} 期</button>`;
+	return `<button data-bank="form" data-bank-op="bnpl" data-bank-id="${esc(id)}" data-bank-net="${Math.floor(net)}" aria-expanded="${open}" ${why ? `disabled title="${esc(why)}"` : ''}>分 ${BANK.bnplParts} 期</button>${why ? `<small class="btn-why">${esc(why)}</small>` : ''}`;
 }
 
 /** 车行、家具那一行下面展开的面板（不是这一行的就返回空） */
