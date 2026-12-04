@@ -19,6 +19,8 @@ const make = (over: Partial<PlayerState> = {}): PlayerState => ({ ...createChara
 const job = { career: 'barista', loc: 'perth', level: 0, shifts: 6, good: 4, lastDay: 3 };
 const pet = (bond: number, board: { loc: string; until: number } | null = null) => ({ kind: 'dog', name: '豆豆', from: 'shelter' as const, since: 0, bond, fedDay: 0, playDay: -1, walkDay: -1, vetDay: 0, board });
 const kinds = (gs: Goal[]) => gs.map((g) => g.kind);
+/** 手续都办到「现在没有能着手的」（v149 起头两周手续排在主线后面）：给只测别的目标排序的用例 */
+const settled = (): Partial<PlayerState> => { const b = make(); return { papers: { phone: { at: 0, ready: 0 }, 'transit-wa': { at: 0, ready: 0 } }, bank: { ...b.bank, open: true }, tax: { ...b.tax, tfn: 0 } }; };
 
 test('候选目标：每一类最多一条，id 稳定且不重复，完成度在 0–99，「去哪做」指向真的页面', () => {
 	const s = make({ job, pet: pet(52), respect: 18, study: { 'english-class': { n: 4, day: 2 } }, home: { type: 'flat', loc: 'perth', furniture: {} } });
@@ -59,7 +61,7 @@ test('各类目标的内容和别处显示的是同一个数', () => {
 	const near = [...gaps].sort((a, b) => a.gap - b.gap)[0];
 	assert.equal(by.skill.id, `skill:${near.k}:${near.v}`);
 	assert.equal(by.skill.pct, Math.round((s.skills[near.k] / near.v) * 100));
-	assert.deepEqual(by.skill.go, { tab: 'me', metab: 'overview' });
+	assert.deepEqual(by.skill.go, { tab: 'me', metab: 'overview', card: 'skills' }, '跳过去以后滚到能力卡');
 	// 学业、宠物、等级
 	assert.match(by.study.detail, /还差 6 次课/);
 	assert.equal(by.study.pct, 40);
@@ -102,7 +104,7 @@ test('没有的就不出：没工作没有升职，没宠物、寄养中不主�
 });
 
 test('挑三个：钉住的排第一，主线一定在，其余按完成度从高到低；同一类不出两条', () => {
-	const s = make({ job, pet: pet(52), respect: 18, study: { 'english-class': { n: 9, day: 2 } } });
+	const s = make({ job, pet: pet(52), respect: 18, study: { 'english-class': { n: 9, day: 2 } }, ...settled() });
 	const all = goalCandidates(s, WORLD);
 	assert.equal(GOALS_SHOWN, 3, '卡片标题、更新日志和文档写的都是三个');
 	assert.ok(all.length > GOALS_SHOWN, '前提：候选比要显示的多');
@@ -124,7 +126,7 @@ test('挑三个：钉住的排第一，主线一定在，其余按完成度从�
 	assert.deepEqual(nextGoals(s, WORLD, 'no-such-goal').map((g) => g.id), top.map((g) => g.id));
 	assert.deepEqual(nextGoals(s, WORLD, 'skill:nonsense:5').map((g) => g.id), top.map((g) => g.id));
 	// 候选不足三个：有几个出几个
-	const few = nextGoals(make({ respect: 9999, story: { ch: STORY.length, done: {} } as never }), WORLD);
+	const few = nextGoals(make({ respect: 9999, story: { ch: STORY.length, done: {} } as never, ...settled() }), WORLD);
 	assert.ok(few.length < GOALS_SHOWN);
 });
 
@@ -224,4 +226,34 @@ test('目标卡和追踪条：每行一个去做的按钮和一个钉住按钮�
 	assert.match(strip, /^<button class="goal-track" data-goal-go="place" data-goal-drawer="work" aria-label="升职 升到咖啡师 60%，钉住的目标。还差：再上 2 班">/);
 	assert.match(strip, /<span class="goal-tag">升职<\/span><span class="track-title">升到咖啡师<\/span><span class="track-pct">60%<\/span>/);
 	assert.match(trackStrip(g, esc), /data-goal-go="me" data-goal-metab="overview"/);
+});
+
+test('v149 手续目标：下一件该办的进候选；落地头两周排在主线后面；要去别处办的带地点；办好了算完成，不适用的算做不了', () => {
+	const s = make({ clock: 10 * 60 });
+	const g = goalCandidates(s, WORLD).find((x) => x.kind === 'paper')!;
+	assert.ok(g, '有手续目标');
+	assert.equal(g.id, 'paper:phone');
+	assert.equal(g.tag, '手续');
+	assert.deepEqual(g.go, { tab: 'place', drawer: 'papers' });
+	assert.match(g.detail, /^清单 0\/\d+ · /);
+	assert.equal(g.place, 'perth', '在珀斯就能办');
+	const day0 = nextGoals(s, WORLD);
+	assert.deepEqual(kinds(day0).slice(0, 2), ['story', 'paper'], '头两周：主线后面就是手续');
+	const later = make({ clock: 20 * 1440 + 600, respect: 18 });
+	const cands = goalCandidates(later, WORLD);
+	const byPct = [cands.find((x) => x.kind === 'story'), ...cands.filter((x) => x.kind !== 'story').sort((a, b) => b.pct - a.pct)].slice(0, GOALS_SHOWN);
+	assert.deepEqual(nextGoals(later, WORLD).map((x) => x.id), byPct.map((x) => x!.id), '两周后和其他目标一样按完成度排');
+	assert.notEqual(kinds(nextGoals(later, WORLD))[1], 'paper', '一件没办（完成度 0）时不再挤在主线后面');
+	const island = goalCandidates(make({ loc: 'rottnest', clock: 600 }), WORLD).find((x) => x.kind === 'paper')!;
+	assert.equal(island.place, 'fremantle', '岛上办不了手机卡：路标指弗里曼特尔');
+	assert.match(goalsCard([island], '', esc), /data-goal-go="place" data-goal-drawer="papers" data-goal-loc="fremantle"/);
+	const phoned = make({ clock: 600, papers: { phone: { at: 0, ready: 0 } } });
+	assert.equal(goalState(phoned, WORLD, 'paper:phone'), 'done');
+	assert.equal(goalById(phoned, WORLD, 'paper:phone'), undefined);
+	assert.equal(goalState(s, WORLD, 'paper:phone'), 'active');
+	assert.equal(goalState(s, WORLD, 'paper:transit-sa'), 'gone', '西澳的人不用办南澳交通卡');
+	assert.equal(goalState(s, WORLD, 'paper:no-such'), 'gone');
+	const pinned = nextGoals(make({ clock: 600, papers: { phone: { at: 0, ready: 0 } } }), WORLD, 'paper:address');
+	assert.equal(pinned[0].id, 'paper:address', '钉住的手续排第一，哪怕现在办不了');
+	assert.equal(kinds(pinned).filter((k) => k === 'paper').length, 1, '同类不出两条');
 });
