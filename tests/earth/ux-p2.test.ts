@@ -55,7 +55,7 @@ test('页面接上了：查找表按需加载（不进首屏），下好后补�
 	assert.match(PAGE, /function paint\(el: HTMLElement, html: string\) \{\n\t*if \(setHtml\(el, html\)\) emo\?\.emojify\(el\);/);
 	for (const w of ["paint($('hud')", "paint($('panel'), html)", 'paint(modal, `<div class="sheet drawer"']) assert.ok(PAGE.includes(w), w);
 	assert.equal((PAGE.match(/paint\(modal, `<div class="sheet" role="dialog"/g) ?? []).length, 2, '事件和结果页');
-	assert.match(PAGE, /el\.textContent = msg;\n\t*emo\?\.emojify\(el\);/, '提示条');
+	assert.match(PAGE, /else el\.textContent = msg;\n\t*el\.classList\.toggle\('has-go', !!go\);\n\t*emo\?\.emojify\(el\);/, '提示条');
 	assert.match(PAGE, /#app img\.emo, #modal img\.emo, #toast img\.emo \{[^}]*width: 1\.2em; height: 1\.2em;/);
 });
 
