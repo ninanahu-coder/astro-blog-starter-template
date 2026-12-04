@@ -9,11 +9,9 @@ import type { PlayerState } from '../core/types.ts';
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-AU')}`;
 
-/** 单价显示：$1 以上保留两位小数，更便宜的保留 4 位有效数字（虚拟币可能跌到几分钱） */
-export function fmtPrice(p: number): string {
-	if (!(p > 0) || !Number.isFinite(p)) return '—';
-	return p >= 1 ? `$${p.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${Number(p.toPrecision(4))}`;
-}
+/** 单价显示：写法在 core/invest.ts，结算消息也用同一个 */
+export { fmtPrice } from '../core/invest.ts';
+import { fmtPrice } from '../core/invest.ts';
 
 /** 涨跌幅文字，带正负号，一位小数 */
 export function fmtChange(from: number, to: number): string {
