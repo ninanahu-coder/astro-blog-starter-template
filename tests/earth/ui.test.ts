@@ -2092,7 +2092,7 @@ test('界面：落地清单（合并 main 后在「在这里」的抽屉里）�
 		},
 	});
 	assert.match(place, /data-drawer="papers"[^>]*>[\s\S]*?落地清单[\s\S]*?\d+\/\d+ 办好/, '抽屉摘要写进度');
-	assert.match(before, /<div class="card"><p class="paper-prog"><b>\d+\/\d+<\/b> 办好<span class="bar" aria-hidden="true"><i style="width:\d+%"><\/i><\/span><\/p>/, '抽屉里直接展开，不再折叠一层；进度条');
+	assert.match(before, /<div class="card papers"><p class="paper-prog"><b>\d+\/\d+<\/b> 办好<span class="bar" aria-hidden="true"><i style="width:\d+%"><\/i><\/span><\/p>/, '抽屉里直接展开，不再折叠一层；进度条');
 	assert.ok(!before.includes('🛂 落地清单</h3>'), '抽屉头已经写了名字，里面不重复');
 	assert.match(before, /以官方为准：<a href="https:\/\/www\.acma\.gov\.au\/id-checks-prepaid-mobiles" target="_blank" rel="noopener">/);
 	assert.match(before, /<div class="paper-next"><span class="lbl">下一件<\/span>[\s\S]*?📱 办手机卡[\s\S]*?data-paper="phone">办理 · \$10<\/button>/, 'v149：第一件放在「下一件」块里，按钮直接办');

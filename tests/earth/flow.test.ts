@@ -78,9 +78,9 @@ test('数字输入：取消不提示；「1,000」「$500」能认；「两千�
 	for (const bad of ['', '两千', '1.5k', 'abc', '-5']) assert.ok('err' in parseAmount(bad), bad);
 	assert.match((parseAmount('0') as { err: string }).err, /至少是 1/);
 	assert.match((parseAmount('10', { max: 7, what: '寄养天数', example: 3 }) as { err: string }).err, /寄养天数要在 1–7 之间/);
-	// 页面：寄养、提前还房贷、理财、银行都走 parseAmount，写错有提示
-	assert.equal((PAGE.match(/parseAmount\(prompt\(/g) ?? []).length, 4);
-	assert.match(PAGE, /const ask = \(q: string, def: number\) => \{ const r = parseAmount\(prompt\(q, String\(def\)\)\); if \('err' in r\) toast\(r\.err, true\);/);
+	// 页面：寄养、提前还房贷、理财都走 parseAmount，写错有提示；银行（v145 起）改成原地展开的面板，不再弹 prompt
+	assert.equal((PAGE.match(/parseAmount\(prompt\(/g) ?? []).length, 3);
+	assert.doesNotMatch(PAGE, /const ask = \(q: string, def: number\) => \{ const r = parseAmount\(prompt\(q, String\(def\)\)\);/);
 	assert.doesNotMatch(PAGE, /if \(!Number\.isInteger\(days\) \|\| days < 1 \|\| days > PET\.boardMaxDays\) return;/);
 });
 
@@ -106,7 +106,9 @@ test('禁用原因看得见：whyLine 去重、转义；厨房、我的店写在
 	assert.deepEqual(labeledWhy([['做', '要在住处'], ['请客', '今天请过了']], '要在住处'), ['请客：今天请过了']);
 	// 车贷、先买后付的原因 main 已经写在按钮下面（btn-why），用那边的
 	const market = readFileSync(new URL('../../src/game/ui/market.ts', import.meta.url), 'utf8');
-	assert.match(market, /<small> \$\{why \? esc\(why\) : `挂单费 \$\$\{fee\}`\}<\/small>/);
+	// v145 交易所改版后按钮里的说明换成「卖出到手 / 现在付挂单费」（sub），禁用时仍换成原因
+	assert.match(market, /<small>\$\{why \? esc\(why\) : sub\}<\/small>/);
+	assert.match(market, /现在付挂单费 \$\$\{fee\}/);
 	assert.match(PAGE, /small\.muted\.why \{ display: block;/);
 });
 
