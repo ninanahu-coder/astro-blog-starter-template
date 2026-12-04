@@ -1,4 +1,4 @@
-// v125：今日日程的界面判断（摘要、每行的下一步、自动展开、会错过上班的确认、顶栏熬夜提示）
+// v126：今日日程的界面判断（摘要、每行的下一步、自动展开、会错过上班的确认、顶栏熬夜提示）
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCharacter } from '../../src/game/core/character.ts';
