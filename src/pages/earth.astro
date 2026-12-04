@@ -1003,6 +1003,15 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.visa-disclaimer { margin-top: 10px; font-size: 12px; }
 			#tabs button { position: relative; }
 			#tabs .badge { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--warm); color: var(--warm-ink); font-size: 12px; line-height: 18px; text-align: center; }
+			#modal .ev-chosen { margin: 0; font-size: 14px; color: var(--dim); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+			#modal .ev-prev { padding: 10px 12px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); display: flex; flex-direction: column; gap: 6px; }
+			#modal .ev-prev small { color: var(--dim); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+			#modal .ev-prev p { margin: 0; font-size: 15px; line-height: 1.55; }
+			#modal .ev-follow { padding: 10px 12px; border-radius: 12px; border: 1.5px dashed var(--rule); display: flex; flex-direction: column; gap: 4px; }
+			#modal .ev-follow p { margin: 0; font-size: 15px; line-height: 1.5; }
+			#modal .ev-follow small { color: var(--dim); font-size: 12px; }
+			#modal .choice.picked { outline: 2px solid var(--primary); outline-offset: -2px; }
+			.followups ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.5; }
 			#modal .ach-line { margin: 0; font-size: 15px; font-weight: 700; color: var(--tint-cost-ink); }
 			button.wide { display: block; width: 100%; margin-top: 10px; min-height: 52px; font-size: 16px; }
 			.section-title { margin: 8px 2px -2px; font-size: 14px; font-weight: 700; color: var(--text2); }
@@ -1291,6 +1300,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import type { OnboardPage } from '../game/data/onboard.ts';
 			import { growOf, recapFor, recapLog } from '../game/core/recap.ts';
 			import { receiptBody, receiptLines } from '../game/ui/receipt.ts';
+			import type { FlowData, Verdict } from '../game/ui/event-flow.ts';
+			import { VENUE_TYPES } from '../game/data/venues.ts';
+			import { SEASONS } from '../game/core/time.ts';
 			import { fmtHalf } from '../game/ui/numfmt.ts';
 			import { careerGuideHtml } from '../game/ui/career-guide.ts';
 			import { handoffFor, handoffHtml } from '../game/ui/handoff.ts';
@@ -3620,6 +3632,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					${dailyCard ? dailyStrip(s.daily.streak, DAILY.cap, dailyCard, dailyReward(s.daily.streak + 1), esc) : ''}${needsCard(s)}
 					${healthCard(s)}
 					${resultStrip()}
+					${followupsHtml(s)}
 					${nextCard(s, !!homeHere && !s.flatshare.sublet, !!workHere && !shiftWhy)}
 					${dayOf(s.clock) >= 1 ? goalsCard(nextGoals(s, region, pinnedOf(s)), pinnedOf(s), esc) : '' /* 第 1 天今天页最多 6 张卡（ux-p1.md）：目标卡第 2 天起出现 */}
 					${wishCard()}
@@ -4457,13 +4470,30 @@ const cardLines = guilloche(400, 260, 14, 9);
 			}
 
 			// 事件选完后的结果页（在弹窗里），点「继续」关闭；只在本机内存里
-			let eventResult: { title: string; icon: string; text: string; delta: { text: string; up: boolean }[]; ach: string[] } | null = null;
+			// from：结果属于哪个事件；choice：选了哪一项；verdict：检定 / 运气的结果；follow：这一步解锁的后续（链式事件）
+			let eventResult: { from: string; title: string; icon: string; text: string; choice: string; verdict: Verdict | null; follow: string[]; delta: { text: string; up: boolean }[]; ach: string[] } | null = null;
 			// 弹窗里现在显示的是哪一页（结果对象，或「事件 id@时刻」）：内容换了才移焦点，同一页重画（后台同步）不抢焦点
 			let modalShown: unknown = null;
+			// 刚点了第几个选项、还在等服务器结算（null 为没有）
+			let picking: number | null = null;
+			// 事件流程文案（检定结果、后续提示）按需下载，不进首屏：弹出事件时就开始下，选完时一般已经到了
+			let flowMod: typeof import('../game/ui/event-flow.ts') | null = null;
+			let flowLoading: Promise<typeof import('../game/ui/event-flow.ts') | null> | null = null;
+			const flowData = (): FlowData => ({ events: EVENTS, venueTypes: VENUE_TYPES, weathers: WEATHERS, seasons: SEASONS, skills: SKILL_META });
+			function loadFlow() {
+				return (flowLoading ??= import('../game/ui/event-flow.ts').then((m) => (flowMod = m)).catch(() => { flowLoading = null; return null; }));
+			}
 			// 页面比服务端旧（adopt 里判断）。stalePage：发现过，提示刷新；staleBlocked：现在这份存档卡在不认识的事件上；staleSnooze：玩家点了「稍后」
 			let stalePage = false;
 			let staleBlocked = false;
 			let staleSnooze = false;
+			/** 今天页「还没完的事」：有挂着的后续才去下载流程文案，下完再画一次 */
+			function followupsHtml(s: PlayerState): string {
+				if (!Object.keys(s.evMem?.open ?? {}).length) return '';
+				if (flowMod) return flowMod.followupCard(flowData(), s, region, esc);
+				void loadFlow().then((m) => { if (m && tab === 'place') renderPanel(); });
+				return '';
+			}
 			// 系统返回（安卓返回键、iPhone 边缘右滑，v128）：抽屉、事件结果页开着时，先关掉它，不直接离开游戏。
 			// 打开时往历史里压一层；用按钮关掉时把这一层退掉（自己退的那次 popstate 不处理）
 			let backLayer = false;
@@ -4499,9 +4529,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const r = eventResult;
 					paint(modal, `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ev-title">
 						<div class="ev-hero"><span class="ev-stamp${modalShown !== r ? ' fresh' : ''}">结果</span><h2 id="ev-title">${r.icon} ${esc(r.title)}</h2></div>
-						<div class="ev-body"><p>${esc(r.text)}</p>
+						<div class="ev-body">${r.choice ? `<p class="ev-chosen">你选了：${esc(r.choice)}${r.verdict ? ` <span class="pill ${r.verdict.good ? 'up' : 'bad'}">${esc(r.verdict.text)}</span>` : ''}</p>` : ''}<p>${esc(r.text)}</p>
 						${r.delta.length ? `<div class="pills">${r.delta.map((x) => `<span class="pill ${x.text.startsWith('用时') ? '' : x.up ? 'up' : 'bad'}">${esc(x.text)}</span>`).join('')}</div>` : ''}
 						${r.ach.length ? `<p class="ach-line">🏅 达成成就：${r.ach.map(esc).join('、')}</p>` : ''}
+						${r.follow.length ? `<div class="ev-follow" role="note"><b>📌 这件事还没完</b>${r.follow.map((f) => `<p>${esc(f)}</p>`).join('')}<small>今天页「还没完的事」里随时能看到</small></div>` : ''}
 						<button class="primary" data-result-close>继续</button></div></div>`);
 					modal.classList.remove('hidden');
 					game.inert = true;
@@ -4603,11 +4634,14 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const loc = getLocation(region, s.loc);
 				// 成功率：检定分 + 随机 0–60 ≥ 难度（和引擎同一个公式，只用于显示）
 				const odds = (skill: Parameters<typeof checkScore>[1], dc: number) => Math.round(Math.max(0, Math.min(1, (checkScore(s, skill).total + 60 - dc) / 60)) * 100);
+				void loadFlow();
 				const img = cgi['event:' + ev.id];
 				const key = `${ev.id}@${s.clock}`;
+				// 同一场景的下一幕（结果里写了 then）：上一幕的结果没单独弹，放在这一幕上面，免得玩家没看到刚才发生了什么
+				const prev = eventResult && eventResult.from !== ev.id ? eventResult : null;
 				paint(modal, `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ev-title">
-					<div class="ev-hero">${img ? `<img src="${esc(img)}" alt="" loading="lazy" /><span class="ai-tag">AI 生成示意</span>` : loc ? `${sceneSvg({ phase: skyPhase(loc, s.clock), weather: weatherAt(s).id, kind: loc.kind, tags: loc.tags, noFigure: true })}<i class="ev-shade"></i>` : ''}<span class="ev-stamp${modalShown !== key ? ' fresh' : ''}">${loc ? `到达 ${esc(loc.name)} · ${formatClock(s.clock).split(' ')[1]}` : '事件'}${weatherAt(s).closesSea ? ' · 风暴天' : ''}</span><h2 id="ev-title">${ev.icon} ${esc(ev.title)}</h2></div>
-					<div class="ev-body"><p>${esc(ev.text)}</p>
+					<div class="ev-hero">${img ? `<img src="${esc(img)}" alt="" loading="lazy" /><span class="ai-tag">AI 生成示意</span>` : loc ? `${sceneSvg({ phase: skyPhase(loc, s.clock), weather: weatherAt(s).id, kind: loc.kind, tags: loc.tags, noFigure: true })}<i class="ev-shade"></i>` : ''}<span class="ev-stamp${modalShown !== key ? ' fresh' : ''}">${prev ? '接着' : ev.locked ? '后续' : loc ? `到达 ${esc(loc.name)}` : '事件'}${loc ? ` · ${formatClock(s.clock).split(' ')[1]}` : ''}${weatherAt(s).closesSea ? ' · 风暴天' : ''}</span><h2 id="ev-title">${ev.icon} ${esc(ev.title)}</h2></div>
+					<div class="ev-body">${prev ? `<div class="ev-prev"><small>刚才 · ${esc(prev.title)}</small><p>${esc(prev.text)}</p>${prev.delta.length ? `<div class="pills">${prev.delta.map((x) => `<span class="pill ${x.text.startsWith('用时') ? '' : x.up ? 'up' : 'bad'}">${esc(x.text)}</span>`).join('')}</div>` : ''}</div>` : ''}<p>${esc(ev.text)}</p>
 					<div class="list">${(() => { let lit = false; return ev.choices.map((c, i) => {
 						const poor = !!c.cost && c.cost > s.cash;
 						const stormBlocked = c.exposed === 'sea' && !!weatherAt(s).closesSea;
@@ -4621,7 +4655,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						// 第一个能选的选项高亮（第一项钱不够或风暴下不了海时，顺延到下一个能选的）
 						const first = !poor && !stormBlocked && !lit;
 						if (first) lit = true;
-						return `<button class="row choice${first ? ' first' : ''}" data-choice="${i}"${poor || stormBlocked ? ' disabled' : ''}><span class="label">${esc(choiceLabel(c))}</span>${pills ? `<span class="pills">${pills}</span>` : ''}</button>`;
+						return `<button class="row choice${first ? ' first' : ''}${picking === i ? ' picked' : ''}" data-choice="${i}"${poor || stormBlocked ? ' disabled' : ''}${picking === i ? ' aria-busy="true"' : ''}><span class="label">${esc(choiceLabel(c))}</span>${pills ? `<span class="pills">${pills}</span>` : ''}</button>`;
 					}).join(''); })()}</div></div></div>`);
 				modal.classList.remove('hidden');
 				// 弹窗打开期间背后的页面不可点、不可聚焦；换成一个新事件时（刚打开或接着下一个）把焦点移到第一个能选的选项
@@ -5214,16 +5248,24 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const fixed = choice && !choice.check && choice.risk === undefined ? Math.max(0, -(choice.ok.fx.cash ?? 0)) : 0;
 					const cost = (choice?.cost ?? 0) + fixed;
 					if (choice && cost && !confirmLowCash(`选择「${choice.label}」`, cost)) return;
-					act({ t: 'event', choice: +d.choice }).then((r) => {
+					const before = state;
+					// 等服务器结算时，点中的那一项先亮起来，看得出点到了哪个
+					picking = +d.choice;
+					renderEvent();
+					act({ t: 'event', choice: +d.choice }).then(async (r) => {
+						picking = null;
 						if (r) {
 							lastOutcome = r.msg;
-							if (ev) eventResult = { title: ev.title, icon: ev.icon, text: r.msg, delta: lastDelta, ach: lastAch };
+							const after = state;
+							const delta = lastDelta, ach = lastAch;
+							const m = await loadFlow(); // 下载失败也照常显示结果，只是少了检定和后续那两行
+							if (ev && choice) eventResult = { from: ev.id, title: ev.title, icon: ev.icon, text: r.msg, choice: choiceLabel(choice), verdict: m?.choiceVerdict(flowData(), choice, r.msg) ?? null, follow: m && before && after ? m.newFollowups(flowData(), before, after, region).map(m.followupText) : [], delta, ach };
 							// 从「附近」发起的（到站、店里做事、抵达城市）处理完回「附近」；接连又出了事件就等最后一个处理完
 							const back = eventReturn;
 							if (!state?.pending) eventReturn = null;
 							tab = back ?? 'place';
-							render();
 						}
+						render();
 					});
 				}
 				else if ('resultClose' in d) { eventResult = null; renderEvent(); }
