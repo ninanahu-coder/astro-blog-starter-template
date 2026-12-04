@@ -99,11 +99,16 @@ export function cueAfter(r: { ok: boolean; ach?: boolean; levelUp?: boolean; tra
 /** 总音量三档对应的倍数 */
 export const MASTER: Record<VolumeLevel, number> = { low: 0.5, mid: 1, high: 1.6 };
 
-export interface Channels { sfx: boolean; ambience: boolean; music: boolean; volume: VolumeLevel }
+/** mute：顶栏一键静音（各开关保持不变）；duck：弹窗开着时把环境音、音乐压低，让事件那一声和文字更突出 */
+export interface Channels { sfx: boolean; ambience: boolean; music: boolean; volume: VolumeLevel; mute?: boolean; duck?: boolean }
+
+/** 压低时环境音、音乐剩下的比例 */
+export const DUCK = 0.3;
 
 /** 各分轨的增益（纯函数）：关掉的是 0；总音量不认识的档按「中」 */
 export function channelGains(c: Channels) {
-	return { master: MASTER[c.volume] ?? 1, sfx: c.sfx ? 1 : 0, ambience: c.ambience ? 1 : 0, music: c.music ? 1 : 0 };
+	const bed = c.duck ? DUCK : 1;
+	return { master: c.mute ? 0 : MASTER[c.volume] ?? 1, sfx: c.sfx ? 1 : 0, ambience: c.ambience ? bed : 0, music: c.music ? bed : 0 };
 }
 
 /** 混音台：总线 → 扬声器；提示音、环境音、音乐三条分轨接到总线上 */

@@ -9,7 +9,7 @@ import { CLAIM_LOADING, CLAIM_WINDOW, CLAIMS_MAX, COVER_AHEAD_MAX, getPolicy, LO
 import { EVENTS } from '../../src/game/data/events.ts';
 import { validateEvents } from '../../src/game/core/event-rules.ts';
 import { WA } from '../../src/game/data/wa.ts';
-import { insuranceCard } from '../../src/game/ui/insurance.ts';
+import { choiceLosses, EXPIRING_DAYS, insuranceCard, insuranceReminder, LAPSED_DAYS, lossPills, policyStatus } from '../../src/game/ui/insurance.ts';
 import { actionCats } from '../../src/game/core/tally.ts';
 import { readFileSync } from 'node:fs';
 import type { Cover, LossKind, PlayerState } from '../../src/game/core/types.ts';
@@ -265,18 +265,92 @@ test('存档清洗：旧存档缺字段给 {}；坏值、未知保单、强制�
 	assert.deepEqual(sanitizeState(once), once);
 });
 
-test('保险卡：插进 HTML 的文字都经过 esc；能买的有按钮，买不了的按钮禁用并写原因；没车不显示 CTP', () => {
+test('保险卡：插进 HTML 的文字都经过 esc；没车的车险收进「用不上」不占按钮；在保的排前面；按钮写价格；没车不显示 CTP', () => {
 	const marks: string[] = [];
 	const esc = (v: unknown) => { marks.push(String(v)); return String(v).replace(/[&<>"']/g, ''); };
 	const html = insuranceCard(make({ vehicle: 'none', cover: {} }), false, esc);
 	assert.ok(!html.includes('CTP'));
-	assert.match(html, /data-insure="travel"/);
+	assert.match(html, /现在没有任何保险/);
+	assert.match(html, new RegExp(`data-insure="travel"[^>]*>投保 \\$${getPolicy('travel')!.premium}<`));
 	assert.ok(!html.includes('data-insure="health"'));
-	assert.match(html, /data-insure="car-comp" disabled title="你没有车。"/);
+	assert.ok(!html.includes('data-insure="car-comp"'), '没车时车险不出按钮');
+	assert.match(html, /<details[^>]*><summary[^>]*>现在用不上的保险（3）<\/summary>[\s\S]*买车后能买/);
 	for (const p of POLICIES.filter((x) => !x.compulsory)) assert.ok(marks.includes(p.desc), `${p.id} 的说明没过 esc`);
 	const withCar = insuranceCard(make({ cover: { 'car-comp': cov(0, 30) } }), true, (v) => String(v));
 	assert.match(withCar, /CTP/);
-	assert.match(withCar, /保障中，到第 \d+ 天/);
+	assert.match(withCar, /1 份在保/);
+	assert.match(withCar, /还剩 20 天/);
+	assert.match(withCar, /续保 \$156/);
+	assert.match(withCar, /续一期保到第 58 天/);
+	assert.ok(withCar.indexOf('data-insure="car-comp"') < withCar.indexOf('data-insure="car-tpp"'), '在保的排前面');
+	assert.match(withCar, /有住处后能买/, '没住处时租客险收进折叠');
+	// 钱不够：按钮禁用并写原因
+	assert.match(insuranceCard(make({ cash: 1, cover: {} }), true, (v) => String(v)), /data-insure="car-tpp" disabled title="需要 \$40"/);
+	// 快到期写进总结；出过险写加价
+	const soon = insuranceCard(make({ cover: { 'car-comp': cov(0, D + 2, [D - 1]) } }), true, (v) => String(v));
+	assert.match(soon, /车辆全险快到期/);
+	assert.match(soon, /出险加价 \+20%/);
+	assert.match(soon, /近一年理赔 1 次/);
+	assert.match(insuranceCard(make({ cover: { 'car-comp': cov(0, D + 1) } }), true, (v) => String(v)), /今天是最后一天/);
+	// 刚买、还在等待期：总结不能说「没有任何保险」
+	const waiting = insuranceCard(make({ cover: { 'car-comp': cov(D + 2, D + 30) } }), true, (v) => String(v));
+	assert.match(waiting, /0 份在保 · 1 份等待生效/);
+	assert.match(waiting, /2 天后生效/);
+});
+
+test('保单状态：在保还剩几天（含今天）、等待生效、过期、没买；下一期保到哪天和 extendCover 一致', () => {
+	const st = (c: Cover | undefined) => policyStatus(make({ cover: c ? { 'car-comp': c } : {} }), comp, D);
+	assert.deepEqual([st(cov(0, D + 5)).kind, st(cov(0, D + 5)).days], ['active', 5]);
+	assert.deepEqual([st(cov(0, D + 1)).kind, st(cov(0, D + 1)).days], ['active', 1], '今天是最后一天');
+	assert.deepEqual([st(cov(D + 2, D + 30)).kind, st(cov(D + 2, D + 30)).days], ['pending', 2]);
+	assert.deepEqual([st(cov(0, D)).kind, st(cov(0, D)).days], ['lapsed', 1], '昨天是最后一天');
+	assert.deepEqual([st(undefined).kind, st(undefined).price, st(undefined).loading], ['none', comp.premium, 0]);
+	assert.equal(st(cov(0, D + 5, [D])).loading, Math.round(CLAIM_LOADING.perClaim * 100));
+	for (const c of [cov(0, D + 5), cov(D + 2, D + 30), cov(0, D), undefined]) assert.equal(st(c).nextUntil, extendCover(c, comp, D).until, JSON.stringify(c));
+});
+
+test('今天页到期提醒：3 天内到期或刚过期 2 天内才出现，按钮直接续保；没车的车险、过期太久的不提醒', () => {
+	const esc = (v: unknown) => String(v);
+	assert.equal(insuranceReminder(make({ cover: {} }), true, esc), '');
+	assert.equal(insuranceReminder(make({ cover: { 'car-comp': cov(0, D + EXPIRING_DAYS + 1) } }), true, esc), '');
+	const due = insuranceReminder(make({ cover: { 'car-comp': cov(0, D + EXPIRING_DAYS) } }), true, esc);
+	assert.match(due, /3 天后到期/);
+	assert.match(due, /data-insure="car-comp"[^>]*>续保 \$156/);
+	assert.match(insuranceReminder(make({ cover: { 'car-comp': cov(0, D + 1) } }), true, esc), /今天是最后一天/);
+	const lapsed = insuranceReminder(make({ cover: { 'car-comp': cov(0, D - LAPSED_DAYS + 1) } }), true, esc);
+	assert.match(lapsed, /已经过期，现在出事要全额自付，重新买要等 2 天才生效/);
+	assert.match(lapsed, />投保 \$156</);
+	assert.equal(insuranceReminder(make({ cover: { 'car-comp': cov(0, D - LAPSED_DAYS) } }), true, esc), '', '过期 3 天不再提醒');
+	assert.equal(insuranceReminder(make({ vehicle: 'none', cover: { 'car-comp': cov(0, D + 1) } }), false, esc), '', '卖了车不催续车险');
+	const marks: string[] = [];
+	insuranceReminder(make({ cover: { 'car-comp': cov(0, D + 1) } }), true, (v) => { marks.push(String(v)); return String(v); });
+	assert.ok(marks.includes(comp.name), '保险名过 esc');
+});
+
+test('事件选项的保险标签：成功、失败两种结果里的损失都算、去重；有今天有效的保单写「有保险」，没有或还在等待期写「没保险」', () => {
+	const rear = EVENTS.find((e) => e.id === 'ins-rear-end')!.choices[0];
+	assert.deepEqual(choiceLosses(rear).sort(), ['collision', 'tpp']);
+	assert.deepEqual(choiceLosses({ label: 'x', ok: { text: '', fx: { loss: [{ kind: 'luggage', amount: 1 }] } }, fail: { text: '', fx: { loss: [{ kind: 'luggage', amount: 2 }] } } }), ['luggage']);
+	const esc = (v: unknown) => String(v);
+	const bare = lossPills(make({ cover: {} }), rear, esc);
+	assert.match(bare, /⚠ 自己的车撞坏没保险/);
+	assert.match(bare, /⚠ 赔别人的车和财物没保险/);
+	const tppOnly = lossPills(make({ cover: { 'car-tpp': cov(0, 30) } }), rear, esc);
+	assert.match(tppOnly, /🛡 赔别人的车和财物有保险（免赔 \$800）/);
+	assert.match(tppOnly, /⚠ 自己的车撞坏没保险/);
+	assert.match(lossPills(make({ cover: { 'car-comp': cov(D + 1, 40) } }), rear, esc), /⚠ 自己的车撞坏没保险/, '等待期内不算');
+	assert.equal(lossPills(make(), EVENTS.find((e) => !e.choices.some((c) => choiceLosses(c).length))!.choices[0], esc), '');
+});
+
+test('事件结果：出险时理赔结果接在结果文案后面告诉玩家，日志照样记', () => {
+	const s = make({ cover: { 'car-comp': cov(0, 30) }, pending: { eventId: 'ins-car-breakin' }, nextWeek: 999 });
+	const r = applyAction(s, WA, { t: 'event', choice: 0 });
+	assert.ok(r.ok, r.msg);
+	// 撬车损失 $700 不到全险免赔额 $800：结果里照样说清楚为什么自己付
+	assert.match(r.msg, /^警察给了一个报案号.*。 车被撬被偷 \$700：没超过车辆全险的免赔额 \$800，自己付了。/);
+	assert.ok(r.state.journal.some((j) => /^车被撬被偷 \$700：没超过车辆全险的免赔额/.test(j.text)));
+	const bare = applyAction(make({ cover: {}, pending: { eventId: 'ins-car-breakin' }, nextWeek: 999 }), WA, { t: 'event', choice: 0 });
+	assert.match(bare.msg, /没有对口的保险，全部自己付/);
 });
 
 test('生涯统计和页面：保费按险种记到车 / 住房 / 出行；保险卡在「我 · 资产」里（合并 main 后复核）', () => {
@@ -290,4 +364,6 @@ test('生涯统计和页面：保费按险种记到车 / 住房 / 出行；保�
 	const assets = page.match(/assets: \[([^\]]*)\]/)?.[1] ?? '';
 	assert.match(assets, /'ins'/, '「我 · 资产」分页里有保险卡');
 	assert.match(page, /ins: insuranceCard\(s, /);
+	assert.match(page, /\$\{settleCard\(s\)\}\s*\$\{insuranceReminder\(s, /, '今天页在周结算预警后面放保险到期提醒');
+	assert.match(page, /lossPills\(s, c, esc\)/, '事件选项上有保险标签');
 });

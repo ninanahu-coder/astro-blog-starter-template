@@ -526,7 +526,7 @@ export class EarthWorld {
 		if (request.method !== 'POST') return json({ ok: false, msg: '请求无效' }, 405);
 		const ip = ipKey(request.headers.get('CF-Connecting-IP'));
 		const now = Date.now();
-		if (!this.saveRate.hit(ip, now)) return json({ ok: false, msg: '操作太频繁' }, 429);
+		if (!this.saveRate.hit(ip, now)) return json({ ok: false, msg: '点得太快了，歇几秒再点' }, 429);
 
 		// 边读边数：超过上限立刻停，不先把几十 MB 的请求体整个读进内存
 		const text = await readBounded(request, SAVE_BODY_MAX);
