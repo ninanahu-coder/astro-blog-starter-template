@@ -535,6 +535,28 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.needs-grid .need b.low { color: var(--low-ink); }
 			.needs-grid .need b.mid { color: var(--mid-ink); }
 			/* 「下一步」：主色底、白字，按钮反过来用卡片底色（草图样式）；上班计时卡仍是深色 */
+			/* 健康卡（v123）：流程条、病程条、推荐行 */
+			.care-ill { display: flex; gap: 10px; align-items: flex-start; }
+			.care-ill > div { flex: 1; min-width: 0; }
+			.care-ico { font-size: 26px; line-height: 1; }
+			.care-bar { margin-top: 6px; }
+			.care-bar i { background: var(--tint-green-ink); }
+			.care-blocks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+			.care-blocks .chip { background: var(--tint-amber); color: var(--tint-amber-ink); }
+			.care-steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 10px 0 0; }
+			.care-steps li { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 10px; background: var(--soft); font-size: 13px; color: var(--dim); }
+			.care-steps li small { display: block; font-size: 12px; margin-top: 2px; }
+			.care-steps li.st-done { background: var(--tint-green); color: var(--tint-green-ink); }
+			.care-steps li.st-now { background: var(--tint-blue); color: var(--tint-blue-ink); font-weight: 700; }
+			.care-steps li.st-skip { text-decoration: line-through; text-decoration-thickness: 1px; }
+			.care-steps li.st-skip small { text-decoration: none; }
+			.care-steps .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+			.care-tip { margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: var(--soft); }
+			.care-tip.urgent { background: var(--tint-red); color: var(--tint-red-ink); font-weight: 600; }
+			.care-rec { box-shadow: inset 0 0 0 2px var(--tint-blue-ink); border-radius: 12px; }
+			.care-badge { font-style: normal; font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--tint-blue); color: var(--tint-blue-ink); margin-left: 4px; }
+			.care-cover { margin-top: 8px; }
+			.care-cover summary { cursor: pointer; font-size: 13px; color: var(--dim); }
 			.next { background: var(--accent); color: var(--accent-ink); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
 			.next .lbl { font-size: 12px; font-weight: 600; letter-spacing: 1px; color: var(--accent-ink); }
 			.next h2 { margin: 0; font-size: 21px; }
@@ -1028,7 +1050,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { EVENTS } from '../game/data/events.ts';
 			import { dateLabel, period, PERIOD_IDS, WEEKDAYS, weekdayOf } from '../game/core/time.ts';
 			import { getWish } from '../game/core/wishes.ts';
-			import { coverOf, currentIllness, hoursLeft, rxPending } from '../game/core/health.ts';
+			import { coverOf, currentIllness } from '../game/core/health.ts';
+			import { afterCareLine, healthCardHtml, healthView, nearestCare, recommendCare } from '../game/ui/health-card.ts';
 			import { premiumFor } from '../game/core/insurance.ts';
 			import type { CareKind } from '../game/data/health.ts';
 			import { achievements, achReward, newAchievements } from '../game/core/achievements.ts';
@@ -2392,18 +2415,16 @@ const cardLines = guilloche(400, 260, 14, 9);
 					<svg viewBox="0 0 50 50" aria-hidden="true" focusable="false"><circle cx="25" cy="25" r="21" class="track"/><circle cx="25" cy="25" r="21" class="arc" stroke-dasharray="${ringDash(n.v)}" transform="rotate(-90 25 25)"/></svg>
 					${d ? `<i class="ring-delta ${d > 0 ? 'up' : 'down'}" aria-hidden="true">${d > 0 ? '+' : '−'}${Math.abs(d)}</i>` : ''}<b${d ? ` data-from="${n.v - d}"` : ''}>${n.v}</b><span><span aria-hidden="true">${n.icon}</span> ${n.name}</span>${n.v === min && min < 60 ? '<em class="lack">最缺</em>' : ''}</div>`; }).join('')}</div></div>`;
 			}
-			/** 健康卡（健康系统第 1 版）：生病时写病名、还要多久、不能做什么；生病或健康低于 70 时列出这里能做的就医（GP、药房、急诊）和自付金额 */
+			/** 健康卡（v123 改版，src/game/ui/health-card.ts）：推荐下一步、看医生 → 取药 → 休养的流程条、病程进度、每种就医的「标价 − 报销 = 自付」和能早几小时好；这里看不了病时给最近能看病的地方 */
 			function healthCard(s: PlayerState) {
 				const cur = currentIllness(s);
 				if (!cur && s.health >= 70) return '';
-				const cover = coverOf(s);
-				const LOAD: Record<string, string> = { heavy: '剧烈运动', sea: '下海', work: '上班' };
-				const head = cur ? `<p>${cur.def.icon} <b>${esc(cur.def.name)}</b> · 还要约 ${hoursLeft(s)} 小时${cur.def.blocks.length ? ` · 期间不能${cur.def.blocks.map((b) => LOAD[b]).join('、')}` : ''}</p><p class="muted">${esc(cur.def.desc)}${rxPending(s) ? ' 医生开了处方，尽快去药房取药。' : ''}</p>` : `<p>健康 ${Math.round(s.health)}，可以看看医生。</p>`;
-				const rows = careAt(s, region).map(({ care, out, blocked }) => `
-					<button class="row" data-care="${care.id}" ${blocked ? 'disabled' : ''}><span class="ico" aria-hidden="true">${care.icon}</span>
-					<span class="body">${esc(care.name)}<small>${esc(blocked ?? out.notes.join('，'))}</small></span><span class="meta"><b>${out.cost ? '$' + out.cost : '免费'}</b>${minutesLabel(out.minutes)}</span></button>`).join('');
-				return `<div class="card"><h3>${cur ? '生病了' : '身体'} <span class="chip">${esc(cover.name)}</span></h3>${head}${rows ? `<div class="list" style="margin-top:8px">${rows}</div>` : '<p class="muted" style="margin-top:6px">这里没有诊所和药房，去城镇或有医院的地方。</p>'}<p class="muted" style="margin-top:6px">${esc(cover.note)} 游戏里的简化，不是医疗建议。</p></div>`;
+				const offers = careAt(s, region);
+				const v = healthView(s, offers, cur, coverOf(s), offers.length ? null : nearestCare(region, s.loc));
+				return v ? healthCardHtml(v, esc, minutesLabel) : '';
 			}
+			/** 现在最该做的就医（「下一步」卡和就医后的提示共用） */
+			const careTipNow = (s: PlayerState) => recommendCare(s, careAt(s, region), currentIllness(s)?.def ?? null);
 			/** 四个快捷动作：从最缺的需求起，每项挑这里能补它最多、还没选过的事；有待处理事件或凑不够两个时不显示。只是快捷入口，下面的完整列表照旧 */
 			function quickActs(s: PlayerState) {
 				if (s.pending) return [];
@@ -2457,7 +2478,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const hr = Math.floor((s.clock % 1440) / 60);
 				const night = hr >= 22 || hr < 6;
 				const wishAct = s.wishes.map((id) => getWish(id)).flatMap((w) => (w && w.done.t === 'activity' ? w.done.ids.map((aid) => ({ w, act: open.find((x) => x.id === aid) })) : [])).find((x) => x.act);
-				if (v < 40) fixNeed();
+				const ill = currentIllness(s);
+				const tip = ill ? careTipNow(s) : null;
+				const tipOffer = tip ? careAt(s, region).find((x) => x.care.id === tip.kind) : undefined;
+				if (tip?.urgent && tipOffer) { title = `${ill!.def.icon} ${ill!.def.name}`; text = esc(tip.why); btn = `${esc(tipOffer.care.name)} · ${tipOffer.out.cost ? '$' + tipOffer.out.cost : '免费'} · ${minutesLabel(tipOffer.out.minutes)}`; attr = `data-care="${tip.kind}"`; }
+				else if (v < 40) fixNeed();
 				else if (short && canWork) { title = '周结算钱不够'; text = `还差 $${short.toLocaleString()}，正好在工作的地方，先上个班`; btn = '上班'; attr = 'data-job="work"'; }
 				else if (short && earner) { title = '周结算钱不够'; text = `还差 $${short.toLocaleString()}，在${esc(loc.name)}${esc(earner.name)}能挣一点`; suggestAct(earner); }
 				else if (v < 60) fixNeed();
@@ -4301,7 +4326,15 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.care) {
 					const offer = careAt(state, region).find((x) => x.care.id === d.care);
 					if (offer && !confirmLowCash(`接受${offer.care.name}`, offer.out.cost)) return;
-					act({ t: 'care', kind: d.care as CareKind }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
+					const before = state;
+					act({ t: 'care', kind: d.care as CareKind }).then((r) => {
+						if (!r) return;
+						// 引擎的消息后面接一句：病能早多久好、下一步该做什么（取药 / 休养）
+						const line = state ? afterCareLine(before, state, careTipNow(state)) : '';
+						lastOutcome = line ? `${r.msg} ${line}。` : r.msg;
+						toast(line ? `${r.msg.split('：')[0]}。${line}` : r.msg);
+						render();
+					});
 				}
 				else if (d.sell) act({ t: 'sell', item: d.sell }).then((r) => { if (r) { toast(r.msg); render(); } });
 				else if (d.act) {
