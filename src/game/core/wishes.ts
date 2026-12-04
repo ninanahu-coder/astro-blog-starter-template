@@ -44,7 +44,7 @@ export function wishMatches(w: WishDef, a: GameAction, before: PlayerState, afte
 		case 'npc': return a.t === 'npc' && d.acts.includes(a.act) && (!d.npc || a.npc === d.npc);
 		case 'job': return a.t === 'job' && a.op === 'work';
 		case 'home': return a.t === 'home' && d.ops.includes(a.op);
-		case 'course': return a.t === 'course';
+		case 'course': return a.t === 'course' || a.t === 'study'; // 学历课也算上课（v117：页面上两种按钮都叫「上课」）
 		case 'experience': return a.t === 'experience';
 		case 'buy': return a.t === 'buy' || (a.t === 'furniture' && a.op === 'buy');
 		case 'travel': return (a.t === 'travel' || a.t === 'gps') && after.loc !== before.loc;

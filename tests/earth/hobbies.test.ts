@@ -499,7 +499,7 @@ test('和同好一起做爱好算见过面：关系不因「好久没联系」�
 test('页面：成长页有「爱好」「收集册」卡，鱼获卡写最大尺寸（合并 main 后）', async () => {
 	const { readFileSync } = await import('node:fs');
 	const page = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
-	assert.match(page, /\['quests', 'daily', 'ach', 'titles', 'hobby', 'collect', /, '成长页卡片顺序：任务、成就、称号之后是爱好和收集册');
+	assert.match(page, /shelf: \['hobby', 'collect', /, '成长页的收藏分页（v121）：爱好和收集册排最前');
 	assert.match(page, /hobby: hobbyLv,\n\t*collect: colHtml,/);
 	assert.match(page, /\$\{s\.hobby\.best\[f\.id\] \? `最大 \$\{s\.hobby\.best\[f\.id\]\} cm · ` : ''\}\$\{esc\(f\.desc\)\}/, '鱼获卡写最大尺寸');
 });

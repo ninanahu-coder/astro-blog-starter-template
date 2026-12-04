@@ -15,6 +15,7 @@ import { weatherAt } from './weather.ts';
 import { logWork, visaBlocked } from './visa.ts';
 import { illnessBlock } from './health.ts';
 import { copyTally, tallyCash } from './tally.ts';
+import { recordBiz as taxBiz, tfnState } from './tax.ts';
 import { workStopped } from './disasters.ts';
 import { clamp100 } from './character.ts';
 import type { ActionResult, Effect, GameLocation, PlayerState, Region, ShopState, Where } from './types.ts';
@@ -69,6 +70,7 @@ export function licenseOffers(state: PlayerState): LicenseOffer[] {
 		const blocked = valid
 			? '已有，还在有效期内'
 			: state.pending ? '先处理眼前的事件'
+				: lic.id === 'abn' && tfnState(state.tax, today(state)) !== 'ok' ? '要先有税号（TFN），在「我 · 资产」的税务卡里申请'
 				: missing ? `先办${getLicenseDef(missing)?.name ?? missing}`
 					: state.cash < lic.fee ? `需要 $${lic.fee}` : undefined;
 		return { lic, valid, expires: licenseExpires(state, lic.id), blocked };
@@ -85,6 +87,7 @@ export function getLicense(prev: PlayerState, region: Region, id: string): Actio
 	if (state.cash < offer.lic.fee) return fail(prev, `需要 $${offer.lic.fee}`);
 	state.cash -= offer.lic.fee;
 	state.biz.lic[id] = today(state);
+	if (id === 'abn') state.tax.abn = true; // 和税务卡上的 ABN 是同一个（合并 main 后）
 	const msg = `${offer.lic.icon} 办好了${offer.lic.name}${offer.lic.fee ? `，交了 $${offer.lic.fee}` : '，不收费'}。`;
 	log(state, msg);
 	return { ok: true, state, msg };
@@ -98,6 +101,7 @@ export function gstDue(state: PlayerState, gross: number, cost: number): number 
 
 /** 记一笔生意账（原地修改）：跨游戏年先清零；营业额到门槛自动登记 GST。返回要追加的提示 */
 export function recordBiz(state: PlayerState, day: number, gross: number, net: number): string {
+	taxBiz(state, net); // 报税：生意的净额算个体户收入（合并 main 后）
 	const y = dateOf(day * 1440).year;
 	if (state.biz.book.y !== y) state.biz.book = { y, gross: 0, net: 0 };
 	state.biz.book.gross = Math.min(1e9, state.biz.book.gross + Math.max(0, Math.round(gross)));
@@ -196,6 +200,18 @@ export function shopLicenses(type: ShopTypeDef, site: ShopSiteDef): string[] {
 export const shopBond = (site: ShopSiteDef) => site.rent * SHOP_RULES.bondWeeks;
 export const openCost = (type: ShopTypeDef, site: ShopSiteDef) => type.fitout + shopBond(site);
 
+/**
+ * 开店预算（第十四轮）：开店花的钱之外，开张后第一周还要备的钱。只做提示、不拦开店。
+ * 新店库存是 0、不雇人：第一批货按界面「进货」一次的量（最多 100 单）；一周店租；雇一个人一周的工资、养老金和保险另列。
+ * 平衡模拟里开店机器人没备这笔钱时，开张后被签证费掏空、补不了货，空店每天照付店租直到被收房（balance.md 第十四轮）
+ */
+export function openBudget(type: ShopTypeDef, site: ShopSiteDef): { cost: number; stock: number; rent: number; staffWeek: number; total: number } {
+	const cost = openCost(type, site);
+	const stock = Math.min(100, type.maxStock) * type.unitCost;
+	const staffWeek = Math.round(SHOP_RULES.staffWage * 7 * (1 + SHOP_RULES.superRate + SHOP_RULES.compRate));
+	return { cost, stock, rent: site.rent, staffWeek, total: cost + stock + site.rent };
+}
+
 export interface ShopOffer {
 	type: ShopTypeDef;
 	site: ShopSiteDef;
@@ -269,10 +285,13 @@ export function openShop(prev: PlayerState, region: Region, typeId: string, site
 	if (applyEffect(state, { minutes: SHOP_RULES.openMinutes, needs: { fun: 5 } }, region)) {
 		// 签了租约、装修付了：晕倒也已经开张（钱已经花出去，不能当保险箱）
 		state.biz.shop = newShop(offer, day);
+		state.biz.opened = true; // 晕倒这次没拿到声望，但店开着清洗时也会算领过，这里写成一致
 		return collapsedResult(state);
 	}
 	state.biz.shop = newShop(offer, day);
-	state.respect += SHOP_RULES.openRespect;
+	// 开店声望只给第一次（v114）：主动关店退全额押金、不扣声望，每次都给的话「开了关、关了开」能一直刷
+	if (!state.biz.opened) state.respect += SHOP_RULES.openRespect;
+	state.biz.opened = true;
 	recordBiz(state, day, 0, -offer.type.fitout);
 	const msg = `${offer.type.icon} 在${offer.site.name}开了一家${offer.type.name}！装修 $${offer.type.fitout.toLocaleString('en-US')}，押金 $${shopBond(offer.site).toLocaleString('en-US')}，每周租金 $${offer.site.rent}。先去进货，再雇人或自己看店。`;
 	log(state, msg);

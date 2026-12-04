@@ -5,13 +5,15 @@
 // - 人不在店里时给「去店里」（data-loc，打开出行页选中店铺所在地）；
 // - 花大钱、不能反悔的操作（开店、辞退、关店）弹确认框，确认文字带上具体金额（data-biz-confirm）。
 import {
-	closeRefund, getLicenseDef, licenseExpires, gigsAt, licenseOffers, licenseValid, resolveLicense, shopActions, shopBond, shopLicenses, shopOffersAt,
+	closeRefund, getLicenseDef, licenseExpires, gigsAt, licenseOffers, licenseValid, openBudget, resolveLicense, shopActions, shopBond, shopLicenses, shopOffersAt,
 	shopSummary, stateOf,
 } from '../core/business.ts';
 import { dayOf } from '../core/time.ts';
 import { GST, SHOP_RULES } from '../data/business.ts';
 import type { PlayerState, Region } from '../core/types.ts';
 import type { ShopSiteDef, ShopTypeDef } from '../data/business.ts';
+import { lu } from './lu.ts';
+import { labeledWhy, whyLine } from './flow.ts';
 
 type Esc = (s: unknown) => string;
 const money = (n: number) => `${n < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
@@ -19,6 +21,13 @@ const why = (text: string | undefined, esc: Esc) => (text ? `<small class="muted
 
 /** 进货按钮一次进多少（旧接口，保留给模拟和旧测试）：补到上限，最多一批 100 单 */
 export const restockLot = (stock: number, max: number) => Math.max(1, Math.min(100, max - stock));
+
+/** 开店预算提示（第十四轮）：开张后第一周还要备多少钱；钱只够开门时提醒，但不拦 */
+export function budgetNote(type: ShopTypeDef, site: ShopSiteDef, cash: number): string {
+	const b = openBudget(type, site);
+	const base = `开张后还要备：第一批货 ${money(b.stock)}、一周店租 ${money(b.rent)}（雇一个人每周再加 ${money(b.staffWeek)}），手里最好有 ${money(b.total)} 以上。`;
+	return cash >= b.cost && cash < b.total ? `${base}⚠️ 现在的钱只够开门：进不了货就卖不出东西，店租照付会欠款。` : base;
+}
 
 /** 一天大约卖多少单：有最近记录用最近开门日的平均，没有就按客流和人手估 */
 export function perDayEstimate(s: PlayerState): number {
@@ -63,7 +72,7 @@ function licenseFix(s: PlayerState, ids: string[], esc: Esc): string {
 	const offer = id ? licenseOffers(s).find((o) => o.lic.id === id) : undefined;
 	if (!offer || offer.blocked) return '';
 	const l = offer.lic;
-	return `<button class="primary" data-biz="license" data-biz-id="${esc(l.id)}">先办${esc(l.name.split(' ')[0])} · ${l.fee ? money(l.fee) : '免费'}</button>`;
+	return `<button class="primary" data-biz="license" data-biz-id="${esc(l.id)}" data-cash-cost="${l.fee}" data-cash-label="办理证照">先办${esc(l.name.split(' ')[0])} · ${l.fee ? money(l.fee) : '免费'}</button>`;
 }
 
 /** 店的警示（界面抽屉摘要和卡片顶部共用），按紧急程度排 */
@@ -123,7 +132,7 @@ export function bizCard(s: PlayerState, region: Region, esc: Esc): string {
 	const next = bizNext(s, offers.length > 0);
 	const nextOffer = next && licenseOffers(s).find((o) => o.lic.id === next.lic);
 	const nextHtml = next && nextOffer ? `<div class="row" style="margin-top:8px"><span class="ico">${nextOffer.lic.icon}</span><span class="body">${esc(next.text)}${why(nextOffer.blocked, esc)}</span>
-		<button class="primary" data-biz="license" data-biz-id="${esc(next.lic)}" ${nextOffer.blocked ? 'disabled' : ''}>办${esc(nextOffer.lic.name.split(' ')[0])} · ${nextOffer.lic.fee ? money(nextOffer.lic.fee) : '免费'}</button></div>` : '';
+		<button class="primary" data-biz="license" data-biz-id="${esc(next.lic)}" data-cash-cost="${nextOffer.lic.fee}" data-cash-label="办理证照" ${nextOffer.blocked ? 'disabled' : ''}>办${esc(nextOffer.lic.name.split(' ')[0])} · ${nextOffer.lic.fee ? money(nextOffer.lic.fee) : '免费'}</button></div>` : '';
 
 	// 副业：能做的排前面；缺证时按钮换成「先办某证」
 	const sorted = [...gigs].sort((a, b) => Number(!!a.blocked) - Number(!!b.blocked));
@@ -132,7 +141,7 @@ export function bizCard(s: PlayerState, region: Region, esc: Esc): string {
 		const hours = Math.round(gig.minutes / 60 * 10) / 10;
 		const detail = `${gig.desc} ${hours} 小时${gig.cost ? `，先垫 ${money(gig.cost)}` : ''}`;
 		return `<div class="row" style="margin-top:8px"><span class="ico">${gig.icon}</span><span class="body">${esc(gig.name)} · 预计 ${money(range[0])}–${money(range[1])}<small>${esc(detail)}</small>${blocked ? `<small class="warn-text" style="display:block;margin-top:2px">${esc(blocked)}</small>` : ''}</span>
-		${fix || `<button data-biz="gig" data-biz-id="${esc(gig.id)}" ${blocked ? 'disabled' : ''}>去做</button>`}</div>`;
+		${fix || `<button data-biz="gig" data-biz-id="${esc(gig.id)}" data-cash-cost="${gig.cost ?? 0}" data-cash-label="${esc(gig.name)}" ${blocked ? 'disabled' : ''}>去做</button>`}</div>`;
 	}).join('');
 
 	let shopHtml = '';
@@ -147,11 +156,10 @@ export function bizCard(s: PlayerState, region: Region, esc: Esc): string {
 		const { back } = closeRefund(shop);
 		const btn = (op: string, label: string, reason: string | undefined, extra = '') => `<button data-biz="${op}" ${extra} ${reason ? 'disabled' : ''}>${label}</button>`;
 		const restockBtns = choices.length
-			? choices.map((c) => `<button data-biz="restock" data-biz-qty="${c.qty}">${c.label} ${c.qty} 单 · ${money(c.qty * type.unitCost)}</button>`).join('')
+			? choices.map((c) => `<button data-biz="restock" data-biz-qty="${c.qty}" data-cash-cost="${c.qty * type.unitCost}" data-cash-label="进货">${c.label} ${c.qty} 单 · ${money(c.qty * type.unitCost)}</button>`).join('')
 			: btn('restock', '进货', can.restock ?? '钱不够进货');
 		// 不能按的原因：人不在店里时只说一次，其余逐个写在按钮下面
-		const reasons = away ? [] : ([['进货', choices.length ? undefined : can.restock ?? '钱不够进货'], ['看店', can.tend], ['雇人', can.hire]] as [string, string | undefined][])
-			.filter(([, r]) => r).map(([k, r]) => `${k}：${r}`);
+		const reasons = away ? [] : labeledWhy([['进货', choices.length ? undefined : can.restock ?? '钱不够进货'], ['看店', can.tend], ['雇人', can.hire], ['辞退', shop.staff > 0 ? can.fire : undefined]]);
 		shopHtml = `<div style="margin-top:12px"><p><b>${type.icon} 我的${esc(type.name)} · ${esc(site.name)}</b></p>
 			${alerts.map((a) => `<p class="warn-text" style="margin-top:4px">⚠️ ${esc(a)}</p>`).join('')}
 			<div class="inline" style="margin-top:6px;flex-wrap:wrap;gap:6px">
@@ -168,7 +176,7 @@ export function bizCard(s: PlayerState, region: Region, esc: Esc): string {
 				${btn('hire', `雇人 · 每天 ${money(SHOP_RULES.staffWage)}`, can.hire)}
 				${shop.staff ? btn('fire', '辞退一人', can.fire, `data-biz-confirm="${esc(`辞退一名店员？之后店里 ${shop.staff - 1} 人${shop.staff - 1 ? '' : '，没人看店的日子不开门'}。`)}"`) : ''}
 			</div>
-			${reasons.length ? `<p class="muted" style="margin-top:4px">${reasons.map(esc).join('；')}</p>` : ''}`}
+			${whyLine(reasons, esc)}`}
 			<details style="margin-top:8px"><summary class="muted">关店</summary>
 				<div class="row" style="margin-top:6px"><span class="body">现在关店${back >= 0 ? `能拿回约 ${money(back)}` : `还要倒贴约 ${money(-back)}`}<small>押金 ${money(shop.bond)}${shop.stock ? ` + 库存五折清货` : ''}${shop.debt ? ` − 欠款 ${money(shop.debt)}` : ''}；装修不退。</small></span>
 				<button data-biz="close" data-biz-confirm="${esc(`确定关掉${site.name}的${type.name}？\n${back >= 0 ? `大约拿回 ${money(back)}` : `大约还要倒贴 ${money(-back)}`}，装修 ${money(type.fitout)} 不退。关了就不能恢复。`)}">关店</button></div>
@@ -181,8 +189,8 @@ export function bizCard(s: PlayerState, region: Region, esc: Esc): string {
 			${offers.filter((o) => o.site.id === site.id).map(({ type, cost, blocked }) => {
 				const ids = shopLicenses(type, site);
 				const fix = blocked?.startsWith('要先办') ? licenseFix(s, ids, esc) : '';
-				return `<div class="row" style="margin-top:6px"><span class="ico">${type.icon}</span><span class="body">${esc(type.name)} · 开店 ${money(cost)}<small>${esc(type.desc)} 证照：${licenseChecklist(s, ids, esc)}</small>${blocked && !fix ? `<small class="warn-text" style="display:block;margin-top:2px">${esc(blocked)}</small>` : ''}</span>
-				${fix || `<button data-biz="open" data-biz-shop="${esc(type.id)}" data-biz-site="${esc(site.id)}" data-biz-confirm="${esc(openConfirm(type, site))}" ${blocked ? 'disabled' : ''}>开店</button>`}</div>`;
+				return `<div class="row" style="margin-top:6px"><span class="ico">${type.icon}</span><span class="body">${esc(type.name)} · 开店 ${money(cost)}<small>${esc(type.desc)} 证照：${licenseChecklist(s, ids, esc)}</small><small>${esc(budgetNote(type, site, s.cash))}</small>${blocked && !fix ? `<small class="warn-text" style="display:block;margin-top:2px">${esc(blocked)}</small>` : ''}</span>
+				${fix || `<button data-biz="open" data-biz-shop="${esc(type.id)}" data-biz-site="${esc(site.id)}" data-biz-confirm="${esc(openConfirm(type, site))}" data-cash-cost="${cost}" data-cash-label="开店" ${blocked ? 'disabled' : ''}>开店</button>`}</div>`;
 			}).join('')}`).join('')}</details>`;
 	}
 
@@ -193,11 +201,11 @@ export function bizCard(s: PlayerState, region: Region, esc: Esc): string {
 			const left = expires !== null ? expires - today : null;
 			const status = valid ? (left !== null ? `还有 ${left} 天到期` : '长期有效') : l.desc;
 			return `<div class="row" style="margin-top:8px"><span class="ico">${valid ? '✅' : l.icon}</span><span class="body">${esc(l.name)} · ${l.fee ? money(l.fee) : '免费'}<small>${esc(status)}</small>${!valid && blocked ? why(blocked, esc) : ''}</span>
-			${valid ? '<span class="meta muted">已办</span>' : `<button data-biz="license" data-biz-id="${esc(l.id)}" ${blocked ? 'disabled' : ''}>${s.biz.lic[l.id] !== undefined ? '续办' : '办理'}</button>`}</div>`;
+			${valid ? '<span class="meta muted">已办</span>' : `<button data-biz="license" data-biz-id="${esc(l.id)}" data-cash-cost="${l.fee}" data-cash-label="办理证照" ${blocked ? 'disabled' : ''}>${s.biz.lic[l.id] !== undefined ? '续办' : '办理'}</button>`}</div>`;
 		}).join('')}</details>`;
 
 	const book = s.biz.book;
 	const gstLine = s.biz.gst ? '已登记 GST，营业额里的 1/11 要交给税局。' : `到 ${money(GST.threshold)} 要登记 GST（还差 ${money(Math.max(0, GST.threshold - book.gross))}）。`;
 	const bookHtml = `<p class="muted" style="margin-top:8px">今年生意营业额 ${money(book.gross)}，净 ${money(book.net)}。${gstLine}</p>`;
-	return `<div class="card"><h3>💼 副业与生意</h3>${nextHtml}${gigHtml}${shopHtml}${licHtml}${bookHtml}</div>`;
+	return `<div class="card"><h3>${lu('briefcase-business')}副业与生意</h3>${nextHtml}${gigHtml}${shopHtml}${licHtml}${bookHtml}</div>`;
 }

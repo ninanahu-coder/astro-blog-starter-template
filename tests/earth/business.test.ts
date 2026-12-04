@@ -5,9 +5,10 @@ import { applyAction, parseAction, publicState, type GameAction } from '../../sr
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import { cleanBiz, emptyBiz } from '../../src/game/core/business-save.ts';
 import {
-	closeShop, doGig, getLicense, gigsAt, hireStaff, licenseOffers, licenseValid, openCost, openShop, recordBiz, restockShop, settleBiz, settleShopDay, shopActions, shopDailyCost, shopOffersAt, stateOf, tendShop,
+	closeShop, doGig, getLicense, gigsAt, hireStaff, licenseOffers, licenseValid, openBudget, openCost, openShop, recordBiz, restockShop, settleBiz, settleShopDay, shopActions, shopDailyCost, shopOffersAt, stateOf, tendShop,
 } from '../../src/game/core/business.ts';
 import { GIGS, GST, LICENSES, SHOP_EVENTS, SHOP_RULES, SHOP_SITES, SHOP_TYPES } from '../../src/game/data/business.ts';
+import { budgetNote } from '../../src/game/ui/business.ts';
 import { areaOf } from '../../src/game/data/areas-base.ts';
 import { WORLD } from '../../src/game/data/wa.ts';
 import { EarthWorld } from '../../src/game/server/world.ts';
@@ -20,12 +21,14 @@ import { dayOf } from '../../src/game/core/time.ts';
 const R = WORLD;
 const at = (hour: number, day = 0) => day * 1440 + hour * 60;
 const full = { hunger: 95, energy: 95, hygiene: 95, fun: 95, social: 95 };
-const make = (over: Partial<PlayerState> = {}, seed = 7): PlayerState => ({
-	...createCharacter({ id: 'biz-player', name: '店', avatar: '🧑', origin: 'student', region: 'wa', spawn: 'perth', seed }),
-	needs: { ...full },
+const make = (over: Partial<PlayerState> = {}, seed = 7): PlayerState => {
+	const c = createCharacter({ id: 'biz-player', name: '店', avatar: '🧑', origin: 'student', region: 'wa', spawn: 'perth', seed });
+	// 合并税务后：办 ABN 要先有税号（TFN），测试角色默认已经有
+	return { ...c, tax: { ...c.tax, tfn: 0 }, needs: { ...full },
 	cash: 50_000,
 	...over,
-});
+	};
+};
 const withLic = (s: PlayerState, ids: string[], day = 0): PlayerState => ({ ...s, biz: { ...s.biz, lic: { ...s.biz.lic, ...Object.fromEntries(ids.map((i) => [i, day])) } } });
 const shopOf = (s: PlayerState): ShopState => s.biz.shop!;
 
@@ -201,6 +204,27 @@ test('开店：要人在街区所在地点、证照齐、钱够；扣装修和�
 	assert.equal(r.state.cash, s.cash - openCost(type, site));
 	assert.equal(shopOf(r.state).bond, site.rent * SHOP_RULES.bondWeeks);
 	assert.equal(r.state.respect, s.respect + SHOP_RULES.openRespect);
+	assert.equal(r.state.biz.opened, true);
+	{
+		// 开店声望只给第一次（v114）：关了再开不再给，清洗后也一样；旧存档开着店的算领过
+		const shut = closeShop(r.state, R);
+		assert.ok(shut.ok, shut.msg);
+		const again = openShop({ ...sanitizeState(JSON.parse(JSON.stringify(shut.state)))!, cash: s.cash }, R, 'milk-tea', 'northbridge');
+		assert.ok(again.ok, again.msg);
+		assert.equal(again.state.respect, shut.state.respect, '第二次开店不加声望');
+		const legacy = JSON.parse(JSON.stringify(r.state));
+		delete legacy.biz.opened;
+		assert.equal(sanitizeState(legacy)!.biz.opened, true, '旧存档开着店：算领过');
+		const fresh = JSON.parse(JSON.stringify(s));
+		delete fresh.biz.opened;
+		assert.equal(sanitizeState(fresh)!.biz.opened, false, '旧存档没开过店：还能领一次');
+		// 开店途中晕倒：店开着、没拿到声望，但也算领过，之后关了再开不给
+		const faint = openShop({ ...s, health: 1, needs: { ...s.needs, hunger: 0 } }, R, 'milk-tea', 'northbridge');
+		assert.ok(faint.collapsed, '这次开店途中晕倒');
+		assert.ok(faint.state.biz.shop);
+		assert.equal(faint.state.biz.opened, true);
+		assert.ok(faint.state.respect <= s.respect, '晕倒这次没加声望');
+	}
 	assert.equal(openShop(r.state, R, 'grocery', 'cannington').ok, false, '每人一家');
 	assert.equal(openShop(s, R, 'milk-tea', 'jetty-road').ok, false, '不在格莱内尔格');
 });
@@ -244,10 +268,20 @@ test('雇人开门：按客流卖货，扣工资养老金工伤保险，账记�
 	assert.equal(checked, 3);
 	s = restockShop(s, R, 300).state;
 	const d1 = settleShopDay(s, shopOf(s).last + 1);
-	assert.ok(d1.sold > 0 && d1.sold <= 60 * shopOf(s).staff, `一个店员一天最多接待 60 单，卖了 ${d1.sold}`);
-	assert.ok(d1.customers > d1.sold || !!d1.event, '北桥奶茶店客流超过一个人手');
-	assert.equal(d1.revenue, d1.sold * 7);
+	const tea = SHOP_TYPES.find((x) => x.id === 'milk-tea')!;
+	assert.ok(d1.sold > 0 && d1.sold <= tea.perHand * shopOf(s).staff, `一个店员一天最多接待 ${tea.perHand} 单，卖了 ${d1.sold}`);
+	assert.equal(d1.revenue, d1.sold * tea.price);
 	assert.equal(shopOf(s).hist.at(-1)!.sold, d1.sold);
+	// 人手上限真的会卡住：往后找一个没有经营事件、来客超过一个人手的日子（周末北桥），正好卖满一个人手
+	let capped = false;
+	for (let k = 2; k < 30 && !capped; k++) {
+		const t = structuredClone(s);
+		const d = settleShopDay(t, shopOf(s).last + k);
+		if (d.event || d.customers <= tea.perHand) continue;
+		capped = true;
+		assert.equal(d.sold, tea.perHand, `来客 ${d.customers} 超过一个人手，只卖得出 ${tea.perHand}`);
+	}
+	assert.ok(capped, '30 天里应有来客超过一个人手的日子');
 	assert.equal(hireStaff(hireStaff(s, R, 'hire').state, R, 'hire').ok, false, `最多 ${SHOP_RULES.maxStaff} 人`);
 });
 
@@ -422,10 +456,14 @@ test('服务端：biz 动作走 parseAction + 引擎结算，格式不对返回 
 	assert.equal(bad.status, 400);
 	const forged = await call({ action: 'act', ...cred, rev: created.data.state.rev, act: { t: 'biz', op: 'open', shop: 'milk-tea', site: 'northbridge' } });
 	assert.equal(forged.data.ok, false, '没证照、没钱开不了店');
-	const abn = await call({ action: 'act', ...cred, rev: forged.data.state.rev, act: { t: 'biz', op: 'license', id: 'abn' } });
-	assert.ok(abn.data.ok, abn.data.msg);
-	assert.equal(typeof abn.data.state.biz.lic.abn, 'number');
-	assert.equal(data.get('save:' + cred.id).state.biz.lic.abn, abn.data.state.biz.lic.abn, '落盘');
+	// 合并税务后：新角色还没有税号，办 ABN 被拦；不需要 TFN 的证照（西澳 WWC）照常能办、落盘
+	const noTfn = await call({ action: 'act', ...cred, rev: forged.data.state.rev, act: { t: 'biz', op: 'license', id: 'abn' } });
+	assert.equal(noTfn.data.ok, false);
+	assert.match(noTfn.data.msg, /TFN/);
+	const wwc = await call({ action: 'act', ...cred, rev: noTfn.data.state.rev, act: { t: 'biz', op: 'license', id: 'wwc-wa' } });
+	assert.ok(wwc.data.ok, wwc.data.msg);
+	assert.equal(typeof wwc.data.state.biz.lic['wwc-wa'], 'number');
+	assert.equal(data.get('save:' + cred.id).state.biz.lic['wwc-wa'], wwc.data.state.biz.lic['wwc-wa'], '落盘');
 });
 
 // ---------- 合并 main 后：副业和看店是工作（签证、生病、灾害、记账） ----------
@@ -488,7 +526,7 @@ test('店里操作先结算时，结算的钱单独记「工作与零工」，�
 test('页面：生意卡在「工作」抽屉里，摘要算上副业和自己的店（合并 main 后）', async () => {
 	const { readFileSync } = await import('node:fs');
 	const page = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
-	assert.match(page, /'工作', workHtml \+ bizCard\(s, region, esc\),/);
+	assert.match(page, /'工作', workHtml \+ careerRoutesHtml \+ bizCard\(s, region, esc\),/);
 	assert.match(page, /gigsAt\(s, region\)\.length \? `\$\{gigsAt\(s, region\)\.length\} 份副业`/);
 });
 
@@ -536,7 +574,7 @@ test('界面：有店时写警示、不在店里给「去店里」、关店确�
 	assert.deepEqual(shopAlerts(s), ['今天没人看店，不开门', '没货了，开门也卖不出去']);
 	assert.match(shopBrief(s), /今天没人看店/);
 	const here = bizCard(s, R, esc);
-	assert.match(here, /data-biz="restock" data-biz-qty="\d+">补/);
+	assert.match(here, /data-biz="restock" data-biz-qty="\d+" data-cash-cost="\d+" data-cash-label="进货">补/);
 	assert.match(here, /data-biz="tend" class="primary"/, '没店员、今天能看店时看店是主按钮');
 	assert.doesNotMatch(here, /data-biz="fire"/, '没店员不显示辞退');
 	s = applyAction(s, R, { t: 'biz', op: 'restock', qty: 20 }).state;
@@ -554,4 +592,18 @@ test('页面：确认框用 data-biz-confirm，抽屉摘要用 shopBrief', async
 	const page = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
 	assert.match(page, /if \(d\.bizConfirm && !confirm\(d\.bizConfirm\)\) return;/);
 	assert.match(page, /esc\(shopBrief\(s\)\)\]\.filter\(Boolean\)/, "摘要文字过 esc");
+});
+
+test('开店预算提示（第十四轮）：开店成本外再备第一批货和一周店租；钱只够开门时提醒、不拦', () => {
+	const tea = SHOP_TYPES.find((t) => t.id === 'milk-tea')!;
+	const nb = SHOP_SITES.find((x) => x.id === 'northbridge')!;
+	const b = openBudget(tea, nb);
+	assert.equal(b.cost, openCost(tea, nb));
+	assert.equal(b.stock, Math.min(100, tea.maxStock) * tea.unitCost);
+	assert.equal(b.rent, nb.rent);
+	assert.equal(b.staffWeek, Math.round(SHOP_RULES.staffWage * 7 * (1 + SHOP_RULES.superRate + SHOP_RULES.compRate)));
+	assert.equal(b.total, b.cost + b.stock + b.rent);
+	assert.doesNotMatch(budgetNote(tea, nb, b.total), /只够开门/, '钱够就不提醒');
+	assert.match(budgetNote(tea, nb, b.cost), /只够开门/, '刚够开店成本就提醒');
+	assert.doesNotMatch(budgetNote(tea, nb, b.cost - 1), /只够开门/, '连开店都不够时按钮本来就灰着，不重复提醒');
 });

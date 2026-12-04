@@ -160,6 +160,10 @@ const EVENT_SCENE = {
 	'transit-hometown': 'inside a quiet suburban commuter train carriage, two university students with backpacks chatting across the aisle, river glinting through the window',
 	'rail-wheatbelt': 'view from a regional passenger train window over endless golden wheat fields and a pale salt lake under a wide sky',
 	'walk-blister': 'a lone walker in sneakers sitting on a roadside kerb taping a blistered heel, a long empty suburban footpath behind',
+	// 第 43 批：旅行回来的事件（插图暂借已有图，以下提示词待重新出图）
+	'trip-biosecurity': 'an international arrivals hall with baggage carousels, a beagle detector dog sitting beside an open suitcase of packaged food',
+	'trip-mailbox': 'a letterbox stuffed with envelopes and flyers at the front gate of a suburban house, a wheeled suitcase beside it',
+	'trip-jetlag-night': 'a dark bedroom at 3 am, a phone screen glowing on the pillow, an unpacked suitcase on the floor',
 	'hahndorf-bakery': 'a nineteenth-century German stone village street with a bakery displaying pretzels and sausages',
 	'barossa-vintage': 'the open door of an old stone wine cellar with oak barrels, gnarled old vines outside',
 	'mclaren-coast': 'vineyards rolling downhill to coastal cliffs and a sandy beach',
@@ -287,6 +291,7 @@ const PROP_SCENE = {
 	'kal-cottage': 'an old tin-roofed miner\'s cottage with a front verandah, distant lights of an open-cut mine at dusk',
 	'perth-apartment': 'a small city apartment balcony overlooking a wide river and skyline',
 	'freo-terrace': 'a row of century-old limestone terrace houses on a heritage port street',
+	'margaret-townhouse': 'a modest two-storey townhouse just behind the main street of Margaret River, with a small rear courtyard and surf gear drying on a clothesline',
 	'margaret-beach-house': 'a timber beach house with a deck behind coastal dunes, a surf break beyond',
 	'adelaide-villa': 'a bluestone cottage with cast iron lace on its front verandah on a leafy old street',
 	'glenelg-unit': 'a low seaside apartment block beside a beach and a long jetty at sunset',
@@ -295,6 +300,8 @@ const PROP_SCENE = {
 
 // 租住的住处（home:<id>），方形
 const HOME_SCENE = {
+	// v105 公司营地先借用已有露营地缩略图；提示词保留，后续可按同一素材流程重出。
+	'mine-camp': 'a remote mining company accommodation camp with rows of compact dongas, a shared dining hall and red dirt at dawn',
 	room: 'a small tidy share-house bedroom with a single bed, a desk and a backpack on the floor',
 	flat: 'a compact modern one-bedroom apartment interior with a small kitchen and a sofa in afternoon light',
 	beach: 'a small weatherboard beach shack with a verandah just above the sand, ocean beyond',

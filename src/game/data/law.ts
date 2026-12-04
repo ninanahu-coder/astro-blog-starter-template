@@ -103,7 +103,7 @@ export const getOffence = (id: string) => OFFENCES.find((o) => o.id === id);
  */
 export const DEMERITS = {
 	limit: 12,
-	windowDays: 3 * 365,
+	windowDays: 3 * 112, // 3 个游戏年（一年 112 天，同 time.ts YEAR_DAYS）。v117 前写的是 3 × 365 天，页面说「3 年内」实际将近 10 个游戏年
 	banDays: 90, // 待平衡
 };
 

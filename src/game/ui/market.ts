@@ -4,6 +4,7 @@ import { getItem } from '../core/attributes.ts';
 import { EXCHANGE, feeOf, listBlocked, priceBand, refPrice, roomFor, sideValue, swapCashBand, type LotView, type SwapSide } from '../core/exchange.ts';
 import { ITEMS } from '../data/items.ts';
 import type { PlayerState } from '../core/types.ts';
+import { lu } from './lu.ts';
 
 type Esc = (s: unknown) => string;
 
@@ -48,7 +49,7 @@ export function pricePresets(itemId: string): number[] {
 
 /** 交易所卡片 */
 export function marketCard(esc: Esc, s: PlayerState, d: MarketData | null, pick: SellPick | null, now: number): string {
-	const head = `<h3>🏛️ 交易所</h3><p class="muted">寄卖 ${EXCHANGE.fixedHours} 小时、拍卖 ${EXCHANGE.auctionHours.join(' 或 ')} 小时；挂单费 ${Math.round(EXCHANGE.listFeeRate * 100)}%，成交佣金 ${Math.round(EXCHANGE.commission * 100)}%（从卖家到手里扣）。东西挂出就由交易所保管，出价的钱也先扣下，被超过会退回邮箱。</p><p class="muted">⚠️ ${esc(SAFETY_TIP)}</p>`;
+	const head = `<h3>${lu('landmark')}交易所</h3><p class="muted">寄卖 ${EXCHANGE.fixedHours} 小时、拍卖 ${EXCHANGE.auctionHours.join(' 或 ')} 小时；挂单费 ${Math.round(EXCHANGE.listFeeRate * 100)}%，成交佣金 ${Math.round(EXCHANGE.commission * 100)}%（从卖家到手里扣）。东西挂出就由交易所保管，出价的钱也先扣下，被超过会退回邮箱。</p><p class="muted">⚠️ ${esc(SAFETY_TIP)}</p>`;
 	if (!d) return `<div class="card market">${head}<p class="muted">正在读取…</p></div>`;
 	const parts: string[] = [];
 	if (d.newbie) parts.push(`<p class="muted">🔒 ${esc(d.newbie)}</p>`);
@@ -106,7 +107,7 @@ function sellPicker(esc: Esc, s: PlayerState, d: MarketData, pick: SellPick): st
 	const btns = hours.map((h) => pricePresets(it.id).map((pr) => {
 		const why = listBlocked(s, { kind: pick.kind!, item: it.id, price: pr, hours: h }, open);
 		const fee = feeOf(pr, EXCHANGE.listFeeRate);
-		return `<button data-mkt="sell" data-item="${esc(it.id)}" data-kind="${pick.kind}" data-price="${pr}" data-hours="${h}" ${why ? `disabled title="${esc(why)}"` : ''}>$${pr}${pick.kind === 'auction' ? ` · ${h} 小时` : ''}<small> 挂单费 $${fee}</small></button>`;
+		return `<button data-mkt="sell" data-item="${esc(it.id)}" data-kind="${pick.kind}" data-price="${pr}" data-hours="${h}" ${why ? `disabled title="${esc(why)}"` : ''}>$${pr}${pick.kind === 'auction' ? ` · ${h} 小时` : ''}<small> ${why ? esc(why) : `挂单费 $${fee}`}</small></button>`;
 	}).join(' ')).join('<br>');
 	return `<div class="trade-pick"><b>${it.icon} ${esc(it.name)}：${pick.kind === 'fixed' ? '一口价' : '起拍价'}多少？</b><p class="muted">价格在商店价 $${it.price} 的 ${EXCHANGE.priceMin}–${EXCHANGE.priceMax} 倍之间。</p><div class="inline" style="margin-top:8px;flex-wrap:wrap">${btns}</div>${cancel}</div>`;
 }

@@ -76,9 +76,19 @@ export function settleLoss(state: PlayerState, loss: Loss, day: number, carValue
 	if (r.policy && r.insurerPays > 0) {
 		const c = state.cover[r.policy.id];
 		state.cover[r.policy.id] = { ...c, claims: [...c.claims, day].slice(-CLAIMS_MAX) };
-		text = `${what} $${Math.round(loss.amount)}：${r.policy.name}理赔 $${r.insurerPays}，自付 $${r.youPay}${r.youPay > 0 ? '（免赔额）' : ''}。`;
+		// 自付 = 免赔额 + 超出车值不赔的部分；分开写（v117：以前整笔都标「免赔额」，比保单上写的大）
+		const total = Math.max(0, Math.round(loss.amount));
+		const worth = Math.max(0, Math.round(carValue));
+		const over = r.policy.capByCar?.includes(loss.kind) ? Math.max(0, total - worth) : 0;
+		const excess = r.youPay - over;
+		const why = over > 0 ? `（${excess > 0 ? `免赔额 $${excess}，` : ''}车只值 $${worth}，超出的 $${over} 不赔）` : excess > 0 ? '（免赔额）' : '';
+		text = `${what} $${total}：${r.policy.name}理赔 $${r.insurerPays}，自付 $${r.youPay}${why}。`;
 	} else if (r.policy) {
-		text = `${what} $${r.youPay}：没超过${r.policy.name}的免赔额 $${r.policy.excess}，自己付了。`;
+		// 损失真的不到免赔额才这么写；损失超过了却一分不赔，是因为车值不到免赔额（v117）
+		const worth = Math.max(0, Math.round(carValue));
+		text = r.youPay <= r.policy.excess
+			? `${what} $${r.youPay}：没超过${r.policy.name}的免赔额 $${r.policy.excess}，自己付了。`
+			: `${what} $${r.youPay}：${r.policy.name}最多赔到车值 $${worth}，不到免赔额 $${r.policy.excess}，保险不赔，全部自己付。`;
 	} else {
 		text = `${what} $${r.youPay}：没有对口的保险，全部自己付。`;
 	}

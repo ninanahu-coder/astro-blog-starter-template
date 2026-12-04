@@ -6,10 +6,14 @@ import { mood } from '../../src/game/core/attributes.ts';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import {
 	applyJob, careersAt, homesAt, leaveHome, performActivity, promotionStatus, quitJob, rentHome, shiftBlocked, sleepHome, workShift,
+	tryPromote,
 } from '../../src/game/core/engine.ts';
 import { CAREERS, PROMOTE_SHIFTS } from '../../src/game/data/careers.ts';
 import { HOMES } from '../../src/game/data/housing.ts';
 import { WA } from '../../src/game/data/wa.ts';
+import { sleepQuality } from '../../src/game/core/sleep.ts';
+import { homeSpot } from '../../src/game/core/engine.ts';
+import { withholding } from '../../src/game/core/tax.ts';
 import type { PlayerState } from '../../src/game/core/types.ts';
 
 const at = (hour: number, day = 0) => day * 1440 + hour * 60;
@@ -29,6 +33,12 @@ test('职业与住房数据自洽', () => {
 	assert.equal(new Set(HOMES.map((h) => h.id)).size, HOMES.length);
 });
 
+test('第二十四轮：IT 在岗主技能每班成长为 1，与护理并列最慢', () => {
+	const it = CAREERS.find((c) => c.id === 'it-support')!;
+	assert.equal(it.shift.skills?.street, 1);
+	assert.deepEqual(CAREERS.filter((c) => (c.shift.skills?.[c.skill] ?? 0) <= 1).map((c) => c.id), ['carer', 'it-support']);
+});
+
 test('应聘：地点与条件', () => {
 	const s = make({ clock: at(9) });
 	const ids = careersAt(s, WA).map((o) => o.career.id);
@@ -42,13 +52,14 @@ test('应聘：地点与条件', () => {
 
 test('上班：时段、地点、每天一次、发工资', () => {
 	let s = applyJob(make({ clock: at(7) }), WA, 'barista').state;
-	s = rested(s);
+	s = { ...rested(s), tax: { ...s.tax, tfn: 0 } }; // 有 TFN：按正常税率预扣
 	assert.equal(shiftBlocked({ ...s, clock: at(15) }), '上班时间 6:00–11:00 开始');
 	assert.equal(shiftBlocked({ ...s, loc: 'fremantle' }), '要到工作地点才能上班');
 	assert.equal(shiftBlocked({ ...s, needs: { ...s.needs, energy: 10 } }), '太累了，先休息');
 	const r = workShift(s, WA);
 	assert.ok(r.ok, r.msg);
-	assert.ok(r.state.cash >= s.cash + 120 - 1);
+	assert.ok(r.state.cash >= s.cash + 120 - withholding(s, 120) - 1, '到手 = 工资 − 预扣税');
+	assert.equal(r.state.tax.book.wages >= 120, true, '税前工资记进本财年账目');
 	assert.equal(r.state.job!.shifts, 1);
 	assert.equal(workShift(rested(r.state), WA).ok, false, '同一天不能上两个班');
 });
@@ -76,12 +87,12 @@ test('租房：首周租金、按周扣租、付不起被收回', () => {
 	assert.ok(homesAt(s, WA).some((o) => o.home.id === 'beach'), '珀斯有海滩，可租海景小屋');
 	const r = rentHome(s, WA, 'room');
 	assert.ok(r.ok);
-	assert.equal(r.state.cash, 840 - 320, '首周 $160 + 押金 2 周 $320（第 26 批）');
+	assert.equal(r.state.cash, 880 - 240, '首周 $120 + 押金 2 周 $240（第 26 批；第十一轮合租 $120）');
 	assert.equal(r.state.nextWeek, 7);
 	// 第 8 天睡一觉：自动扣第二周
 	const later = performActivity({ ...r.state, clock: at(20, 6) }, WA, 'sleep-camp').state;
 	assert.equal(later.nextWeek, 14);
-	assert.equal(later.cash, 520 - 160 - 25, '房租 + 轿车保险');
+	assert.equal(later.cash, 640 - 120 - 25, '房租 + 轿车保险');
 	// 没钱：被收回
 	const broke = performActivity({ ...r.state, cash: 10, clock: at(20, 6) }, WA, 'sleep-camp').state;
 	assert.equal(broke.home, null);
@@ -90,10 +101,16 @@ test('租房：首周租金、按周扣租、付不起被收回', () => {
 
 test('回家睡觉与住房心情加成', () => {
 	const s = rentHome(make({ cash: 2000, clock: at(9) }), WA, 'beach').state;
-	const tired = { ...s, needs: { hunger: 80, energy: 5, hygiene: 10, fun: 40, social: 60 } };
+	const tired = { ...s, health: 40, needs: { hunger: 80, energy: 5, hygiene: 10, fun: 40, social: 60 } };
 	const r = sleepHome(tired, WA);
 	assert.ok(r.ok);
-	assert.equal(r.state.needs.energy, energyCap(r.state), '睡醒精力回到精力上限');
+	// 时间和睡眠：白天 9 点在城里睡，质量打折；醒来精力不超过精力上限，夜里睡比白天睡回得多
+	const q = sleepQuality(tired, WA, homeSpot(tired)).q;
+	assert.ok(q < 1, '白天、城里睡不满');
+	assert.ok(r.state.needs.energy <= energyCap(r.state));
+	const night = sleepHome({ ...tired, clock: at(22) }, WA);
+	assert.ok(night.state.needs.energy >= r.state.needs.energy);
+	assert.ok(night.state.health > r.state.health, '夜里睡比白天睡回的健康多（合并 main 后：精力有上限（约 81–84），住旅馆、回家睡夜里和白天都能睡到上限，睡眠质量的差别体现在健康恢复、心情和睡眠债上）');
 	assert.equal(sleepHome({ ...tired, loc: 'fremantle' }, WA).ok, false, '不在住处');
 	assert.equal(mood(s) - mood({ ...s, home: null }), 10, '海景小屋 +10 心情');
 });
@@ -127,6 +144,31 @@ test('上过班后辞职再应聘：当天不能再上一班，第二天可以',
 	assert.notEqual(shiftBlocked(rested({ ...again.state, clock: at(7, 1) })), '今天已经上过班了');
 });
 
+test('同职业换城和回聘保留最高等级，但当前档班次归零；跨职业仍从最低档开始', () => {
+	const senior = make({
+		loc: 'fremantle',
+		job: { career: 'barista', loc: 'perth', level: 2, shifts: 7, good: 6, lastDay: 3 },
+		careerLevels: {},
+		skills: { ...make().skills, swimming: 100, stamina: 100 },
+	});
+	const moved = applyJob(senior, WA, 'barista');
+	assert.ok(moved.ok, moved.msg);
+	assert.deepEqual(moved.state.job, { career: 'barista', loc: 'fremantle', level: 2, shifts: 0, good: 0, lastDay: senior.workDay });
+	const other = applyJob(moved.state, WA, 'lifeguard');
+	assert.ok(other.ok, other.msg);
+	assert.equal(other.state.job!.level, 0, '第一次做另一个部门仍从最低档开始');
+	const back = applyJob(other.state, WA, 'barista');
+	assert.ok(back.ok, back.msg);
+	assert.equal(back.state.job!.level, 2, '做过别的部门后回原行仍恢复历史最高档');
+	const rehired = applyJob(quitJob(back.state).state, WA, 'barista');
+	assert.ok(rehired.ok, rehired.msg);
+	assert.equal(rehired.state.job!.level, 2);
+	assert.equal(rehired.state.job!.shifts, 0);
+	const respect = rehired.state.respect;
+	assert.equal(tryPromote(rehired.state), '', '顶级回聘不能重复领取升职奖励');
+	assert.equal(rehired.state.respect, respect);
+});
+
 test('存档校验：旧存档没有 workDay，用当前工作的 lastDay 补上', () => {
 	const locs = new Set(WA.locations.map((l) => l.id));
 	const old = { ...make({ job: { career: 'barista', loc: 'perth', level: 0, shifts: 1, good: 0, lastDay: 3 } }) } as Record<string, unknown>;
@@ -134,6 +176,28 @@ test('存档校验：旧存档没有 workDay，用当前工作的 lastDay 补上
 	assert.equal(sanitizeState(old as never, locs)!.workDay, 3);
 	assert.equal(sanitizeState({ ...make(), workDay: 'x' } as never, locs)!.workDay, -1);
 	assert.equal(sanitizeState({ ...make(), workDay: 7 } as never, locs)!.workDay, 7);
+});
+
+test('存档校验（v112）：shiftDay 旧存档按 workDay 补，不会比 workDay 晚，晕倒状态不被抬回去', () => {
+	const locs = new Set(WA.locations.map((l) => l.id));
+	const san = (o: Record<string, unknown>) => sanitizeState(o as never, locs)!.shiftDay;
+	const old = { ...make(), workDay: 3 } as Record<string, unknown>;
+	delete old.shiftDay;
+	assert.equal(san(old), 3, '旧存档没有这个字段：沿用 workDay');
+	const older = { ...make({ job: { career: 'barista', loc: 'perth', level: 0, shifts: 1, good: 0, lastDay: 3 } }) } as Record<string, unknown>;
+	delete older.shiftDay;
+	delete older.workDay;
+	assert.equal(san(older), 3, '两个字段都没有：用工作的 lastDay');
+	assert.equal(san({ ...make(), workDay: 3, shiftDay: 'x' }), -1);
+	assert.equal(san({ ...make(), workDay: 3, shiftDay: 9 }), 3, '不超过 workDay');
+	assert.equal(san({ ...make(), workDay: 3, shiftDay: -1 }), -1, '第一班晕倒的状态校验后保持');
+	assert.equal(san({ ...make(), workDay: 3, shiftDay: 2.7 }), 2);
+	// 在不认识这个字段的旧代码上完的班：workDay、班次都有，shiftDay 还是带过来的 −1 → 按 workDay 补
+	const viaOld = { ...make({ job: { career: 'barista', loc: 'perth', level: 0, shifts: 2, good: 0, lastDay: 4 } }), workDay: 4, shiftDay: -1 };
+	assert.equal(san(viaOld), 4, '已经算过班次的工作，shiftDay 不会停在 −1');
+	assert.equal(san({ ...viaOld, job: { ...viaOld.job!, shifts: 0 } }), -1, '班次是 0（第一班晕倒）保持 −1');
+	assert.equal(make().shiftDay, -1, '新角色');
+	assert.equal(san({ ...make() }), -1);
 });
 
 test('存档校验：职业与住房', () => {
@@ -154,6 +218,21 @@ test('存档校验：职业与住房', () => {
 	assert.equal(migrated.home, null);
 });
 
+test('存档校验：职业最高等级兼容旧存档、过滤坏值并幂等', () => {
+	const locs = new Set(WA.locations.map((l) => l.id));
+	const old = { ...make({ job: { career: 'barista', loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: 3 } }) } as Record<string, unknown>;
+	Reflect.deleteProperty(old, 'careerLevels');
+	const restored = sanitizeState(old, locs)!;
+	assert.deepEqual(restored.careerLevels, { barista: 2 });
+	const bad = Object.create({ barista: 2 });
+	bad.miner = 99;
+	bad.guide = -3;
+	bad.bogus = 2;
+	const clean = sanitizeState({ ...make({ job: { career: 'barista', loc: 'perth', level: 1, shifts: 0, good: 0, lastDay: 3 } }), careerLevels: bad }, locs)!;
+	assert.deepEqual(clean.careerLevels, { barista: 1, miner: 2 });
+	assert.deepEqual(sanitizeState(clean, locs), clean, '幂等');
+});
+
 test('有待处理事件时不能退房', () => {
 	const s = { ...make(), cash: 2000 };
 	const home = rentHome(s, WA, 'room').state;
@@ -172,7 +251,9 @@ test('第 11 轮新职业：酒保在有酒吧的地方晚上上班，农场工�
 	assert.ok(r.state.cash > s.cash && r.state.skills.charisma > s.skills.charisma);
 	for (const loc of ['margaret-river', 'wave-rock', 'kununurra']) assert.ok(careersAt(make({ loc, clock: at(9) }), WA).some((o) => o.career.id === 'farmhand'), loc);
 	s = rested(applyJob(make({ loc: 'margaret-river', clock: at(9) }), WA, 'farmhand').state);
-	assert.match(shiftBlocked({ ...s, clock: at(9) })!, /5:00/);
+	assert.match(shiftBlocked({ ...s, clock: at(11) })!, /5:00/, '第十一轮上班窗口 5–10 点');
+	assert.equal(shiftBlocked({ ...s, clock: at(9) }), undefined, '第十一轮起 9 点还能开工（原来 7 点截止）');
+	assert.ok(shiftBlocked({ ...s, clock: at(4) }), '5 点前还不能开工');
 	assert.ok(workShift({ ...s, clock: at(6, 1) }, WA).ok, '第二天清晨 6 点');
 });
 

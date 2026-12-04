@@ -5,12 +5,13 @@ import type { HomeDef, Lease, PlayerState, RentalState } from './types.ts';
 import { BOND_WEEKS, HOMES } from '../data/housing.ts';
 import { BOND_LAW, FAULTS, MARKET, ODDS, RENTAL, SCAM_KINDS } from '../data/rental.ts';
 import { unit } from './weather.ts';
+import { prf32, PRF_CROWD, secretSeed } from './prf.ts';
 import { rentOn } from './world.ts';
 
 export const emptyRental = (): RentalState => ({ lease: null, refs: 0, marks: 0, viewed: null, rejected: null, claim: null, scam: -1 });
 
 /** 这种房型签不签租约：房车营地不是住宅租约，照旧直接租 */
-export const needsLease = (home: HomeDef) => !home.vehicleSleep;
+export const needsLease = (home: HomeDef) => !home.vehicleSleep && !home.employerCareer;
 
 /** 真实规则：这个区域、这个周租下押金最多几周（BOND_LAW）。未知区域按最严的 4 周 */
 export function bondCapWeeks(rentWeek: number, area: string): number {
@@ -22,9 +23,11 @@ export function bondCapWeeks(rentWeek: number, area: string): number {
 // ---------- 找房 ----------
 
 /** 看房时来了几组人（含竞争者）：按区域市场表、地点、房型、日子从种子取 */
-export function applicantsFor(seed: number, area: string, loc: string, home: string, day: number): number {
+/** key：存档的随机数密钥（v106）。有密钥时直接过密钥取数，不经过可被穷举的 32 位中间值；没有时按旧算法 */
+export function applicantsFor(seed: number, area: string, loc: string, home: string, day: number, key = ''): number {
 	const [lo, hi] = (MARKET[area] ?? MARKET.wa).applicants;
-	return lo + Math.floor(unit(`crowd|${seed}|${loc}|${home}|${day}`) * (hi - lo + 1));
+	const u = key ? prf32(key, seed, Math.floor(unit(`${loc}|${home}`) * 4294967296), day, PRF_CROWD) / 4294967296 : unit(`crowd|${seed}|${loc}|${home}|${day}`);
+	return lo + Math.floor(u * (hi - lo + 1));
 }
 
 export interface OddsInput {
@@ -69,7 +72,19 @@ export const viewedOk = (r: RentalState, loc: string, home: string, day: number)
 
 /** 今天在这里被这套房拒过 */
 export const rejectedToday = (r: RentalState, loc: string, home: string, day: number) =>
-	!!r.rejected && r.rejected.loc === loc && r.rejected.day === day && r.rejected.homes.includes(home);
+	!!r.rejected && r.rejected.day === day && r.rejected.homes.includes(rejectKey(loc, home));
+
+/** 拒租记录里的一条：「地点|房型」（v117：以前整条记录只属于一个地点，在别处被拒会盖掉前一处的） */
+export const rejectKey = (loc: string, home: string) => `${loc}|${home}`;
+/** 一天里最多记几条（清洗用；正常一天申请不了这么多） */
+export const REJECT_MAX = 40;
+
+/** 记下今天又被一套房拒了：同一天往后加，换了一天从头记 */
+export function addRejected(rj: RentalState['rejected'], loc: string, home: string, day: number): NonNullable<RentalState['rejected']> {
+	const k = rejectKey(loc, home);
+	if (!rj || rj.day !== day) return { day, homes: [k] };
+	return { day, homes: rj.homes.includes(k) ? rj.homes : [...rj.homes, k].slice(-REJECT_MAX) };
+}
 
 // ---------- 租约 ----------
 
@@ -164,7 +179,7 @@ export function rentalWeek(state: PlayerState, day: number): string[] {
 	const l = state.rental.lease;
 	const out: string[] = [];
 	if (!l) return out;
-	const key = `${state.seed}|${l.loc}|${l.home}|${day}`;
+	const key = `${secretSeed(state)}|${l.loc}|${l.home}|${day}`;
 	l.wear = Math.min(100, l.wear + RENTAL.wearWeek + (l.fault && l.fault.asked < 0 ? RENTAL.wearUnreported : 0));
 	if (!l.fault && unit(`fault|${key}`) < RENTAL.faultChance) {
 		const urgent = unit(`urgent|${key}`) < RENTAL.urgentShare;
@@ -221,6 +236,11 @@ export const leaseMatches = (state: PlayerState) => {
 	return !!l && !!state.home && !state.home.owned && l.home === state.home.type && l.loc === state.home.loc;
 };
 
+/** 现租约里签约时预收、还没抵扣的房租（第十轮平衡：签约预收下一整周，第一个结算日抵扣） */
+export function paidAhead(state: PlayerState): number {
+	return leaseMatches(state) ? state.rental.lease!.paidAhead ?? 0 : 0;
+}
+
 /**
  * 现在搬走，押金怎么分（判断换房钱够不够、实际退房结算共用）。arrears 是先扣的欠租。
  * 违约金先从押金扣，不够的从现金扣（extra）；剩下的押金里，房东按损坏申请扣的 held 留在托管机构，其余 refund 马上退。
@@ -272,7 +292,7 @@ const legacyLease = (def: HomeDef, loc: string, today: number): Lease => ({
 	home: def.id, loc, start: today, end: 0, rent: rentOn(def.rentWeek, today), lastRise: today, rise: null, report: 1, prior: 0, wear: 0, fault: null,
 });
 
-function cleanLease(raw: unknown, home: { type: string; loc: string; owned?: string } | null, today: number): Lease | null {
+function cleanLease(raw: unknown, home: { type: string; loc: string; owned?: string } | null, today: number, lastDue = today - 7): Lease | null {
 	const def = home && !home.owned ? HOMES.find((h) => h.id === home.type) : undefined;
 	if (!home || !def || !needsLease(def)) return null;
 	if (!isObj(raw) || own(raw, 'home') !== home.type || own(raw, 'loc') !== home.loc) return legacyLease(def, home.loc, today);
@@ -287,6 +307,7 @@ function cleanLease(raw: unknown, home: { type: string; loc: string; owned?: str
 	const name = own(f, 'name');
 	const since = int(own(f, 'since'), 0, today, -1);
 	const report = own(raw, 'report');
+	const ahead = start > lastDue ? int(own(raw, 'paidAhead'), 0, rent * 2, 0) : 0; // 只在签约后第一个结算日前有效：签约之后还没结算过（lastDue 是上一个结算日）
 	return {
 		home: def.id, loc: home.loc, start, end: endRaw > start ? endRaw : 0, rent, lastRise,
 		rise: at >= 0 && to > rent ? { at, to } : null, // 不涨的通知没有意义，作废
@@ -296,6 +317,7 @@ function cleanLease(raw: unknown, home: { type: string; loc: string; owned?: str
 		fault: typeof name === 'string' && FAULT_NAMES.has(name) && since >= 0
 			? { urgent: own(f, 'urgent') === true, name, since, asked: int(own(f, 'asked'), -1, today, -1) < since ? -1 : int(own(f, 'asked'), -1, today, -1) }
 			: null,
+		...(ahead ? { paidAhead: ahead } : {}),
 	};
 }
 
@@ -303,9 +325,9 @@ function cleanLease(raw: unknown, home: { type: string; loc: string; owned?: str
  * 清洗存档里的 rental：旧存档没有给默认值；租约必须对上清洗后的住处；记录、日期、金额都钳住。幂等，对任何输入不抛异常。
  * home 是清洗后的 state.home，today 是存档时钟所在的游戏日。
  */
-export function cleanRental(raw: unknown, home: { type: string; loc: string; owned?: string } | null, today: number, knownLocs?: Set<string>): RentalState {
+export function cleanRental(raw: unknown, home: { type: string; loc: string; owned?: string } | null, today: number, knownLocs?: Set<string>, lastDue?: number): RentalState {
 	const out = emptyRental();
-	out.lease = cleanLease(own(raw, 'lease'), home, today);
+	out.lease = cleanLease(own(raw, 'lease'), home, today, lastDue);
 	if (!isObj(raw)) return out;
 	out.refs = int(own(raw, 'refs'), 0, RENTAL.recordMax, 0);
 	out.marks = int(own(raw, 'marks'), 0, RENTAL.recordMax, 0);
@@ -317,11 +339,16 @@ export function cleanRental(raw: unknown, home: { type: string; loc: string; own
 		out.viewed = { loc: own(v, 'loc') as string, home: own(v, 'home') as string, day: vDay, n: int(own(v, 'n'), 1, 20, ODDS.crowdFree) };
 	}
 	const j = own(raw, 'rejected');
-	if (idOk(own(j, 'loc'), knownLocs) && own(j, 'day') === today) {
-		// 旧形状 { loc, home, day } 转成 homes: [home]
+	if (own(j, 'day') === today) {
+		// 现在的形状 { day, homes: ['地点|房型'] }；旧形状 { loc, day, homes: [房型] } 和更早的 { loc, home, day } 转过来
+		const oldLoc = own(j, 'loc');
 		const list = Array.isArray(own(j, 'homes')) ? (own(j, 'homes') as unknown[]) : [own(j, 'home')];
-		const homes = [...new Set(list.filter((h): h is string => knownHome(h)))].slice(0, HOMES.length);
-		if (homes.length) out.rejected = { loc: own(j, 'loc') as string, day: today, homes };
+		const keys = list.map((h) => (typeof h !== 'string' ? '' : h.includes('|') ? h : typeof oldLoc === 'string' ? rejectKey(oldLoc, h) : '')).filter((k) => {
+			const [loc, home, extra] = k.split('|');
+			return extra === undefined && idOk(loc, knownLocs) && knownHome(home);
+		});
+		const homes = [...new Set(keys)].slice(0, REJECT_MAX);
+		if (homes.length) out.rejected = { day: today, homes };
 	}
 	const c = own(raw, 'claim');
 	const amount = int(own(c, 'amount'), 0, 100000, 0);

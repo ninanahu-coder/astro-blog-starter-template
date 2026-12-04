@@ -3,7 +3,7 @@
 import { GIGS, LICENSES, SHOP_RULES, SHOP_SITES, SHOP_TYPES } from '../data/business.ts';
 import type { Business, ShopState } from './types.ts';
 
-export const emptyBiz = (): Business => ({ lic: {}, gigs: {}, gst: false, book: { y: 1, gross: 0, net: 0 }, shop: null });
+export const emptyBiz = (): Business => ({ lic: {}, gigs: {}, gst: false, book: { y: 1, gross: 0, net: 0 }, shop: null, opened: false });
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const own = (o: Record<string, unknown>, k: string) => (Object.hasOwn(o, k) ? o[k] : undefined);
@@ -47,7 +47,11 @@ function cleanShop(raw: unknown, today: number): ShopState | null {
 			const t = int(own(raw, 'tend'), -1, today, -1);
 			return t > last ? t : -1; // 已经结算过的看店日没有用了
 		})(),
-		rep: int(own(raw, 'rep'), 0, 100, SHOP_RULES.repStart),
+		// 留一位小数（v117）：每个营业日 +0.5，以前取整，每次存档都被抹掉，口碑只降不升
+		rep: (() => {
+			const v = own(raw, 'rep');
+			return typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(100, Math.max(0, v)) * 10) / 10 : SHOP_RULES.repStart;
+		})(),
 		debt: int(own(raw, 'debt'), 0, MONEY, 0),
 		bond: int(own(raw, 'bond'), 0, MONEY, 0),
 		hist,
@@ -68,5 +72,6 @@ export function cleanBiz(raw: unknown, clock: number): Business {
 		gst: own(raw, 'gst') === true,
 		book: { y: int(own(book, 'y'), 1, 1e7, 1), gross: int(own(book, 'gross'), 0, MONEY, 0), net: int(own(book, 'net'), -MONEY, MONEY, 0) },
 		shop: cleanShop(own(raw, 'shop'), today),
+		opened: own(raw, 'opened') === true || cleanShop(own(raw, 'shop'), today) !== null, // 现在开着店的一律算领过（旧存档没有这个字段，或是在不认识它的旧代码上开的店）
 	};
 }

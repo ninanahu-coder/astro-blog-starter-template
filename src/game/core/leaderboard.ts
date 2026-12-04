@@ -41,9 +41,10 @@ export function dexPermille(state: PlayerState): number {
 	return Math.min(1000, Math.round(((animals + fish) * 1000) / total));
 }
 
-export function lbStats(state: PlayerState): LbStats {
+/** parked：交易所替他保管的现金（邮箱 + 领先出价，exchange.ts 的 parkedCash）。只有服务端落盘时传，榜单身家把它算进去 */
+export function lbStats(state: PlayerState, parked = 0): LbStats {
 	return {
-		worth: Math.round(netWorth(state)),
+		worth: Math.round(netWorth(state)) + (Number.isFinite(parked) ? Math.max(0, Math.round(parked)) : 0),
 		places: new Set(state.checkins ?? []).size,
 		dex: dexPermille(state),
 		respect: Math.max(0, Math.round(state.respect)),
@@ -142,8 +143,8 @@ export const lbHeld = (e: LbEntry | null | undefined, now: number) => !!e?.hold 
  * 这次落盘后的榜单记录。prev 是上一条（存储里读出来的，不可信）。
  * 每一项数值没变时沿用上一条的达到时间（同分先达到的在前）；触发异常就挂起 LB_HOLD_DAYS 天，期间再触发就从那次重新算。
  */
-export function lbEntry(state: PlayerState, now: number, prev?: unknown, caps?: { places: number }): LbEntry {
-	const stats = lbStats(state);
+export function lbEntry(state: PlayerState, now: number, prev?: unknown, caps?: { places: number }, parked = 0): LbEntry {
+	const stats = lbStats(state, parked);
 	const old = cleanLbEntry(prev);
 	const ats = Object.fromEntries(STAT_KEYS.map((k) => [k, old && old.stats[k] === stats[k] && old.ats[k] <= now ? old.ats[k] : now])) as Record<LbStatKey, number>;
 	const why = lbAnomaly(old, stats, state.rev, now, LB_ANOMALY, caps);

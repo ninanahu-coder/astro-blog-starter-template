@@ -45,7 +45,8 @@
 		"earth:sim": "node tools/earth/balance/sim.ts",
 		"earth:tuning": "node tools/earth/balance/tuning.ts",
 		"earth:baseline": "node tools/earth/balance/baseline.ts",
-		"earth:gm": "node tools/earth/gm/gm.ts"
+		"earth:gm": "node tools/earth/gm/gm.ts",
+		"ios:check": "swift run --package-path ios/EarthKit earth-smoke"
 	},
 	"type": "module"
 }

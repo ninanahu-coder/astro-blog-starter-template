@@ -36,8 +36,8 @@ export interface ConditionDef {
 }
 
 export const CONDITIONS: ConditionDef[] = [
-	{ id: 'cold', name: '感冒', icon: '🤧', days: 3, blocks: ['sea'], energyPerHour: 0.3, healthPerDay: 1, moodlet: 'sick-mild', care: { pharmacy: 0.75, gp: 0.8 }, severity: 1, desc: '流鼻涕、嗓子疼。多休息，药房买点缓解症状的药就行。' },
-	{ id: 'flu', name: '流感', icon: '🤒', days: 5, blocks: ['heavy', 'sea', 'work'], energyPerHour: 0.8, healthPerDay: 4, moodlet: 'sick-bad', care: { gp: 0.8, pharmacy: 0.9, ed: 0.8 }, script: true, rx: 0.7, severity: 2, desc: '发烧、浑身疼，只能请病假躺着。' },
+	{ id: 'cold', name: '感冒', icon: '🤧', days: 3, blocks: ['sea'], energyPerHour: 0.3, healthPerDay: 1, moodlet: 'sick-mild', care: { pharmacy: 1, gp: 1 }, severity: 1, desc: '流鼻涕、嗓子疼。多休息，药房买点缓解症状的药就行：药让人好受些，不会好得更快。' },
+	{ id: 'flu', name: '流感', icon: '🤒', days: 5, blocks: ['heavy', 'sea', 'work'], energyPerHour: 0.8, healthPerDay: 4, moodlet: 'sick-bad', care: { gp: 1, pharmacy: 1, ed: 1 }, script: true, rx: 0.85, severity: 2, desc: '发烧、浑身疼，只能请病假躺着。抗病毒药要在发病两天内吃才有用。' },
 	{ id: 'gastro', name: '肠胃炎', icon: '🤢', days: 2, blocks: ['work', 'sea'], energyPerHour: 0.5, healthPerDay: 5, moodlet: 'sick-bad', care: { pharmacy: 0.7, gp: 0.7, ed: 0.7 }, severity: 2, desc: '上吐下泻，补水最要紧，好之前别去上班。' },
 	{ id: 'heat', name: '热衰竭', icon: '🥵', days: 1, blocks: ['heavy', 'sea', 'work'], energyPerHour: 0.8, healthPerDay: 6, moodlet: 'sick-bad', care: { ed: 0.3, gp: 0.6, pharmacy: 0.85 }, severity: 3, desc: '在大太阳底下待太久。找阴凉、补水，严重要去急诊。' },
 	{ id: 'sprain', name: '扭伤', icon: '🦶', days: 4, blocks: ['heavy', 'sea'], energyPerHour: 0, healthPerDay: 0, moodlet: 'sick-mild', care: { gp: 0.75, ed: 0.6, pharmacy: 0.9 }, severity: 2, desc: '磕了碰了。别做剧烈运动，看医生会好得快一些。' },
@@ -45,25 +45,34 @@ export const CONDITIONS: ConditionDef[] = [
 
 /** 生病规则——全部待平衡 */
 export const HEALTH = {
+	/** 抗流感药要在发病这么多分钟内开始吃才有用（现实是 48 小时，v119） */
+	rxWindowMin: 48 * 60,
+	/** 买了药（非处方药或按处方取药）之后，病中额外掉的精力乘这个：药缓解症状，不缩短病程（v119） */
+	reliefMult: 0.5,
 	/** 生病本身每天掉健康，但不会把健康压到这个值以下（饿、累、受伤照常能致晕） */
 	illFloor: 20,
 	/** 一次受伤（效果里健康 ≤ −injuryAt，乘过特质之后）就记为扭伤 */
 	injuryAt: 10,
 	/** 每过一个午夜掷一次发病。各病的基础日概率 */
-	base: { cold: 0.006, flu: 0.002, gastro: 0.003, heat: 0, sprain: 0 } as Record<string, number>,
+	/** 流感（v119）：一个游戏年只有一个流感季，现实里成年人一季有症状感染约 8%（3–11%，Tokars 等 2018）。原来 0.002 + 冬季 0.008，一年约 0.48 次，是现实的 5–6 倍；现在一年约 0.12 次 */
+	base: { cold: 0.006, flu: 0.0003, gastro: 0.003, heat: 0, sprain: 0 } as Record<string, number>,
 	/** 天气：当天所在地天气的加成（加在日概率上） */
 	weather: {
 		rain: { cold: 0.01 },
-		storm: { cold: 0.02, flu: 0.004 },
+		storm: { cold: 0.02 }, // 流感靠人传人，不是淋雨刮风引起的：风暴天不再加流感（v119）
 		hot: { heat: 0.03 },
 	} as Record<string, Record<string, number>>,
 	/** 冬季（6–8 月）流感加成：澳洲流感季在冬季 */
-	winterFlu: 0.008,
+	winterFlu: 0.003,
 	/** 热天身上有水或电解质冲剂：热衰竭概率乘这个 */
 	hydrated: 0.5,
-	/** 疲劳：精力低于 fatigueAt 时全部概率乘 fatigueMult */
-	fatigueAt: 25,
-	fatigueMult: 1.6,
+	/**
+	 * 睡眠不足（v119）：全部概率乘 1 + debtMult × 睡眠债（小时，最多算 debtCap 小时），倍率 1.0–2.8。
+	 * 原来看的是午夜那一刻的精力（低于 25 就 ×1.6）：作息正常的上班族睡前精力都在 25 以下，等于人人常年 ×1.6，罚的是下班后正常的累。
+	 * 现实依据：睡眠不足的人接触鼻病毒后更容易感冒（Prather 等 2015：睡不到 6 小时的风险约为睡 7 小时以上的 4 倍）；游戏取得更温和
+	 */
+	debtMult: 0.15,
+	debtCap: 12,
 	/** 饮食：饱食低于 hungryAt 时全部概率乘 hungryMult */
 	hungryAt: 25,
 	hungryMult: 1.4,
@@ -95,12 +104,12 @@ export interface CoverDef {
 export const COVERS: CoverDef[] = [
 	{
 		id: 'medicare', name: 'Medicare', gpRebate: 1, pbs: true, publicEd: true,
-		note: '看 GP 按 MBS 收费标准报销 100%；处方药按 PBS 自付上限；公立医院急诊免费。',
+		note: '看家庭医生（GP）按国家收费标准全额报销，诊所收得比标准高的部分自己付；处方药每张有自付上限；公立医院急诊免费。',
 		source: 'Services Australia「Medicare」；MBS 非转诊 GP 门诊按收费标准 100% 报销（MBS Online 说明）；PBS 自付上限见 PBS.gov.au（2026-11-20 核对）',
 	},
 	{
 		id: 'oshc', name: '留学生保险 OSHC', gpRebate: 1, pbs: false, publicEd: true,
-		note: '学生签证必须持有（签证条件 8501）。GP 按 MBS 收费标准报销；处方药和急诊的具体赔付看保险公司条款（待核实）。',
+		note: '学生签证必须买这份保险。看家庭医生（GP）按国家收费标准报销；处方药和急诊怎么赔看各家保险公司的条款。',
 		source: 'Home Affairs「Adequate health insurance」说明（条件 8501）；卫生部 OSHC Deed（2025-07-01 起）。GP 报销比例、药品、急诊条款未取到 Deed 原文：待核实',
 	},
 	{
@@ -148,8 +157,8 @@ export interface CareDef {
 const TOWNS: LocationKind[] = ['city', 'port', 'town', 'coast', 'mining', 'island'];
 
 export const CARE: CareDef[] = [
-	{ id: 'gp', name: '看全科医生（GP）', icon: '🩺', kinds: TOWNS, tags: ['hospital'], hours: [8, 18], minutes: 90, fee: 85, health: 10, desc: '小病先看 GP。会开处方的病，之后去药房取药好得更快。' },
-	{ id: 'pharmacy', name: '去药房', icon: '💊', kinds: TOWNS, tags: ['hospital'], hours: [8, 21], minutes: 20, fee: 15, health: 4, desc: '有处方按处方取药；没有处方就买些缓解症状的非处方药。' },
+	{ id: 'gp', name: '看全科医生（GP）', icon: '🩺', kinds: TOWNS, tags: ['hospital'], hours: [8, 18], minutes: 90, fee: 85, health: 10, desc: '小病先看 GP。流感会开抗病毒药的处方，要在发病两天内取药吃上才好得快；感冒看了也不会好得更快。' },
+	{ id: 'pharmacy', name: '去药房', icon: '💊', kinds: TOWNS, tags: ['hospital'], hours: [8, 21], minutes: 20, fee: 15, health: 4, desc: '有处方按处方取药；没有处方就买些缓解症状的非处方药：病中没那么累，但不会好得更快。' },
 	{ id: 'ed', name: '公立医院急诊', icon: '🚑', tags: ['hospital'], minutes: 180, fee: 650, health: 25, desc: '急症、重伤去急诊。按轻重排队，小病要等很久。' },
 ];
 

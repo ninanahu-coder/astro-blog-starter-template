@@ -1,0 +1,256 @@
+// 最近的 3 个目标（v118，方向 B 二期）：从主线、升职、能力门槛、学历、宠物、等级、成就里挑离得最近的，
+// 放在今天页「下一步」下面；可以钉住一个显示在顶栏。只读派生，不改规则、不进存档（钉住记在本机）。
+// 设计见 docs/earth-game/growth-ui-design.md 第 8 节。
+import { achievements } from '../core/achievements.ts';
+import { level } from '../core/attributes.ts';
+import { SKILL_META } from '../core/character.ts';
+import { getLocation, matches, promotionStatus } from '../core/engine.ts';
+import { storyProgress } from '../core/story.ts';
+import { SKILL_KEYS } from '../core/types.ts';
+import { ACTIVITIES } from '../data/activities.ts';
+import { PROMOTE_GOOD, PROMOTE_SHIFTS } from '../data/careers.ts';
+import { PROGRAMS } from '../data/education.ts';
+import { STORY } from '../data/story.ts';
+import { nextSkillMark, PET_STAGES, petStage, skillMarks } from './growth.ts';
+import type { PlayerState, Region, SkillKey, Where } from '../core/types.ts';
+
+type Esc = (v: unknown) => string;
+
+export type GoalKind = 'story' | 'promo' | 'skill' | 'study' | 'pet' | 'level' | 'ach';
+
+export interface Goal {
+	/** 稳定的 id：钉住用。写明是哪一件事（哪项能力到几、哪门课、哪个成就），不随「现在谁最近」变 */
+	id: string;
+	kind: GoalKind;
+	/** 这是哪一类（行首的小标签） */
+	tag: string;
+	title: string;
+	/** 还差什么 */
+	detail: string;
+	/** 完成度 0–99 */
+	pct: number;
+	/** 去哪做：主标签，可带「我」页的子页或今天页的抽屉 */
+	go: { tab: string; metab?: string; drawer?: string; /** 跳过去以后滚到哪张卡（卡片 id 是 card-<这个值>） */ card?: string };
+	/** 在哪做（v121）：游戏地点 id。地图上给它画路标；人不在那里时，点目标先去出行页看怎么走。没有固定地点的目标不带 */
+	place?: string;
+}
+
+const clampPct = (n: number) => Math.max(0, Math.min(99, Math.round(n)));
+const isSkill = (k: string): k is SkillKey => (SKILL_KEYS as readonly string[]).includes(k);
+
+/** 这一级声望的起点：用 level() 反推，不另抄一份门槛表 */
+function levelFloor(respect: number): number {
+	const lv = level(respect).lv;
+	let lo = 0, hi = Math.max(0, Math.floor(respect));
+	while (lo < hi) { // 最小的、等级已经是 lv 的整数声望
+		const mid = (lo + hi) >> 1;
+		if (level(mid).lv >= lv) hi = mid; else lo = mid + 1;
+	}
+	return lo;
+}
+
+// ---------- 每一类怎么造一条（候选和「按 id 取」共用） ----------
+function storyGoal(s: PlayerState): Goal | undefined {
+	const sp = storyProgress(s);
+	const cur = sp?.steps.find((x) => x.got < x.need);
+	if (!sp || !cur) return undefined;
+	const total = sp.steps.reduce((n, x) => n + x.need, 0);
+	const got = sp.steps.reduce((n, x) => n + x.got, 0);
+	return { id: `story:${sp.chapter.id}:${cur.step.id}`, kind: 'story', tag: '主线', title: cur.step.text, detail: `第 ${sp.index + 1} 章「${sp.chapter.title}」${cur.need > 1 ? ` · ${cur.got}/${cur.need}` : ''}`, pct: clampPct((got / Math.max(1, total)) * 100), go: { tab: 'grow' } };
+}
+
+function promoGoal(s: PlayerState, region: Region): Goal | undefined {
+	const promo = promotionStatus(s);
+	if (!promo || !s.job) return undefined;
+	const a = Math.min(1, promo.shifts / PROMOTE_SHIFTS), b = Math.min(1, promo.good / PROMOTE_GOOD);
+	const left = [promo.shifts < PROMOTE_SHIFTS ? `再上 ${PROMOTE_SHIFTS - promo.shifts} 班` : '', promo.good < PROMOTE_GOOD ? `表现好 ${PROMOTE_GOOD - promo.good} 次` : '', promo.blocked ?? ''].filter(Boolean);
+	// 人不在上班的地方：这里的工作抽屉里没有「上班」，只有别家的「跳槽」——指去出行页，并写明要回哪上班
+	const away = s.job.loc !== s.loc;
+	const where = away ? ` · 要回${getLocation(region, s.job.loc)?.name ?? '上班的地方'}上班` : '';
+	return { id: `promo:${s.job.career}:${s.job.level + 1}`, kind: 'promo', tag: '升职', title: `升到${promo.next.title}`, detail: `${left.length ? `还差：${left.join('，')}` : '条件都够了，再上一班就升'}${where}`, pct: clampPct(((a + b + (promo.blocked ? 0 : 1)) / 3) * 100), go: away ? { tab: 'go' } : { tab: 'place', drawer: 'work' } };
+}
+
+function skillGoal(s: PlayerState, k: SkillKey, v: number): Goal | undefined {
+	const cur = s.skills[k];
+	if (!(v > 0) || cur >= v) return undefined;
+	const label = skillMarks(k, cur).find((m) => m.v === v)?.label ?? nextSkillMark(k, v - 0.01)?.label ?? '';
+	return { id: `skill:${k}:${v}`, kind: 'skill', tag: '能力', title: `${SKILL_META[k].name}到 ${v}`, detail: `还差 ${Math.max(0.1, Math.round((v - cur) * 10) / 10)}${label ? ` · 到了可以：${label}` : ''}`, pct: clampPct((cur / v) * 100), go: { tab: 'me', metab: 'overview', card: 'skills' } };
+}
+
+function studyGoal(s: PlayerState, id: string): Goal | undefined {
+	const p = PROGRAMS.find((x) => x.id === id);
+	const n = p ? s.study?.[p.id]?.n ?? 0 : 0;
+	if (!p || n <= 0 || s.certs.includes(p.award)) return undefined;
+	return { id: `study:${p.id}`, kind: 'study', tag: '学业', title: `读完${p.name}`, detail: `还差 ${Math.max(1, p.sessions - n)} 次课`, pct: clampPct((n / p.sessions) * 100), go: { tab: 'place', drawer: 'study' } };
+}
+
+function petGoal(s: PlayerState, min?: number): Goal | undefined {
+	if (!s.pet) return undefined;
+	const st = petStage(s.pet.bond);
+	const target = min === undefined ? st.next : PET_STAGES.find((x) => x.min === min && x.min > s.pet!.bond) ?? null;
+	if (!target) return undefined;
+	const lo = [...PET_STAGES].reverse().find((x) => x.min < target.min)?.min ?? 0;
+	const pct = ((s.pet.bond - lo) / Math.max(1, target.min - lo)) * 100;
+	return { id: `pet:${target.min}`, kind: 'pet', tag: '陪伴', title: `和${s.pet.name}到「${target.name}」`, detail: `好感还差 ${Math.max(1, Math.ceil(target.min - s.pet.bond))}${s.pet.board ? ' · 现在在寄养，接回来才能照顾' : ''}`, pct: clampPct(pct), go: { tab: 'place', drawer: 'pet' } };
+}
+
+function levelGoal(s: PlayerState): Goal | undefined {
+	const lv = level(s.respect);
+	if (lv.next === null) return undefined;
+	const lo = levelFloor(s.respect);
+	return { id: `level:${lv.lv + 1}`, kind: 'level', tag: '等级', title: `升到 Lv${lv.lv + 1}`, detail: `声望还差 ${Math.max(0.5, Math.round((lv.next - s.respect) * 2) / 2)}`, pct: clampPct(((s.respect - lo) / Math.max(1, lv.next - lo)) * 100), go: { tab: 'grow' } };
+}
+
+function achGoal(s: PlayerState, region: Region, id?: string): Goal | undefined {
+	const open = achievements(s, region).filter((a) => !a.done);
+	// 没指定：已经动过手的里面做得最多的；并列时按数据表里的先后（sort 稳定）
+	const a = id ? open.find((x) => x.def.id === id) : open.filter((x) => x.cur > 0).sort((x, y) => y.cur / y.goal - x.cur / x.goal)[0];
+	if (!a) return undefined;
+	return { id: `ach:${a.def.id}`, kind: 'ach', tag: '成就', title: a.def.name, detail: `${a.def.desc} · ${a.cur.toLocaleString()}/${a.goal.toLocaleString()}`, pct: clampPct((a.cur / a.goal) * 100), go: { tab: 'grow', card: 'ach' } };
+}
+
+// ---------- 在哪做（v121，地图路标） ----------
+/** 能做这件事的地点里离现在最近的（按经纬度直线，不算路线）；人所在的地方能做就是这里 */
+function nearest(s: PlayerState, region: Region, wheres: Where[]): string | undefined {
+	const here = getLocation(region, s.loc);
+	if (!here) return undefined;
+	let best: { id: string; d: number } | undefined;
+	for (const l of region.locations) {
+		if (!wheres.some((w) => matches(w, l))) continue;
+		const d = (l.lon - here.lon) ** 2 + (l.lat - here.lat) ** 2;
+		if (!best || d < best.d) best = { id: l.id, d };
+	}
+	return best?.id;
+}
+
+/** 这个目标在哪做。主线看步骤限定的地点；升职是上班的地方；学业是最近的能上这门课的地方；能力是最近的能练它的地方（现在够得上门槛的互动里涨得最多的 3 个）。其余没有固定地点 */
+export function goalPlace(s: PlayerState, region: Region, g: Goal): string | undefined {
+	const [, a = ''] = g.id.split(':');
+	if (g.kind === 'story') {
+		const at = storyProgress(s)?.steps.find((x) => x.got < x.need)?.step.at;
+		return at && getLocation(region, at) ? at : undefined;
+	}
+	if (g.kind === 'promo') return s.job && getLocation(region, s.job.loc) ? s.job.loc : undefined;
+	if (g.kind === 'study') {
+		const p = PROGRAMS.find((x) => x.id === a);
+		return p ? nearest(s, region, [p.where]) : undefined;
+	}
+	if (g.kind === 'skill' && isSkill(a)) {
+		// 自己还够不上门槛的互动不算（矿场轮班涨力量，但要力量 20 才能做：不能把「力量到 20」指到矿区去）
+		const can = (x: (typeof ACTIVITIES)[number]) => !SKILL_KEYS.some((k) => (x.requires?.skill?.[k] ?? 0) > s.skills[k]);
+		const top = ACTIVITIES.filter((x) => (x.fx.skills?.[a] ?? 0) > 0 && can(x)).sort((x, y) => (y.fx.skills![a] ?? 0) - (x.fx.skills![a] ?? 0)).slice(0, 3);
+		// 哪儿都能做的互动（不限地点类型）：不用去别处，不画路标
+		if (top.some((x) => !x.kinds?.length && !x.tags?.length)) return undefined;
+		return nearest(s, region, top.map((x) => ({ kinds: x.kinds, tags: x.tags })));
+	}
+	return undefined;
+}
+
+const placed = (s: PlayerState, region: Region, g: Goal): Goal => {
+	const place = goalPlace(s, region, g);
+	return place ? { ...g, place } : g;
+};
+
+/** 所有候选目标（没排序）。每一类最多出一条：这一类里现在离得最近的 */
+export function goalCandidates(s: PlayerState, region: Region): Goal[] {
+	const out: (Goal | undefined)[] = [storyGoal(s), promoGoal(s, region)];
+	// 能力门槛：七项里差得最少的（并列按 SKILL_KEYS 的先后）
+	let best: { k: SkillKey; v: number; gap: number } | null = null;
+	for (const k of SKILL_KEYS) {
+		const m = nextSkillMark(k, s.skills[k]);
+		if (m && (!best || m.v - s.skills[k] < best.gap)) best = { k, v: m.v, gap: m.v - s.skills[k] };
+	}
+	if (best) out.push(skillGoal(s, best.k, best.v));
+	// 在读的学历：上得最多的那门（并列按数据表里的先后）
+	let prog: { id: string; r: number } | null = null;
+	for (const p of PROGRAMS) {
+		const n = s.study?.[p.id]?.n ?? 0;
+		if (n > 0 && !s.certs.includes(p.award) && (!prog || n / p.sessions > prog.r)) prog = { id: p.id, r: n / p.sessions };
+	}
+	if (prog) out.push(studyGoal(s, prog.id));
+	if (s.pet && !s.pet.board) out.push(petGoal(s)); // 寄养中不主动推荐（钉住的照样留着）
+	out.push(levelGoal(s), achGoal(s, region));
+	return out.filter((g): g is Goal => !!g).map((g) => placed(s, region, g));
+}
+
+/** 按 id 取一个目标现在的样子：不看它是不是这一类里「最近的」。做不了了或已经达成返回 undefined（区分用 goalState） */
+export function goalById(s: PlayerState, region: Region, id: string): Goal | undefined {
+	const [kind, a = '', b = ''] = id.split(':');
+	let g: Goal | undefined;
+	if (kind === 'story') g = storyGoal(s);
+	else if (kind === 'promo') g = promoGoal(s, region);
+	else if (kind === 'skill') g = isSkill(a) ? skillGoal(s, a, Number(b)) : undefined;
+	else if (kind === 'study') g = studyGoal(s, a);
+	else if (kind === 'pet') g = petGoal(s, Number(a));
+	else if (kind === 'level') g = levelGoal(s);
+	else if (kind === 'ach') g = achGoal(s, region, a);
+	return g && g.id === id ? placed(s, region, g) : undefined;
+}
+
+/**
+ * 钉住的目标现在怎么样了：
+ * active 还在做；done 真的做到了（页面提示一句并松开）；gone 做不了了（换了工作、宠物不在了、数据里没有了……页面松开，但不说「完成」）
+ */
+export function goalState(s: PlayerState, region: Region, id: string): 'active' | 'done' | 'gone' {
+	if (goalById(s, region, id)) return 'active';
+	const [kind, a = '', b = ''] = id.split(':');
+	if (kind === 'story') {
+		const at = STORY.findIndex((c) => c.id === a);
+		if (at < 0) return 'gone';
+		const sp = storyProgress(s);
+		if (!sp || sp.index > at) return 'done'; // 主线写完了，或者已经到后面的章
+		const step = sp.index === at ? sp.steps.find((x) => x.step.id === b) : undefined;
+		return step && step.got >= step.need ? 'done' : 'gone';
+	}
+	if (kind === 'promo') return s.job?.career === a && s.job.level >= Number(b) ? 'done' : 'gone';
+	if (kind === 'skill') return isSkill(a) && Number(b) > 0 && s.skills[a] >= Number(b) ? 'done' : 'gone';
+	if (kind === 'study') { const p = PROGRAMS.find((x) => x.id === a); return p && s.certs.includes(p.award) ? 'done' : 'gone'; }
+	if (kind === 'pet') return s.pet && PET_STAGES.some((x) => x.min === Number(a)) && s.pet.bond >= Number(a) ? 'done' : 'gone';
+	if (kind === 'level') return Number(a) > 1 && level(s.respect).lv >= Number(a) ? 'done' : 'gone';
+	if (kind === 'ach') return achievements(s, region).some((x) => x.def.id === a && x.done) ? 'done' : 'gone';
+	return 'gone';
+}
+
+/** 一次给几条 */
+export const GOALS_SHOWN = 3;
+
+/**
+ * 最近的几个目标：钉住的那条排第一（哪怕它不是那一类里最近的），主线一定在，其余按完成度从高到低补满。
+ * 同一类不出两条：钉住的那条顶掉同类的候选
+ */
+export function nextGoals(s: PlayerState, region: Region, pinned = ''): Goal[] {
+	const pin = pinned ? goalById(s, region, pinned) : undefined;
+	const all = goalCandidates(s, region).filter((g) => !pin || g.kind !== pin.kind);
+	const story = all.find((g) => g.kind === 'story');
+	const rest = all.filter((g) => g !== story).sort((a, b) => b.pct - a.pct);
+	return [pin, story, ...rest].filter((g): g is Goal => !!g).slice(0, GOALS_SHOWN);
+}
+
+// ---------- 钉住的记录：绑在角色上 ----------
+/** 存进本机的写法：「角色 id|目标 id」。换了角色，上一个角色钉的不算数 */
+export const pinValue = (charId: string, goalId: string) => (goalId ? `${charId}|${goalId}` : '');
+/** 读回来：不是这个角色钉的、格式不对的，都当没钉 */
+export function pinOf(raw: string | null | undefined, charId: string): string {
+	if (!raw) return '';
+	const at = raw.indexOf('|');
+	return at > 0 && raw.slice(0, at) === charId ? raw.slice(at + 1) : '';
+}
+
+// data-goal-loc：这件事在哪做。页面只在「去今天页或出行页」的目标上用它：人不在那里就改去出行页，并选中那个地点
+const goAttrs = (g: Goal) => `data-goal-go="${g.go.tab}"${g.go.metab ? ` data-goal-metab="${g.go.metab}"` : ''}${g.go.drawer ? ` data-goal-drawer="${g.go.drawer}"` : ''}${g.go.card ? ` data-goal-card="${g.go.card}"` : ''}${g.place ? ` data-goal-loc="${g.place}"` : ''}`;
+
+/** 今天页的目标卡。进度条在按钮里只是画给眼睛看的（对读屏隐藏），完成度另外写成字 */
+export function goalsCard(goals: Goal[], pinned: string, esc: Esc): string {
+	if (!goals.length) return '';
+	const rows = goals.map((g) => {
+		const on = g.id === pinned;
+		const pinText = on ? '已钉住' : '钉住';
+		return `<div class="goal${on ? ' pinned' : ''}"><button class="goal-main" ${goAttrs(g)}><span class="goal-tag">${esc(g.tag)}</span><span class="goal-body"><b>${esc(g.title)}</b><small>${esc(`完成 ${g.pct}% · ${g.detail}`)}</small><span class="bar" aria-hidden="true"><i style="width:${g.pct}%"></i></span></span></button><button class="goal-pin" data-goal-pin="${esc(g.id)}" aria-pressed="${on}" aria-label="${esc(`${pinText}：${g.title}`)}">${pinText}</button></div>`;
+	}).join('');
+	return `<div class="card goals"><h3>最近的目标</h3><p class="muted">离你最近的几件事。钉住一个，它会一直显示在顶栏。</p>${rows}</div>`;
+}
+
+/** 顶栏下沿的追踪条：钉住的那个目标。读屏的名字以看得见的字开头 */
+export function trackStrip(g: Goal, esc: Esc): string {
+	return `<button class="goal-track" ${goAttrs(g)} aria-label="${esc(`${g.tag} ${g.title} ${g.pct}%，钉住的目标。${g.detail}`)}"><span class="goal-tag">${esc(g.tag)}</span><span class="track-title">${esc(g.title)}</span><span class="track-pct">${g.pct}%</span></button>`;
+}

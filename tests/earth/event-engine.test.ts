@@ -200,8 +200,8 @@ test('链式事件：解锁→出现一次就消耗；过期作废；重复解�
 	const a = ev('a', { locked: true, unlockDays: 2 });
 	const b = ev('b', { locked: true });
 	assert.equal(eventReady(a, emptyMemory(), 0, OFF), false, '没解锁');
-	let m = noteResolved(emptyMemory(), { text: '', fx: {}, unlocks: ['b'] }, 100);
-	m = noteResolved(m, { text: '', fx: {}, unlocks: ['a', 'b'] }, 200);
+	let m = noteResolved(emptyMemory(), { text: '', fx: {}, unlocks: ['b'] }, 100, [a, b]);
+	m = noteResolved(m, { text: '', fx: {}, unlocks: ['a', 'b'] }, 200, [a, b]);
 	assert.deepEqual(m.open, { b: 100, a: 200 }, 'b 不续期');
 	assert.equal(eventReady(a, m, 200 + 2 * DAY, OFF), true);
 	assert.equal(eventReady(a, m, 200 + 2 * DAY + 1, OFF), false, '过期');
@@ -211,7 +211,33 @@ test('链式事件：解锁→出现一次就消耗；过期作废；重复解�
 	const after = noteTriggered(m, b, 300, 'chain');
 	assert.deepEqual(after.open, { a: 200 });
 	assert.deepEqual(m.open, { b: 100, a: 200 }, '不改入参');
-	assert.equal(noteResolved(m, { text: '', fx: {} }, 5), m, '没有 unlocks 原样返回');
+	assert.equal(noteResolved(m, { text: '', fx: {} }, 5, [a, b]), m, '没有 unlocks 原样返回');
+});
+
+test('链式事件：过期后可以再解锁，没过期的不续期', () => {
+	const a = ev('a', { locked: true, unlockDays: 2 });
+	const b = ev('b', { locked: true });
+	const list = [a, b];
+	const un = { text: '', fx: {}, unlocks: ['a', 'b'] };
+	let m = noteResolved(emptyMemory(), un, 100, list);
+	// 没过期：不续期
+	m = noteResolved(m, un, 100 + 2 * DAY, list);
+	assert.deepEqual(m.open, { a: 100, b: 100 }, '正好第 2 天整还没过期，不刷新');
+	// 过期后再解锁
+	const late = 100 + 2 * DAY + 1;
+	assert.equal(eventReady(a, m, late, OFF), false, '过期');
+	const before = m;
+	m = noteResolved(m, un, late, list);
+	assert.equal(m.open.a, late, '过期的按新解锁记时间');
+	assert.equal(eventReady(a, m, late, OFF), true, '再解锁后能出');
+	assert.equal(m.open.b, 100, '没写 unlockDays 的永不过期，不刷新');
+	assert.deepEqual(before.open, { a: 100, b: 100 }, '不改入参');
+	// 事件表里找不到这个 id（事件已下线）：当作不过期，不刷新，也不抛异常
+	assert.equal(noteResolved(before, un, late, []).open.a, 100);
+	// 清洗存档后过期项还留着，仍然能再解锁
+	const cleaned = cleanEvMem({ open: { a: 100 } }, list, late);
+	assert.equal(cleaned.open.a, 100);
+	assert.equal(noteResolved(cleaned, un, late, list).open.a, late);
 });
 
 test('按权重抽：和第一版之前的累减写法逐个一致', () => {
@@ -357,6 +383,17 @@ test('事件链：选项解锁后续事件，到了合适的地方优先出（�
 		// 过期：3 天后不再出
 		const late = { ...structuredClone(r.state), clock: r.state.clock + 3 * DAY + 1 };
 		assert.notEqual(pickArrivalEvent(late, loc('fremantle'), 'road', false, null)?.ev.id, 't-meet');
+		// 过期后再选一次同一项：按新解锁算，又能出了（防 resolveEvent 漏传事件表）
+		startEvent(late, start, 'forced');
+		const again = resolveEvent(late, WA, 0);
+		assert.ok(again.ok);
+		assert.equal(again.state.clock, r.state.clock + 3 * DAY + 1, '这个结果不花时间');
+		assert.equal(again.state.evMem.open['t-meet'], again.state.clock, '过期的记录被新解锁覆盖');
+		assert.equal(pickArrivalEvent(structuredClone(again.state), loc('fremantle'), 'road', false, null)?.ev.id, 't-meet');
+		// 没过期时再选一次：不续期
+		const soon = { ...structuredClone(r.state), clock: r.state.clock + DAY };
+		startEvent(soon, start, 'forced');
+		assert.equal(resolveEvent(soon, WA, 0).state.evMem.open['t-meet'], r.state.clock, '还解锁着的不刷新');
 		// 选 2：then 立刻挂上下一幕
 		let s2 = fresh(5);
 		startEvent(s2, start, 'forced');

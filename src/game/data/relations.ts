@@ -12,8 +12,8 @@ export const RELATION_TIERS = [
 	{ min: 90, name: '挚友' },
 ] as const;
 
-/** 送礼时关系的变化（现状） */
-export const GIFT_GAIN: Record<GiftReaction, number> = { love: 15, like: 9, neutral: 3, dislike: -8 };
+/** 送礼时关系的变化（第十三轮 15 / 9 / 3 → 5 / 3 / 1：最爱礼物原来一周就到挚友；讨厌仍是 -8） */
+export const GIFT_GAIN: Record<GiftReaction, number> = { love: 5, like: 3, neutral: 1, dislike: -8 };
 
 /** 其他互动涨多少关系（现状：聊天投机 7 / 寒暄 3，帮忙 9，专属互动 2；帮个小忙是第 29 批新加的，待平衡） */
 export const RELATION_GAIN = {
@@ -22,6 +22,15 @@ export const RELATION_GAIN = {
 	help: 9,
 	perk: 2,
 	favor: 10, // 待平衡
+} as const;
+
+/** 聊天、送礼、帮忙花多少分钟；帮忙还要消耗精力，精力低于 minEnergy 时不能帮（现状数值，第 47 批从 engine.ts 搬到这里，界面按钮也读这张表） */
+export const NPC_ACT_COST = {
+	chat: 30,
+	gift: 10,
+	help: 120,
+	helpEnergy: 18,
+	helpMinEnergy: 25,
 } as const;
 
 /**

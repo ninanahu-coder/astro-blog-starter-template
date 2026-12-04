@@ -2,8 +2,10 @@
 // 挂单和买家出价由「地点 + 游戏日」的公开哈希生成，客户端和服务端算出来一样；
 // 骗局是真是假、砍价成不成在结算时用 state.seed 掷骰（seed 不发给客户端），所以客户端只能看红旗，猜不到结果。
 // 结算只在服务端经 applyAction() 发生；价格、骗局、运费全部由服务端重算，客户端发来的只有「选哪条、怎么买」。
+import { carLoanBlocks } from './bank.ts';
 import { advance, atHome, campBlocks, clone, collapsedResult, fail, getFurniture, getLocation, getVehicle, growSkill, log, roll } from './engine.ts';
 import { getItem } from './attributes.ts';
+import { drawSavings } from './market.ts';
 import { dayOf, hoursLabel, inSpan, isOpen } from './time.ts';
 import type { ActionResult, PlayerState, Region } from './types.ts';
 import { FURNITURE_RESALE } from '../data/furniture.ts';
@@ -159,6 +161,15 @@ function makeListing(id: string, r: () => number, win: SwapSeason, loc: { id: st
 }
 
 /** 当前地点的换手墙：不在有换手墙的地点返回 null */
+/** 买下这件家具会顶掉同一位置上的哪件旧家具、折现多少（和 grant() 的算法一样）；不是家具或那个位置空着返回 null */
+export function replacedFurniture(state: PlayerState, l: SwapListing): { name: string; back: number } | null {
+	if (l.good.kind !== 'furniture' || !state.home) return null;
+	const slot = getFurniture(l.good.ref)?.slot;
+	const old = slot ? getFurniture(state.home.furniture[slot] ?? '') : undefined;
+	if (!old || old.id === l.good.ref) return null;
+	return { name: old.name, back: Math.round(old.price * FURNITURE_RESALE) };
+}
+
 export function swapBoard(state: PlayerState, region: Region): SwapBoard | null {
 	const loc = marketHere(region, state.loc);
 	if (!loc) return null;
@@ -309,7 +320,7 @@ export function sellBlockedSwap(state: PlayerState, good: SwapGood): string | un
 	if (!swapOwned(state).includes(good)) return '你没有这件东西。';
 	if (swapToday(state).sold >= SWAP.sellDaily) return `今天已经卖了 ${SWAP.sellDaily} 次，明天再挂。`;
 	if (good.kind === 'furniture' && !atHome(state)) return '买家要上门搬，得在住处才能卖家具。';
-	if (good.kind === 'vehicle') return campBlocks(state, 'none');
+	if (good.kind === 'vehicle') return carLoanBlocks(state) ?? campBlocks(state, 'none'); // 车贷的抵押车不能卖（银行合并 main 后）
 	return undefined;
 }
 
@@ -374,10 +385,13 @@ export function sellToBuyer(prev: PlayerState, region: Region, kind: SwapKind, r
 		log(state, `${msg}（${tip}）`);
 	} else if (fake) {
 		takeAway(state, so.good);
-		const loss = flag?.refund ? Math.min(state.cash, Math.round(offer.amount * flag.refund)) : 0;
+		// 「退差价」现金不够时先从高息储蓄补（不然把现金存进储蓄就躲得掉），再不够先付能付的
+		const want = flag?.refund ? Math.round(offer.amount * flag.refund) : 0;
+		const drawn = drawSavings(state, want);
+		const loss = Math.min(state.cash, want);
 		state.cash -= loss;
 		sw.lost++;
-		msg = `💸 没等钱到账就交了${name}${loss ? `，还「退了差价」$${loss}` : ''}。那笔付款根本不存在。`;
+		msg = `💸 没等钱到账就交了${name}${loss ? `，还「退了差价」$${loss}${drawn ? `（其中 $${drawn} 从高息储蓄里取）` : ''}` : ''}。那笔付款根本不存在。`;
 		log(state, `${msg}（${tip}）`);
 	} else {
 		takeAway(state, so.good);

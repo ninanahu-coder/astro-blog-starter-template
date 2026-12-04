@@ -3,8 +3,14 @@
 // 同一天买了马上卖一定亏手续费（储蓄没有手续费，存了马上取不赚不亏）。
 import { ASSET_MIN_TRADE, ASSET_TRADE_MINUTES, ASSETS } from '../data/assets.ts';
 import { applyEffect, clone, collapsedResult, fail, log } from './engine.ts';
-import { assetPrice, getAsset, sellValue } from './market.ts';
+import { assetPrice, cutHolding, getAsset, sellValue } from './market.ts';
 import type { ActionResult, AssetDef, PlayerState, Region } from './types.ts';
+
+/** 单价显示：$1 以上保留两位小数，更便宜的保留 4 位有效数字（虚拟币可能跌到几分钱）。卡片（ui/invest.ts）和结算消息共用 */
+export function fmtPrice(p: number): string {
+	if (!(p > 0) || !Number.isFinite(p)) return '—';
+	return p >= 1 ? `$${p.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : `$${Number(p.toPrecision(4))}`;
+}
 
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-AU')}`;
 
@@ -46,7 +52,7 @@ export function buyAsset(prev: PlayerState, region: Region, id: string, amount: 
 	h.units += (pay * (1 - def.fee)) / price;
 	h.cost += pay;
 	if (applyEffect(state, { minutes: ASSET_TRADE_MINUTES }, region)) return collapsedResult(state);
-	const msg = `买入${def.name} ${money(pay)}（单价 $${price.toFixed(2)}${def.fee ? `，手续费 ${money(pay * def.fee)}` : ''}）。`;
+	const msg = `买入${def.name} ${money(pay)}（单价 ${fmtPrice(price)}${def.fee ? `，手续费 ${money(pay * def.fee)}` : ''}）。`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
@@ -63,15 +69,10 @@ export function sellAsset(prev: PlayerState, region: Region, id: string, amount:
 	const all = amount >= held * price;
 	const units = all ? held : amount / price;
 	const got = sellValue(def, units, price);
-	if (all) state.holdings = Object.fromEntries(Object.entries(state.holdings).filter(([k]) => k !== id));
-	else {
-		const h = state.holdings[id];
-		h.cost = h.cost * (1 - units / held);
-		h.units = held - units;
-	}
+	cutHolding(state, id, units, all);
 	state.cash += got;
 	if (applyEffect(state, { minutes: ASSET_TRADE_MINUTES }, region)) return collapsedResult(state);
-	const msg = `卖出${all ? '全部' : ''}${def.name}，到手 ${money(got)}（单价 $${price.toFixed(2)}）。`;
+	const msg = `卖出${all ? '全部' : ''}${def.name}，到手 ${money(got)}（单价 ${fmtPrice(price)}）。`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }

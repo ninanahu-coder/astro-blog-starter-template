@@ -5,6 +5,7 @@ import { dayOf } from './time.ts';
 import type { PlayerState, Tally, TallyCard, TallyCat, TallySnap } from './types.ts';
 import type { GameAction } from './actions.ts';
 import { MILESTONES, type MilestoneDef } from '../data/milestones.ts';
+import { ORIGIN_CERTS } from '../data/origin-certs.ts';
 
 export const TALLY_CATS = ['work', 'transport', 'shop', 'housing', 'vehicle', 'study', 'fun', 'social', 'event', 'daily', 'reward', 'other'] as const satisfies readonly TallyCat[];
 
@@ -62,13 +63,15 @@ export function tallyCash(state: PlayerState, cat: TallyCat, delta: number) {
 /** 动作的钱记在哪一类：[收入来源, 支出去向] */
 export function actionCats(a: GameAction): [TallyCat, TallyCat] {
 	switch (a.t) {
-		case 'travel': return ['transport', 'transport'];
+		case 'travel':
+		case 'trip': return ['transport', 'transport']; // 跨州旅行、回国探亲的机票和补买行李（旅行合并 main 后）
 		case 'activity': return ['work', 'daily']; // 活动里赚钱的是零工，花钱的是日常
 		case 'event': return ['event', 'event'];
 		case 'gps': return ['fun', 'fun'];
 		case 'buy':
 		case 'use': return ['shop', 'shop'];
-		case 'npc': return ['social', 'social'];
+		case 'npc':
+		case 'flat': return ['social', 'social']; // 室友：借钱给室友、事件里花的钱（室友合并 main 后）
 		case 'job':
 		case 'biz': return ['work', 'work']; // 副业、开店：证照费、进货、装修都算在「工作与零工」（合并 main 后）
 		case 'home': return a.op === 'cook' || a.op === 'host' || a.op === 'delivery' ? ['shop', 'shop'] : ['housing', 'housing']; // 在家做饭、请客、叫外卖算吃喝
@@ -100,6 +103,11 @@ export function actionCats(a: GameAction): [TallyCat, TallyCat] {
 			const c: TallyCat = a.id === 'contents' ? 'housing' : a.id === 'travel' ? 'transport' : 'vehicle';
 			return [c, c];
 		}
+		case 'bank': { // 银行：车贷的首付和印花税算车，先买后付买家具算住房；开户、取现、贷款、还款是借钱还钱，放「其他」（银行合并 main 后）
+			const c: TallyCat = a.op === 'carloan' ? 'vehicle' : a.op === 'bnpl' ? 'housing' : 'other';
+			return [c, c];
+		}
+		case 'tax': // 报税：退税、补税、逾期罚款（税务合并 main 后）
 		case 'asset': // 理财买卖：钱换成了资产，不是花掉，放「其他」
 		case 'visa': // 签证申请费、雅思报名费
 		case 'title':
@@ -137,7 +145,10 @@ export function milestoneValue(s: PlayerState, kind: MilestoneDef['kind']): numb
 		case 'home': return s.home ? 1 : 0;
 		case 'property': return s.properties.length;
 		case 'vehicle': return s.vehicle && s.vehicle !== 'none' ? 1 : 0;
-		case 'cert': return s.certs.length;
+		case 'cert': { // 只算来了以后拿到的：开局自带的学历不是「考到」的（v119）
+			const start = ORIGIN_CERTS[s.origin] ?? [];
+			return s.certs.filter((id) => !start.includes(id)).length;
+		}
 	}
 }
 

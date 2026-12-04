@@ -1,10 +1,122 @@
-// 「我」页的签证卡片（第 43 批）：纯函数，返回 HTML 字符串，所有插值都过 esc()。页面和测试共用。
-import { daysLeft, ieltsAt, getVisaKind, visaAge, visaKindNow, visaOptions, visaPoints, years } from '../core/immigration.ts';
+// 「我」页的签证卡片（第 43 批；v135 重排成「状态 → 路线进度 → 下一步 → 全部路线」）：纯函数，返回 HTML 字符串，所有插值都过 esc()。页面和测试共用。
+import { daysLeft, ieltsAt, getVisaKind, routeChecklist, visaAge, visaExperienceDays, visaGrantPreview, visaKindNow, visaOptions, visaPoints, years, type CheckItem, type RouteOffer } from '../core/immigration.ts';
+import { dayOf } from '../core/time.ts';
 import { getCareer } from '../core/engine.ts';
-import { OCCUPATIONS, VISA_DISCLAIMER, VISA_RULES, VISA_SOURCE } from '../data/visas.ts';
+import { OCCUPATIONS, VISA_DISCLAIMER, VISA_RULES, VISA_SOURCE, type VisaKind, type VisaRoute } from '../data/visas.ts';
 import type { PlayerState, Region } from '../core/types.ts';
 
 export const escHtml = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** 界面用的阈值（只影响显示）：剩这么多天起状态变黄，「下一步」先提醒续签 */
+export const VISA_UI = { soonDays: 30 };
+
+/** 「下一步」挑路线的顺序：越靠前越先推荐（离永居越近的越前）；续读硕士只在过期或快到期时才推荐 */
+export const ROUTE_PRIORITY: VisaRoute[] = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'graduate2', 'graduate', 'student'];
+
+/**
+ * 申请这条路线会不会丢掉在读的课程（v120）：core/immigration.ts 的 applyVisa 里，除了续读硕士，换任何签证都会把 visa.course 清空，
+ * 学历拿不到（差一天毕业也一样）。会丢就返回提醒文字，不会丢返回 undefined。只是提醒，不改规则。
+ * 不替调用方判断这条路线点不点得了：卡片只在能申请的行上调用。
+ */
+export function courseLossNote(s: PlayerState, routeId: string): string | undefined {
+	const c = s.visa.course;
+	if (!c) return undefined;
+	// 本科已经另外读出来了（certs 里有 bachelor，degreeOf 认）：签证课程清掉也不少什么
+	if (c.award === 'bachelor' && s.certs.includes('bachelor')) return undefined;
+	const left = c.end - Math.floor(s.clock / 1440);
+	// 到了毕业日课程还挂着，说明毕业还没结算（合作动作跨过午夜不结算签证）：这时申请照样清空，所以照样提醒。
+	// 续读硕士平时在读就点不了，走到这里只可能是这种没结算的情况，一样会把读完的课程换掉。
+	const when = left > 0 ? `还差 ${left} 天毕业` : '今天毕业，还没结算；先做一件别的事再来申请';
+	return `现在申请会退学：在读的${c.award === 'master' ? '硕士' : '本科'}作废，拿不到学历（${when}）`;
+}
+
+export type VisaTone = 'ok' | 'soon' | 'bad' | 'pr';
+
+/** 状态的颜色档和一句话 */
+export function visaStatus(s: PlayerState): { tone: VisaTone; text: string } {
+	const kind = visaKindNow(s);
+	const left = daysLeft(s);
+	if (kind === 'pr') return { tone: 'pr', text: '永久居民' };
+	if (kind === 'expired') return { tone: 'bad', text: '已过期' };
+	if (left === null) return { tone: 'ok', text: '' };
+	if (left <= VISA_RULES.warnDays) return { tone: 'bad', text: left === 0 ? '今天到期' : `${left} 天后到期` };
+	return { tone: left <= VISA_UI.soonDays ? 'soon' : 'ok', text: `还剩 ${left} 天` };
+}
+
+/** 路线上的四站 */
+export const VISA_PATH: { label: string; sub: string; kinds: VisaKind[] }[] = [
+	{ label: '学生签', sub: '500', kinds: ['student'] },
+	{ label: '毕业生签', sub: '485', kinds: ['graduate', 'graduate2'] },
+	{ label: '工作签', sub: '482 / 491', kinds: ['sponsored', 'regional'] },
+	{ label: '永居', sub: 'PR', kinds: ['pr'] },
+];
+
+export type PathState = 'done' | 'now' | 'skip' | 'todo';
+
+/** 四站各自的状态。done：走过；now：现在在这（过期时停在最后拿过的那一站）；skip：没走这一站就到了后面；todo：还没到 */
+export function visaPathSteps(s: PlayerState): { label: string; sub: string; state: PathState }[] {
+	const kind = visaKindNow(s);
+	const had = new Set<VisaKind>([...s.visa.had, s.visa.kind]);
+	const at = kind === 'expired'
+		? VISA_PATH.reduce((best, p, i) => (p.kinds.some((k) => had.has(k)) ? i : best), 0)
+		: Math.max(0, VISA_PATH.findIndex((p) => p.kinds.includes(kind)));
+	return VISA_PATH.map((p, i) => ({
+		label: p.label, sub: p.sub,
+		state: i === at ? 'now' : i > at ? 'todo' : p.kinds.some((k) => had.has(k)) ? 'done' : 'skip',
+	}));
+}
+
+export interface NextStep {
+	/** go：现在就能申请；cash：条件够了只差钱；near：离得最近的路线还差几项；done：走完了；none：没有路线可走 */
+	kind: 'go' | 'cash' | 'near' | 'done' | 'none';
+	route?: RouteOffer;
+	/** near 时没满足的条件 */
+	missing?: CheckItem[];
+	/** 签证快到期或已过期时的一句提醒 */
+	urgent?: string;
+}
+
+/** 推荐的下一步（纯函数，只看状态，不改规则） */
+export function visaNextStep(s: PlayerState, region: Region): NextStep {
+	const kind = visaKindNow(s);
+	if (kind === 'none') return { kind: 'none' };
+	if (kind === 'pr') return { kind: 'done' };
+	const left = daysLeft(s);
+	const hurry = kind === 'expired' || (left !== null && left <= VISA_UI.soonDays);
+	const urgent = kind === 'expired' ? '签证已过期，不能上班和打零工。申请任何一条能申请的签证都能恢复。'
+		: hurry ? `签证 ${left === 0 ? '今天' : `${left} 天后`}到期，到期后不能工作。趁现在申请下一步，实在来不及可以续读硕士（本科毕业后才能报）。` : undefined;
+	const rank = (id: VisaRoute) => ROUTE_PRIORITY.indexOf(id);
+	const offers = visaOptions(s, region)
+		.filter((o) => o.route.id !== 'skilled' || OCCUPATIONS.some((x) => x.skilled)) // 没有职业能走 189 时不推荐它（卡片末尾另有说明）
+		.filter((o) => o.route.id !== 'student' || hurry) // 续读硕士只在要到期或过期时推荐，平时不把人往回读书引
+		.sort((a, b) => rank(a.route.id) - rank(b.route.id));
+	const go = offers.find((o) => !o.blocked);
+	if (go) return { kind: 'go', route: go, urgent };
+	const scored = offers.map((o) => ({ o, missing: routeChecklist(s, region, o.route.id).filter((c) => !c.ok) }));
+	const cash = scored.find((x) => x.missing.length === 0); // 条件都满足、却点不了：只差钱
+	if (cash) return { kind: 'cash', route: cash.o, missing: [], urgent };
+	const near = [...scored].sort((a, b) => a.missing.length - b.missing.length || rank(a.o.route.id) - rank(b.o.route.id))[0];
+	return near ? { kind: 'near', route: near.o, missing: near.missing, urgent } : { kind: 'none', urgent };
+}
+
+/** 申请前的确认文字（页面的 confirm 用，一个对话框说清）：费用、批下来后的签证和有效期、会不会退学。路线不存在返回 undefined */
+export function visaConfirmText(s: PlayerState, region: Region, routeId: string): string | undefined {
+	const offer = visaOptions(s, region).find((o) => o.route.id === routeId);
+	const grant = visaGrantPreview(s, region, routeId);
+	if (!offer || !grant) return undefined;
+	const today = dayOf(s.clock);
+	const after = grant.to === 'pr' ? '成为永久居民，不再有到期日' : `${getVisaKind(grant.to).name}，有效到第 ${grant.until + 1} 天（还有 ${grant.until - today} 天）`;
+	const loss = courseLossNote(s, routeId);
+	return [
+		`申请${offer.route.name}（${offer.route.sub}），申请费 $${offer.route.fee}，不退。`,
+		`批下来后：${after}。`,
+		...(loss ? [`⚠️ ${loss}。`] : []),
+		'确定申请？',
+	].join('\n\n');
+}
+
+const checkList = (items: CheckItem[], esc: (s: unknown) => string) =>
+	`<ul class="visa-checks">${items.map((c) => `<li class="${c.ok ? 'ok' : 'no'}"><span class="tick" aria-hidden="true">${c.ok ? '✓' : '✗'}</span>${esc(c.label)}${c.now ? `<small>${esc(c.now)}</small>` : ''}<span class="sr">${c.ok ? '（已满足）' : '（未满足）'}</span></li>`).join('')}</ul>`;
 
 /** 不走签证路线（非留学生出身）返回空串 */
 export function visaCardHtml(s: PlayerState, region: Region, esc: (s: unknown) => string = escHtml): string {
@@ -12,24 +124,83 @@ export function visaCardHtml(s: PlayerState, region: Region, esc: (s: unknown) =
 	if (kind === 'none') return '';
 	const v = s.visa;
 	const def = getVisaKind(kind);
+	const st = visaStatus(s);
+	const today = dayOf(s.clock);
+
+	// 1. 头：签证名 + 状态；临时签证下面一条有效期（剩下的部分）
 	const left = daysLeft(s);
-	const status = kind === 'pr' ? '永久，不会到期' : kind === 'expired' ? '已过期：不能工作' : left === 0 ? '今天到期' : `${left} 天后到期`;
-	const occ = v.occ ? OCCUPATIONS.find((o) => o.career === v.occ) : undefined;
-	const course = v.course ? `在读${v.course.award === 'master' ? '硕士' : '本科'}，${Math.max(0, v.course.end - Math.floor(s.clock / 1440))} 天后毕业` : `学历：${{ none: '无', bachelor: '本科', master: '硕士' }[v.degree]}`;
-	const facts = [
-		`${visaAge(s)} 岁`,
-		`雅思 ${v.ielts || '未考'}`,
-		course,
-		`清单职业经验 ${years(v.exp)} 年${occ ? `（${occ.title}）` : ''}`,
-		...(v.sponsor ? [`担保：${getCareer(v.sponsor.career)?.name ?? ''} ${years(v.sponsor.days)} 年`] : []),
+	const span = Math.max(1, v.until - v.since);
+	const leftPct = left === null ? 0 : Math.round(Math.min(1, Math.max(0, (v.until - today) / span)) * 100);
+	const barTone = st.tone === 'bad' ? 'low' : st.tone === 'soon' ? 'mid' : '';
+	const validity = left !== null && kind !== 'expired'
+		? `<div class="visa-valid"><div class="bar" role="img" aria-label="签证有效期还剩 ${leftPct}%"><i class="${barTone}" style="width:${leftPct}%"></i></div><small>第 ${v.until + 1} 天到期</small></div>` : '';
+	const head = `<div class="visa-head"><span class="visa-ico" aria-hidden="true">${def.icon}</span><span class="visa-title"><b>签证：${esc(def.name)}${def.sub ? `（${esc(def.sub)}）` : ''}</b><small>${esc(def.desc)}</small></span>${st.text ? `<span class="chip visa-chip ${st.tone}">${esc(st.text)}</span>` : ''}</div>${validity}`;
+
+	// 2. 路线进度
+	const pathHtml = `<ol class="visa-path" aria-label="签证路线">${visaPathSteps(s).map((p) => `<li class="${p.state}"${p.state === 'now' ? ' aria-current="step"' : ''}><span class="dot" aria-hidden="true">${p.state === 'done' ? '✓' : ''}</span><b>${esc(p.label)}</b><small>${esc(p.sub)}</small><span class="sr">${{ done: '（走过）', now: '（现在）', skip: '（跳过了）', todo: '' }[p.state]}</span></li>`).join('')}</ol>`;
+
+	// 3. 关键数字
+	const expRows = OCCUPATIONS.map((o) => ({ title: o.title, days: visaExperienceDays(s, o.career) })).filter((x) => x.days > 0).sort((a, b) => b.days - a.days);
+	const shown = expRows.slice(0, 2).map((x) => `${x.title} ${years(x.days)} 年`);
+	if (expRows.length > 2) shown.push(`另 ${expRows.length - 2} 个`);
+	const study = v.course ? `在读${v.course.award === 'master' ? '硕士' : '本科'}，${Math.max(0, v.course.end - today)} 天后毕业` : { none: '无', bachelor: '本科', master: '硕士' }[v.degree];
+	const facts: [string, string][] = [
+		['年龄', `${visaAge(s)} 岁`],
+		['雅思', `${v.ielts || '未考'}`],
+		['学历', study],
+		['清单职业经验', shown.length ? shown.join('；') : '还没有'],
+		...(v.sponsor ? [['担保', `${getCareer(v.sponsor.career)?.name ?? ''} ${years(v.sponsor.days)} 年`] as [string, string]] : []),
 	];
-	const pts = visaPoints(s);
-	const ptsHtml = kind === 'pr' ? '' : `<details style="margin-top:6px"><summary>技术移民打分：${pts.total} 分（及格 ${VISA_RULES.points.pass}）</summary>${pts.lines.map((l) => `<p class="muted">${esc(l.label)}：+${l.pts}</p>`).join('')}<p class="muted">州政府提名另加：190 +5，491 +15。</p></details>`;
-	const routes = visaOptions(s, region).map(({ route, blocked, points }) =>
-		`<div class="row" style="margin-top:8px"><span class="body">${esc(route.name)}（${esc(route.sub)}）· $${route.fee}<small>${esc(blocked ?? route.desc)}${points !== undefined ? ` · ${points} 分` : ''}</small></span><button data-visa="${esc(route.id)}" ${blocked ? 'disabled' : ''}>申请</button></div>`).join('');
+	const factsHtml = `<dl class="visa-facts">${facts.map(([k, x]) => `<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`;
+
+	// 4. 下一步：能申请就给一个主按钮；不能就列出离得最近那条还差什么
+	const next = visaNextStep(s, region);
+	let nextHtml = '';
+	if (next.kind === 'done') nextHtml = `<div class="visa-next done"><b>🎉 签证路线走完了</b><small>永久居民不再有到期日和打工限制。</small></div>`;
+	else if (next.route) {
+		const r = next.route.route;
+		const grant = visaGrantPreview(s, region, r.id);
+		const after = grant ? (grant.to === 'pr' ? '批下来就是永久居民' : `批下来有效到第 ${grant.until + 1} 天`) : '';
+		// 退学提醒的全文只写在下面「全部路线」那一行和确认框里；这里只点一句，不重复整段
+		const lossShort = next.kind === 'go' && courseLossNote(s, r.id) ? '⚠️ 会中断在读的课程，拿不到学历' : '';
+		const title = next.kind === 'go' ? `现在可以申请：${r.name}（${r.sub}）` : next.kind === 'cash' ? `条件都够了：${r.name}（${r.sub}）` : `离「${r.name}（${r.sub}）」最近，还差 ${next.missing!.length} 项`;
+		const body = next.kind === 'go' ? `<small>${esc(`$${r.fee}${after ? ` · ${after}` : ''}`)}</small>${lossShort ? `<small><span class="warn-text">${esc(lossShort)}</span></small>` : ''}`
+			: next.kind === 'cash' ? `<small>${esc(`还差 $${Math.max(0, r.fee - s.cash)} 申请费（要 $${r.fee}）`)}</small>`
+				: `<ul class="visa-todo">${next.missing!.map((c) => `<li>${esc(c.label)}${c.now ? `<small>${esc(c.now)}</small>` : ''}${c.hint ? `<em>${esc(c.hint)}</em>` : ''}</li>`).join('')}</ul>`;
+		nextHtml = `<div class="visa-next ${next.kind}"><span class="visa-next-label">下一步</span><b>${esc(title)}</b>${body}${next.kind === 'go' ? `<button class="primary" data-visa="${esc(r.id)}">申请 · $${r.fee}</button>` : ''}</div>`;
+	}
+	const urgentHtml = next.urgent ? `<p class="visa-urgent ${kind === 'expired' ? 'bad' : st.tone}" role="status">${esc(next.urgent)}</p>` : '';
+
+	// 5. 全部路线（能申请的排前面，其余按还差几项排），每条带条件清单
+	const offers = visaOptions(s, region);
+	// 没有任何职业在 189 清单上时（v111 起），189 不占一行点不了的按钮，改成卡片末尾一句说明；过滤只在界面层，visaOptions 仍返回它
+	const o189 = OCCUPATIONS.some((o) => o.skilled) ? undefined : offers.find(({ route }) => route.id === 'skilled');
+	const closedHtml = o189 ? `<p class="muted" style="margin-top:8px">${esc(`${o189.route.name}（${o189.route.sub}）：${o189.blocked ?? ''}`)}</p>` : '';
+	const rows = offers.filter((o) => o !== o189).map((o) => {
+		const checks = routeChecklist(s, region, o.route.id);
+		return { o, checks, miss: checks.filter((c) => !c.ok).length };
+	}).sort((a, b) => Number(!!a.o.blocked) - Number(!!b.o.blocked) || a.miss - b.miss || ROUTE_PRIORITY.indexOf(a.o.route.id) - ROUTE_PRIORITY.indexOf(b.o.route.id));
+	const openN = rows.filter((x) => !x.o.blocked).length;
+	const routeRows = rows.map(({ o, checks, miss }) => {
+		const { route, blocked, points } = o;
+		const loss = blocked ? undefined : courseLossNote(s, route.id); // 点不了的行不提醒：那一行已经在说为什么不能申请
+		const summary = blocked ? (miss > 1 ? `还差 ${miss} 项，先要：${blocked}` : blocked) : route.desc;
+		return `<div class="row visa-route${blocked ? '' : ' open'}"><span class="body">${esc(route.name)}（${esc(route.sub)}）· $${route.fee}<small>${esc(summary)}${points !== undefined ? ` · ${points} 分` : ''}</small>${loss ? `<small><span class="warn-text">⚠️ ${esc(loss)}</span></small>` : ''}${checkList(checks, esc)}</span><button data-visa="${esc(route.id)}" ${blocked ? 'disabled' : ''}>申请</button></div>`;
+	}).join('');
+	const allHtml = rows.length ? `<details class="visa-all"><summary>全部路线 · ${openN ? `${openN} 条现在能申请` : `${rows.length} 条，还都不能申请`}</summary>${routeRows}</details>` : '';
+
+	// 6. 雅思：城市里能考；不在城市、又有路线差雅思时，说一声去哪考
 	const t = ieltsAt(s, region);
-	const ieltsHtml = t ? `<div class="row" style="margin-top:8px"><span class="body">考雅思 · $${t.fee}<small>${esc(t.blocked ?? `${Math.round(VISA_RULES.ielts.minutes / 60)} 小时，约 ${Math.round(t.chance * 100)}% 的几率涨半分（魅力越高越容易）`)}</small></span><button data-visa-ielts ${t.blocked ? 'disabled' : ''}>报名</button></div>` : '';
-	return `<div class="card"><h3>${def.icon} 签证：${esc(def.name)}${def.sub ? `（${esc(def.sub)}）` : ''}</h3>
-		<p>${esc(status)} · ${facts.map(esc).join(' · ')}</p><p class="muted">${esc(def.desc)}</p>${ptsHtml}${routes}${ieltsHtml}
-		<p class="muted" style="margin-top:8px">${esc(VISA_DISCLAIMER)}真实规定见 <a href="${esc(VISA_SOURCE.url)}" target="_blank" rel="noopener">${esc(VISA_SOURCE.name)}</a>。</p></div>`;
+	const needIelts = rows.some(({ checks }) => checks.some((c) => !c.ok && c.label.startsWith('雅思')));
+	const cities = region.locations.filter((l) => VISA_RULES.ielts.kinds.includes(l.kind)).map((l) => l.name).slice(0, 3);
+	const ieltsHtml = t ? `<div class="row visa-ielts"><span class="body">考雅思 · $${t.fee}<small>${esc(t.blocked ?? `${Math.round(VISA_RULES.ielts.minutes / 60)} 小时，约 ${Math.round(t.chance * 100)}% 的几率涨半分（魅力越高越容易），不会掉分`)}</small></span><button data-visa-ielts ${t.blocked ? 'disabled' : ''}>报名</button></div>`
+		: needIelts && cities.length ? `<p class="muted visa-ielts">${esc(`雅思只能在城市考：${cities.join('、')}。`)}</p>` : '';
+
+	// 7. 打分明细（折叠）
+	const skilledDays = OCCUPATIONS.filter((o) => o.skilled || o.state || o.regional).reduce((best, o) => Math.max(best, visaExperienceDays(s, o.career)), 0);
+	const pts = visaPoints(s, undefined, skilledDays);
+	const ptsHtml = kind === 'pr' ? '' : `<details class="visa-points"><summary>技术移民打分：${pts.total} 分（及格 ${VISA_RULES.points.pass}）</summary>${pts.lines.map((l) => `<p class="muted">${esc(l.label)}：+${l.pts}</p>`).join('')}<p class="muted">州政府提名另加：190 +5，491 +15。</p></details>`;
+
+	return `<div class="card visa-card tone-${st.tone}">${head}${pathHtml}${factsHtml}${urgentHtml}${nextHtml}${allHtml}${ieltsHtml}${ptsHtml}${closedHtml}
+		<p class="muted visa-disclaimer">${esc(VISA_DISCLAIMER)}真实规定见 <a href="${esc(VISA_SOURCE.url)}" target="_blank" rel="noopener">${esc(VISA_SOURCE.name)}</a>。</p></div>`;
 }

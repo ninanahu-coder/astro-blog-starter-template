@@ -6,12 +6,19 @@ import { test } from 'node:test';
 import { EarthWorld } from '../../src/game/server/world.ts';
 import { realDayOf } from '../../src/game/core/daily.ts';
 import { EXCHANGE } from '../../src/game/core/exchange.ts';
+import { seasonOfDay } from '../../src/game/core/leaderboard.ts';
 
-function makeWorld(delayMs = 0) {
+// hooks.got：某个键的值已经读出来、还没交给调用方时，先等它返回的 Promise（并发测试用来让一次读拿着旧值停住）
+function makeWorld(delayMs = 0, hooks: { got?: (k: string) => Promise<void> | void } = {}) {
 	const data = new Map<string, any>();
 	const wait = () => (delayMs ? new Promise((done) => setTimeout(done, Math.random() * delayMs)) : Promise.resolve());
 	const storage = {
-		get: async (k: string) => { await wait(); return data.has(k) ? structuredClone(data.get(k)) : undefined; },
+		get: async (k: string) => {
+			await wait();
+			const v = data.has(k) ? structuredClone(data.get(k)) : undefined;
+			await hooks.got?.(k);
+			return v;
+		},
 		put: async (k: string | Record<string, unknown>, v?: unknown) => {
 			await wait();
 			if (typeof k === 'string') data.set(k, structuredClone(v));
@@ -405,4 +412,152 @@ test('注销（合并 main 后补测）：最高出价的人注销，出价清�
 	assert.equal(after.mine.length, 0);
 	assert.ok(after.mail.some((m: any) => m.item === 'surfboard'), '流拍退回卖家');
 	assert.equal(itemTotal(w, 'surfboard'), 1);
+});
+
+// ---------- 榜单身家把交易所替玩家保管的现金算进去（soc4：邮箱里没领的钱 + 领先的出价） ----------
+
+const rankOf = (w: ReturnType<typeof makeWorld>, c: Cred) => w.data.get('rank:' + hashOf(c.id));
+const rest = async (w: ReturnType<typeof makeWorld>, c: Cred) => w.call({ action: 'act', ...c, rev: await rev(w, c), act: { t: 'activity', id: 'rest' } });
+/** 存储里这个人「榜单身家该多出来的部分」：邮箱现金 + 他领先的出价 */
+function parkedOf(w: ReturnType<typeof makeWorld>, c: Cred) {
+	let n = 0;
+	for (const [k, v] of w.data) {
+		if (k === 'mail:' + c.id) n += v.reduce((m: number, x: any) => m + x.cash, 0);
+		else if (k.startsWith('lot:') && !v.gone && v.bidder === c.id) n += v.bid;
+	}
+	return n;
+}
+
+test('榜单身家（soc4）：出价、自己加价、被超过、领回，全程不变；不挂起', async () => {
+	const w = makeWorld();
+	const S = cred('mkt-park-s1');
+	const A = cred('mkt-park-a1');
+	const B = cred('mkt-park-b1');
+	await veteran(w, S, { cash: 100, inventory: { surfboard: 1 } });
+	await veteran(w, A, { cash: 800 });
+	await veteran(w, B, { cash: 800 });
+	const w0 = rankOf(w, A).worth; // 现金 800 + 押金等其他净值
+	const wB = rankOf(w, B).worth;
+	const lot = (await mkt(w, S, 'sell', { kind: 'auction', item: 'surfboard', price: 200, hours: 6 })).data.mine[0].id;
+	assert.ok((await mkt(w, A, 'bid', { lot, amount: 200 })).data.ok);
+	assert.equal(saved(w, A).cash, 600);
+	assert.equal(rankOf(w, A).worth, w0, '出价托管的钱还算他的');
+	assert.ok((await mkt(w, A, 'bid', { lot, amount: 260 })).data.ok, '自己加价');
+	assert.equal(saved(w, A).cash, 540);
+	assert.equal(rankOf(w, A).worth, w0, '加价不重复计旧出价');
+	assert.ok((await mkt(w, B, 'bid', { lot, amount: 400 })).data.ok);
+	assert.equal(rankOf(w, B).worth, wB, '超过别人的那一方也不变');
+	// A 的钱现在在邮箱里；让他落一次盘（休息在这里要花一点钱，按实际花掉的算）
+	assert.ok((await rest(w, A)).data.ok);
+	const spent = 540 - saved(w, A).cash;
+	assert.ok(spent >= 0 && spent < 100, '休息花了 ' + spent);
+	assert.equal(rankOf(w, A).worth, w0 - spent, '退回邮箱没领的钱算他的');
+	const claimed = await mkt(w, A, 'claim');
+	assert.ok(claimed.data.ok, claimed.data.msg);
+	assert.equal(saved(w, A).cash, 800 - spent);
+	assert.equal(rankOf(w, A).worth, w0 - spent, '领回后不重复计（用这次要写的空邮箱，不是存储里的旧邮箱）');
+	assert.equal(rankOf(w, A).hold, null);
+	assert.equal(rankOf(w, A).stats.worth, w0 - spent);
+});
+
+test('榜单身家（soc4）：上一季被超过、这一季才领回的出价不算这一季的增长', async (t) => {
+	const realNow = Date.now;
+	t.after(() => { Date.now = realNow; });
+	const w = makeWorld();
+	const S = cred('mkt-park-s2');
+	const A = cred('mkt-park-a2');
+	const B = cred('mkt-park-b2');
+	await veteran(w, S, { cash: 100, inventory: { surfboard: 1 } });
+	await veteran(w, A, { cash: 800 });
+	await veteran(w, B, { cash: 800 });
+	const lot = (await mkt(w, S, 'sell', { kind: 'auction', item: 'surfboard', price: 200, hours: 6 })).data.mine[0].id;
+	assert.ok((await mkt(w, A, 'bid', { lot, amount: 200 })).data.ok);
+	assert.ok((await mkt(w, B, 'bid', { lot, amount: 400 })).data.ok);
+	assert.ok((await rest(w, A)).data.ok); // 上一季最后一次落盘：钱在邮箱
+	const before = rankOf(w, A).worth;
+	const cash0 = saved(w, A).cash; // 不含邮箱里的 200
+	assert.equal(parkedOf(w, A), 200);
+	// 拨到下一季（一季 4 周）
+	const shift = 28 * 86_400_000;
+	Date.now = () => realNow() + shift;
+	const sid = seasonOfDay(realDayOf(Date.now()));
+	assert.equal(sid, seasonOfDay(realDayOf(realNow())) + 1);
+	const claimed = await mkt(w, A, 'claim'); // mkt 里先 get 一次：那次会发每日奖励并落盘，是新赛季的第一次落盘
+	assert.ok(claimed.data.ok, claimed.data.msg);
+	const daily = saved(w, A).cash - cash0 - 200; // 这一季真正多出来的只有每日奖励
+	assert.ok(daily > 0 && daily < 200, '每日奖励 ' + daily);
+	const sea = w.data.get(`lbs:${sid}:${hashOf(A.id)}`);
+	assert.equal(sea.base.worth, before, '赛季起点含邮箱里的钱');
+	assert.equal(sea.last.worth - sea.base.worth, daily, '退回的 200 不算这一季的增长');
+});
+
+test('榜单身家（soc4）：别人超价时我正好在落盘（停在读邮箱）——邮箱和拍品取同一时刻，不少算那笔出价', async () => {
+	// A 的休息停在读自己邮箱的那一下（旧邮箱已经读到手），这时 B 发出超价请求。
+	// 链外分开读的写法：B 的超价整个做完（邮箱 +200、领先者换成 B），A 拿着旧邮箱再看新拍品，少算 200。
+	// 现在读邮箱和拍品排在交易所队列里，B 的超价排在 A 读完之后。
+	let armed = false;
+	let release = () => {};
+	let parked = () => {};
+	const parkedP = new Promise<void>((done) => (parked = done));
+	const gate = new Promise<void>((done) => (release = done));
+	const A = cred('mkt-park-a3');
+	const w = makeWorld(0, {
+		got: (k) => {
+			if (!armed || k !== 'mail:' + A.id) return;
+			armed = false; // 只停第一次（A 自己落盘时的读；之后 B 超价也会读这个邮箱）
+			parked();
+			return gate;
+		},
+	});
+	const S = cred('mkt-park-s3');
+	const B = cred('mkt-park-b3');
+	await veteran(w, S, { cash: 100, inventory: { surfboard: 1 } });
+	await veteran(w, A, { cash: 800 });
+	await veteran(w, B, { cash: 800 });
+	const lot = (await mkt(w, S, 'sell', { kind: 'auction', item: 'surfboard', price: 200, hours: 6 })).data.mine[0].id;
+	const w0 = rankOf(w, A).worth; // 出价前量：出价、被超过、落盘之后都该是它（减去休息花的）
+	assert.ok((await mkt(w, A, 'bid', { lot, amount: 200 })).data.ok);
+	const revA = await rev(w, A);
+	const revB = await rev(w, B);
+	armed = true;
+	const act = w.call({ action: 'act', ...A, rev: revA, act: { t: 'activity', id: 'rest' } });
+	await parkedP;
+	const bid = w.call({ action: 'market', op: 'bid', ...B, rev: revB, nonce: nonce(), lot, amount: 400 });
+	await new Promise((done) => setTimeout(done, 20)); // 给 B 足够的时间：不排队的话这里它已经做完了
+	release();
+	assert.ok((await act).data.ok);
+	assert.ok((await bid).data.ok);
+	assert.equal(w.data.get('lot:' + lot).bidder, B.id);
+	const spent = 600 - saved(w, A).cash; // 休息花掉的
+	assert.ok(spent >= 0 && spent < 100, '休息花了 ' + spent);
+	assert.equal(parkedOf(w, A), 200, '钱在邮箱里');
+	assert.equal(rankOf(w, A).worth, w0 - spent, '榜单身家 = 存档净值 + 邮箱 + 领先出价');
+});
+
+// 冒烟用：随机延迟撞到坏时序的概率很低（改坏演习里链外分开读的写法这条照样过），真正把关的是上面那条停住读邮箱的用例
+test('榜单身家（soc4）：普通动作和别人超价随机交错，榜单身家始终等于 存档净值 + 邮箱 + 领先出价', async () => {
+	for (let i = 0; i < 40; i++) {
+		const w = makeWorld(3);
+		const S = cred('mkt-park-s4');
+		const A = cred('mkt-park-a4');
+		const B = cred('mkt-park-b4');
+		await veteran(w, S, { cash: 100, inventory: { surfboard: 1 } });
+		await veteran(w, A, { cash: 800 });
+		await veteran(w, B, { cash: 800 });
+		const lot = (await mkt(w, S, 'sell', { kind: 'auction', item: 'surfboard', price: 200, hours: 6 })).data.mine[0].id;
+		const w0 = rankOf(w, A).worth; // 出价前量
+		assert.ok((await mkt(w, A, 'bid', { lot, amount: 200 })).data.ok);
+		const revA = await rev(w, A);
+		const revB = await rev(w, B);
+		const [bid, act] = await Promise.all([
+			w.call({ action: 'market', op: 'bid', ...B, rev: revB, nonce: nonce(), lot, amount: 400 }),
+			new Promise((done) => setTimeout(done, Math.random() * 25)).then(() => w.call({ action: 'act', ...A, rev: revA, act: { t: 'activity', id: 'rest' } })),
+		]);
+		assert.ok(bid.data.ok, bid.data.msg);
+		assert.ok(act.data.ok, act.data.msg);
+		assert.equal(parkedOf(w, A), 200);
+		const spent = 600 - saved(w, A).cash; // 休息花掉的
+		assert.ok(spent >= 0 && spent < 100, '休息花了 ' + spent);
+		assert.equal(rankOf(w, A).worth, w0 - spent, `第 ${i} 轮`);
+	}
 });

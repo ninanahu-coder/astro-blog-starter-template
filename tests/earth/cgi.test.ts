@@ -104,7 +104,10 @@ test('CGI：NPC 头像是方形小图（页面只显示 56px），不超过 40KB
 test('NPC 卡（页面模板）：「这里的人」用头像图，没有图才退回 SVG 立绘（合并社交分支时这张卡有冲突）', async () => {
 	const { readFileSync } = await import('node:fs');
 	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
-	assert.match(src, /<div class="npc-head">\$\{portrait\(npc\.id\)\}/, 'NPC 卡用 portrait()');
+	// v123 起卡片由 ui/npc-card.ts 拼，页面把 portrait() 的结果传进去，卡片头放在 npc-head 里
+	assert.match(src, /npcCardHtml\(s, a, \{ esc, portrait: portrait\(a\.npc\.id\)/, 'NPC 卡用 portrait()');
+	const card = readFileSync(new URL('../../src/game/ui/npc-card.ts', import.meta.url), 'utf8');
+	assert.match(card, /<div class="npc-head">\$\{o\.portrait\}/, '卡片头放立绘');
 	const fn = src.slice(src.indexOf('function portrait(id: string)'), src.indexOf('function portrait(id: string)') + 300);
 	assert.match(fn, /const img = cgi\['npc:' \+ id\];/, '头像从 CGI 清单取');
 	assert.match(fn, /: portraitSvg\(id\);/, '没有图时退回 SVG');
@@ -119,11 +122,15 @@ test('界面配图（页面模板）：各行小图、横幅、空状态插图�
 	has(/\$\{thumb\('home:' \+ homeHere\.id\)\}<span class="body">你的\$\{esc\(homeHere\.name\)\}<small>[^\n]*s\.home!\.bond/, '自己住处小图和押金');
 	// 合并租房市场后：房源行由 offerHtml 拼（看房 / 申请按钮），押金写在上一行算好的 info 里
 	has(/\$\{thumb\('home:' \+ home\.id\)\}<span class="body">\$\{esc\(home\.name\)\} · \$\$\{rentOn\(home\.rentWeek, dayOf\(s\.clock\)\)\}\/周<small>\$\{esc\(info\)\}/, '可租住处小图');
-	has(/const info = blocked \?\? `[^\n]*\$\{bondFor\(home\) \? ` \+ 押金/, '可租住处押金');
+	// v139：入住要付的钱（含押金）从 info 挪到单独一行 costLine，押金那句仍在
+	has(/const costLine = blocked \? '' : [^\n]*\$\{moveInNote\(s, home\)\}\$\{bondFor\(home\) \? '（押金搬走时退）'/, '可租住处押金');
 	has(/\$\{thumb\('cert:' \+ cert\.id\)\}<span class="body">/, '证书行小图');
-	has(/\$\{thumb\('veh:' \+ vehicle\.id, `<span class="ico">\$\{vehicle\.icon\}<\/span>`\)\}<span class="body">[^\n]*\$\{duty \? ` 过户印花税/, '车行小图（没图退回 emoji）和印花税');
-	has(/\$\{estate \|\| emptyArt\('empty:estate'\) \+ '<p>还没有房产/, '没有房产的插图');
-	has(/return banner\('banner:grow'\) \+ lvHtml \+ \['quests', /, '成长页横幅和任务卡');
+	// v139：印花税和折抵挪到每行下面的账单行（ui/homecar.ts 的 dealerBill）
+	has(/\$\{thumb\('veh:' \+ vehicle\.id, `<span class="ico">\$\{vehicle\.icon\}<\/span>`\)\}<span class="body">/, '车行小图（没图退回 emoji）');
+	has(/const bill = dealerBill\(s, \{ vehicle, duty, net \}\)/, '车行账单（含印花税）');
+	has(/\$\{estate \|\| emptyArt\('empty:estate'\) \+ [`']<p>还没有房产/, '没有房产的插图');
+	has(/return banner\('banner:grow'\) \+ lvHtml \+ growSeg \+ extra \+ GROW_CARDS\[growTab\]/, '成长页横幅、等级卡、分页');
+	has(/profile: \['quests', /, '资料页第一张是任务卡');
 	has(/return `\$\{banner\('banner:social'\)\}\$\{reportPick && !reportPick\.note \? reportCard\(\) : ''\}/, '社交页横幅和举报卡');
 	has(/near: \(\) => goSeg\(\) \+ tipSlip\('near'\) \+ banner\('banner:near'\) \+ panelNear\(\)/, '附近页横幅（新手便签在横幅上面）');
 });

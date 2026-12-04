@@ -6,6 +6,11 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { ORIGINS } from '../../src/game/core/character.ts';
+import { CAREERS } from '../../src/game/data/careers.ts';
+import { CERTS } from '../../src/game/data/certs.ts';
+import { COURSES } from '../../src/game/data/courses.ts';
+import { PROGRAMS } from '../../src/game/data/education.ts';
 import { runSim } from '../../tools/earth/balance/ab.ts';
 import { abRows, diffBaseline, toBaseline, toCsv, toJson, variantName, type Baseline, type SimResult } from '../../tools/earth/balance/report.ts';
 import { GIGS, parseSystems, SYSTEM_IDS, SYSTEMS, systemOf } from '../../tools/earth/balance/systems.ts';
@@ -20,7 +25,11 @@ const SHORT = ['--days=21', '--runs=2', '--only=barista,drifter'];
 const simulate = (...extra: string[]): SimResult => runSim([...SHORT, ...extra]);
 const sim = (...args: string[]) => spawnSync(process.execPath, ['tools/earth/balance/sim.ts', ...args], { cwd: ROOT, encoding: 'utf8' });
 const base = simulate();
-const PLAN_IDS = [...readFileSync(join(ROOT, 'tools/earth/balance/sim.ts'), 'utf8').split('const PLANS: Plan[] = [')[1].split('\n];')[0].matchAll(/\bid: '([\w-]+)'/g)].map((m) => m[1]);
+// 部门清单以 data/careers.ts 为准：sim.ts 的 MATRIX_IDS 是手写的（每个部门要配一条手写代表路线，没法自动派生），
+// 下面 --matrix / --long / --housing 三个测试都拿跑出来的路线和 CAREERS 对账，加了新职业而没补 sim.ts 时会红。
+const CAREER_IDS = CAREERS.map((c) => c.id).sort();
+const CAREER_HINT = 'data/careers.ts 的职业和 sim.ts 的 MATRIX_IDS 对不上：新职业要在 sim.ts 的 PLANS 加同名代表路线并写进 MATRIX_IDS（docs/earth-game/balance-tools.md「部门 × 出身矩阵」一条）';
+const PLAN_IDS = [...readFileSync(join(ROOT, 'tools/earth/balance/sim.ts'), 'utf8').split('const PLANS: Plan[] = [')[1].split('\n];')[0].matchAll(/(?<!npc: \{ )\bid: '([\w-]+)'/g)].map((m) => m[1]);
 
 // ---------- 系统开关 ----------
 
@@ -79,10 +88,11 @@ test('关掉共同事件：理想搭档那一行一次都不做；全开时确�
 	assert.equal(off.eco.in.coop ?? 0, 0);
 });
 
-test('关掉课程：咖啡店的课一节都不上，被拦下的次数记在 blocked', () => {
-	const b = base.plans.find((p) => p.id === 'barista')!;
-	assert.ok((b.eco.out.course ?? 0) > 0, '对照：全开时咖啡店会上课');
-	const o = runSim(['--days=21', '--runs=2', '--only=barista', '--off=courses']).plans[0];
+test('关掉课程：酒吧的课一节都不上，被拦下的次数记在 blocked', () => {
+	const args = ['--days=21', '--runs=2', '--only=bartender'];
+	const b = runSim(args).plans[0];
+	assert.ok((b.eco.out.course ?? 0) > 0, '对照：全开时酒吧会上课');
+	const o = runSim([...args, '--off=courses']).plans[0];
 	assert.equal(o.eco.out.course ?? 0, 0);
 	assert.ok(o.blocked.courses > 0);
 });
@@ -242,4 +252,240 @@ test('面板扫全仓库：src/game 里每一行带「待平衡」的都列出�
 	const md = tuningMarkdown(items);
 	assert.match(md, new RegExp(`${items.length} 处「待平衡」标记`));
 	assert.equal(tuningCsv(items).trim().split('\n').length, items.length + 1);
+});
+
+test('第十七轮 --matrix：十个部门 × 四种出身恰好 40 条 mx-* 路线；--only 能单点；带 jobShare、lowCashDays', () => {
+	const all = sim('--matrix', '--days=1', '--runs=1', '--format=json');
+	assert.equal(all.status, 0, all.stderr);
+	const ids = JSON.parse(all.stdout).plans.map((p: { id: string }) => p.id) as string[];
+	assert.equal(new Set(ids).size, ids.length);
+	assert.deepEqual([...ids].sort(), CAREERS.flatMap((c) => ORIGINS.map((o) => `mx-${c.id}-${o.id}`)).sort(), CAREER_HINT);
+	assert.equal(ids.length, 40); // 现在是十个部门 × 四种出身；加职业或出身时连同标题、文档里的数字一起改
+	// 代表路线的 id 和它上的班是同一个职业：PLANS 源码里 id: '<职业>' 那一行必须带 career: '<职业>'（十条现在都在同一行）
+	const planSrc = readFileSync(join(ROOT, 'tools/earth/balance/sim.ts'), 'utf8').split('const PLANS: Plan[] = [')[1].split('\n];')[0].split('\n');
+	for (const id of CAREER_IDS) {
+		const line = planSrc.find((l) => new RegExp(`(?<!npc: \\{ )\\bid: '${id}',`).test(l));
+		assert.ok(line, `sim.ts 的 PLANS 里没有 id 为 ${id} 的代表路线。${CAREER_HINT}`);
+		assert.ok(line.includes(`career: '${id}'`), `sim.ts 里代表路线 ${id} 上的不是 ${id} 这个班（同一行找不到 career: '${id}'）`);
+	}
+	const one = sim('--matrix', '--only=mx-it-support-backpacker', '--days=1', '--runs=1', '--format=json');
+	const plans = JSON.parse(one.stdout).plans;
+	assert.deepEqual(plans.map((p: { id: string }) => p.id), ['mx-it-support-backpacker']);
+	assert.equal(typeof plans[0].metrics.jobShare, 'number');
+	assert.equal(typeof plans[0].metrics.lowCashDays, 'number');
+});
+
+test('第二十三轮 --housing：十部门 + 库伯佩迪 × 七种住法，同 pair 同种子配对，记录买房与出租', () => {
+	const source = readFileSync(join(ROOT, 'tools/earth/balance/sim.ts'), 'utf8');
+	assert.match(source, /plan\.postTopHome && o\.property\.id === 'margaret-townhouse'/);
+	const run = sim('--housing', '--days=3', '--runs=2', '--format=json');
+	assert.equal(run.status, 0, run.stderr);
+	const plans = JSON.parse(run.stdout).plans;
+	assert.equal(plans.length, 77);
+	assert.equal(plans.length, (CAREERS.length + 1) * 7, CAREER_HINT); // 每个部门 + 库伯佩迪，各七种住法
+	const variants = ['room', 'upgrade', 'cash-home', 'loan-home', 'rental', 'second', 'savings'];
+	assert.deepEqual([...new Set(plans.map((p: { housing: { variant: string } }) => p.housing.variant))].sort(), [...variants].sort());
+	assert.equal(new Set(plans.map((p: { housing: { pair: string } }) => p.housing.pair)).size, CAREERS.length + 1, CAREER_HINT);
+	assert.equal(plans.find((p: { id: string }) => p.id === 'housing-guide-loan-home').housing.property, 'margaret-townhouse');
+	for (const p of plans) {
+		assert.deepEqual(p.housing.seeds.map((s: { seed: number }) => s.seed), [1, 2], p.id);
+		for (const k of ['firstBuyDay', 'secondBuyDay', 'netWorthDay365', 'cashDay365', 'forcedSales', 'rented', 'buys', 'netWorthByDay', 'cashByDay']) assert.ok(k in p.housing.seeds[0], `${p.id}.${k}`);
+	}
+	// 同一部门七种住法的第 0 天完全相同：只有住房决策不同。
+	const day0 = new Map<string, string>();
+	for (const p of plans) {
+		const key = JSON.stringify(p.housing.seeds.map((s: { netWorthByDay: number[]; cashByDay: number[] }) => [s.netWorthByDay[0], s.cashByDay[0]]));
+		if (!day0.has(p.housing.pair)) day0.set(p.housing.pair, key);
+		assert.equal(key, day0.get(p.housing.pair), p.id);
+	}
+	const one = sim('--housing', '--housing-strategy=second', '--days=3', '--runs=1', '--format=json');
+	assert.equal(one.status, 0, one.stderr);
+	assert.ok(JSON.parse(one.stdout).plans.every((p: { housing: { variant: string; second?: string } }) => p.housing.variant === 'second' && p.housing.second));
+	assert.equal(sim('--housing', '--housing-strategy=nope', '--days=1', '--runs=1').status, 2);
+	const plain = sim('--matrix', '--only=mx-miner-fifo', '--days=3', '--runs=1', '--format=json');
+	assert.equal(JSON.parse(plain.stdout).plans[0].housing, undefined);
+
+	const year = sim('--housing', '--only=housing-miner-upgrade,housing-miner-coober-upgrade,housing-miner-rental,housing-miner-second', '--days=365', '--runs=1', '--format=json');
+	assert.equal(year.status, 0, year.stderr);
+	const byId = Object.fromEntries(JSON.parse(year.stdout).plans.map((p: { id: string }) => [p.id, p]));
+	assert.equal(byId['housing-miner-upgrade'].long.homeUpgradeShare, 1, '卡尔古利升级到一居室');
+	assert.equal(byId['housing-miner-upgrade'].long.evictions181_365, 0);
+	assert.equal(byId['housing-miner-coober-upgrade'].long.homeUpgradeShare, 1, '库伯佩迪升级到地下屋');
+	const rental = byId['housing-miner-rental'].housing.seeds[0];
+	assert.ok(rental.firstBuyDay !== null && rental.rented === 1);
+	assert.deepEqual(rental.buys.map((b: { id: string; use: string }) => [b.id, b.use]), [['kal-cottage', 'rental']]);
+	const second = byId['housing-miner-second'].housing.seeds[0];
+	assert.ok(second.firstBuyDay !== null && second.secondBuyDay !== null && second.secondBuyDay > second.firstBuyDay);
+	assert.deepEqual(second.buys.map((b: { id: string; use: string }) => [b.id, b.use]), [['kal-cottage', 'self'], ['perth-apartment', 'rental']]);
+	assert.equal(second.properties, 2);
+	assert.equal(second.rented, 1);
+	assert.equal(second.forcedSales, 0);
+});
+
+test('第二十二轮 --visa：固定十部门留学生，输出逐种子路线、费用与失权天数；legacy 只切策略口径', () => {
+	const run = sim('--visa', '--days=3', '--runs=2', '--format=json');
+	assert.equal(run.status, 0, run.stderr);
+	const plans = JSON.parse(run.stdout).plans;
+	assert.equal(plans.length, 10);
+	assert.ok(plans.every((p: { id: string }) => p.id.startsWith('mx-') && p.id.endsWith('-student')));
+	for (const p of plans) {
+		assert.equal(p.visa.strategy, 'focus');
+		assert.equal(p.visa.seeds.length, 2);
+		assert.deepEqual(p.visa.seeds.map((s: { seed: number }) => s.seed), [1, 2]);
+		for (const k of ['prShare', 'finalKinds', 'expiredDays', 'visaFees', 'ieltsAttempts', 'routes']) assert.notEqual(p.visa[k], undefined, `${p.id}.${k}`);
+	}
+	const legacy = sim('--visa', '--visa-strategy=legacy', '--days=3', '--runs=1', '--format=json');
+	assert.equal(legacy.status, 0, legacy.stderr);
+	assert.ok(JSON.parse(legacy.stdout).plans.every((p: { visa: { strategy: string } }) => p.visa.strategy === 'legacy'));
+	assert.equal(sim('--visa', '--visa-strategy=nope', '--days=1', '--runs=1').status, 2);
+	const plain = sim('--matrix', '--only=mx-barista-student', '--days=3', '--runs=1', '--format=json');
+	assert.equal(JSON.parse(plain.stdout).plans[0].visa, undefined);
+	const path = sim('--visa', '--only=mx-trucker-student', '--days=365', '--runs=1', '--format=json');
+	assert.equal(path.status, 0, path.stderr);
+	const visa = JSON.parse(path.stdout).plans[0].visa;
+	assert.deepEqual(visa.finalKinds, { pr: 1 });
+	assert.deepEqual(visa.expiredDays, { mean: 0, max: 0 });
+	assert.ok(visa.routes.student && visa.routes.sponsored && visa.routes.ens);
+	assert.equal(visa.routes.regional, undefined, '拿到 482 后不应再跳到更慢、更贵的 491');
+});
+
+test('第二十一轮 --edu：同 pair 同种子，输出逐日资产、现金、心情与进修动作', () => {
+	const run = sim('--edu', '--only=edu-barista-base,edu-barista-cert-barista', '--days=3', '--runs=2', '--format=json');
+	assert.equal(run.status, 0, run.stderr);
+	const plans = JSON.parse(run.stdout).plans;
+	assert.deepEqual(plans.map((p: { id: string }) => p.id), ['edu-barista-base', 'edu-barista-cert-barista']);
+	assert.deepEqual(plans.map((p: { education: { pair: string; variant: string } }) => [p.education.pair, p.education.variant]), [['barista', 'base'], ['barista', 'do']]);
+	for (const p of plans) {
+		assert.equal(p.education.seeds.length, 2);
+		assert.deepEqual(p.education.seeds.map((s: { seed: number }) => s.seed), [1, 2]);
+		for (const seed of p.education.seeds) {
+			assert.ok(seed.netWorthByDay.length >= 4);
+			assert.equal(seed.cashByDay.length, seed.netWorthByDay.length);
+			assert.equal(seed.moodByDay.length, seed.netWorthByDay.length);
+		}
+	}
+	const md = sim('--edu', '--only=edu-barista-base,edu-barista-cert-barista', '--days=3', '--runs=1');
+	assert.equal(md.status, 0, md.stderr);
+	assert.match(md.stdout, /进修回报配对（--edu）/);
+	assert.match(md.stdout, /cert:barista-cert/);
+});
+
+test('第二十一轮 --edu：九证、七课、四项目无遗漏', () => {
+	const run = sim('--edu', '--days=1', '--runs=1', '--format=json');
+	assert.equal(run.status, 0, run.stderr);
+	const items = new Set(JSON.parse(run.stdout).plans.map((p: { education: { item?: string } }) => p.education.item).filter(Boolean));
+	for (const c of CERTS) assert.ok(items.has(`cert:${c.id}`), c.id);
+	for (const c of COURSES) assert.ok(items.has(`course:${c.id}`), c.id);
+	for (const p of PROGRAMS) assert.ok(items.has(`program:${p.id}`), p.id);
+});
+
+test('第二十一轮机器人：正回报证照自动买，已证实挤班的晋升课跳过；--edu 基线不套优化器', () => {
+	const run = sim('--only=barista,lifeguard,miner,bartender,carer', '--days=60', '--runs=1', '--format=json');
+	assert.equal(run.status, 0, run.stderr);
+	const byId = new Map(JSON.parse(run.stdout).plans.map((p: { id: string }) => [p.id, p]));
+	for (const id of ['barista', 'miner', 'bartender']) {
+		assert.ok((byId.get(id) as { flow: Record<string, number> }).flow.cert < 0, `${id} 应自动拿证`);
+	}
+	for (const id of ['barista', 'carer']) {
+		assert.equal((byId.get(id) as { flow: Record<string, number> }).flow.course ?? 0, 0, `${id} 不应上已证实挤班的晋升课`);
+	}
+	assert.equal((byId.get('lifeguard') as { flow: Record<string, number> }).flow.cert ?? 0, 0, '救生员自动拿证有长线收房尾部，保持原策略');
+	assert.ok(((byId.get('lifeguard') as { flow: Record<string, number> }).flow.course ?? 0) < 0, '救生员只跳过冲浪学校，保留跑团');
+	const edu = sim('--edu', '--only=edu-barista-base,edu-barista-cert-barista', '--days=5', '--runs=1', '--format=json');
+	const [base, cert] = JSON.parse(edu.stdout).plans;
+	assert.equal(base.education.seeds[0].actions['cert:barista-cert'], undefined);
+	assert.equal(cert.education.seeds[0].actions['cert:barista-cert'].actions, 1);
+});
+
+test('第二十一轮机器人：默认路线优化不外推到 mx-* 错配出身', () => {
+	const run = sim('--matrix', '--only=mx-barista-backpacker,mx-lifeguard-student,mx-carer-backpacker', '--days=60', '--runs=1', '--format=json');
+	assert.equal(run.status, 0, run.stderr);
+	for (const plan of JSON.parse(run.stdout).plans as { id: string; flow: Record<string, number> }[]) {
+		assert.ok((plan.flow.course ?? 0) < 0, `${plan.id} 应保留原有课程策略`);
+	}
+});
+
+test('第十七轮：非 FIFO 卡车先在出生地补力量 / 驾驶，没补完不去卡尔古利签房、不被收房', () => {
+	const r = sim('--matrix', '--only=mx-trucker-backpacker', '--days=10', '--runs=1', '--format=json');
+	const m = JSON.parse(r.stdout).plans[0].metrics;
+	assert.equal(m.homeDay, null);
+	assert.equal(m.jobShare, 0);
+	assert.equal(m.evictions, 0);
+	assert.match(readFileSync(join(ROOT, 'tools/earth/balance/sim.ts'), 'utf8'), /id: 'trucker',[^\n]*\n[^\n]*cashReserve: 1000,/);
+});
+
+test('第十八轮 --long：无 --only 时恰好十部门代表路线；--only 照常筛选；默认 39 条策略不变', () => {
+	const all = sim('--long', '--days=1', '--runs=1', '--format=json');
+	assert.equal(all.status, 0, all.stderr);
+	const ids = JSON.parse(all.stdout).plans.map((p: { id: string }) => p.id) as string[];
+	assert.deepEqual([...ids].sort(), CAREER_IDS, CAREER_HINT);
+	assert.equal(ids.length, 10); // 现在是十个部门
+	const one = sim('--long', '--only=guide', '--days=1', '--runs=1', '--format=json');
+	assert.deepEqual(JSON.parse(one.stdout).plans.map((p: { id: string }) => p.id), ['guide']);
+	assert.equal(PLAN_IDS.length, 39);
+	assert.equal(new Set(PLAN_IDS).size, 39);
+});
+
+test('第十八轮：短跑 JSON 不带 long；365 天带 long 字段，导游到顶后升级租公寓', () => {
+	const short = sim('--only=guide', '--days=1', '--runs=1', '--format=json');
+	assert.equal(JSON.parse(short.stdout).plans[0].long, undefined);
+	const r = sim('--long', '--only=guide', '--days=365', '--runs=1', '--format=json');
+	assert.equal(r.status, 0, r.stderr);
+	const l = JSON.parse(r.stdout).plans[0].long;
+	for (const k of ['netWorthDay0', 'netWorthDay180', 'netWorthDay365', 'cashDay180', 'cashDay365']) {
+		for (const q of ['p10', 'median', 'p90']) assert.equal(typeof l[k][q], 'number', `${k}.${q}`);
+	}
+	for (const k of ['cashNetPerDayLateBins', 'worthGrowthPerDayLateBins', 'moodMeanLateBins', 'moodActionMeanLateBins']) assert.equal(l[k].length, 3, k);
+	for (const k of ['worthGrowthPerDay181_365', 'moodMean181_365', 'moodNoonMean181_365', 'collapses181_365', 'evictions181_365', 'lowCashDays181_365', 'visaExpiredDays181_365']) assert.equal(typeof l[k], 'number', k);
+	assert.equal(typeof l.visaTransitions, 'object');
+	assert.equal(l.homeUpgradeShare, 1);
+	assert.ok(l.homeUpgradeDay.median >= 112, `升级日 ${l.homeUpgradeDay.median}`);
+	assert.equal(l.evictions181_365, 0);
+});
+
+test('第二十轮 --risk：沿用十部门长线选择，JSON 带汇总和逐种子风险，默认短跑不带', () => {
+	const plain = sim('--only=barista', '--days=5', '--runs=2', '--format=json');
+	assert.equal(JSON.parse(plain.stdout).plans[0].risk, undefined);
+	const r = sim('--risk', '--only=barista', '--days=5', '--runs=2', '--format=json');
+	assert.equal(r.status, 0, r.stderr);
+	const risk = JSON.parse(r.stdout).plans[0].risk;
+	assert.equal(risk.seeds.length, 2);
+	for (const seed of risk.seeds) {
+		assert.equal(seed.badShiftsByLevel.reduce((a: number, b: number) => a + b, 0), seed.badShifts);
+		assert.equal(seed.bonusForegoneByLevel.reduce((a: number, b: number) => a + b, 0), seed.bonusForegone);
+		assert.ok(seed.lowCashStreakStart === null || Number.isInteger(seed.lowCashStreakStart));
+		assert.ok(seed.leaseDay === null || Number.isInteger(seed.leaseDay));
+	}
+	for (const k of ['workStopDays', 'sickLeaveDays', 'collapseDays', 'missedRiskGross', 'badShifts', 'jobLosses', 'demotions', 'lowCashDays', 'lowCashStreak']) {
+		for (const q of ['mean', 'p90', 'max']) assert.equal(typeof risk[k][q], 'number', `${k}.${q}`);
+	}
+	for (const q of ['p10', 'median', 'p90']) assert.equal(typeof risk.netWorth[q], 'number', `netWorth.${q}`);
+	assert.match(sim('--risk', '--only=barista', '--days=5', '--runs=1').stdout, /职业风险尾部（--risk）/);
+});
+
+test('第二十四轮：只让救生机器人签约后至少留 $200', () => {
+	const source = readFileSync(join(ROOT, 'tools/earth/balance/sim.ts'), 'utf8');
+	assert.match(source, /s\.cash - moveInCost\(s, wantHome\) >= CASH_CUSHION/);
+	assert.match(source, /plan\.job\?\.career !== 'lifeguard' \|\| s\.cash - moveInCost\(s, wantHome\) >= CASH_CUSHION/);
+	const r = sim('--risk', '--only=lifeguard', '--runs=1', '--seed-offset=19', '--days=30', '--format=json');
+	assert.equal(r.status, 0, r.stderr);
+	const seed = JSON.parse(r.stdout).plans[0].risk.seeds[0];
+	assert.ok(seed.leaseDay !== null && seed.leaseDay <= 30);
+	assert.equal(seed.lowCashStreak, 0);
+});
+
+test('第十九轮 --switch：跨部门仍从头晋升，同部门跨城在入职日恢复原职级', () => {
+	const r = sim('--switch', '--days=160', '--runs=1', '--format=json');
+	assert.equal(r.status, 0, r.stderr);
+	const plans = JSON.parse(r.stdout).plans;
+	assert.deepEqual(plans.map((p: { id: string }) => p.id), ['switch-barista-it-d60', 'switch-miner-port-hedland-d120']);
+	const career = plans[0].transition;
+	assert.equal(career.kind, 'career');
+	assert.equal(career.hireShare, 1);
+	assert.ok(career.daysHireToTop.median > 0);
+	const transfer = plans[1].transition;
+	assert.equal(transfer.kind, 'transfer');
+	assert.equal(transfer.hireShare, 1);
+	assert.equal(transfer.daysHireToTop.median, 0);
+	assert.equal(transfer.topDay.median, transfer.hireDay.median);
 });

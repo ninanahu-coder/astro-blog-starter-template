@@ -1,14 +1,16 @@
 // 角色创建与存档校验。初始属性参考开放世界动作游戏的“能力条”思路：
 // 体能/力量/驾驶/游泳/魅力/生存/街头，全部通过实际行为成长。
+import { ORIGIN_CERTS } from '../data/origin-certs.ts';
 import { cleanCooking, newCooking } from './cooking-save.ts';
-import { migrateSave } from './save.ts';
+import { MIGRATIONS, migrateSave, SAVE_VERSION } from './save.ts';
 import { cleanBiz, emptyBiz } from './business-save.ts';
 import { cleanTally, newTally } from './tally.ts';
-import { cleanVisa, newVisa } from './visa-save.ts';
+import { cleanVisa, cleanVisaExp, newVisa } from './visa-save.ts';
 import { NEED_KEYS, SKILL_KEYS } from './types.ts';
 import type { HobbyState, Home, Job, OwnedProperty, Needs, Pet, PlayerState, Relation, Skills, Vehicle } from './types.ts';
 import { getPetKind, PET } from '../data/pets.ts';
 import { dayOf } from './time.ts';
+import { hasVisible, nameContactError, stripForDisplay } from './notes.ts';
 import { ITEMS } from '../data/items.ts';
 import { MAX_TRAITS } from '../data/traits.ts';
 import { NPCS } from '../data/npcs.ts';
@@ -17,14 +19,20 @@ import { BOND_WEEKS, HOMES } from '../data/housing.ts';
 import { CAR_KM_MAX, VEHICLES } from '../data/vehicles.ts';
 import { FURNITURE } from '../data/furniture.ts';
 import { PROPERTIES } from '../data/properties.ts';
-import { ASSETS, QUOTE_DAYS } from '../data/assets.ts';
+import { ASSETS, MARKET_DAYS_MAX, QUOTE_DAYS } from '../data/assets.ts';
 import { deriveMarketSeed } from './market.ts';
+import { RNG_KEY_RE } from './prf.ts';
+import { stash, unstash } from './held.ts';
 import { WISHES } from '../data/wishes.ts';
 import { MOODLET_MAX, MOODLETS } from '../data/moodlets.ts';
 import { MIND } from '../data/mind.ts';
 import { VENUE_OPS } from '../data/venues.ts';
-import { FINANCE } from './finance.ts';
+import { FINANCE, loanCap } from './finance.ts';
+import { cleanBank, emptyBank } from './credit.ts';
 import { realDayOf } from './daily.ts';
+import { cleanGrow, growOf } from './recap.ts';
+import { SLEEP } from '../data/sleep.ts';
+import { cleanFlatshare, emptyFlatshare } from './flatmates.ts';
 import { cleanIllness } from './health.ts';
 import { cleanOnboard, freshOnboard } from './onboard.ts';
 // 只用到地点和打卡点，不需要真实地点数据：用首屏版区域，页面不必为此加载 wa.venues.json
@@ -48,8 +56,11 @@ import { COOP_EVENTS } from '../data/coop.ts';
 import { EVENTS } from '../data/events.ts';
 import { cleanEvMem, emptyMemory } from './event-rules.ts';
 import { validTraits } from './attributes.ts';
+import { cleanPapers } from './paper-clean.ts';
+import { cleanTax, newTaxState } from './tax.ts';
 import { cleanRental, emptyRental } from './rental.ts';
 import { WEATHERS } from '../data/weather.ts';
+import { cleanVolunteer, emptyVolunteer } from './respect.ts';
 import { SWAP } from '../data/secondhand.ts';
 import { BIRDS, CRAFTS, HOBBY, HOBBY_IDS, PLANTS } from '../data/hobbies.ts';
 import { CLUBS, RACES, SPORT_IDS, SPORT_RULES } from '../data/sports.ts';
@@ -96,6 +107,8 @@ export interface Origin {
 	careers: string[];
 	/** 推荐的特质组合（合法的 MAX_TRAITS 个），只是提示，不限制选择 */
 	suggestTraits: string[];
+	/** 开局就有的证书或学历（v119）。留学生带英语：申请学生签证时就交过英语成绩，不该先上语言班才能读正课 */
+	certs?: string[];
 }
 
 /** 出身没写的能力从这个值开始 */
@@ -107,7 +120,7 @@ export const START_NEED = 80;
 export const ORIGINS: Origin[] = [
 	{ id: 'backpacker', name: '背包客', icon: '🎒', desc: '钱不多，但能走能扛，适应力强。', cash: 600, vehicle: 'none', skills: { stamina: 30, survival: 25, charisma: 15 }, role: '穷游 · 野外', careers: ['farmhand', 'guide'], suggestTraits: ['loner', 'frugal'] },
 	{ id: 'fifo', name: '矿区轮班工', icon: '⛏️', desc: '飞进飞出的矿工，力气大、存款厚。', cash: 2500, vehicle: 'none', skills: { strength: 35, stamina: 20, driving: 15 }, role: '体力 · 高薪', careers: ['miner', 'farmhand'], suggestTraits: ['athletic', 'tough'] },
-	{ id: 'student', name: '留学生', icon: '🎓', desc: '人缘好脑子快，开着一辆二手小车。', cash: 1200, vehicle: 'car', skills: { charisma: 30, street: 15, driving: 10 }, role: '城市 · 社交', careers: ['barista', 'bartender'], suggestTraits: ['charming', 'neat'] },
+	{ id: 'student', name: '留学生', icon: '🎓', desc: '人缘好脑子快，开着一辆二手小车。带着英语成绩来的，可以直接报需要英语的正课。', cash: 1200, vehicle: 'car', skills: { charisma: 30, street: 15, driving: 10 }, role: '城市 · 社交', careers: ['barista', 'bartender'], suggestTraits: ['charming', 'neat'], certs: ORIGIN_CERTS.student },
 	{ id: 'surfer', name: '冲浪手', icon: '🏄', desc: '为浪而生，海里比岸上自在。', cash: 800, vehicle: 'none', skills: { swimming: 40, stamina: 25, charisma: 10 }, role: '海岸 · 水上', careers: ['lifeguard', 'guide'], suggestTraits: ['waterborn', 'athletic'] },
 ];
 
@@ -132,13 +145,14 @@ export function createCharacter(opts: {
 	region: string;
 	spawn: string;
 	seed: number; // 随机种子由服务端生成后传入，引擎内不自己生成随机数
+	rngKey?: string; // 随机数密钥（服务端生成的 32 位十六进制）；不传 = 旧算法（模拟和测试用，结果可重现）
 	traits?: string[];
 }): PlayerState {
 	const origin = getOrigin(opts.origin);
 	const skills = originSkills(origin);
 	const needs = Object.fromEntries(NEED_KEYS.map((k) => [k, START_NEED])) as Needs;
 	return {
-		v: 1,
+		v: SAVE_VERSION,
 		id: opts.id,
 		name: cleanName(opts.name) || '旅人',
 		avatar: AVATARS.includes(opts.avatar) ? opts.avatar : AVATARS[0],
@@ -164,6 +178,8 @@ export function createCharacter(opts: {
 		duos: [],
 		dayMark: { day: Math.floor(START_CLOCK / 1440), at: START_CLOCK - 1, cash: origin.cash, respect: 0, places: 1 }, // at 早一分钟：开局那条日志算在第 1 天
 		yday: null,
+		growMark: growOf({ dayMark: { day: Math.floor(START_CLOCK / 1440), at: START_CLOCK - 1, cash: origin.cash, respect: 0, places: 1 }, skills, respect: 0, pet: null, job: null, certs: [...(origin.certs ?? [])], held: {} }),
+		growPrev: null,
 		dexSets: [],
 		seen: [],
 		traits: validTraits(opts.traits ?? [], MAX_TRAITS) ? [...(opts.traits ?? [])] : [],
@@ -171,11 +187,19 @@ export function createCharacter(opts: {
 		inventory: { water: 2, snack: 1 },
 		relations: {},
 		job: null,
+		careerLevels: {},
 		home: null,
 		rental: emptyRental(),
 		properties: [],
+		deeds: [],
+		joyDay: { home: -1, pet: -1 },
+		flatshare: emptyFlatshare(),
+		bank: emptyBank(),
 		holdings: {},
 		marketSeed: deriveMarketSeed(opts.seed >>> 0),
+		rngKey: cleanRngKey(opts.rngKey),
+		rngDay: 0,
+		held: {},
 		nextWeek: 7,
 		cover: {}, // 保单（第 43 批）：开局没有；看病的保障跟签证走（core/health.ts coverOf）
 		moodlets: [],
@@ -186,9 +210,10 @@ export function createCharacter(opts: {
 		collected: [],
 		areas: [],
 		courseDays: {},
-		certs: [],
+		certs: [...(origin.certs ?? [])],
 		study: {},
 		workLog: { f: 0, min: 0 },
+		papers: {},
 		coopDays: {},
 		trades: { day: 0, out: 0, in: 0 },
 		swap: { day: 0, done: [], sold: 0, dodged: 0, lost: 0 },
@@ -209,10 +234,15 @@ export function createCharacter(opts: {
 		clockIn: null,
 		realWork: { day: 0, min: 0 },
 		workDay: -1,
+		shiftDay: -1,
+		volunteer: emptyVolunteer(),
+		tax: newTaxState(START_CLOCK),
 		hobby: emptyHobby(),
 		tally: newTally({ clock: START_CLOCK, visited: { [opts.spawn]: 1 }, relations: {}, met: {}, cash: origin.cash }),
 		illness: null,
 		visa: newVisa(origin.id, Math.floor(START_CLOCK / 1440)),
+		visaExp: {},
+		rest: { wake: START_CLOCK - 60, debt: 0 }, // 第 1 天 07:00 醒来
 		journal: [{ t: START_CLOCK, text: `以「${origin.name}」的身份开始了新生活。` }],
 		biz: emptyBiz(),
 		sport: emptySport(),
@@ -223,10 +253,46 @@ export function createCharacter(opts: {
 	};
 }
 
+/** 名字的展示清洗（读档、建档、握手都走）：去不可见字符、文字倒转符、空白和 HTML 特殊字符，截 12 位；没有能看见的字就返回空串 */
 export function cleanName(s: unknown): string {
-	return String(s ?? '')
-		.replace(/[<>&"'\s\u0000-\u001f]/g, '')
+	const name = stripForDisplay(String(s ?? ''))
+		.replace(/[<>&"'\s]/g, '')
 		.slice(0, 12);
+	return hasVisible(name) ? name : '';
+}
+
+/**
+ * 起名入口用（建档、在线频道握手、给宠物起名）：在 cleanName 之上再查联系方式，带电话、网址、@、「平台名:账号」的返回空串，调用方回退到默认名。
+ * 读档（sanitizeState）故意不走这个：读档时改掉老玩家的名字无法恢复；存量的违规名字靠举报处理，本人也可以自己改一次（v112，renamePlayer）。
+ * 先对没截断的原文判定再清洗，防止靠超长把号码截掉一半。
+ */
+/** 起名原文的长度上限（UTF-16 单位） */
+export const NAME_RAW_MAX = 96;
+
+export function checkedName(s: unknown, strict = true): string {
+	const raw = String(s ?? '');
+	// 超长的整体拒绝（不是截断后再判，所以不会重开「靠超长蒙混」的口子）：正常名字最多 12 个字，留足组合表情的余量
+	if (raw.length > NAME_RAW_MAX) return '';
+	// 清洗后的结果再判一次（v112）：清洗会删掉 < > & " ' 和空白、截到 12 个字，原文里用这些字符隔开的账号、网址会被拼回来
+	//（'vx<:abc123' → 'vx:abc123'，'abcdefgh.community' → 'abcdefgh.com'）。两次都过才算数，所以被接受的名字再判一遍仍然被接受
+	const out = cleanName(raw);
+	return nameContactError(raw, strict) || (out && nameContactError(out, strict)) ? '' : out;
+}
+
+/** 名字过不过得了现在的起名规则。过不了的老名字在在线频道显示成「旅人」，可以改一次（renamePlayer） */
+export const nameNeedsFix = (name: unknown): boolean => !checkedName(name);
+
+/**
+ * 改名（v112）：只对「现在的名字过不了起名规则」的玩家开放。改完的新名字一定合规，所以自然只能改一次，不需要冷却和存档字段。
+ * 举报、屏蔽都按 id 哈希认人，改名逃不掉。纯函数，不改入参。
+ */
+export function renamePlayer(state: PlayerState, raw: unknown): { ok: boolean; state: PlayerState; msg: string } {
+	if (!nameNeedsFix(state.name)) return { ok: false, state, msg: '现在的名字没问题，不用改。' };
+	if (typeof raw !== 'string' || !raw.trim()) return { ok: false, state, msg: '先填一个新名字。' };
+	const name = checkedName(raw);
+	// 「改完一定合规、所以只能改一次」由这里保证，不靠 checkedName 的实现细节
+	if (!name || nameNeedsFix(name)) return { ok: false, state, msg: '这个名字不能用：别带电话、网址或账号，也别太长。' };
+	return { ok: true, state: { ...state, name, rev: nextRev(state.rev) }, msg: `名字改成「${name}」了。` };
 }
 
 const num = (v: unknown, lo: number, hi: number, dflt: number) =>
@@ -261,18 +327,30 @@ export interface SanitizeOpts {
 	fallbackLoc?: string;
 	/** 可信的当前现实时间（毫秒，服务端传）：晚于它的定位、冷却、上班卡时间和每日奖励日期都是坏数据，清掉 */
 	now?: number;
+	/** 只给测试用：假装这版代码的格式版本和迁移表是别的值。线上调用方都不传 */
+	format?: { target: number; steps: typeof MIGRATIONS };
 }
 
+/** 存档里的下一个结算日：旧存档没有 nextWeek 就沿用旧的房租到期日，否则从今天起算一周；钳在今天 ±7 天 */
+function cleanNextWeek(r: any): number {
+	const today = Math.floor(num(r.clock, 0, 1e9, START_CLOCK) / 1440);
+	const raw = typeof r.nextWeek === 'number' ? r.nextWeek : typeof r.home?.paidUntil === 'number' ? r.home.paidUntil : today + 7;
+	return Math.floor(num(raw, today - 7, today + 7, today + 7));
+}
 export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: SanitizeOpts = {}): PlayerState | null {
 	// 先认格式版本：旧版本按迁移表升上来，比这版代码新的尽量读（规范见 save.ts、docs/earth-game/save-sync.md §5）
-	const r0 = migrateSave(raw) as Record<string, any> | null;
+	// 写出的版本号一律是这版代码的版本（target），不是原存档的：旧档迁移后标成新版本，下次读取就不再迁移；
+	// 比这版代码新的存档，落盘时由 save.ts 的 withVersion 抬回原来更大的版本号
+	const target = opts.format?.target ?? SAVE_VERSION;
+	const r0 = migrateSave(raw, target, opts.format?.steps ?? MIGRATIONS) as Record<string, any> | null;
 	if (!r0 || typeof r0.id !== 'string' || typeof r0.loc !== 'string') return null;
 	if (!/^[a-zA-Z0-9_-]{6,40}$/.test(r0.id)) return null;
-	let r = r0;
+	// 寄存的未知 id 先接回原处，让这版的数据表重新认一遍（core/held.ts）
+	let r = unstash(r0);
 	if (knownLocs && !knownLocs.has(r.loc)) {
 		if (!opts.fallbackLoc || !knownLocs.has(opts.fallbackLoc)) return null;
 		// 不修改入参：换一个浅拷贝，把人挪到安全落点并记为到访过
-		r = { ...r0, loc: opts.fallbackLoc, visited: { ...(r0.visited && typeof r0.visited === 'object' ? r0.visited : {}), [opts.fallbackLoc]: 1 } };
+		r = { ...r, loc: opts.fallbackLoc, visited: { ...(r0.visited && typeof r0.visited === 'object' ? r0.visited : {}), [opts.fallbackLoc]: 1 } };
 	}
 	const needs = {} as Needs;
 	for (const k of NEED_KEYS) needs[k] = num(r.needs?.[k], 0, 100, 50);
@@ -290,8 +368,14 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 				.filter((j: any) => j && typeof j.text === 'string')
 				.map((j: any) => ({ t: num(j.t, 0, 1e9, 0), text: String(j.text).slice(0, 200) }))
 		: [];
+	const knownCareers = new Set(CAREERS.map((c) => c.id));
+	const cleanOrigin = ORIGINS.some((o) => o.id === r.origin) ? r.origin : ORIGINS[0].id;
+	const cleanDay = Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440);
+	const visa = cleanVisa(r.visa, cleanOrigin, cleanDay, knownCareers);
+	const wd = Math.floor(Math.max(num(r.workDay, -1, 1e7, -1), num(r.job?.lastDay, -1, 1e7, -1)));
+	const job = cleanJob(r.job, knownLocs);
 	const out: PlayerState = {
-		v: 1,
+		v: target,
 		id: r.id,
 		name: cleanName(r.name) || '旅人',
 		avatar: AVATARS.includes(r.avatar) ? r.avatar : AVATARS[0],
@@ -320,13 +404,24 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		})(),
 		inventory: cleanInventory(r.inventory),
 		relations: cleanRelations(r.relations),
-		job: cleanJob(r.job, knownLocs),
+		job,
+		careerLevels: cleanCareerLevels(r.careerLevels, r.job, knownLocs),
 		// 旧存档没有这个字段：用当前工作的 lastDay 补上
-		workDay: Math.floor(Math.max(num(r.workDay, -1, 1e7, -1), num(r.job?.lastDay, -1, 1e7, -1))),
+		workDay: wd,
+		// 最近一次上完班的日子（v112）。旧存档没有这个字段：按 workDay 补（分不出那一班有没有上完，按上完算）；不会比 workDay 晚。
+		// 现在这份工作已经算过班次、这里却还是 −1：是在不认识这个字段的旧代码上完的班（线上在几个分支之间切换时会有），也按 workDay 补
+		shiftDay: r.shiftDay === undefined || (job && job.shifts > 0 && num(r.shiftDay, -1, 1e7, -1) < 0) ? wd : Math.min(wd, Math.floor(num(r.shiftDay, -1, 1e7, -1))),
+		volunteer: cleanVolunteer(r.volunteer, num(r.clock, 0, CAPS.clock, START_CLOCK), opts.now === undefined ? undefined : realDayOf(opts.now)),
 		illness: cleanIllness(r.illness, num(r.clock, 0, CAPS.clock, START_CLOCK)),
-		visa: cleanVisa(r.visa, ORIGINS.some((o) => o.id === r.origin) ? r.origin : ORIGINS[0].id, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440), new Set(CAREERS.map((c) => c.id))),
+		visa,
+		visaExp: cleanVisaExp(r.visaExp, visa, knownCareers),
 		...cleanEstate(r, knownLocs),
-		rental: cleanRental(r.rental, cleanEstate(r, knownLocs).home, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440), knownLocs),
+		deeds: cleanDeeds(r.deeds, r.properties),
+		joyDay: cleanJoyDay(r.joyDay, num(r.clock, 0, CAPS.clock, START_CLOCK), r.moodlets),
+		flatshare: cleanFlatshare(r.flatshare, cleanEstate(r, knownLocs).home, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440)), // 对不上现在住处的室友记录清空（合并 main 时复核）
+		bank: cleanBank(r.bank, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440), Array.isArray(r.properties) && r.properties.some((p: any) => p && typeof p.loan === 'number' && p.loan > 0), new Set(VEHICLES.map((v) => v.id)), new Set(FURNITURE.map((f) => f.id))),
+		tax: cleanTax(r.tax, num(r.clock, 0, CAPS.clock, START_CLOCK)),
+		rental: cleanRental(r.rental, cleanEstate(r, knownLocs).home, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440), knownLocs, cleanNextWeek(r) - 7), // 上一个结算日（和下面存下的 nextWeek 同一个值）：判断签约预收的房租是否已抵扣
 		cover: cleanCover(r.cover, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440)),
 		holdings: (() => {
 			const out: Record<string, { units: number; cost: number }> = {};
@@ -351,12 +446,10 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		})(),
 		// 旧存档没有行情种子：用服务端的随机种子派生（同样不发给客户端）
 		marketSeed: typeof r.marketSeed === 'number' && Number.isInteger(r.marketSeed) && r.marketSeed >= 0 && r.marketSeed < 2 ** 32 ? r.marketSeed : deriveMarketSeed(num(r.seed, 0, 2 ** 32 - 1, 1) >>> 0),
-		nextWeek: (() => {
-			// 旧存档没有 nextWeek：沿用旧的房租到期日，否则从今天起算一周
-			const today = Math.floor(num(r.clock, 0, 1e9, START_CLOCK) / 1440);
-			const raw = typeof r.nextWeek === 'number' ? r.nextWeek : typeof r.home?.paidUntil === 'number' ? r.home.paidUntil : today + 7;
-			return Math.floor(num(raw, today - 7, today + 7, today + 7));
-		})(),
+		rngKey: cleanRngKey(r.rngKey),
+		rngDay: cleanRngKey(r.rngKey) ? Math.floor(num(r.rngDay, 0, MARKET_DAYS_MAX, 0)) : 0,
+		held: {}, // 清洗完再算（见函数末尾）
+		nextWeek: cleanNextWeek(r),
 		moodlets: (() => {
 			// 只保留已知状态；失效时间不能早于现在、也不能超过该状态的最长时长
 			const clock = num(r.clock, 0, 1e9, START_CLOCK);
@@ -399,6 +492,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 			return out;
 		})(),
 		workLog: { f: Math.floor(num(r.workLog?.f, 0, 1e6, 0)), min: Math.floor(num(r.workLog?.min, 0, 1e6, 0)) },
+		papers: cleanPapers(r.papers, knownLocs),
 		photoQuest: Math.floor(num(r.photoQuest, 0, PHOTO_QUESTS.length, 0)),
 		story: (() => {
 			const ch = Math.floor(num(r.story?.ch, 0, STORY.length, 0));
@@ -422,6 +516,8 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		duos: [...new Set(strList(r.duos, 100))].filter((id) => NPC_DUOS.some((d) => d.id === id)),
 		dayMark: { day: 0, at: 0, cash: 0, respect: 0, places: 0 }, // 下面按清洗后的时钟、现金重新算
 		yday: null,
+		growMark: { day: 0, skills, respect: 0, pet: null, job: null, certs: [] }, // 下面按清洗后的记号重新算
+		growPrev: null,
 		car: (() => {
 			// 没车就没有里程；离上次保养的里程不超过总里程
 			if (!VEHICLES.some((v) => v.id === r.vehicle)) return { km: 0, since: 0 };
@@ -479,6 +575,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		cooking: cleanCooking(r.cooking, num(r.clock, 0, CAPS.clock, START_CLOCK)),
 		tally: cleanTally(r.tally, tallyCtx(r, visited)),
 		trails: cleanTrails(r.trails, opts.now),
+		rest: cleanRest(r.rest, num(r.clock, 0, CAPS.clock, START_CLOCK), r.journal),
 		journal,
 		biz: cleanBiz(r.biz, num(r.clock, 0, CAPS.clock, START_CLOCK)),
 		sport: cleanSport(r.sport, num(r.clock, 0, CAPS.clock, START_CLOCK)),
@@ -521,6 +618,10 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 				places: Math.floor(num(own(y, 'places'), 0, places, 0)),
 			};
 	}
+	// 被数据表筛掉的成就、打卡、物品、工作等 id 寄存起来，不丢（core/held.ts）
+	out.held = stash(r, out, (id) => knownCareers.has(id));
+	// 成长单（v122）：两份快照跟着上面的记号走；放在寄存之后，补记的快照才带得上寄存的证书和工作
+	Object.assign(out, cleanGrow(r.growMark, r.growPrev, out, CAPS.respect));
 	return out;
 }
 
@@ -553,7 +654,7 @@ export function cleanSport(raw: unknown, clock: number): PlayerState['sport'] {
 	out.hday = day(r.hday, 0) ?? -1;
 	const c = r.club;
 	if (c && typeof c === 'object' && CLUBS.some((x) => x.id === c.id)) {
-		const until = typeof c.until === 'number' && Number.isFinite(c.until) ? Math.floor(Math.max(0, Math.min(c.until, today + SPORT_RULES.clubDays * 13))) : 0;
+		const until = typeof c.until === 'number' && Number.isFinite(c.until) ? Math.floor(Math.max(0, Math.min(c.until, today + SPORT_RULES.clubDays * SPORT_RULES.clubAhead))) : 0;
 		out.club = { id: c.id, until, last: day(c.last, 0) ?? -1 };
 	}
 	const keyOk = (k: unknown): k is string => {
@@ -626,6 +727,29 @@ function cleanDaily(r: any, now?: number): PlayerState['daily'] {
 	return daily.day > today ? { day: today, streak: 0 } : daily;
 }
 
+/**
+ * 日志里表示睡醒的几种说法（回家睡、睡车、旅馆、露营、出院）。
+ * 不含补觉（v114）：补觉只把醒来时间往后拨一段（sleep.ts settleSleep），不是从头算；有补觉动作的代码一定自己维护 rest，
+ * 把补觉日志也算进来的话，每次清洗都会把「醒了多久」清零，补 2 小时觉就等于睡了整觉
+ */
+const SLEEP_LOG = /睡了一觉|睡了个好觉|住旅馆|露营过夜|医院醒来/;
+
+/** 作息（第 43 批）：醒来时间是游戏时钟，不晚于存档的 clock；旧存档没有就按「刚醒、不欠债」 */
+function cleanRest(v: any, clock: number, journal?: unknown): PlayerState['rest'] {
+	const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+	let wake = Object.hasOwn(o, 'wake') ? Math.floor(num(o.wake, 0, clock, clock)) : clock;
+	// 合并 main 时复核：线上会在分支之间切换，别的分支的代码睡了觉不改 rest。日志里有更晚的睡醒记录就从那时算起，免得一回来就记满睡眠债
+	if (Array.isArray(journal)) {
+		for (const j of journal) {
+			const t = j && typeof j === 'object' ? (j as { t?: unknown; text?: unknown }).t : undefined;
+			const text = j && typeof j === 'object' ? (j as { text?: unknown }).text : undefined;
+			if (typeof t === 'number' && Number.isFinite(t) && t > wake && t <= clock && typeof text === 'string' && SLEEP_LOG.test(text)) wake = Math.floor(t);
+		}
+	}
+	const debt = Object.hasOwn(o, 'debt') ? Math.round(num(o.debt, 0, SLEEP.debtMax, 0) * 10) / 10 : 0;
+	return { wake, debt };
+}
+
 /** 主要路线进度：只留已知路线；站数钳到 0..站数；沿途标记只在走到一半时有意义；时间不能在未来 */
 function cleanTrails(raw: any, now?: number): PlayerState['trails'] {
 	const tMax = now === undefined ? 1e15 : now + FUTURE_SLACK_MS;
@@ -674,7 +798,56 @@ function cleanJob(raw: any, knownLocs?: Set<string>): Job | null {
 		shifts: Math.floor(num(raw.shifts, 0, 1e6, 0)),
 		good: Math.floor(num(raw.good, 0, 1e6, 0)),
 		lastDay: Math.floor(num(raw.lastDay, -1, 1e7, -1)),
+		...(raw.leave && typeof raw.leave === 'object' && Number.isInteger(raw.leave.y) && raw.leave.y >= 0 && raw.leave.y < 1e5 ? { leave: { y: raw.leave.y, d: Math.floor(num(raw.leave.d, 0, 365, 0)) } } : {}),
 	};
+}
+
+/** 旧存档没有职业履历时，至少从当前工作恢复已做到的等级。 */
+function cleanCareerLevels(raw: unknown, currentRaw?: unknown, knownLocs?: Set<string>): Record<string, number> {
+	const out: Record<string, number> = {};
+	if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+		for (const c of CAREERS) {
+			if (!Object.hasOwn(raw, c.id)) continue;
+			const level = Math.floor(num((raw as Record<string, unknown>)[c.id], 0, c.levels.length - 1, 0));
+			if (level > 0) out[c.id] = level;
+		}
+	}
+	const current = cleanJob(currentRaw, knownLocs);
+	if (current && current.level > (out[current.career] ?? 0)) out[current.career] = current.level;
+	return out;
+}
+
+/** 发过买房声望的房产：只留已知 id，按 PROPERTIES 顺序、不重复；现在名下的房一律算发过（旧存档没有这个字段，或是在不认识它的旧代码上买的房） */
+/**
+ * 上次给乔迁 / 领养好心情的日子：整数，−1（没给过）到今天；写成将来的日子按今天算（只会让自己等得更久）。
+ * 旧存档没有这个字段：身上还挂着没过期的「乔迁之喜」/「家里多了一位成员」的，按那份心情的到期时间倒推出发放日（否则升级后可以马上再领一次）；
+ * 没挂着的按没给过。倒推只会让日子更晚，不会更早
+ */
+function cleanJoyDay(raw: unknown, clock: number, moodlets: unknown): PlayerState['joyDay'] {
+	const today = Math.floor(clock / 1440);
+	const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+	const one = (k: 'home' | 'pet', moodlet: string) => {
+		const v = Object.prototype.hasOwnProperty.call(r, k) ? r[k] : -1;
+		const saved = typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.min(today, Math.floor(v)) : -1;
+		const hours = MOODLETS.find((m) => m.id === moodlet)?.hours ?? 0;
+		let seen = -1;
+		if (Array.isArray(moodlets)) {
+			for (const m of moodlets) {
+				if (!m || typeof m !== 'object' || (m as { id?: unknown }).id !== moodlet) continue;
+				const until = (m as { until?: unknown }).until;
+				if (typeof until !== 'number' || !Number.isFinite(until) || until <= clock) continue;
+				seen = Math.max(seen, Math.min(today, Math.max(0, Math.floor((until - hours * 60) / 1440))));
+			}
+		}
+		return Math.max(saved, seen);
+	};
+	return { home: one('home', 'new-home'), pet: one('pet', 'new-pet') };
+}
+
+function cleanDeeds(raw: unknown, props: unknown): string[] {
+	const had = new Set(Array.isArray(raw) ? raw.filter((x): x is string => typeof x === 'string') : []);
+	const own = new Set(Array.isArray(props) ? props.map((p: any) => (p && typeof p.id === 'string' ? p.id : '')) : []);
+	return PROPERTIES.filter((d) => had.has(d.id) || own.has(d.id)).map((d) => d.id);
 }
 
 /** 房产与住处要一起校验：住在自有房里时，那套房必须确实拥有、地点一致、且没有出租 */
@@ -686,7 +859,7 @@ function cleanEstate(r: any, knownLocs?: Set<string>): { properties: OwnedProper
 			if (!raw) continue;
 			properties.push({
 				id: def.id,
-				loan: Math.round(num(raw.loan, 0, def.price, 0)),
+				loan: Math.round(num(raw.loan, 0, loanCap(def), 0)),
 				rented: raw.rented === true,
 				missed: Math.floor(num(raw.missed, 0, FINANCE.graceWeeks, 0)),
 				...(raw.rented === true && raw.fresh === true ? { fresh: true } : {}),
@@ -716,8 +889,8 @@ function cleanHome(raw: any, knownLocs?: Set<string>): Home | null {
 	if (raw.furniture && typeof raw.furniture === 'object') {
 		for (const f of FURNITURE) if (raw.furniture[f.slot] === f.id) furniture[f.slot] = f.id;
 	}
-	// 押金（第 26 批）：不超过这种房型该交的押金；旧存档没有，按 0 算（当初没交过，也不退）
-	const bond = Math.floor(num(raw.bond, 0, Math.round(def.rentWeek * (def.bondWeeks ?? BOND_WEEKS)), 0));
+	// 押金（第 26 批）：不超过这种房型该交的押金（降过租的按以前最高的周租，旧存档交的押金不砍）；旧存档没有，按 0 算（当初没交过，也不退）
+	const bond = Math.floor(num(raw.bond, 0, Math.round(Math.max(def.rentWeek, def.rentWas ?? 0) * (def.bondWeeks ?? BOND_WEEKS)), 0));
 	return { type: def.id, loc: raw.loc, furniture, ...(bond ? { bond } : {}) };
 }
 
@@ -733,7 +906,7 @@ function cleanRelations(raw: unknown): Record<string, Relation> {
 		const r = (raw as Record<string, any>)[npc.id];
 		if (!r || typeof r !== 'object') continue;
 		const last: Relation['last'] = {};
-		for (const k of ['chat', 'gift', 'help', 'perk', 'favor', 'bond', 'unbond', 'host', 'hobby'] as const) {
+		for (const k of ['chat', 'gift', 'help', 'perk', 'favor', 'bond', 'unbond', 'host', 'hobby', 'vol'] as const) {
 			const d = r.last?.[k];
 			if (typeof d === 'number' && Number.isFinite(d) && d >= 0) last[k] = Math.floor(d);
 		}
@@ -755,6 +928,9 @@ function cleanRelations(raw: unknown): Record<string, Relation> {
 	}
 	return out;
 }
+
+/** 随机数密钥：32 位十六进制，否则空串（= 旧算法） */
+const cleanRngKey = (v: unknown): string => (typeof v === 'string' && RNG_KEY_RE.test(v) ? v : '');
 
 /** 背包只保留已知物品，数量钳制在 1..max，其余丢弃 */
 function cleanInventory(raw: unknown): Record<string, number> {

@@ -30,7 +30,7 @@ export function queueable(a: GameAction): boolean {
 		case 'photo':
 			return true;
 		case 'home':
-			return a.op === 'sleep' || a.op === 'cook' || a.op === 'relax';
+			return a.op === 'sleep' || a.op === 'nap' || a.op === 'relax' || (a.op === 'cook' && !a.buy); // 买齐再做要花钱买菜，在线确认
 		case 'job':
 			return a.op === 'work';
 		case 'npc':
@@ -51,7 +51,7 @@ export function actLabel(a: GameAction, n: Names): string {
 		case 'travel': return `去${n.loc(a.to) ?? '别处'}`;
 		case 'fish': return '钓鱼';
 		case 'photo': return '拍照';
-		case 'home': return ({ sleep: '在家睡觉', cook: '在家做饭', relax: '在家休息' } as Record<string, string>)[a.op] ?? '在家';
+		case 'home': return ({ sleep: '在家睡觉', nap: '在家补觉', cook: '在家做饭', relax: '在家休息' } as Record<string, string>)[a.op] ?? '在家';
 		case 'job': return '上班';
 		case 'npc': return `${a.act === 'help' ? '帮' : '找'}${n.npc(a.npc) ?? '熟人'}${a.act === 'help' ? '个忙' : '聊天'}`;
 		default: return '动作';
@@ -90,6 +90,63 @@ export function parseQueue(raw: string | null, id: string, now: number): { items
 		items.push({ act, at, label: typeof label === 'string' && label ? label.slice(0, LABEL_MAX) : '动作', op });
 	}
 	return { items, expired };
+}
+
+// ---------- 服务器出错（回了 5xx 而且不是 JSON：发版瞬间、存储抖动、边缘节点的错误页）----------
+// 以前这种回复和断网分不开：动作进排队，补交时又是同样的错，队头一直留着，别的动作最长被挡 24 小时。
+// 现在单独归一类：直接点的动作不排队；补交遇到它先留着（多半是瞬时的，同一个编号重交不会做两遍），
+// 同一个队头隔开时间交了几次、拖了几分钟还是出错才放弃。
+export const SRV_ERR_MSG = '服务器出错了，过一会儿再试';
+/** 同一个排队动作遇到服务器出错，最多留着再交这么多次，再出错（且已拖够久）才放弃 */
+export const SRV_ERR_MAX = 2;
+/** 上次出错后这么久之内不再补交、也不计数：发版瞬间连点几下不会把次数耗光 */
+export const SRV_ERR_GAP_MS = 30_000;
+/** 从第一次出错算起至少拖这么久才放弃 */
+export const SRV_ERR_GIVE_UP_MS = 120_000;
+export class SrvError extends Error {
+	status: number;
+	constructor(status: number) { super('srv'); this.status = status; }
+}
+/** 读回复：只有「状态 ≥500 且读不成 JSON」算服务器出错；别的读不成（断流、wifi 登录页）原样抛出，照旧按离线处理 */
+export async function readReply(res: { status: number; json(): Promise<unknown> }): Promise<any> {
+	try { return await res.json(); }
+	catch (e) { throw res.status >= 500 ? new SrvError(res.status) : e; }
+}
+/** 队头连续遇到服务器出错的记录（只在内存里，刷新页面重置） */
+export interface SrvErr { op: string; n: number; first: number; last: number }
+export const SRV_ERR_NONE: SrvErr = { op: '', n: 0, first: 0, last: 0 };
+/** 这个队头刚出过错，还没到再试的时候（时钟往回拨了就不等） */
+export const srvErrWait = (s: SrvErr, op: string, now: number) => s.n > 0 && s.op === op && now >= s.last && now - s.last < SRV_ERR_GAP_MS;
+
+export interface FlushStep {
+	queue: Queued[]; srvErr: SrvErr; retriedOp: string;
+	/** 这一轮补交到此为止 */
+	stop: boolean;
+	/** 队头留着的原因（没留就是 null） */
+	why: 'offline' | 'error' | null;
+	done: number; retried: number; cancelled: number; failed?: { label: string; msg: string };
+}
+/**
+ * 补交时队头拿到一次结果后怎么办（页面的 flushQueue 只管发请求和套用这里的返回值）：
+ * skip / offline 留着下次；conflict 第一次用同一个编号重交；ok 去掉队头接着交；
+ * error 见上面的说明；其余（fail、第二次 conflict、放弃的 error）去掉队头并取消后面全部。
+ */
+export function flushStep(queue: Queued[], r: { kind: string; msg?: string }, ctx: { srvErr: SrvErr; retriedOp: string }, now: number): FlushStep {
+	const it = queue[0];
+	const keep: FlushStep = { queue, srvErr: ctx.srvErr, retriedOp: ctx.retriedOp, stop: true, why: null, done: 0, retried: 0, cancelled: 0 };
+	if (!it || r.kind === 'skip') return keep;
+	if (r.kind === 'offline') return { ...keep, why: 'offline' };
+	if (r.kind === 'error') {
+		const p = ctx.srvErr;
+		const same = p.n > 0 && p.op === it.op;
+		const e: SrvErr = { op: it.op, n: same ? p.n + 1 : 1, first: same && now >= p.first ? p.first : now, last: now };
+		if (e.n <= SRV_ERR_MAX || now - e.first < SRV_ERR_GIVE_UP_MS) return { ...keep, srvErr: e, why: 'error' };
+	}
+	// 版本冲突：冲突的回复已经带回最新存档，用同一个动作编号按新版本重交一次；同一个动作再冲突才算没通过
+	if (r.kind === 'conflict' && ctx.retriedOp !== it.op) return { ...keep, stop: false, retriedOp: it.op, retried: 1 };
+	const rest = queue.slice(1);
+	if (r.kind === 'ok') return { ...keep, queue: rest, srvErr: SRV_ERR_NONE, stop: false, done: 1 };
+	return { ...keep, queue: [], srvErr: SRV_ERR_NONE, failed: { label: it.label, msg: r.msg ?? '' }, cancelled: rest.length };
 }
 
 export const queueJson = (id: string, items: Queued[]) => JSON.stringify({ id, items });

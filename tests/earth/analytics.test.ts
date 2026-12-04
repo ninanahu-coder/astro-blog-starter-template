@@ -134,8 +134,11 @@ test('漏斗判定只看结算前后的存档：第一次出行、第一次算�
 	assert.deepEqual(funnelSteps(base, { ...base, visited: { ...base.visited, fremantle: 1 } }), ['travel']);
 	const been = { ...base, visited: { ...base.visited, fremantle: 1 } };
 	assert.deepEqual(funnelSteps(been, { ...been, visited: { ...been.visited, rottnest: 1 } }), [], '第二次去新地方不算第一次出行');
-	assert.deepEqual(funnelSteps(base, { ...base, workDay: 0 }), ['work']);
-	assert.deepEqual(funnelSteps({ ...base, workDay: 3 }, { ...base, workDay: 4 }), []);
+	assert.deepEqual(funnelSteps(base, { ...base, workDay: 0, shiftDay: 0 }), ['work']);
+	assert.deepEqual(funnelSteps({ ...base, workDay: 3, shiftDay: 3 }, { ...base, workDay: 4, shiftDay: 4 }), []);
+	// v112：看上完的班（shiftDay）。第一班途中晕倒只写 workDay，不算；之后第一次上完班那天照样记
+	assert.deepEqual(funnelSteps(base, { ...base, workDay: 0 }), [], '只晕倒不算');
+	assert.deepEqual(funnelSteps({ ...base, workDay: 0 }, { ...base, workDay: 1, shiftDay: 1 }), ['work'], '晕倒过，之后第一次上完班仍然记');
 	assert.deepEqual(funnelSteps(base, { ...base, checkins: ['p1'] }), ['real']);
 	assert.deepEqual(funnelSteps(base, { ...base, venueCd: { meal: 1 } }), ['real']);
 	assert.deepEqual(funnelSteps({ ...base, venueCd: { meal: 1 } }, { ...base, venueCd: { meal: 1 }, checkins: ['p1'] }), [], '已经真实打过卡');
@@ -170,6 +173,11 @@ test('上报接口：格式不对 400、过大 413、限流 429；合格的批�
 	const d = today();
 	assert.deepEqual((await w.read(d, d))[d], { 'c.session': 6, 'c.metab.sync': 6 });
 	assert.ok(![...w.data.keys()].some((k) => k.includes('5.5.5.5')), '不记 IP');
+	// IPv6 按 /64 算（v114，和其他接口一致）：同一个前缀下换地址不重新计数
+	const v6 = [];
+	for (let i = 0; i < 8; i++) v6.push((await post(ok, '2001:db8:1:2::' + (i + 1).toString(16))).status);
+	assert.deepEqual(v6, [200, 200, 200, 200, 200, 200, 429, 429]);
+	assert.equal((await post(ok, '2001:db8:1:3::1')).status, 200, '另一个 /64 不受影响');
 });
 
 test('查询接口：没配令牌或令牌不对一律 404，不会转到 Durable Object；令牌对时合并两个实例', async () => {

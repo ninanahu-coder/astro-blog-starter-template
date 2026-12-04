@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // 排行榜与赛季（第一版，docs/earth-game/leaderboard.md）：core 纯函数、页面卡片转义、服务端聚合/同意/复核/结算。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -13,7 +14,7 @@ import { ANIMALS } from '../../src/game/data/wildlife.ts';
 import { FISH } from '../../src/game/data/fish.ts';
 import { WA } from '../../src/game/data/wa.ts';
 import { EarthWorld } from '../../src/game/server/world.ts';
-import { lbAskHtml, lbAskPref, lbCardHtml, lbScoreText, parseLbPref, type LbData } from '../../src/game/ui/board.ts';
+import { lbAskHtml, lbAskPref, lbCardHtml, lbKey, lbScoreText, parseLbPref, parseLbUi, type LbData } from '../../src/game/ui/board.ts';
 
 const DAY = 86_400_000;
 const T0 = Date.parse('2026-11-20T04:00:00Z');
@@ -279,6 +280,55 @@ test('排行榜卡片：服务端来的名字、头像、徽章、称号、地�
 	assert.deepEqual(parseLbPref('on:1,anon:0'), { on: true, anon: false });
 	assert.equal(parseLbPref('on:2'), null);
 	assert.equal(parseLbPref('cash:1'), null);
+});
+
+test('排行榜卡片：切榜时旧榜变淡不消失、保存中禁用、出错给重试、空榜说明', () => {
+	const esc = (v: unknown) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+	const d: LbData = {
+		q: { dim: 'worth', scope: 'season', board: 'global' },
+		top: [{ rank: 1, name: '阿明', avatar: '🧑', score: 5, day: 1, me: true }],
+		me: null, total: 1, mine: { status: 'on', score: 5 },
+		season: { label: 'S3', daysLeft: 3 },
+		pref: { on: true, anon: true, region: true, friends: false },
+		titles: [], region: null,
+	};
+	const base = { loading: false, error: '', dim: 'worth', scope: 'season', board: 'global' } as const;
+	const same = lbCardHtml(d, base, esc);
+	assert.ok(!same.includes('lb-stale') && same.includes('lb-me'), '自己那行高亮');
+	assert.ok(same.includes('匿名：开') && same.includes('好友榜：关'), '开关写清现在的状态');
+	// 刚切到地区榜，新数据还在路上：旧列表留着变淡，设置先收起来
+	const stale = lbCardHtml(d, { ...base, board: 'region', loading: true }, esc);
+	assert.ok(stale.includes('lb-stale') && stale.includes('aria-busy="true"') && stale.includes('阿明'));
+	assert.ok(stale.includes('正在加载') && !stale.includes('data-lbpref'));
+	assert.ok(stale.includes('aria-pressed="true">地区'), '按钮已经切到新榜');
+	const staleErr = lbCardHtml(d, { ...base, board: 'region', error: '排行榜需要联网' }, esc);
+	assert.ok(staleErr.includes('下面还是上一个榜') && staleErr.includes('>重试</button>'));
+	const saving = lbCardHtml(d, { ...base, saving: true }, esc);
+	assert.ok(saving.includes('正在保存设置'));
+	for (const m of saving.matchAll(/<button data-lbpref="[^"]*"([^>]*)>/g)) assert.ok(m[1].includes('disabled'), m[0]);
+	assert.ok(!same.match(/<button data-lbpref="[^"]*"[^>]*disabled/), '平时不禁用');
+	const err = lbCardHtml(null, { ...base, error: '排行榜需要联网' }, esc);
+	assert.ok(err.includes('>重试</button>') && err.includes('data-board'));
+	assert.ok(!lbCardHtml(null, { ...base, loading: true, error: '旧错误' }, esc).includes('重试'), '加载中不显示上次的错误');
+	const friends = lbCardHtml({ ...d, q: { ...d.q, board: 'friends' }, top: [] }, { ...base, board: 'friends' }, esc);
+	assert.ok(friends.includes('常遇见的人里还没有人上榜'));
+	assert.equal(lbKey({ dim: 'dex', scope: 'all', board: 'friends' }), 'dex|all|friends');
+	assert.deepEqual(parseLbUi(null), { dim: 'worth', scope: 'season', board: 'global' });
+	assert.deepEqual(parseLbUi('{"dim":"dex","scope":"all","board":"friends"}'), { dim: 'dex', scope: 'all', board: 'friends' });
+	assert.deepEqual(parseLbUi('{"dim":"contest","scope":"all","board":"x"}'), { dim: 'contest', scope: 'season', board: 'global' }, '比赛只有赛季榜');
+	assert.deepEqual(parseLbUi('{"dim":"__proto__"}'), { dim: 'worth', scope: 'season', board: 'global' });
+	assert.deepEqual(parseLbUi('坏数据'), { dim: 'worth', scope: 'season', board: 'global' });
+});
+
+test('页面：切榜先用缓存、退出要确认、保存中不重发、回答提示说去哪里改', () => {
+	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	assert.match(src, /const hit = boardCache\.get\(lbKey\(lbUi\)\);/);
+	assert.ok(!/board = null;\s*renderPanel\(\);\s*loadBoard\(true\);/.test(src), '切榜不再把榜单清空');
+	assert.match(src, /if \(p\.on === false && !confirm\(/);
+	assert.match(src, /if \(!cred \|\| credBad \|\| boardSaving\) return;/);
+	assert.match(src, /store\.set\(LB_UI_KEY, JSON\.stringify\(lbUi\)\)/);
+	assert.match(src, /boardCache\.clear\(\); \/\/ 上榜设置会影响每个榜/);
+	assert.match(src, /想上榜时去「社交」页的排行榜/);
 });
 
 // ---------- 服务端 ----------
@@ -594,7 +644,7 @@ test('服务端排行榜：旧格式的榜单记录（没有 stats）开新赛�
 });
 
 test('页面：切榜时旧请求的结果作废并重拉；上榜提示盖着抽屉时 Esc、点遮罩不关抽屉；提示弹窗换扁平 emoji（合并 main 后复核）', async () => {
-	const { readFileSync } = await import('node:fs');
+
 	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
 	const fn = src.slice(src.indexOf('async function loadBoard('), src.indexOf('async function setBoardPref('));
 	assert.match(fn, /if \(boardLoading\) \{ if \(force\) boardAgain = true; return; \}/, '请求在路上时的强制刷新不丢');
@@ -605,4 +655,43 @@ test('页面：切榜时旧请求的结果作废并重拉；上榜提示盖着�
 	for (const g of guards) assert.match(g, /!lbAsk/, '上榜提示盖着时不关抽屉');
 	assert.match(src, /paint\(modal, lbAskHtml\(\)\)/);
 	assert.ok(!/setHtml\(modal, lbAskHtml\(\)\)/.test(src));
+});
+
+// 第十轮平衡定口径：身家榜 = netWorth（持仓按卖出到手价，扣全部欠银行的钱），不拆现金榜、不给持仓再打折
+test('身家榜口径：等于净资产，含理财到手价，扣信用卡和贷款', async () => {
+	const { netWorth } = await import('../../src/game/core/engine.ts');
+	const { holdingsValue } = await import('../../src/game/core/market.ts');
+	const { buyAsset } = await import('../../src/game/core/invest.ts');
+	const b0 = base();
+	const s = buyAsset({ ...b0, cash: 3000 }, WA, 'emu-coin', 1000).state;
+	assert.ok(holdingsValue(s) > 0);
+	assert.equal(lbStats(s).worth, Math.round(netWorth(s)));
+	assert.ok(Math.abs(lbStats(s).worth - lbStats({ ...s, holdings: {} }).worth - holdingsValue(s)) <= 1, '持仓按卖出到手价计入');
+	const owed = structuredClone(s);
+	owed.bank.card = { limit: 500, bal: 120, missed: 0 };
+	owed.bank.loans.push({ kind: 'personal', bal: 300, pay: 10, rate: 0.003, missed: 0 });
+	assert.equal(lbStats(s).worth - lbStats(owed).worth, 420, '扣欠银行的钱');
+});
+
+test('榜单身家（soc4）：交易所替玩家保管的现金（邮箱 + 领先出价）加进身家；不传就是 netWorth', async () => {
+	const { parkedCash } = await import('../../src/game/core/exchange.ts');
+	const s = base();
+	const w0 = lbStats(s).worth;
+	assert.equal(lbStats(s, 150).worth, w0 + 150);
+	assert.equal(lbStats(s, 150.4).worth, w0 + 150, '取整');
+	assert.equal(lbStats(s, -50).worth, w0, '负数不扣');
+	assert.equal(lbStats(s, NaN).worth, w0);
+	assert.equal(lbStats(s, Infinity).worth, w0);
+	const e = lbEntry(s, 1000, undefined, undefined, 150);
+	assert.equal(e.worth, w0 + 150);
+	assert.equal(e.stats.worth, w0 + 150);
+	assert.equal(lbEntry(s, 1000).worth, w0);
+	// parkedCash：邮箱只算现金（带物品的信 cash 是 0）；拍品只算我领先的
+	const mail = (cash: number, item: string | null) => ({ id: 'm' + cash + item, cash, item, n: item ? 1 : 0, text: '', at: 0 });
+	const lot = (bidder: string | null, bid: number) => ({ id: 'l' + bidder + bid, bidder, bid }) as never;
+	assert.equal(parkedCash('me', [], []), 0);
+	assert.equal(parkedCash('me', [mail(120, null), mail(0, 'swag'), mail(30, null)], []), 150);
+	assert.equal(parkedCash('me', [mail(NaN, null), mail(-5, null), mail(10, null)], []), 10, '坏数据不计');
+	assert.equal(parkedCash('me', [], [lot('me', 200), lot('other', 500), lot(null, 0), lot('me', 0), lot('me', NaN)]), 200);
+	assert.equal(parkedCash('me', [mail(40, null)], new Map([['a', lot('me', 60)]]).values()), 100);
 });
