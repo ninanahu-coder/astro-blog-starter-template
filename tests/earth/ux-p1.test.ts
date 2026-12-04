@@ -61,7 +61,9 @@ test('v114 页面修正（读源码）：两组 .quick 分开、换页点地点�
 	const locBranch = PAGE.slice(PAGE.indexOf('else if (d.loc) {'), PAGE.indexOf('else if (d.choice) {'));
 	assert.match(locBranch, /if \(tab !== from\) \{\s*window\.scrollTo\(\{ top: 0 \}\);/);
 	// 禁用原因
-	assert.match(PAGE, /leaseWhy\.length \? `<p class="muted"/);
+	// v125 租房界面：租约每条待办做不了时，原因写在同一行（取代 v114 的 leaseWhy 汇总行）
+	assert.match(PAGE, /const why = t\.op \? leaseBlocked\(s, t\.op\) : undefined;/);
+	assert.match(PAGE, /\$\{why \? `<span class="muted">（\$\{esc\(why\)\}）<\/span>` : ''\}/);
 	assert.match(PAGE, /现在卖不了：\$\{esc\(sellWhy\)\}/);
 	// 文案
 	assert.ok(!PAGE.includes('「角色」页'));

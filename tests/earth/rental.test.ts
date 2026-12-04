@@ -9,7 +9,7 @@ import {
 } from '../../src/game/core/engine.ts';
 import { homeComfort } from '../../src/game/core/attributes.ts';
 import {
-	applicantsFor, applyOdds, applyStage, bondCapWeeks, cleanRental, leaseTodos, oddsFactors, viewDaysLeft, damageClaim, emptyRental, oddsLabel, renew, rentalTick, rentalWeek, riseNoticeFrom, scamAd, startLease, type OddsInput,
+	applicantsFor, applyOdds, applyStage, rejectKey, bondCapWeeks, cleanRental, leaseTodos, oddsFactors, viewDaysLeft, damageClaim, emptyRental, oddsLabel, renew, rentalTick, rentalWeek, riseNoticeFrom, scamAd, startLease, type OddsInput,
 } from '../../src/game/core/rental.ts';
 import { dayOf } from '../../src/game/core/time.ts';
 import type { Lease, PlayerState } from '../../src/game/core/types.ts';
@@ -587,6 +587,7 @@ test('租约待办：周期租约随时可改签；涨租通知列出来；没�
 	assert.deepEqual(todos.map((t) => t.key), ['rise', 'renew']);
 	assert.match(todos[0].text, /10 天后/);
 	assert.equal(todos[1].urgent, false);
+	assert.equal(todos[1].op, 'renew', '周期租约随时可以改签，给按钮');
 	assert.equal(leaseBlocked(h, 'renew'), undefined);
 	assert.deepEqual(leaseTodos(make(), 0), [], '没住处');
 	const other = { ...h, home: { ...h.home!, owned: 'x' } };
@@ -600,6 +601,7 @@ test('成功率因素：加分、减分各自对应 applyOdds 的项', () => {
 	assert.match(f({ income: 300 }).bad[0], /偏高/);
 	assert.equal(f({ income: 400 }).good.length + f({ income: 400 }).bad.length, 1, '收入占比中档不加不减，只剩存款一项');
 	assert.ok(f({ cash: 160 * ODDS.savingsWeeks }).good.includes(`存款够 ${ODDS.savingsWeeks} 周房租`));
+	assert.ok(f({ cash: 160 * ODDS.savingsWeeks - 1 }).bad.includes(`存款不到 ${ODDS.savingsWeeks} 周房租`), '差 $1 也不够');
 	assert.ok(f({ refs: 2 }).good.includes('2 份好的退租记录'));
 	assert.ok(f({ marks: 1 }).bad.includes('有 1 次被收房记录'));
 	assert.ok(f({ applicants: ODDS.crowdFree + 2 }).bad.includes(`${ODDS.crowdFree + 2} 组人在抢`));
@@ -620,7 +622,7 @@ test('申请进度：看房 → 可申请（记录有效期递减）→ 被拒�
 	assert.equal(viewDaysLeft(v.state.rental, day + RENTAL.viewDays - 1), 1);
 	assert.equal(applyStage(v.state.rental, s.loc, 'room', day + RENTAL.viewDays), 'view', '过期要重新看房');
 	assert.equal(viewDaysLeft(emptyRental(), day), 0);
-	const r = { ...v.state.rental, rejected: { loc: s.loc, day, homes: ['room'] } };
+	const r = { ...v.state.rental, rejected: { day, homes: [rejectKey(s.loc, 'room')] } };
 	assert.equal(applyStage(r, s.loc, 'room', day), 'rejected');
 	assert.equal(applyStage(r, s.loc, 'room', day + 1), 'apply', '第二天看房记录还在，可以再申请');
 });
