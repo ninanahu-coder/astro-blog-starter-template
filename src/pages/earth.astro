@@ -993,6 +993,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { FINANCE, loanPayment, saleProceeds, weeksToPayOff } from '../game/core/finance.ts';
 			import { dayOf, hoursLabel } from '../game/core/time.ts';
 			import { agenda, timeConflict, type AgendaStatus } from '../game/core/schedule.ts';
+			import { agendaAction, agendaSummary, agendaUrgent, lateNote, missShiftConfirm, type RowAction } from '../game/ui/day-plan.ts';
 			import { debtNow, minutesToLate, sleepNote, sleepQuality, type SleepSpot } from '../game/core/sleep.ts';
 			import { homeSpot } from '../game/core/engine.ts';
 			import { SLEEP } from '../game/data/sleep.ts';
@@ -1199,6 +1200,12 @@ const cardLines = guilloche(400, 260, 14, 9);
 			const $ = (id: string) => document.getElementById(id)!;
 			const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 			/** 只做客户端二次确认；实际价格和能否执行仍由服务端结算。 */
+			/** 做完会错过今天的班时先问一句（v123）；不会错过直接放行。只是提醒，上班窗口仍由服务端判定 */
+			function confirmShift(label: string, minutes: number): boolean {
+				if (!state) return false;
+				const warning = missShiftConfirm(state, minutes, label);
+				return !warning || confirm(warning);
+			}
 			function confirmLowCash(label: string, cost: number): boolean {
 				if (!state) return false;
 				const warning = lowCashConfirm({ label, cash: state.cash, cost, rent: weeklyCosts(state).rent });
@@ -2147,7 +2154,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const p = period(s.clock);
 				// 时段名是玩法时段（按钟点，活动、事件、NPC 日程看它）；画面天色按真实日出日落，两者不一致时补一句实际天色（第 8 批审查问题 4）
 				const note = phaseNote(p.id, skyPhase(loc, s.clock));
-				const time = `${PERIOD_ICON[p.id]} ${dateLabel(s.clock)} · ${WEEKDAYS[weekdayOf(s.clock)]} ${formatClock(s.clock).split(' ')[1]} ${p.name}${note ? `（${note}）` : ''}`;
+				const time = `${PERIOD_ICON[p.id]} ${dateLabel(s.clock)} · ${WEEKDAYS[weekdayOf(s.clock)]} ${formatClock(s.clock).split(' ')[1]} ${p.name}${note ? `（${note}）` : ''}${lateNote(s) ? ` · 🌙 ${esc(lateNote(s))}` : ''}`;
 				const sync = `<span class="sync-dot${online ? '' : ' off'}">${online ? '已同步' : '离线'}</span>`;
 				const cf = Math.round(cashFx);
 				cashFx = 0;
@@ -2723,11 +2730,25 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const cap = minutes >= SLEEP.fullMinutes ? `，精力最多回到上限 ${Math.round(energyCap(s))}` : '';
 				return `${sleepNote(sleepQuality(s, region, spot))}${cap}${w ? `；⚠ ${w}` : ''}`;
 			}
+			/** 玩家当天手动开合过日程卡就按他的来（只在内存里，换一天作废）；没动过时有要紧事才展开 */
+			let agendaPick: { day: number; open: boolean } | null = null;
+			document.addEventListener('toggle', (e) => {
+				const el = e.target as HTMLElement;
+				if (el.id === 'agenda-card' && state) agendaPick = { day: dayOf(state.clock), open: (el as HTMLDetailsElement).open };
+			}, true);
+			const rowBtn = (a: RowAction | undefined, primary = false) => (a ? `<button${primary ? ' class="primary"' : ''} ${Object.entries(a.data).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')}>${esc(a.label)}</button>` : '');
 			function agendaCard(s: PlayerState) {
 				// 合并 main 后：没工作、还没到熬夜、也不欠觉时不显示（今天页第 1 天不超过 6 张卡，体验改造 P1）
 				if (!s.job && minutesToLate(s) > 0 && debtNow(s) === 0) return '';
-				const rows = agenda(s, region).map((it) => `<div class="row" style="margin-top:6px"><span class="ico">${esc(it.icon)}</span><span class="body">${esc(it.title)}<small>${esc(it.when)}${it.note ? ` · ${esc(it.note)}` : ''}</small></span><span class="meta">${AGENDA_MARK[it.status]}</span></div>`).join('');
-				return `<details class="card"><summary><b>🗓️ 今日日程</b></summary>${rows}</details>`;
+				const items = agenda(s, region);
+				// v123：每行给能直接点的下一步（上班、去上班的地方、回家睡、补觉、回住处），折叠时标题后面写一句摘要
+				const rows = items.map((it) => {
+					const a = agendaAction(it, s);
+					return `<div class="row" style="margin-top:6px"><span class="ico" aria-hidden="true">${esc(it.icon)}</span><span class="body">${esc(it.title)} <span class="muted">${AGENDA_MARK[it.status]}</span><small>${esc(it.when)}${it.note ? ` · ${esc(it.note)}` : ''}</small></span>${rowBtn(a, it.status === 'now')}</div>`;
+				}).join('');
+				const today = dayOf(s.clock);
+				const open = agendaPick && agendaPick.day === today ? agendaPick.open : agendaUrgent(s);
+				return `<details class="card" id="agenda-card"${open ? ' open' : ''}><summary><b>🗓️ 今日日程</b> <span class="muted">${esc(agendaSummary(items, s))}</span></summary>${rows}</details>`;
 			}
 			/** 志愿者卡：这里能做的志愿 + 社区信誉、今天次数、推荐信、签证提示（docs/earth-game/volunteer.md） */
 			function volCard(s: PlayerState, vols: ReturnType<typeof volunteerAt>) {
@@ -4000,6 +4021,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.npc && d.npcAct) act(d.npcItem ? { t: 'npc', npc: d.npc, act: 'gift', item: d.npcItem } : { t: 'npc', npc: d.npc, act: d.npcAct as NpcAction }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				else if (d.veh) {
 					if (d.veh === 'sell' && !confirm('确定把车卖掉？')) return;
+					if (d.veh === 'sleep' && !confirmShift('在车里睡一觉', SLEEP.fullMinutes)) return;
 					if (d.veh === 'buy') {
 						const offer = dealerAt(state, region).find((x) => x.vehicle.id === d.vehId);
 						if (offer && !confirmLowCash(`买${offer.vehicle.name}`, offer.net)) return;
@@ -4285,6 +4307,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 						const net = home ? Math.max(0, moveInCost(state, home) - furnitureValue(state)) : 0;
 						if (home && !confirmLowCash(`签下${home.name}`, net)) return;
 					}
+					if (d.home === 'sleep' && !confirmShift('睡一整觉', SLEEP.fullMinutes)) return;
+					if (d.home === 'nap' && !confirmShift('补觉', SLEEP.napMinutes)) return;
 					if (d.home === 'cook' && !confirmLowCash('随手做一顿', getRecipe('quick')?.cash ?? 0)) return;
 					if (d.home === 'delivery' && !confirmLowCash('叫外卖', deliveryPrice(state))) return;
 					const term = d.term === 'fixed' || d.term === 'periodic' ? d.term : undefined;
@@ -4306,11 +4330,14 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.sell) act({ t: 'sell', item: d.sell }).then((r) => { if (r) { toast(r.msg); render(); } });
 				else if (d.act) {
 					const offer = activitiesAt(state, region).find((x) => x.act.id === d.act);
+					if (offer && !confirmShift(offer.act.name, offer.act.minutes)) return;
 					if (offer?.act.fx.cash && offer.act.fx.cash < 0 && !confirmLowCash(offer.act.name, -offer.act.fx.cash)) return;
 					act({ t: 'activity', id: d.act }).then((r) => { if (r) { lastOutcome = null; toast(r.msg); render(); } });
 				}
 				else if (d.go) {
 					const offer = travelOptions(state, region).find((x) => x.to === d.go && x.mode === d.mode);
+					// 去上班地点本身不提醒：到了就能上（窗口过没过由引擎说）
+					if (offer && d.go !== state.job?.loc && !confirmShift(`去${getLocation(region, d.go)?.name ?? '那里'}`, offer.minutes)) return;
 					if (offer && !confirmLowCash('支付路费', offer.cost)) return;
 					act({ t: 'travel', to: d.go, mode: d.mode as TravelMode }).then((r) => { if (r) { selected = null; lastOutcome = null; tab = 'place'; if (!state!.pending) toast(r.msg); render(); window.scrollTo({ top: 0 }); } });
 				}
