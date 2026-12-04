@@ -66,5 +66,7 @@ test('v114 页面修正（读源码）：两组 .quick 分开、换页点地点�
 	// 文案
 	assert.ok(!PAGE.includes('「角色」页'));
 	assert.ok(!PAGE.includes('我 · 同步'));
-	assert.ok(PAGE.includes('在「我 · 资产」页管理'));
+	// v123：已买房产改成「去资产页」按钮直接跳过去
+	assert.ok(PAGE.includes('已是你的房产：搬进去、出租、还贷都在资产页。'));
+	assert.match(PAGE, /<button data-tab="me" data-metab-go="assets">去资产页<\/button>/);
 });
