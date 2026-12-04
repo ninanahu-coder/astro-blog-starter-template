@@ -927,6 +927,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { petOffers, petStatus, petTravelBlocked } from '../game/core/pets.ts';
 			import { getPetKind, PET, PET_RULES } from '../game/data/pets.ts';
 			import { FISH, FISHING } from '../game/data/fish.ts';
+			import { collectionBar, hobbyHint, hobbyLevelsHtml, hobbyVerb, nextRewardText } from '../game/ui/hobby-card.ts';
 			import { collections, fishRuleAt, gardenStatus, hobbiesHere, hobbyStatus, licenceAt, nextCraft, rarityCounts, ruleLabel } from '../game/core/hobbies.ts';
 			import { COLLECTION_REWARD, HOBBIES, RARITY } from '../game/data/hobbies.ts';
 			const RARITY_NAME = Object.fromEntries(Object.entries(RARITY).map(([k, v]) => [k, `${v.icon}${v.name}`])) as Record<string, string>;
@@ -2844,11 +2845,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const fishHtml = spot ? `<div class="card"><h3>${lu('fish')}钓鱼 <span class="muted">${hobbyStatus(s, 'fishing').level} 级</span></h3><p>${spot.fish.length ? `现在能钓到：${spot.fish.map((f) => `${s.fish[f.id] ? f.icon + esc(f.name) : '？？？'}`).join('、')}。` : '这个时候这里钓不到鱼，换个时段或季节再来。'}合规定的当场卖给鱼铺，不够尺寸、超过数量或禁捕的放生。</p>
 					${spot.fish.some((f) => s.fish[f.id]) ? `<p class="muted">${spot.fish.filter((f) => s.fish[f.id]).map((f) => `${esc(f.name)}：${esc(ruleLabel(fishRuleAt(f.id, loc.id)))}${s.hobby.day === dayOf(s.clock) && s.hobby.bag[f.id] ? `（今天已带走 ${s.hobby.bag[f.id]}）` : ''}`).join('；')}</p>` : ''}
 					${lic ? `<p class="muted">${esc(lic.text)} <a class="muted" href="${esc(lic.src)}" target="_blank" rel="noopener">来源</a></p>` : ''}
-					<div class="row" style="margin-top:8px"><span class="body">钓一会儿<small>${esc(spot.blocked ?? `${FISHING.minutes} 分钟 · 生存能力越高越不容易空手`)}</small></span><button data-fish ${spot.blocked ? 'disabled' : ''}>去钓</button></div></div>` : '';
+					<div class="row" style="margin-top:8px"><span class="body">钓一会儿<small>${esc(spot.blocked ?? `${FISHING.minutes} 分钟 · 生存能力越高越不容易空手 · ${hobbyHint(s, 'fishing')}`)}</small></span><button data-fish ${spot.blocked ? 'disabled' : ''}>${hobbyVerb(s, 'fishing')}</button></div></div>` : '';
 				const hobbyOpts = hobbiesHere(s, region);
 				const hobbyHtml = hobbyOpts.length ? `<div class="card"><h3>爱好</h3>${hobbyOpts.map(({ hobby, label, blocked }) => {
 					const st = hobbyStatus(s, hobby.id);
-					return `<div class="row" style="margin-top:8px"><span class="ico" aria-hidden="true">${hobby.icon}</span><span class="body">${esc(hobby.name)} · ${esc(label)}<small>${esc(blocked ?? `${st.level} 级${st.name} · ${hobby.minutes} 分钟`)}</small></span><button data-hobby="${hobby.id}" ${blocked ? 'disabled' : ''}>去做</button></div>`;
+					return `<div class="row" style="margin-top:8px"><span class="ico" aria-hidden="true">${hobby.icon}</span><span class="body">${esc(hobby.name)} · ${esc(label)}<small>${esc(blocked ?? `${st.level} 级${st.name} · ${hobby.minutes} 分钟 · ${hobbyHint(s, hobby.id)}`)}</small></span><button data-hobby="${hobby.id}" ${blocked ? 'disabled' : ''}>${esc(hobbyVerb(s, hobby.id))}</button></div>`;
 				}).join('')}</div>` : '';
 				// 宠物（v31）：有宠物显示状态和照顾按钮；在城市里没宠物时显示能领养的
 				const ps = petStatus(s, region);
@@ -3214,7 +3215,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					? `<div class="ach done"><span class="ach-ico" aria-hidden="true">${e.icon}</span><span><b>${esc(e.title)}</b><small>${esc(where(e))}</small></span></div>`
 					: `<div class="ach"><span class="ach-ico" aria-hidden="true">❔</span><span><b>？？？</b><small>${esc(where(e))}</small></span><span class="sr">（还没遇到）</span></div>`).join('')}</div></div>`;
 				// 爱好和收集册（docs/earth-game/hobbies.md）
-				const hobbyLv = `<div class="card"><h3>爱好</h3>${HOBBIES.map((h) => { const st = hobbyStatus(s, h.id); return `<div class="mood-row"><span>${h.icon} ${esc(h.name)} · ${st.level} 级${esc(st.name)}</span><b>${st.next === null ? '满级' : `还差 ${st.next}`}</b></div>`; }).join('')}<p class="muted" style="margin-top:6px">同一天反复做同一件事，乐趣会递减；同好在场时一起做，加好感和社交。</p></div>`;
+				const hobbyLv = hobbyLevelsHtml(s, esc);
 				const cols = collections(s, region);
 				const colHtml = `<div class="card"><h3>收集册</h3><p class="muted">${COLLECTION_REWARD.half.respect > 0 ? `收到一半声望 +${COLLECTION_REWARD.half.respect}，收齐 +${COLLECTION_REWARD.full.respect}（野生动物和天气相册按原来的规则）。` : ''}</p>${cols.map((c) => {
 					const rc = rarityCounts(c);
@@ -3222,7 +3223,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const grid = ['birds', 'works', 'plants', 'crafts', 'songs'].includes(c.id) ? `<div class="ach-grid">${c.entries.map((e) => e.got
 						? `<div class="ach done"><span class="ach-ico" aria-hidden="true">${e.icon}</span><span><b>${esc(e.name)}</b><small>${esc([e.rarity ? RARITY_NAME[e.rarity] : '', e.detail ?? ''].filter(Boolean).join(' · '))}</small></span></div>`
 						: `<div class="ach"><span class="ach-ico" aria-hidden="true">❔</span><span><b>${c.id === 'works' ? esc(e.name) : '？？？'}</b><small>${esc([e.rarity ? RARITY_NAME[e.rarity] : '', e.detail ?? (c.id === 'works' ? '还没有佳作' : '')].filter(Boolean).join(' · '))}</small></span><span class="sr">（还没收到）</span></div>`).join('')}</div>` : '';
-					return `<details style="margin-top:8px"><summary><b>${c.icon} ${esc(c.name)} ${c.got}/${c.total}</b> ${marks}${rc.length ? ` <span class="muted">${rc.map((r) => `${r.icon}${r.got}/${r.total}`).join(' ')}</span>` : ''}</summary>${grid}</details>`;
+					const near = nextRewardText(c, s.hobby.got);
+					return `<div class="col-book" style="margin-top:10px"><b>${c.icon} ${esc(c.name)}</b> ${marks}${rc.length ? ` <span class="muted">${rc.map((r) => `${r.icon}${r.got}/${r.total}`).join(' ')}</span>` : ''}${collectionBar(c, s.hobby.got, esc)}${grid ? `<details${near && c.total - c.got <= 2 ? ' open' : ''}><summary class="muted">看看都有什么</summary>${grid}</details>` : ''}</div>`;
 				}).join('')}</div>`;
 				const card = {
 					today: tab === 'grow' ? todayReceipt(s) : '',
