@@ -5,12 +5,13 @@ import { dayOf } from '../core/time.ts';
 import { GST, SHOP_RULES, type ShopSiteDef, type ShopTypeDef } from '../data/business.ts';
 import type { PlayerState, Region } from '../core/types.ts';
 import { lu } from './lu.ts';
+import { labeledWhy, whyLine } from './flow.ts';
 
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const dis = (why: string | undefined, esc: (s: unknown) => string) => (why ? `disabled title="${esc(why)}"` : '');
 
-/** 进货按钮一次进多少：补到上限，最多一批 100 单；现金只够更少时按现金算（引擎也按现金截短，按钮上的数和价要和实际扣的一样） */
-export const restockLot = (stock: number, max: number, cash = Infinity, unitCost = 1) => Math.max(1, Math.min(100, max - stock, Math.floor(cash / Math.max(1, unitCost))));
+/** 进货按钮一次进多少：补到上限，最多一批 100 单 */
+export const restockLot = (stock: number, max: number) => Math.max(1, Math.min(100, max - stock));
 
 /** 开店预算提示（第十四轮）：开张后第一周还要备多少钱；钱只够开门时提醒，但不拦 */
 export function budgetNote(type: ShopTypeDef, site: ShopSiteDef, cash: number): string {
@@ -32,7 +33,7 @@ export function bizCard(s: PlayerState, region: Region, esc: (s: unknown) => str
 	if (sum) {
 		const { shop, type, site, daily, recentNet, recentSold, closeAt } = sum;
 		const can = shopActions(s, region);
-		const lot = restockLot(shop.stock, type.maxStock, s.cash, type.unitCost);
+		const lot = restockLot(shop.stock, type.maxStock);
 		shopHtml = `<div style="margin-top:10px"><p><b>${type.icon} 我的${esc(type.name)} · ${esc(site.name)}</b></p>
 			<p class="muted" style="margin-top:4px">库存 ${shop.stock}/${type.maxStock} · 店员 ${shop.staff} 人 · 口碑 ${Math.round(shop.rep)}/100 · 每天固定开销 ${money(daily.total)}（租金 ${money(daily.rent)}${daily.wages ? `、工资养老金保险 ${money(daily.wages + daily.superPay + daily.comp)}` : ''}）</p>
 			<p style="margin-top:4px">最近 7 天卖出 ${recentSold} 单，净${recentNet >= 0 ? '赚' : '亏'} ${money(Math.abs(recentNet))}${shop.debt ? `；欠款 ${money(shop.debt)}，到 ${money(closeAt)} 就倒闭` : ''}${shop.staff === 0 && shop.tend !== today ? '；今天没人看店，不开门' : ''}</p>
@@ -43,7 +44,7 @@ export function bizCard(s: PlayerState, region: Region, esc: (s: unknown) => str
 				<button data-biz="fire" ${dis(can.fire, esc)}>辞退</button>
 				<button data-biz="close">关店</button>
 			</div>
-			${(() => { const why = [...new Set([can.restock, can.tend, can.hire, can.fire].filter(Boolean))]; return why.length ? `<p style="margin-top:4px" class="muted">${esc(why.join('；'))}</p>` : ''; })()}</div>`;
+			${whyLine(labeledWhy([['进货', can.restock], ['看店', can.tend], ['雇人', can.hire], ['辞退', shop.staff > 0 ? can.fire : undefined]]), esc)}</div>`;
 	} else if (offers.length) {
 		shopHtml = `<details style="margin-top:10px"><summary class="muted">在这里开店（${new Set(offers.map((o) => o.site.id)).size} 个街区）</summary>
 			${offers.map(({ type, site, cost, blocked }) => `<div class="row" style="margin-top:8px"><span class="ico">${type.icon}</span><span class="body">${esc(site.name)} · ${esc(type.name)} · ${money(cost)}<small>${esc(blocked ?? `${site.desc} 每周租金 ${money(site.rent)}。${type.desc}`)}</small><small>${esc(budgetNote(type, site, s.cash))}</small></span>
