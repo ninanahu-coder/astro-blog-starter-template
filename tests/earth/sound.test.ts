@@ -163,7 +163,7 @@ test('页面模板（v37，合并 main 时这几处两边都改过）：动作�
 	assert.match(src, /voicePlayer = new Audio\(line\.src\);[\s\S]{0,120}voicePlayer\.play\(\)\.catch/, 'NPC 打招呼语音照常播放');
 });
 
-test('一键静音和弹窗压低（v123）：静音只把总线归零、各轨不动；压低只压环境音和音乐、关着的轨还是 0', async () => {
+test('一键静音和弹窗压低（v127）：静音只把总线归零、各轨不动；压低只压环境音和音乐、关着的轨还是 0', async () => {
 	const { DUCK } = await import('../../src/game/ui/sound.ts');
 	const base = { sfx: true, ambience: true, music: true, volume: 'mid' as const };
 	assert.deepEqual(channelGains({ ...base, mute: true }), { master: 0, sfx: 1, ambience: 1, music: 1 });
