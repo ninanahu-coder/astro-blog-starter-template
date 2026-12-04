@@ -1975,7 +1975,7 @@ test('界面：落地清单（合并 main 后在「在这里」的抽屉里）�
 	assert.match(place, /data-drawer="papers"[^>]*>[\s\S]*?落地清单[\s\S]*?\d+\/\d+ 办好/, '抽屉摘要写进度');
 	assert.match(before, /🛂 落地清单<\/h3> <span class="muted">\d+\/\d+<\/span>/);
 	assert.match(before, /以官方为准：<a href="https:\/\/www\.acma\.gov\.au\/id-checks-prepaid-mobiles" target="_blank" rel="noopener">/);
-	assert.match(before, /data-paper="phone" >办理/);
+	assert.match(before, /<div class="paper-next"><span class="lbl">下一件<\/span>[\s\S]*?📱 办手机卡[\s\S]*?data-paper="phone">办理 · \$10<\/button>/, 'v123：第一件放在「下一件」块里，按钮直接办');
 	assert.match(before, /data-paper="bank" >办理/, '开户不再要先办手机卡（main 的银行在手机上就能开）');
 	assert.match(before, /点「办理」就在「我 · 资产」的银行办/);
 	assert.match(after, /✅ 📱 办手机卡<small>已办好/);
@@ -1983,6 +1983,79 @@ test('界面：落地清单（合并 main 后在「在这里」的抽屉里）�
 	assert.match(before, /<b>在哪办：<\/b>「我 · 资产」的银行（点「办理」就在那边办，不花时间）/, '链接到 main 的行不写清单自己的地点和时间');
 	assert.doesNotMatch(before, /有银行网点的城镇/);
 	assert.deepEqual(a11yIssues(before), []);
+});
+
+test('界面：落地清单 v123——在岛上时「下一件」带你去最近能办的地方；办完提示下一件；在等的写还要几天；证书被手续挡住时给「去落地清单」', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'paper-flow-a', '流程');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'rottnest';
+	data.set('save:' + a.cred.id, rec);
+	let island = '', go = '', closed = false;
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ drawer: 'papers' });
+			island = el('modal').innerHTML;
+			await click({ goalGo: 'go', goalLoc: 'fremantle' });
+			go = el('panel').innerHTML;
+			closed = el('modal').classList.contains('hidden');
+		},
+	});
+	assert.match(island, /data-goal-go="go" data-goal-loc="fremantle">去弗里曼特尔办<\/button>/);
+	assert.match(island, /这里办不了，最近能办的是弗里曼特尔/);
+	assert.ok(closed, '点了以后抽屉关掉');
+	assert.match(go, /class="card dest"[\s\S]*?弗里曼特尔/, '出行页选中弗里曼特尔');
+	assert.deepEqual(a11yIssues(island), []);
+
+	// 珀斯：办完手机卡，提示里带下一件；TFN 递交后写还要几天
+	const b = await makeChar(world, 'paper-flow-b', '流程乙');
+	let toastMsg = '', waitCard = '', drawerSum = '';
+	await openWithHash('', b, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ drawer: 'papers' });
+			await click({ paper: 'phone' });
+			await click({ tab: 'place' });
+			toastMsg = el('panel').innerHTML;
+			await click({ tab: 'place' });
+			await click({ drawer: 'papers' });
+			await click({ paper: 'bank' });
+			await click({ tab: 'place' });
+			await click({ drawer: 'papers' });
+			await click({ paper: 'tfn' });
+			await click({ tab: 'place' });
+			drawerSum = el('panel').innerHTML;
+			await click({ drawer: 'papers' });
+			waitCard = el('modal').innerHTML;
+		},
+	});
+	assert.match(toastMsg, /办手机卡：办好了。[^<]*下一件：开银行户。/, '「刚才」里写下一件');
+	assert.match(waitCard, /⏳ 在等：申请 TFN（税号）还要 \d+ 天（第 \d+ 天）/);
+	assert.match(waitCard, /已办好 2 项 · 📱 🏦/);
+	assert.match(drawerSum, /data-drawer="papers"[\s\S]*?\d+\/\d+ 办好 · 下一件：/, '抽屉摘要写下一件');
+	assert.deepEqual(a11yIssues(waitCard), []);
+
+	// 证书：重型卡车驾照要本地驾照，按钮换成「去落地清单」，点了打开清单
+	const c = asVeteran(data, await makeChar(world, 'paper-flow-c', '卡车'));
+	const rc = data.get('save:' + c.cred.id) as any;
+	rc.state.loc = 'perth';
+	rc.state.cash = 5000;
+	rc.state.clock = Math.floor(rc.state.clock / 1440) * 1440 + 8 * 60;
+	data.set('save:' + c.cred.id, rc);
+	let study = '', opened = '';
+	await openWithHash('', { cred: c.cred, state: rc.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ drawer: 'study' });
+			study = el('modal').innerHTML;
+			await click({ drawer: 'papers' });
+			opened = el('modal').innerHTML;
+		},
+	});
+	assert.match(study, /重型卡车驾照[\s\S]*?要先办好「换驾照：路考」（今天页「在这里」· 落地清单）[\s\S]*?<button data-drawer="papers">去落地清单<\/button>/);
+	assert.doesNotMatch(study, /data-cert="hr-licence"/);
+	assert.match(opened, /🛂 落地清单/);
 });
 
 test('界面：跨州旅行和回国探亲（第 43 批）——珀斯机场列出航线、票价出处、行李和请假提示；点了以后离开几天再回来', async () => {
@@ -2479,6 +2552,8 @@ test('界面：最近的目标（v118）——第 2 天起今天页有三个目�
 		loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99,
 		needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 },
 		job: { career: 'barista', loc: 'perth', level: 0, shifts: 6, good: 4, lastDay: 4 },
+		// v123：头两周手续排在主线后面。这条测别的目标，先把手续办到「现在没有能着手的」
+		papers: { phone: { at: 0, ready: 0 }, 'transit-wa': { at: 0, ready: 0 } }, bank: { ...rec.state.bank, open: true }, tax: { ...rec.state.tax, tfn: 0 },
 	});
 	data.set('save:' + a.cred.id, rec);
 	let place0 = '', hud0 = '', placePinned = '', hudPlace = '', hudMe = '', modalGo = '', modalOpen = false, hudOff = '', pinId = '', stored = '', trackGo = '', afterTrack = '', afterBad = '';

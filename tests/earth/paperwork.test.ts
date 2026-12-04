@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { applyAction, parseAction } from '../../src/game/core/actions.ts';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import { cleanPapers } from '../../src/game/core/paper-clean.ts';
-import { doPaper, paperBlocked, paperChecklist, paperGate, paperProgress, papersFor, paperStatus, getPaper } from '../../src/game/core/paperwork.ts';
+import { doPaper, paperBlocked, paperChecklist, paperGate, paperNext, paperPlace, paperProgress, papersFor, paperStatus, paperWaitDays, getPaper } from '../../src/game/core/paperwork.ts';
 import { PAPER_GATES, PAPER_ORDER, PAPER_RULES, PAPERS } from '../../src/game/data/paperwork.ts';
 import { CERTS } from '../../src/game/data/certs.ts';
 import { PROPERTIES } from '../../src/game/data/properties.ts';
@@ -261,3 +261,46 @@ test('复核：链接到 main 的行，文案不再说开户要手机卡、贷�
 	for (const p of PAPERS.filter((x) => x.linked)) assert.equal(p.needs.length, 0, p.id);
 });
 
+
+test('v123 下一件：按清单顺序挑现在能着手的；要去别处办的指最近能办的地方；挡在营业时间上的照样给（写明原因）', () => {
+	const s = make();
+	assert.equal(paperNext(s, WA)?.row.paper.id, 'phone');
+	assert.equal(paperNext(s, WA)?.place, undefined, '在珀斯就能办');
+	const island = paperNext(make({ loc: 'rottnest' }), WA)!;
+	assert.equal(island.row.paper.id, 'phone');
+	assert.equal(island.place, 'fremantle', '岛上没手机店：指最近的弗里曼特尔');
+	assert.equal(paperPlace(make({ loc: 'rottnest' }), WA, getPaper('phone')!), 'fremantle');
+	assert.equal(paperPlace(make(), WA, getPaper('phone')!), 'perth', '人在能办的地方就是这里');
+	assert.equal(paperPlace(make(), WA, getPaper('address')!), undefined, '网上办的没有地点');
+	assert.equal(paperPlace(make({ loc: 'rottnest' }), WA, getPaper('bank')!), undefined, '开户在 main 的银行办，没有地点');
+	const night = paperNext(make({ clock: at(23) }), WA)!;
+	assert.equal(night.row.paper.id, 'phone');
+	assert.match(night.row.blocked!, /办公时间/);
+	assert.equal(paperNext(make({ papers: done('phone') }), WA)?.row.paper.id, 'bank');
+	assert.equal(paperNext(make({ papers: done('phone') }), WA)?.place, undefined);
+});
+
+test('v123 下一件：前置没满足、在等、还没到再考日子、驾照暂停的都跳过；全都办不了时没有下一件', () => {
+	const base = make({ bank: { ...make().bank, open: true }, tax: { ...make().tax, tfn: 0 } });
+	// 留学生：手机、开户、TFN、交通卡办好；没有住处 → 地址办不了 → 换驾照也办不了；OSHC 自动有
+	const stuck = { ...base, papers: done('phone', 'transit-wa') };
+	assert.equal(paperNext(stuck, WA), undefined, JSON.stringify(paperChecklist(stuck, WA).map((r) => [r.paper.id, r.status, r.blocked])));
+	const home = { type: 'share', loc: WA.spawn, furniture: {} } as PlayerState['home'];
+	assert.equal(paperNext({ ...stuck, home }, WA)?.row.paper.id, 'address');
+	const addr = { ...stuck, home, papers: { ...done('phone', 'transit-wa'), address: { at: 0, ready: 0, loc: WA.spawn } } };
+	assert.equal(paperNext(addr, WA)?.row.paper.id, 'licence-theory');
+	assert.equal(paperNext({ ...addr, law: { ...addr.law, ban: addr.clock + 5 * 1440 } }, WA), undefined, '驾照暂停：不指去换驾照');
+	const waiting = { ...addr, papers: { ...addr.papers, 'licence-theory': { at: 0, ready: 5 } } };
+	assert.equal(paperNext(waiting, WA), undefined, '理论在等：路考还不能约');
+	assert.equal(paperWaitDays(waiting, 'licence-theory'), 5);
+	assert.equal(paperWaitDays({ ...waiting, clock: at(10, 3) }, 'licence-theory'), 2);
+	assert.equal(paperWaitDays(waiting, 'phone'), undefined, '办好的不在等');
+	const failed = { ...addr, papers: { ...addr.papers, 'licence-theory': { at: 0, ready: 0 }, licence: { at: 0, ready: 3, fail: true } } };
+	assert.equal(paperNext(failed, WA), undefined, '没到再考日子');
+	assert.equal(paperNext({ ...failed, clock: at(10, 3) }, WA)?.row.paper.id, 'licence', '到了日子就是下一件');
+	const tfnWait = make({ papers: done('phone'), bank: { ...make().bank, open: true }, tax: { ...make().tax, tfn: 7 } });
+	assert.equal(paperWaitDays(tfnWait, 'tfn'), 7, 'TFN 按税务的到达日算');
+	assert.notEqual(paperNext(tfnWait, WA)?.row.paper.id, 'tfn');
+	assert.match(paperBlocked(waiting, WA, getPaper('licence-theory')!)!, /还要 5 天（第 6 天办好）/);
+	assert.match(paperGate(make(), { t: 'cert', id: 'hr-licence' })!, /今天页「在这里」· 落地清单/);
+});

@@ -886,6 +886,13 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.goal-flag { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-bottom: 10px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--gold-2); background: var(--card); color: var(--text); font-size: 13px; text-align: left; }
 			.goal-flag .flag-text { flex: 1; min-width: 0; }
 			.goal-flag .flag-go { flex: none; color: var(--accent); font-weight: 700; }
+			/* 落地清单 v123：进度条 + 「下一件」块（和目标卡同一套蓝底标签） */
+			.papers > .bar { display: block; margin-top: 10px; }
+			.papers > .bar i { display: block; height: 100%; }
+			.paper-next { margin-top: 12px; padding: 10px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--gold-2); }
+			.paper-next .lbl { display: inline-block; padding: 2px 7px; border-radius: 8px; background: var(--tint-blue); color: var(--tint-blue-ink); font-size: 12px; font-weight: 700; }
+			.paper-next .row { margin-top: 6px; }
+			.paper-next .body b { display: block; font-weight: 700; }
 			.wallet { display: grid; gap: 8px; margin-top: 10px; }
 			.wallet-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); }
 			.wallet-item.held { border: 1px solid var(--gold-2); background: var(--soft); }
@@ -1022,7 +1029,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import type { WeeklyGoal } from '../game/core/weekly.ts';
 			import { cleanNote, NOTE_MAX, NOTES_PER_LOC } from '../game/core/notes.ts';
 			import { realDayOf } from '../game/core/daily.ts';
-			import { paperChecklist, paperGate, paperProgress } from '../game/core/paperwork.ts';
+			import { paperChecklist, paperGate, paperNext, paperProgress, paperWaitDays } from '../game/core/paperwork.ts';
 			import { returnPreview } from '../game/core/tax.ts';
 			import { ACTIVITIES } from '../game/data/activities.ts';
 			import { EVENTS } from '../game/data/events.ts';
@@ -2643,30 +2650,62 @@ const cardLines = guilloche(400, 260, 14, 9);
 					<form class="inline" id="note-form" style="margin-top:8px"><input id="note-input" maxlength="${NOTE_MAX}" placeholder="写一句给后来的人…" aria-label="留言内容" autocomplete="off" /><button class="primary">贴上</button></form></div>`;
 			}
 
-			/** 落地清单（第 43 批，core/paperwork.ts）：证件和办事。办完以后收起来，不再占地方 */
+			/** 落地清单（第 43 批，core/paperwork.ts）：证件和办事。
+			 * v123 串流程：最上面「下一件」写办好能干什么，按钮直接办或带你去最近能办的地方；在等的写还要几天；办好的收进一行 */
 			function paperCard(s: PlayerState) {
 				const rows = paperChecklist(s, region);
 				if (!rows.length) return '';
+				type Row = (typeof rows)[number];
 				const { done, total } = paperProgress(s);
 				const mark = { todo: '⬜', waiting: '⏳', done: '✅', stale: '⚠️', retry: '🔁', na: 'ℹ️' } as const;
 				const LINKED_WHERE = { bank: '「我 · 资产」的银行', tfn: '「我 · 资产」的税务', cover: '你的签证' } as const;
+				const waitText = (r: Row) => { const d = paperWaitDays(s, r.paper.id) ?? 0; return d > 0 ? `还要 ${d} 天（第 ${dayOf(s.clock) + d + 1} 天）` : '今天就好'; };
 				// 合并 main 后：银行户、TFN、医保看 main 各自的系统，说明里写在哪看、在哪办
-				const state = (r: (typeof rows)[number]) => r.paper.linked ? (r.status === 'done' ? `已办好（${LINKED_WHERE[r.paper.linked]}）` : r.blocked ?? `点「办理」就在${LINKED_WHERE[r.paper.linked]}办，不花时间`) : r.status === 'done' ? '已办好' : r.status === 'waiting' ? `办理中，第 ${s.papers[r.paper.id].ready + 1} 天办好` : r.status === 'stale' ? '搬家了，地址要更新' : r.blocked ?? `${r.paper.fee ? `$${r.paper.fee} · ` : ''}${r.paper.minutes} 分钟${r.paper.where === 'online' ? ' · 网上办' : ''}`;
+				const state = (r: Row) => r.paper.linked
+					? (r.status === 'done' ? `已办好（${LINKED_WHERE[r.paper.linked]}）` : r.status === 'waiting' ? `寄来的路上，${waitText(r)}` : r.blocked ?? `点「办理」就在${LINKED_WHERE[r.paper.linked]}办，不花时间`)
+					: r.status === 'done' ? '已办好' : r.status === 'waiting' ? `办理中，${waitText(r)}` : r.status === 'stale' ? '搬家了，地址要更新' : r.blocked ?? `${r.paper.fee ? `$${r.paper.fee} · ` : ''}${r.paper.minutes} 分钟${r.paper.where === 'online' ? ' · 网上办' : ''}`;
 				const name = (id: string) => rows.find((x) => x.paper.id === id)?.paper.name ?? id;
-				const item = (r: (typeof rows)[number]) => {
-					const p = r.paper;
+				const verb = (r: Row) => (r.status === 'retry' ? '再考' : r.status === 'stale' ? '更新' : '办理');
+				const how = (p: Row['paper']) => {
 					const wait = p.waitDays ? `游戏里递交后等 ${p.waitDays} 天` : '游戏里当场办好';
 					const pre = [...p.needs.map((id) => `先「${name(id)}」`), ...(p.needsHome ? ['先有住处'] : [])];
-					return `<div style="margin-top:10px"><div class="row"><span class="body">${mark[r.status]} ${esc(p.icon)} ${esc(p.name)}<small>${esc(state(r))}</small></span>${r.status === 'done' || r.status === 'na' ? '' : `<button data-paper="${esc(p.id)}" ${r.blocked ? 'disabled' : ''}>${r.status === 'retry' ? '再考' : r.status === 'stale' ? '更新' : '办理'}</button>`}</div>
-					<details style="margin-top:4px"><summary class="muted">怎么办、办完有什么用</summary>
+					return `<details style="margin-top:4px"><summary class="muted">怎么办、办完有什么用</summary>
 					<p style="margin-top:6px">${esc(p.desc)}</p>
 					${p.linked ? `<p style="margin-top:6px"><b>在哪办：</b>${esc(LINKED_WHERE[p.linked])}${p.linked === 'cover' ? '（按签证自动有，不用另外办）' : '（点「办理」就在那边办，不花时间）'}。</p>` : `<p style="margin-top:6px"><b>在哪办：</b>${esc(p.place)}${p.hours ? `，${hoursLabel(p.hours)}` : ''}。<b>前置：</b>${esc(pre.length ? pre.join('，') : '无')}。<b>材料：</b>${esc(p.docs.join('、'))}。<b>等待：</b>${esc(wait)}。</p>`}
 					<p style="margin-top:6px"><b>办完解锁：</b>${esc([...p.unlocks.now, ...p.unlocks.later.map((x) => `${x}（之后版本）`)].join('；'))}。</p>
-					<p style="margin-top:6px" class="muted"><b>现实中：</b>${esc(p.real.who)}${esc(p.real.steps)}${esc(p.real.wait)}以官方为准：${p.real.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('、')}。</p></details></div>`;
+					<p style="margin-top:6px" class="muted"><b>现实中：</b>${esc(p.real.who)}${esc(p.real.steps)}${esc(p.real.wait)}以官方为准：${p.real.sources.map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`).join('、')}。</p></details>`;
 				};
-				return `<details class="card"${done < total ? ' open' : ''}><summary><h3 style="display:inline">🛂 落地清单</h3> <span class="muted">${done}/${total}</span></summary>
-					<p>刚到要办的手续。游戏里的花费、等待天数都是简化过的，现实流程看每项的「现实中」，以官方为准。</p>
-					${rows.map(item).join('')}</details>`;
+				const item = (r: Row) => {
+					const p = r.paper;
+					const btn = r.status === 'done' || r.status === 'na' || r.status === 'waiting' ? '' : `<button data-paper="${esc(p.id)}" ${r.blocked ? 'disabled' : ''}>${verb(r)}</button>`;
+					return `<div class="paper-row" style="margin-top:10px"><div class="row"><span class="body">${mark[r.status]} ${esc(p.icon)} ${esc(p.name)}<small>${esc(state(r))}</small></span>${btn}</div>${how(p)}</div>`;
+				};
+				// 下一件：能办就直接办；要去别处的给「去某地办」（出行页选中那里，看怎么走）；挡在营业时间、钱、精力上的写明在等什么
+				const nx = paperNext(s, region);
+				let nextHtml = '';
+				if (nx) {
+					const p = nx.row.paper;
+					const use = p.unlocks.now.slice(0, 2).join('；');
+					const there = nx.place ? getLocation(region, nx.place) : undefined;
+					const btn = there ? `<button class="primary" data-goal-go="go" data-goal-loc="${esc(there.id)}">去${esc(there.name)}办</button>`
+						: nx.row.blocked ? `<button disabled>${verb(nx.row)}</button>`
+						: `<button class="primary" data-paper="${esc(p.id)}">${verb(nx.row)}${p.fee ? ` · $${p.fee}` : ''}</button>`;
+					const why = there ? `这里办不了，最近能办的是${there.name}（${p.place}）`
+						: nx.row.blocked ?? (p.linked ? `就在${LINKED_WHERE[p.linked]}办，不花时间` : `在这里就能办：${p.fee ? `$${p.fee}` : '免费'} · ${minutesLabel(p.minutes)}${p.waitDays ? ` · 递交后等 ${p.waitDays} 天` : ' · 当场办好'}`);
+					nextHtml = `<div class="paper-next"><span class="lbl">下一件</span><div class="row"><span class="body"><b>${esc(p.icon)} ${esc(p.name)}</b>${use ? `<small>办好后：${esc(use)}</small>` : ''}<small>${esc(why)}</small></span>${btn}</div>${how(p)}</div>`;
+				}
+				const waiting = rows.filter((r) => r.status === 'waiting');
+				const waitHtml = waiting.length ? `<p class="muted" style="margin-top:8px">⏳ 在等：${waiting.map((r) => `${esc(r.paper.name)}${esc(waitText(r))}`).join('；')}。到日子自动办好，不用再跑一趟。</p>` : '';
+				const later = rows.filter((r) => r.status !== 'done' && r.status !== 'na' && r.status !== 'waiting' && r.paper.id !== nx?.row.paper.id);
+				const doneRows = rows.filter((r) => r.status === 'done' || r.status === 'na');
+				const allDone = done >= total;
+				return `<details class="card papers"${allDone ? '' : ' open'}><summary><h3 style="display:inline">🛂 落地清单</h3> <span class="muted">${done}/${total}${allDone ? ' · 都办好了' : ''}</span></summary>
+					<span class="bar" aria-hidden="true"><i style="width:${Math.round((done / Math.max(1, total)) * 100)}%"></i></span>
+					<p style="margin-top:8px">${allDone ? '刚到要办的手续都办好了。搬家后记得回来更新地址。' : '刚到要办的手续，按顺序办最省事。游戏里的花费、等待天数都是简化过的，现实流程看每项的「现实中」，以官方为准。'}</p>
+					${nextHtml}${waitHtml}
+					${later.length ? `<p class="muted" style="margin-top:12px">之后要办 · ${later.length} 项</p>${later.map(item).join('')}` : ''}
+					${waiting.map(item).join('')}
+					${doneRows.length ? `<details style="margin-top:12px"><summary class="muted">已办好 ${doneRows.filter((r) => r.status === 'done').length} 项 · ${doneRows.filter((r) => r.status === 'done').map((r) => esc(r.paper.icon)).join(' ')}</summary>${doneRows.map(item).join('')}</details>` : ''}</details>`;
 			}
 			/** 现实活动（第 24 批）：按服务器时间和当地时区自动上线、下线；能不能领以服务器结算为准 */
 			function liveSection(s: PlayerState) {
@@ -2837,7 +2876,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const volHtml = vols.length ? volCard(s, vols) : '';
 				const certs = certsAt(s, region);
 				const certHtml = certs.length ? `<div class="card"><h3>职业证书</h3><p>考到证后，对应职业每个班的工资上涨；证书跟人走，换工作不丢。</p>${certs.map(({ cert, blocked: b0 }) => ({ cert, blocked: b0 ?? paperGate(s, { t: 'cert', id: cert.id }) })).map(({ cert, blocked }) => `
-					<div class="row" style="margin-top:8px">${thumb('cert:' + cert.id)}<span class="body">${s.certs.includes(cert.id) ? '✅ ' : ''}${esc(cert.name)} · $${cert.price}<small>${esc(blocked ?? `${getCareer(cert.career)?.name ?? ''}工资 +${Math.round(cert.payBonus * 100)}% · ${Math.round(cert.minutes / 60 * 10) / 10} 小时 · ${cert.desc}`)}</small></span><button data-cert="${cert.id}" ${blocked ? 'disabled' : ''}>报名</button></div>`).join('')}</div>` : '';
+					<div class="row" style="margin-top:8px">${thumb('cert:' + cert.id)}<span class="body">${s.certs.includes(cert.id) ? '✅ ' : ''}${esc(cert.name)} · $${cert.price}<small>${esc(blocked ?? `${getCareer(cert.career)?.name ?? ''}工资 +${Math.round(cert.payBonus * 100)}% · ${Math.round(cert.minutes / 60 * 10) / 10} 小时 · ${cert.desc}`)}</small></span>${blocked && paperGate(s, { t: 'cert', id: cert.id }) === blocked ? '<button data-drawer="papers">去落地清单</button>' : `<button data-cert="${cert.id}" ${blocked ? 'disabled' : ''}>报名</button>`}</div>`).join('')}</div>` : '';
 				const programs = programsAt(s, region);
 				const KIND_LABEL = { language: '语言班', tafe: 'TAFE', uni: '大学' } as const;
 				const studyHtml = programs.length ? `<div class="card"><h3>${lu('graduation-cap')}学历课程</h3><p>分多次上完，每天每门一次；毕业拿学历和声望。</p>${programs.map(({ program: p, done, blocked }) => `
@@ -2930,7 +2969,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					['fun', 'ticket', '体验和爱好', expHtml + volHtml + sportsCard(s, region, esc) + (on('hobby') ? photoQuestHtml + fishHtml + hobbyHtml + skyCard(s) : ''), [exps.length ? `${exps.length} 项体验` : '', vols.length ? `${vols.length} 项志愿` : '', sportSoon ? `${sportSoon} 场比赛快到了` : '', on('hobby') && pq ? '摄影任务' : '', on('hobby') && spot ? '能钓鱼' : '', on('hobby') && hobbyOpts.length ? `${hobbyOpts.length} 个爱好` : ''].filter(Boolean).join(' · ') || '看看星空'],
 					['study', 'graduation-cap', '学习', on('study') ? courseHtml + certHtml + studyHtml : '', [courses.length ? `${courses.length} 门课` : '', certs.length ? `${certs.length} 个证书` : '', programs.length ? `${programs.length} 个学历` : ''].filter(Boolean).join(' · ')],
 					['garage', 'car', '车和房产', (on('garage') ? dealerHtml + garageHtml : '') + (on('estate') ? propHtml : ''), [on('garage') && dealer.length ? '车行' : '', on('garage') && garage ? '修车厂' : '', on('estate') && props.some((x) => !x.owned) ? `${props.filter((x) => !x.owned).length} 套房出售` : '', on('estate') && props.some((x) => x.owned) ? '你的房产' : ''].filter(Boolean).join(' · ')],
-					['papers', 'circle-check', '落地清单', paperCard(s), (() => { const p = paperProgress(s); return p.total ? `${p.done}/${p.total} 办好` : ''; })()], // 证件和办事（合并 main 后放进「在这里」的抽屉，不占今天页的卡片）
+					['papers', 'circle-check', '落地清单', paperCard(s), (() => { const p = paperProgress(s); const nx = paperNext(s, region); return p.total ? `${p.done}/${p.total} 办好${nx ? ` · 下一件：${esc(nx.row.paper.name)}` : ''}` : ''; })()], // 证件和办事（合并 main 后放进「在这里」的抽屉，不占今天页的卡片）
 					['pet', 'paw-print', '宠物', petHtml, ps ? `${ps.def.icon} ${esc(ps.pet.name)}${petNotes(ps) ? ' · ' + esc(petNotes(ps)) : ''}` : '领养或买一只'],
 					['place', 'map-pin', esc(loc.name), placeInfo, '地点、天气、打卡点、小知识、留言板'],
 				];
@@ -4014,7 +4053,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.paper) {
 					const row = paperChecklist(state, region).find((x) => x.paper.id === d.paper);
 					if (row && !confirmLowCash(`办理${row.paper.name}`, row.paper.fee)) return;
-					act({ t: 'paper', id: d.paper }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
+					// 办完顺手说下一件（v123）：不用再翻清单找
+					act({ t: 'paper', id: d.paper }).then((r) => { if (r) { const nx = state && paperNext(state, region); const tail = nx && nx.row.paper.id !== d.paper ? ` 下一件：${nx.row.paper.name}${nx.place ? `（去${getLocation(region, nx.place)?.name ?? '别处'}办）` : ''}。` : ''; lastOutcome = r.msg + tail; toast(lastOutcome); render(); } });
 				}
 				else if (d.biz) {
 					// 副业与生意（ui/business.ts 的按钮）：只转发形状，合不合规则由服务端 parseAction + 引擎判断
