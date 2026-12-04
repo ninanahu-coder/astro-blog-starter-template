@@ -1,6 +1,8 @@
 // 「社交」页的排行榜卡片（第一版，见 docs/earth-game/leaderboard.md）：只负责把服务端返回的榜单拼成 HTML。
 // 服务端返回的所有字符串（名字、头像、徽章、称号、地区名）都过 esc()；数字先转成数字再插。
 
+import { lu } from './lu.ts';
+
 export type LbDimId = 'worth' | 'places' | 'dex' | 'respect' | 'contest';
 export interface LbRowView { rank: number; name: string; avatar: string; score: number; day: number; me: boolean; badge?: string }
 export interface LbData {
@@ -44,7 +46,7 @@ export function lbCardHtml(d: LbData | null, ui: { loading: boolean; error: stri
 	const head = `${seg(LB_DIM_TABS.map(([id, label]) => [id, label]), 'dim', ui.dim)}
 		${dimTab[2] ? seg([['season', '本赛季'], ['all', '总榜']], 'scope', ui.scope) : ''}
 		${seg([['global', '全服'], ['region', '地区'], ['friends', '好友']], 'board', ui.board)}`;
-	if (!d) return `<div class="card"><h3>🏆 排行榜</h3>${head}<p class="muted">${ui.loading ? '正在加载…' : esc(ui.error || '正在加载…')}</p></div>`;
+	if (!d) return `<div class="card"><h3>${lu('trophy')}排行榜</h3>${head}<p class="muted">${ui.loading ? '正在加载…' : esc(ui.error || '正在加载…')}</p></div>`;
 	const season = d.q.scope === 'season';
 	const row = (r: LbRowView) =>
 		`<div class="row"><span class="ico">${num(r.rank)}</span><span class="body">${esc(r.avatar)} ${r.me ? `<b>${esc(r.name)}（你）</b>` : esc(r.name)}${r.badge ? ` ${esc(r.badge)}` : ''}<small>${esc(lbScoreText(d.q.dim, r.score, season))}</small></span></div>`;
@@ -67,7 +69,7 @@ export function lbCardHtml(d: LbData | null, ui: { loading: boolean; error: stri
 			<button data-lbpref="on:0">退出排行榜</button></div></details>`
 		: '';
 	const titles = d.titles.length ? `<p style="margin-top:8px">我的赛季称号：${d.titles.map((t) => esc(t.text)).join('、')}</p>` : '';
-	return `<div class="card"><h3>🏆 排行榜 · ${esc(d.season.label)} 赛季</h3>${head}
+	return `<div class="card"><h3>${lu('trophy')}排行榜 · ${esc(d.season.label)} 赛季</h3>${head}
 		<p>${where} · 共 ${num(d.total)} 人上榜 · 本赛季还剩 ${num(d.season.daysLeft)} 天。成绩由服务端计算；赛季奖励只有称号和徽章。</p>
 		<div class="list" style="margin-top:8px">${list}</div>
 		${status}${titles}${prefs}

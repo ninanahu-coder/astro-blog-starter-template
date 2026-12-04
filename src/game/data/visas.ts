@@ -27,7 +27,7 @@ export const VISA_KINDS: VisaKindDef[] = [
 	{ id: 'graduate', sub: '485', name: '毕业生工作签证', icon: '📜', desc: '毕业后全职工作的过渡签证，攒经验、考英语、找担保。', years: 2 },
 	{ id: 'graduate2', sub: '485', name: '第二次毕业生签证（偏远地区）', icon: '🏞️', desc: '在偏远地区读书、生活过的毕业生多留一段时间，要继续住在偏远地区。', years: 0 },
 	{ id: 'sponsored', sub: '482', name: '雇主担保工作签证（Skills in Demand）', icon: '🧑‍💼', desc: '跟着担保雇主做本行；做满两年可以转雇主担保永居。', years: 4 },
-	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', icon: '🌾', desc: '西澳或南澳州政府提名，在偏远地区住满三年、有工作收入可以转永居。', years: 5 },
+	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', icon: '🌾', desc: '西澳或南澳州政府提名，在偏远地区住满三年、其中一半的日子做清单职业的工作，可以转永居。', years: 5 },
 	{ id: 'pr', sub: 'PR', name: '永久居民', icon: '🏡', desc: '不再有签证到期和打工限制。', years: 0 },
 	{ id: 'expired', sub: '', name: '签证已过期', icon: '⛔', desc: '不能工作。游戏里可以重新申请学生签证接着留下（现实中逾期滞留会被遣返，并可能被禁止入境）。', years: 0 },
 ];
@@ -46,15 +46,15 @@ export interface VisaRouteDef {
 }
 
 export const VISA_ROUTES: VisaRouteDef[] = [
-	{ id: 'student', sub: '500', name: '续读：再申请学生签证', to: 'student', from: ['student', 'graduate', 'graduate2', 'expired'], fee: 2400, desc: '报一个两年的硕士课程（本科毕业后才能报），签证跟着新课程走。费用含首期学费押金。' },
-	{ id: 'graduate', sub: '485', name: '毕业生工作签证', to: 'graduate', from: ['student'], fee: 1300, desc: '毕业后申请，不限工时。' },
-	{ id: 'graduate2', sub: '485', name: '第二次毕业生签证', to: 'graduate2', from: ['graduate'], fee: 1300, desc: '在偏远地区读书生活过才有；在珀斯、阿德莱德多 1 年，其他偏远地区多 2 年。' },
-	{ id: 'sponsored', sub: '482', name: '雇主担保工作签证', to: 'sponsored', from: ['student', 'graduate', 'graduate2'], fee: 1500, desc: '现在的雇主为你担保。只能做担保的那份工作的本行。' },
-	{ id: 'ens', sub: '186', name: '雇主担保永居（过渡类）', to: 'pr', from: ['sponsored'], fee: 2600, desc: '为担保雇主做满两年后，雇主提名你转永居。' },
-	{ id: 'skilled', sub: '189', name: '独立技术移民', to: 'pr', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 2600, desc: '按打分，不需要提名。' },
-	{ id: 'state', sub: '190', name: '州担保技术移民', to: 'pr', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 2600, desc: '西澳或南澳州政府提名，加 5 分。' },
-	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', to: 'regional', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 2200, desc: '州政府提名到偏远地区，加 15 分；先拿 5 年临时签证。' },
-	{ id: 'regionalPr', sub: '191', name: '偏远地区永居', to: 'pr', from: ['regional'], fee: 2600, desc: '持 491 在偏远地区住满 3 年、期间有足够的工作收入。' },
+	{ id: 'student', sub: '500', name: '续读：再申请学生签证', to: 'student', from: ['student', 'graduate', 'graduate2', 'expired'], fee: 1200, desc: '报一个两年的硕士课程（本科毕业后才能报），签证跟着新课程走。费用含首期学费押金。' },
+	{ id: 'graduate', sub: '485', name: '毕业生工作签证', to: 'graduate', from: ['student'], fee: 650, desc: '毕业后申请，不限工时。' },
+	{ id: 'graduate2', sub: '485', name: '第二次毕业生签证', to: 'graduate2', from: ['graduate'], fee: 650, desc: '在偏远地区读书生活过才有；在珀斯、阿德莱德多 1 年，其他偏远地区多 2 年。' },
+	{ id: 'sponsored', sub: '482', name: '雇主担保工作签证', to: 'sponsored', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 750, desc: '现在的雇主为你担保。持 482 换到新的清单职业时，可以由新雇主重新担保。' },
+	{ id: 'ens', sub: '186', name: '雇主担保永居（过渡类）', to: 'pr', from: ['sponsored'], fee: 1300, desc: '为担保雇主做满两年后，雇主提名你转永居。' },
+	{ id: 'skilled', sub: '189', name: '独立技术移民', to: 'pr', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1300, desc: '按打分，不需要提名。' },
+	{ id: 'state', sub: '190', name: '州担保技术移民', to: 'pr', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1300, desc: '西澳或南澳州政府提名，加 5 分。' },
+	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', to: 'regional', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1100, desc: '州政府提名到偏远地区，加 15 分；先拿 5 年临时签证。' },
+	{ id: 'regionalPr', sub: '191', name: '偏远地区永居', to: 'pr', from: ['regional'], fee: 1300, desc: '持 491 在偏远地区住满 3 年、期间有一半的日子在做清单职业的工作。' },
 ];
 
 /** 游戏规则数值。标「现实」的来自 Home Affairs（简化）；其余是游戏自定，全部待平衡 */
@@ -83,10 +83,10 @@ export const VISA_RULES = {
 	ens: { maxAge: 45, minIelts: 6, sponsorYears: 2 },
 	/** 打分类（189/190/491）：现实及格线 65 分、受邀时 45 岁以下、英语 competent；游戏里要求本行经验至少 1 年代替职业评估（待平衡） */
 	points: { pass: 65, maxAge: 45, minIelts: 6, minExpYears: 1 },
-	/** 191：现实为持 491 满 3 年；收入门槛官方说法本批未核实，游戏用「至少一半的日子在上班」代替（待平衡） */
+	/** 191：现实为持 491 满 3 年；收入门槛官方说法本批未核实，游戏用「至少一半的日子在做清单职业的工作」代替（待平衡；和打分用的经验是同一个计数，非清单职业的班不算） */
 	regionalPr: { years: 3, workShare: 0.5 },
 	/** 考雅思（游戏价和几率，待平衡）：每次有 chance 的几率涨半分，chance = base + 魅力 / charismaDiv，最多 max */
-	ielts: { fee: 400, minutes: 180, base: 0.35, charismaDiv: 200, max: 0.8, kinds: ['city'] as string[] },
+	ielts: { fee: 200, minutes: 180, base: 0.35, charismaDiv: 200, max: 0.8, kinds: ['city'] as string[] },
 };
 
 /** 打分表（现实，按 Home Affairs 189 打分表；第三方逐项核对，官方页面本批 403 未读到原文） */
@@ -113,28 +113,32 @@ export const POINTS = {
  * 职业对应的「移民职业」（游戏简化，**不代表真实职业清单**）。
  * 现实里是 Home Affairs 的技术移民职业清单（MLTSSL 等）和担保用的 Core Skills Occupation List，需要职业评估；
  * 这里只按游戏里的职业和等级粗略对应，用来演示「要在清单职业里攒经验」这条规则。待平衡。
- * skilled：能走打分类（189/190/491）；sponsor：能被雇主担保（482/186）。minLevel：到这一级才算本行经验
+ * skilled：能走 189（联邦 MLTSSL）；state：能被州担保走 190；regional：能被西澳 / 南澳州担保走 491；sponsor：能被雇主担保（482/186）。minLevel：到这一级才算本行经验。
+ * v111 起 189 和 190 分开（原来一个 skilled 管两条）：按 LIN 19/051 2026-03-28 汇编版，游戏的 10 个职业没有一个在 MLTSSL 上，所以 skilled 全是 false（见 visa.md §3.5 2026-12-01）。
+ * regional 是两州合并后的游戏简化标记：WA / SA 现实清单不同，不代表任一州的官方完整清单。
  */
 export interface OccupationDef {
 	career: string;
 	title: string;
 	minLevel: number;
 	skilled: boolean;
+	state: boolean;
+	regional: boolean;
 	sponsor: boolean;
 }
 
 export const OCCUPATIONS: OccupationDef[] = [
-	{ career: 'barista', title: '咖啡馆经理', minLevel: 2, skilled: false, sponsor: true },
-	{ career: 'bartender', title: '酒吧经理', minLevel: 2, skilled: false, sponsor: true },
-	{ career: 'lifeguard', title: '水上安全主管', minLevel: 2, skilled: false, sponsor: true },
-	{ career: 'guide', title: '旅游团领队', minLevel: 2, skilled: true, sponsor: true },
-	{ career: 'miner', title: '矿山设备操作员', minLevel: 1, skilled: true, sponsor: true },
-	{ career: 'trucker', title: '重型卡车司机', minLevel: 1, skilled: false, sponsor: true },
-	{ career: 'farmhand', title: '农场主管', minLevel: 2, skilled: true, sponsor: true },
+	{ career: 'barista', title: '咖啡馆经理', minLevel: 2, skilled: false, state: true, regional: true, sponsor: true }, // 141111：联邦 STSOL（190、491）；WA 190 / 491 都在列、SA 只有 491（v111 起开 190）
+	{ career: 'bartender', title: '酒吧经理', minLevel: 2, skilled: false, state: false, regional: false, sponsor: true }, // ANZSCO 无独立“酒吧经理”；最接近的 141411 Licensed Club Manager 在 WA、SA 都不在列；141311 酒店经理两州都有，但不对应本职业
+	{ career: 'lifeguard', title: '水上安全主管', minLevel: 2, skilled: false, state: false, regional: false, sponsor: true },
+	{ career: 'guide', title: '旅游团领队', minLevel: 2, skilled: false, state: false, regional: false, sponsor: true }, // 451412 Tour Guide：WA、SA 都不在列（2026-11-30 核实，v110 起只走 482→186）
+	{ career: 'miner', title: '矿山设备操作员', minLevel: 1, skilled: false, state: false, regional: false, sponsor: true }, // 钻探工 / 机械操作员（7122、7211–7219）：WA、SA 都不在列（2026-11-30 核实，v110 起只走 482→186）
+	{ career: 'trucker', title: '重型卡车司机', minLevel: 1, skilled: false, state: false, regional: false, sponsor: true }, // WA / SA 游戏中改走雇主担保；SA 现实可见 DAMA 路径
+	{ career: 'farmhand', title: '农场主管', minLevel: 2, skilled: false, state: false, regional: true, sponsor: true }, // 各类农场主（1212–1214）：WA 491 在列、190 基本不在列；SA 不在列（2026-11-30，v110 起不走 189/190）
 	// 合并 main 时补上 main 的三个持证职业（visa.md §9 原本就列为合并时要做）。等级和能走哪条路是游戏取值，待平衡
-	{ career: 'builder', title: '建筑工长', minLevel: 1, skilled: true, sponsor: true },
-	{ career: 'carer', title: '养老护理员', minLevel: 1, skilled: false, sponsor: true },
-	{ career: 'it-support', title: 'ICT 支持工程师', minLevel: 0, skilled: true, sponsor: true },
+	{ career: 'builder', title: '建筑工长', minLevel: 1, skilled: false, state: false, regional: true, sponsor: true }, // 133112 Project Builder：WA、SA 都只给 491（2026-11-30，v110 起不走 189/190）
+	{ career: 'carer', title: '养老护理员', minLevel: 1, skilled: false, state: false, regional: false, sponsor: true }, // 423111：WA、SA 都不在列（2026-11-30 核实），保留 482→186 路
+	{ career: 'it-support', title: 'ICT 支持工程师', minLevel: 0, skilled: false, state: true, regional: true, sponsor: true }, // 263212 / 313199：联邦 STSOL（190、491），不在 MLTSSL（v111 起不走 189）；WA、SA 都给 190、491
 ];
 
 /**

@@ -138,7 +138,7 @@ export type NpcAction = 'chat' | 'gift' | 'help' | 'perk' | 'favor' | 'bond' | '
 
 export interface Relation {
 	score: number; // −100..100
-	last: Partial<Record<NpcAction | 'host' | 'hobby', number>>; // 每种互动最近一次的游戏日；host = 来家里吃饭（做饭），hobby = 一起做爱好（爱好与收集），都不是互动动作
+	last: Partial<Record<NpcAction | 'host' | 'hobby' | 'vol', number>>; // 每种互动最近一次的游戏日；host = 来家里吃饭（做饭），hobby = 一起做爱好（爱好与收集），都不是互动动作
 	seen: number[]; // 已触发过的剧情门槛
 	known: string[]; // 已经知道 TA 反应的物品 id（送过一次就知道）
 	bond?: number; // 结为知己的游戏日（第 29 批）；没结或已解除时没有这个键
@@ -177,6 +177,7 @@ export interface Job {
 	shifts: number; // 当前等级已上班次
 	good: number; // 当前等级表现好的班次
 	lastDay: number; // 最近一次上班的游戏日，−1 表示还没上过
+	leave?: { y: number; d: number }; // 跨州旅行、回国探亲请的假：第几个游戏年、这一年请了几天（老板能等的天数按年算，见 core/trips.ts）
 }
 
 export interface HomeDef {
@@ -187,7 +188,9 @@ export interface HomeDef {
 	where: Where;
 	desc: string;
 	vehicleSleep?: boolean; // 人睡在自己车里（房车营地）：要有能睡人的车才能租、才能回去睡
+	employerCareer?: string; // 雇主提供的免租床位：只给在本地做该职业的人，不签住宅租约
 	bondWeeks?: number; // 押金是几周房租；不写用 data/housing.ts 的 BOND_WEEKS
+	rentWas?: number; // 降过租的房型写以前最高的周租：存档清洗给押金封顶时按它，旧存档按原价交的押金不会被砍（第十一轮合租 160 → 120）
 }
 
 export interface Home {
@@ -211,6 +214,7 @@ export interface Lease {
 	prior: number; // 入住时原有损坏 0–100
 	wear: number; // 租住期间造成的损坏 0–100
 	fault: { urgent: boolean; name: string; since: number; asked: number } | null; // 没修好的故障；asked 是报修日，−1 没报
+	paidAhead?: number; // 签约时预收的下一整周房租，第一个结算日抵扣后去掉（第十轮平衡：新租约首周不再被突然扣一整周）
 }
 
 /** 租房市场的个人记录（跟人走） */
@@ -219,9 +223,28 @@ export interface RentalState {
 	refs: number; // 好的退租记录（推荐人）0–9
 	marks: number; // 被收房记录 0–9
 	viewed: { loc: string; home: string; day: number; n: number } | null; // 最近一次看房；n 是来看房的组数
-	rejected: { loc: string; day: number; homes: string[] } | null; // 今天在这个地点被拒的房型（合并 main 后复核：原来只记一套，换一套就能当天重抽）
+	rejected: { day: number; homes: string[] } | null; // 今天被拒的房，每条是「地点|房型」（v117：以前只记一个地点，在别处被拒会盖掉）；更早的说明：今天在这个地点被拒的房型（合并 main 后复核：原来只记一套，换一套就能当天重抽）
 	claim: { amount: number; prior: number; day: number } | null; // 退房时房东申请扣、还在托管机构的押金；prior 是申诉能要回的部分（交过入住检查报告时 = 原有损坏那部分，没交为 0）
 	scam: number; // 最近一次处理骗租广告（转了钱或识破）的游戏日，−1 为从未；当天不再显示那条广告
+}
+
+/** 一位 NPC 室友（人设见 data/flatmates.ts） */
+export interface Flatmate {
+	id: string;
+	vibe: number; // 和你的关系 −100–100
+	since: number; // 搬进来的游戏日
+	owes: number; // 欠你的钱（元）
+	out?: number; // 定好在这个游戏日搬走（提前一周通知）
+}
+
+export interface Flatshare {
+	mates: Flatmate[];
+	clean: number; // 家里卫生 0–100
+	ev: { id: string; mate: string; day: number } | null; // 待处理的室友事件（不挡出行，过几天作废）
+	chore: number; // 你最近一次做家务的游戏日，−1 表示没做过
+	sublet: boolean; // 房间转租出去了：你不能回去住，结算日按比例收回房租
+	subFrom?: number; // 转租从哪个游戏日算起（结算后挪到这个结算日）：转租收入按这周实际转租的天数折算（合并 main 时复核）
+	home?: string; // 这些室友属于哪个住处（房型@地点）：存档里对不上现在的住处就清空（跨分支部署时住处可能被别的代码换过）
 }
 
 export interface PropertyDef {
@@ -233,6 +256,8 @@ export interface PropertyDef {
 	weekly: number; // 每周物业费与地税
 	rentIncome: number; // 出租的周租金
 	desc: string;
+	/** 降过价的房子写以前最高的房价：存档清洗、欠款计息给贷款封顶时按它，旧存档按原价贷的款不会被抹掉（第十一轮 9 万 → 7 万） */
+	priceWas?: number;
 }
 
 export interface OwnedProperty {
@@ -241,9 +266,45 @@ export interface OwnedProperty {
 	rented: boolean; // 是否出租中
 	missed: number; // 连续欠款周数
 	fresh?: boolean; // 这个结算期内才挂牌出租：到下个结算日不计租
-	lived?: boolean; // 自己搬进去住过：「搬了新家」每套房只给一次
+	lived?: boolean; // 自己搬进去住过：「搬了新家」每套房只给一次。以前买过（deeds 里有）的房买回来时直接带 true（v112）
 }
 
+/** 银行里的一笔贷款（个人贷款或车贷）。金额都是整数美元，利率是每周利率 */
+export interface BankLoan {
+	kind: 'personal' | 'car';
+	bal: number; // 剩余欠款
+	pay: number; // 每周固定还款（等额本息，审批时定下）
+	rate: number; // 每周利率
+	missed: number; // 连续欠款周数
+	vehicle?: string; // 车贷：抵押的那辆车；被收车后去掉
+	def?: true; // 已记违约（催收中）
+}
+
+/** 一笔先买后付：每期金额、还剩几期 */
+export interface BnplPlan {
+	item: string; // 买的东西（家具 id），只用来显示
+	amt: number;
+	left: number;
+	missed: number;
+	fees: number; // 这笔已收的逾期费合计（有上限）
+	owe: number; // 还没付的逾期费，随下一期一起扣
+	def?: true;
+}
+
+/** 银行账户、信用产品和信用记录。日期都是游戏日 */
+export interface BankState {
+	open: boolean; // 开了户（带借记卡）
+	card: { limit: number; bal: number; missed: number; def?: true } | null;
+	loans: BankLoan[]; // 每种最多一笔
+	bnpl: BnplPlan[];
+	hist: {
+		since: number; // 第一次有信用记录的游戏日，−1 表示没有记录
+		ok: number; // 按时还款的结算周数（有上限）
+		late: number[]; // 逾期记录的日期
+		def: number[]; // 违约记录的日期
+		enq: number[]; // 信用申请的日期
+	};
+}
 /** 金融资产（第 25 批）：储蓄、指数基金、金条、虚拟币。价格按玩家私有的行情种子逐日生成，见 core/market.ts */
 export interface AssetDef {
 	id: string;
@@ -394,6 +455,7 @@ export interface ExperienceDef {
 	respect: number; // 第一次体验的声望
 	festival?: string; // 只在这个节日期间开放
 	hours?: Hours;
+	exposed?: 'sea'; // 要出海或坐船：风暴天取消（v117）
 	fx: Effect;
 	desc: string;
 }
@@ -525,6 +587,8 @@ export interface Activity {
 	exposed?: 'sea';
 	/** 只在这些天气出现（当天天气不符时列表里不显示、也不能做） */
 	weather?: string[];
+	/** 这是一觉（第 43 批）：睡在哪，决定睡眠质量的床（见 data/sleep.ts 的 BED）。写了就走睡眠规则：精力和健康恢复乘质量、记作息 */
+	bed?: 'motel' | 'camp';
 	desc: string;
 }
 
@@ -675,6 +739,44 @@ export interface JournalEntry {
 	text: string;
 }
 
+/** 证件和办事的一条记录（见 core/paperwork.ts）：at 递交的游戏日；ready 办成的游戏日（考试没过时是下次能考的日子）；loc 登记的地址；fail 最近一次没考过 */
+export interface PaperRec {
+	at: number;
+	ready: number;
+	loc?: string;
+	fail?: boolean;
+}
+/** 志愿者记录。day 是 today 对应的游戏日（−1 表示从没做过）；n：志愿 id -> 累计次数；refs：已拿到推荐信的志愿 id */
+export interface VolunteerState {
+	day: number;
+	today: string[];
+	n: Record<string, number>;
+	refs: string[];
+	real: { day: number; n: number }; // 现实日（珀斯时间，realDayOf）和这个现实日做了几次
+}
+
+/** 一个财年的税务账目（游戏金额，都 ≥ 0） */
+export interface TaxBook {
+	wages: number; // 税前工资
+	withheld: number; // 雇主已预扣的税
+	biz: number; // ABN 个体户收入（本年净额，可以为负；算税时按不低于 0 计）
+	rent: number; // 出租收入
+	rentCost: number; // 出租的可抵扣费用：物业费、维修、贷款利息
+	/** 这一年记了几周的 Medicare 保障、其中几周免 Medicare 税（周结算时记；报税按比例算 Medicare 税，合并 main 后） */
+	wk?: number;
+	mx?: number;
+}
+
+export interface TaxState {
+	tfn: number; // −1 没申请；否则拿到 TFN 的游戏日（大于今天表示还在等）
+	abn: boolean; // 是否注册了 ABN
+	fy: number; // 正在记账的财年（= 游戏年，从 1 起）
+	book: TaxBook; // 本财年账目
+	ret: (TaxBook & { fy: number }) | null; // 已结账、等着申报的上一财年
+	debt: number; // 欠 ATO 的税，每周分期扣
+	last: { fy: number; due: number; penalty: number } | null; // 最近一次申报结果：due 正数为补税、负数为退税
+}
+
 /** 爱好与收集（docs/earth-game/hobbies.md）。熟练度、作品集、观鸟记录、菜园、手工都记在这一个字段里 */
 export interface HobbyState {
 	xp: Record<string, number>; // 爱好 id -> 熟练度 0–999
@@ -723,6 +825,17 @@ export interface LawRecord {
 }
 
 // ---------- 宠物（v31，见 data/pets.ts、core/pets.ts） ----------
+/** 成长快照（v122，core/recap.ts）：只记比较「长了什么」要用的几项。宠物按 种类 + 领回家那天 认，不记名字 */
+export interface GrowMark {
+	day: number; // 这份快照是哪个游戏日开始时记的
+	skills: Skills; // 七项能力 0–100
+	respect: number;
+	pet: { kind: string; since: number; bond: number } | null;
+	job: { career: string; level: number } | null;
+	certs: string[]; // 证书和学历 id（含寄存的：这版代码不认识的也照抄，见 core/held.ts）
+	part?: true; // 这份不是那天开始时记的（旧存档、坏快照在读档时从半路补记）：用它当起点的那张成长单不出明细
+}
+
 export interface Pet {
 	kind: string; // PetKindDef.id
 	name: string;
@@ -736,8 +849,16 @@ export interface Pet {
 	board: { loc: string; until: number } | null; // 寄养在哪、付到第几个游戏日
 }
 
+/** 寄存的未知 id（core/held.ts）：键是存档里的清单字段名，inv 是背包，job 是工作 */
+export interface HeldIds {
+	lists?: Record<string, string[]>;
+	inv?: Record<string, number>;
+	job?: Record<string, string | number | { y: number; d: number }>;
+}
+
 export interface PlayerState {
-	v: 1;
+	/** 存档格式版本：等于写出它的代码的 SAVE_VERSION（core/save.ts），不要写死数字 */
+	v: number;
 	id: string;
 	name: string;
 	avatar: string;
@@ -760,6 +881,8 @@ export interface PlayerState {
 	duos: string[]; // 已触发的 NPC 联动剧情 id
 	dayMark: { day: number; at: number; cash: number; respect: number; places: number }; // 每日摘要：今天开始时（at 那一分钟）的现金、声望、到过几个地方
 	yday: { day: number; days: number; from: number; to: number; cash: number; respect: number; places: number } | null; // 上一段日子（从 day 起 days 天，日志范围 from 之后到 to）的变化，跨日时算出
+	growMark: GrowMark; // 成长单（v122）：今天开始时的能力、声望、宠物好感、职位、证书。day 和 dayMark.day 是同一天
+	growPrev: GrowMark | null; // 上一段日子开始时的那份（day 和 yday.day 是同一天）；和 growMark 一比就是「昨天长了什么」
 	story: { ch: number; done: Record<string, number> }; // 主线剧情：第几章（等于章数表示全部写完）、本章各目标的进度
 	photoQuest: number; // 摄影任务链做到第几个（等于任务总数表示全部拍完）
 	fish: Record<string, number>; // 钓到过的鱼：鱼种 id -> 条数
@@ -770,12 +893,21 @@ export interface PlayerState {
 	inventory: Record<string, number>; // itemId -> 数量
 	relations: Record<string, Relation>; // npcId -> 关系
 	job: Job | null;
+	/** 每个职业做过的最高等级（CareerDef.id -> 0 起等级）；换城或回聘时恢复等级，当前档班次不保留。 */
+	careerLevels: Record<string, number>;
 	home: Home | null;
 	rental: RentalState; // 租房市场（rental 批次）：租约、看房、退租记录、待处理的押金扣款
 	properties: OwnedProperty[];
+	deeds: string[]; // 发过「买房 +5 声望」的房产 id：每套只给一次，卖掉再买不再给；买回来的房也不再给「搬了新家」（v112，见 engine.ts buyProperty）。按 PROPERTIES 顺序、不重复，条数上限 = PROPERTIES 的数量
+	joyDay: { home: number; pet: number }; // 上次给「乔迁之喜」/「家里多了一位成员」是第几天（−1 没给过）；隔够 JOY_COOLDOWN_DAYS 天才再给（v115，见 engine.ts addJoy）
 	holdings: Record<string, Holding>; // 资产 id -> 持仓（第 25 批）
 	quotes?: Record<string, number[]>; // 只在发给客户端的副本里有（publicState 填）：每种资产最近几天的价格，客户端没有行情种子，靠它显示行情
 	marketSeed: number; // 行情种子：创建时由服务端随机种子派生，不发给客户端（publicState 清零），否则能推算未来价格
+	rngKey: string; // 随机数密钥（v106）：32 位十六进制 = 128 位。只在服务端内存里有：存在 rk:<id>，读档时拼上，落盘和发给客户端前都清成空串。空串 = 旧算法（模拟、测试、客户端）。见 core/prf.ts
+	rngDay: number; // 行情从哪个游戏日之后改用密钥（那天及以前按旧算法，历史价格不变）。和 rngKey 一起只在服务端内存里有，其余时候为 0
+	held: HeldIds; // 寄存（v106）：这版代码不认识的成就、打卡、物品、工作等 id，原样留着，等认识它们的代码回来再放回去。见 core/held.ts
+	bank: BankState; // 银行、信用卡、贷款、先买后付和信用记录（banking.md）
+	flatshare: Flatshare; // 室友与合租（见 docs/earth-game/flatmates.md）；没有住处或住自有房时 mates 为空
 	nextWeek: number; // 下一次周结算的游戏日（房租、车辆保险等）
 	cover: Record<string, Cover>; // 保单：保单 id（data/insurance.ts）-> 生效期和理赔记录
 	moodlets: Moodlet[]; // 带时限的心情状态
@@ -789,8 +921,10 @@ export interface PlayerState {
 	certs: string[]; // 已考到的职业证书 id 和学历 id（跟人走，换工作不丢）
 	study: Record<string, { n: number; day: number }>; // 学历课程 id -> 已上几次、最近一次上课的游戏日
 	workLog: { f: number; min: number }; // 签证工时：第几个两周（游戏日 / 14）、这两周已上班的分钟（职业班次 + 零工）
+	papers: Record<string, PaperRec>; // 证件和办事：办事项 id -> 记录（第 43 批；旧存档缺这个字段时为 {}，见 core/paperwork.ts cleanPapers）
 	coopDays: Record<string, number>; // 共同事件 id -> 最近一次参加的游戏日（每种每 COOP_COOLDOWN_DAYS 天一次）
 	trades: { day: number; out: number; in: number }; // 玩家之间交易：这个现实日已送出 / 收下的次数
+	swap: { day: number; done: string[]; sold: number; dodged: number; lost: number }; // 二手市场（换手墙）：哪个游戏日、当天处理过的挂单 id、当天卖出次数；累计识破 / 被骗次数
 	weekly: { week: number; n: number; claimed: boolean }; // 全服周目标：哪一周、我出了几份力、领没领
 	achClaimed: string[]; // 已领过奖励的成就 id（领过就记下，之后成就条件丢了也不收回、不重复发）
 	side: { done: string[]; cur: Record<string, Record<string, number>> }; // 支线：已完成的支线 id；进行中的支线各目标进度
@@ -807,18 +941,50 @@ export interface PlayerState {
 	venueEvAt: number; // 最近一次真实地点事件的服务端时间（毫秒），0 为从未
 	clockIn: { venue: string; at: number; career?: string } | null; // 真实打卡上班：哪个地点、几点打的卡；career 是按哪份职业打的卡，没有就是零工
 	realWork: { day: number; min: number }; // 当天（现实日，珀斯时间）已计薪的真实上班分钟
-	workDay: number; // 最近一次算过班次的游戏日，−1 表示还没上过；跟人走，不随换工作重置
+	workDay: number; // 最近一次上班的游戏日，−1 表示还没上过；跟人走，不随换工作重置。上班途中晕倒也会写（当天不能再上班），那一班不计班次，签证经验由 settleVisa 的 worked 参数挡住；上没上完看 shiftDay
+	shiftDay: number; // 最近一次上完班（算了一个班次）的游戏日，−1 表示还没上完过；途中晕倒的班不写。新手指南「上一个班」和漏斗 fn.work 看它（v112）
+	volunteer: VolunteerState; // 志愿者：今天做了哪些、各种做过几次、拿到的推荐信（docs/earth-game/volunteer.md）
+	tax: TaxState; // 税务：TFN、ABN、本财年账目、待申报的上一财年、欠税（见 docs/earth-game/tax.md）
 	hobby: HobbyState; // 爱好与收集
 	tally: Tally; // 生涯统计（「我 · 生涯」）：累计收支、公里、里程碑和周期小结，见 career-stats.md
 	illness: { id: string; since: number; until: number; care: string[]; rx: boolean } | null; // 正在生的病或伤（data/health.ts 的 id）：游戏时钟的起止分钟、这次已做过的就医（gp/pharmacy/ed/rx）、GP 是否开了处方；见 docs/earth-game/health.md
 	visa: VisaState; // 签证路线（第 43 批，docs/earth-game/visa.md）；非留学生出身 kind 为 'none'
+	/** 各清单职业分别累计的工作日；visa.exp 仍是全部清单职业的总数。 */
+	visaExp: Record<string, number>;
+	/** 作息（第 43 批）：wake = 最近一次醒来的游戏时钟（分钟，≤ clock）；debt = 睡眠债（小时，0–24，一位小数）。见 docs/earth-game/time-sleep.md */
+	rest: { wake: number; debt: number };
 	journal: JournalEntry[];
+	biz: Business; // 副业与小生意：证照、副业冷却、营业额账本、店铺（见 core/business.ts）
 	sport: SportState; // 运动和比赛（docs/earth-game/sports.md）
 	cooking: Cooking; // 做饭：烹饪技能、做过的菜、食材柜、请客冷却（做饭分支）
 	/** 新手引导（v36）：已解开的功能、已关掉的提示和里程碑、最近一次回流（现实日、离开天数、看过没有）、是否关掉全部引导。见 core/onboard.ts */
 	onboard: { feats: string[]; tips: string[]; back: { day: number; gap: number; seen: boolean } | null; off: boolean };
 	seed: number;
 	rev: number; // 存档版本号，云同步用
+}
+
+/** 自己开的店（第 1 版每人最多一家）。日期都是游戏日 */
+export interface ShopState {
+	type: string; // data/business.ts 的 SHOP_TYPES
+	site: string; // SHOP_SITES
+	day: number; // 开业那天
+	last: number; // 已经结算到哪一天（含）
+	stock: number; // 库存（单）
+	staff: number; // 店员人数 0–SHOP_RULES.maxStaff
+	tend: number; // 你自己看店的那天，−1 为没有
+	rep: number; // 口碑 0–100
+	debt: number; // 欠款（付不起的租金、工资），≥0
+	bond: number; // 押金
+	hist: { d: number; sold: number; net: number }[]; // 最近几天的账
+}
+
+export interface Business {
+	lic: Record<string, number>; // 证照 id -> 办下来的游戏日
+	gigs: Record<string, number>; // 副业 id -> 最近一次做的游戏日（每种每天一次）
+	gst: boolean; // 已登记 GST
+	book: { y: number; gross: number; net: number }; // 本游戏年的生意账：第几年、营业额、净收入（给税务系统用）
+	shop: ShopState | null;
+	opened: boolean; // 领过开店声望（v114）：只有第一次开店给，关了再开不重复给
 }
 
 /** 一场比赛的成绩 */
@@ -861,7 +1027,7 @@ export interface VisaState {
 	exp: number; // 在清单职业里攒的工作日数（每个游戏日最多 1）
 	occ: string | null; // 最近一次算进经验的职业 id
 	sponsor: { career: string; days: number } | null; // 482：担保的职业、在担保下上了几天班
-	expAt: number; // 当前签证批下来时的 exp（191 看持 491 期间上了几天班）
+	expAt: number; // 当前签证批下来时的 exp（191 看持 491 期间上了几天清单职业的班）
 	had: VisaKind[]; // 拿过的签证（第二次 485 之类只能一次）
 	warned: boolean; // 这张签证到期前提醒过没有
 }

@@ -260,3 +260,19 @@ test('换物预检（合并 main 后，界面用来把「同意」置灰）：�
 	const a = mk('pre-a', { inventory: { snack: 1 } });
 	assert.equal(typeof resolveSwap(a, ok, give, want, { now: T0, day: DAY, tx: 't', aHash: 'aaaaaaaaaaaa', bHash: 'bbbbbbbbbbbb' }), 'object');
 });
+
+test('拍卖出价（v114 补）：钱不够出不了，刚好够能出；被拒时出价人和拍品都不变', () => {
+	const ctx = { now: T0 + 1000, mailId: 'm1', bidderHash: 'c'.repeat(12) };
+	const poor = mk('ex-poor', { cash: 199 });
+	const frozen = structuredClone(poor);
+	const no = bidLot(poor, auction(), 200, ctx);
+	assert.equal(typeof no, 'string');
+	assert.match(no as string, /^需要 \$200/);
+	assert.deepEqual(poor, frozen);
+	const yes = bidLot(mk('ex-exact', { cash: 200 }), auction(), 200, ctx);
+	assert.notEqual(typeof yes, 'string', String(yes));
+	if (typeof yes !== 'string') {
+		assert.equal(yes.bidder.cash, 0, '出价的钱先扣下');
+		assert.equal(yes.lot.bid, 200);
+	}
+});

@@ -355,11 +355,21 @@ export function clubsAt(state: PlayerState): ClubDef[] {
 	return CLUBS.filter((c) => c.loc === state.loc);
 }
 
+/** 续费会不会超过最多预付的期数（规则和页面按钮共用）。没入会、或者是别的俱乐部，返回 undefined */
+export function clubRenewBlocked(state: PlayerState, id: string): string | undefined {
+	const c = state.sport.club;
+	if (!c || c.id !== id) return undefined;
+	const d = today(state);
+	return Math.max(c.until, d) + R.clubDays > d + R.clubDays * R.clubAhead ? `会费最多预付 ${R.clubAhead} 期，已经续满了` : undefined;
+}
+
 /** 入会或续费：每次付一期会费，有效期 clubDays 天；同时只能加入一个俱乐部，换俱乐部旧的会费不退 */
 export function joinClub(prev: PlayerState, id: string): ActionResult {
 	if (prev.pending) return fail(prev, '先处理眼前的事件。');
 	const def = getClub(id);
 	if (!def || def.loc !== prev.loc) return fail(prev, '这里没有这个俱乐部。');
+	const full = clubRenewBlocked(prev, id);
+	if (full) return fail(prev, `${full}。`);
 	if (prev.cash < def.fee) return fail(prev, `会费 $${def.fee}，钱不够`);
 	const state = clone(prev);
 	const d = today(state);

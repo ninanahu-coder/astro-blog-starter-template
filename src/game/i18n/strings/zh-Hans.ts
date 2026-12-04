@@ -10,6 +10,7 @@ export const ZH_HANS = {
 	'tab.social': '社交',
 	'tab.me': '我',
 	'tab.social.online': '这里有 {n} 位玩家在线',
+	'tab.grow.ready': '{n} 项奖励可领',
 	// 「我」页分栏
 	'me.overview': '概况',
 	'me.career': '生涯',
@@ -19,6 +20,9 @@ export const ZH_HANS = {
 	'me.news': '更新',
 	'me.news.new': '新',
 	'me.sync': '设置',
+	'grow.profile': '资料',
+	'grow.wallet': '证件',
+	'grow.shelf': '收藏',
 	// 设置 · 显示
 	'pref.display': '显示',
 	'pref.display.hint': '只在这台设备上生效。',

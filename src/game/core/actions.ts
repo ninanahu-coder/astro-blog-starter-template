@@ -1,7 +1,7 @@
 // 动作协议：客户端只发送「想做什么」，由服务端调用引擎结算并保存。
 // parseAction 负责把不可信的网络输入校验成 GameAction；applyAction 把它分发给引擎。
 import {
-	travelOptions, applyJob, seekCare, buyProperty, moveIntoProperty, repayLoan, sellProperty, toggleRentOut, buyFurniture, relaxAtHome, sellFurniture, buyItem, sellItem, buyVehicle, doExperience, sellVehicle, sleepInVehicle, serviceVehicle, takeCert, takeQuestPhoto, takeCourse, gpsCheckIn, interactNpc, leaveHome, performActivity, quitJob, applyForHome, inspectHome, leaseAction, settleBondClaim, handleScam, resolveEvent, sleepHome, travel, useItem, workShift,
+	travelOptions, applyJob, seekCare, buyProperty, moveIntoProperty, repayLoan, sellProperty, toggleRentOut, buyFurniture, relaxAtHome, napHome, sellFurniture, buyItem, sellItem, buyVehicle, doExperience, sellVehicle, sleepInVehicle, serviceVehicle, takeCert, takeQuestPhoto, takeCourse, gpsCheckIn, interactNpc, leaveHome, performActivity, quitJob, applyForHome, inspectHome, leaseAction, settleBondClaim, handleScam, resolveEvent, sleepHome, travel, useItem, workShift,
 } from './engine.ts';
 import { buyGroceries, cookRecipe, hostDinner, orderDelivery } from './cooking.ts';
 import { GROCER_BATCH_MAX } from '../data/cooking.ts';
@@ -21,11 +21,25 @@ import { resolveTrade } from './trade.ts';
 import { claimWeekly } from './weekly.ts';
 import { buyInsurance } from './insure.ts';
 import { venueAction } from './venues.ts';
+import { doVolunteer } from './volunteer.ts';
+import { doPaper, paperGate } from './paperwork.ts';
+import { takeTrip } from './trips.ts';
+import { applyAbn, applyTfn, lodgeReturn } from './tax-actions.ts';
+import { buyListing, sellToBuyer } from './secondhand.ts';
+import { SWAP_GOODS, type SwapKind } from '../data/secondhand.ts';
 import { trailStep } from './trails.ts';
 import { studyProgram } from './education.ts';
 import { buyAsset, sellAsset } from './invest.ts';
 import { marketView } from './market.ts';
 import { VENUE_OPS } from '../data/venues.ts';
+import { askFlatmateOut, doChore, inviteFlatmate, resolveFlatEvent, setSublet } from './flat-actions.ts';
+import { DEBT_KINDS, type DebtKind } from '../data/credit.ts';
+import { applyCard, buyFurnitureBnpl, buyPropertyWithLoan, buyVehicleWithLoan, carLoanBlocks, cashAdvance, openAccount, personalLoan, repayBank } from './bank.ts';
+import { fail } from './engine.ts';
+
+/** 银行动作金额的上限（远高于任何产品额度，只防坏输入） */
+const BANK_AMOUNT_MAX = 1e6;
+import { closeShop, doGig, getLicense, hireStaff, openShop, restockShop, settleBiz, tendShop } from './business.ts';
 import { mindAction, settleMind } from './mind.ts';
 import { MIND_ACTS, type MindOp } from '../data/mind.ts';
 import { clubSession, enterRace, joinClub, noteTraining, quitClub, runRace } from './sports.ts';
@@ -42,6 +56,7 @@ import { applyVisa, settleVisa, takeIelts, visaWorkBlocked } from './immigration
 
 export type GameAction =
 	| { t: 'travel'; to: string; mode: TravelMode }
+	| { t: 'tax'; op: 'tfn' | 'abn' | 'lodge' } // 税务：申请 TFN、注册 ABN、申报上一财年
 	| { t: 'activity'; id: string }
 	| { t: 'event'; choice: number }
 	| { t: 'gps'; lat: number; lon: number; acc?: number } // acc：定位精度（米）；旧客户端不带，服务端会拒绝并提示刷新
@@ -52,17 +67,25 @@ export type GameAction =
 	| { t: 'job'; op: 'apply'; career: string }
 	| { t: 'job'; op: 'work' | 'quit' }
 	| { t: 'home'; op: 'rent'; home: string; term?: 'fixed' | 'periodic' } // 递申请（营地直接租）；term 不写为固定期限
-	| { t: 'home'; op: 'sleep' | 'leave' | 'relax' | 'delivery' }
+	| { t: 'home'; op: 'sleep' | 'nap' | 'leave' | 'relax' | 'delivery' } // nap：在家补觉（时间和睡眠）
 	| { t: 'home'; op: 'cook'; recipe?: string } // 不带 recipe：随手做一顿（旧客户端）
 	| { t: 'home'; op: 'host'; recipe: string }
 	| { t: 'grocery'; id: string; n: number }
 	| { t: 'rental'; op: 'inspect'; home: string } // 租房市场：看房
 	| { t: 'rental'; op: RentalOp }
+	| { t: 'flat'; op: 'chore' | 'sublet' | 'unsublet' }
+	| { t: 'flat'; op: 'invite' | 'askout'; mate: string }
+	| { t: 'flat'; op: 'resolve'; choice: number }
 	| { t: 'furniture'; op: 'buy'; id: string }
 	| { t: 'furniture'; op: 'sell'; slot: string }
 	| { t: 'property'; op: 'buy'; id: string; loan: boolean }
 	| { t: 'property'; op: 'sell' | 'movein' | 'rentout'; id: string }
 	| { t: 'property'; op: 'repay'; id: string; amount: number }
+	| { t: 'bank'; op: 'open' | 'card' }
+	| { t: 'bank'; op: 'draw' | 'loan'; amount: number }
+	| { t: 'bank'; op: 'carloan'; id: string }
+	| { t: 'bank'; op: 'bnpl'; id: string; ack: true } // ack：玩家确认看过风险提示，不带就不受理
+	| { t: 'bank'; op: 'repay'; kind: DebtKind; amount: number }
 	| { t: 'vehicle'; op: 'buy'; id: string }
 	| { t: 'vehicle'; op: 'sell' | 'sleep' | 'service' }
 	| { t: 'course'; id: string }
@@ -88,7 +111,16 @@ export type GameAction =
 	| { t: 'insure'; id: string } // 买 / 续保险（第 43 批）
 	| { t: 'sport'; op: 'enter' | 'race' | 'join'; id: string }
 	| { t: 'sport'; op: 'club' | 'quit' } // 运动和比赛（第 43 批）
-	| { t: 'mind'; op: MindOp }; // 主动调节心情：给家里打视频、找人聊聊（第 43 批）
+	| { t: 'mind'; op: MindOp } // 主动调节心情：给家里打视频、找人聊聊（第 43 批）
+	| { t: 'swap'; op: 'buy'; id: string; ref: string; how: 'pickup' | 'prepay'; haggle: boolean } // 二手市场：买一条挂单（价格、骗局由服务端算）
+	| { t: 'swap'; op: 'sell'; kind: SwapKind; ref: string; buyer: number; verify: boolean } // 二手市场：卖给第 buyer 个买家；verify＝等钱到账再交货
+	| { t: 'biz'; op: 'gig' | 'license'; id: string }
+	| { t: 'biz'; op: 'open'; shop: string; site: string }
+	| { t: 'biz'; op: 'restock'; qty: number }
+	| { t: 'biz'; op: 'hire' | 'fire' | 'tend' | 'close' } // 副业与小生意（第 43 批）
+	| { t: 'volunteer'; id: string } // 志愿者（第 43 批）
+	| { t: 'paper'; id: string } // 证件和办事（落地清单，core/paperwork.ts）
+	| { t: 'trip'; dest: string; days: number }; // 离开地图的旅行（跨州、回国），见 core/trips.ts
 
 /** 租房市场：交入住检查报告、报修、续约、接受或申诉押金扣款、骗租广告（转钱 / 核实） */
 export type RentalOp = 'report' | 'repair' | 'renew' | 'accept' | 'dispute' | 'scam-pay' | 'scam-check';
@@ -144,12 +176,16 @@ export function parseAction(raw: unknown): GameAction | null {
 			}
 			if (a.op === 'cook') return a.recipe === undefined ? { t: 'home', op: 'cook' } : str(a.recipe) ? { t: 'home', op: 'cook', recipe: a.recipe } : null;
 			if (a.op === 'host') return str(a.recipe) ? { t: 'home', op: 'host', recipe: a.recipe } : null;
-			return a.op === 'sleep' || a.op === 'leave' || a.op === 'relax' || a.op === 'delivery' ? { t: 'home', op: a.op } : null;
+			return a.op === 'sleep' || a.op === 'nap' || a.op === 'leave' || a.op === 'relax' || a.op === 'delivery' ? { t: 'home', op: a.op } : null;
 		case 'grocery':
 			return str(a.id) && Number.isInteger(a.n) && (a.n as number) >= 1 && (a.n as number) <= GROCER_BATCH_MAX ? { t: 'grocery', id: a.id, n: a.n as number } : null;
 		case 'rental':
 			if (a.op === 'inspect') return str(a.home) ? { t: 'rental', op: 'inspect', home: a.home } : null;
 			return RENTAL_OPS.includes(a.op as RentalOp) ? { t: 'rental', op: a.op as RentalOp } : null;
+		case 'flat':
+			if (a.op === 'invite' || a.op === 'askout') return str(a.mate) ? { t: 'flat', op: a.op, mate: a.mate } : null;
+			if (a.op === 'resolve') return Number.isInteger(a.choice) && (a.choice as number) >= 0 && (a.choice as number) < 10 ? { t: 'flat', op: 'resolve', choice: a.choice as number } : null;
+			return a.op === 'chore' || a.op === 'sublet' || a.op === 'unsublet' ? { t: 'flat', op: a.op } : null;
 		case 'furniture':
 			if (a.op === 'buy') return str(a.id) ? { t: 'furniture', op: 'buy', id: a.id } : null;
 			return a.op === 'sell' && str(a.slot) ? { t: 'furniture', op: 'sell', slot: a.slot } : null;
@@ -165,8 +201,27 @@ export function parseAction(raw: unknown): GameAction | null {
 		case 'cert':
 		case 'study':
 		case 'experience':
+		case 'paper':
+		case 'volunteer':
 		case 'insure':
 			return str(a.id) ? { t: a.t, id: a.id } : null;
+		case 'trip':
+			return str(a.dest) && Number.isInteger(a.days) && (a.days as number) >= 1 && (a.days as number) <= 60 ? { t: 'trip', dest: a.dest, days: a.days as number } : null;
+		case 'bank': {
+			// 金额：正整数、有上限；利率、额度、期数都不收客户端的，由服务端按规则算
+			const amount = finite(a.amount) && a.amount >= 1 && a.amount <= BANK_AMOUNT_MAX ? Math.floor(a.amount) : null;
+			if (a.op === 'open' || a.op === 'card') return { t: 'bank', op: a.op };
+			if (a.op === 'draw' || a.op === 'loan') return amount ? { t: 'bank', op: a.op, amount } : null;
+			if (a.op === 'carloan') return str(a.id) ? { t: 'bank', op: 'carloan', id: a.id } : null;
+			if (a.op === 'bnpl') return str(a.id) && a.ack === true ? { t: 'bank', op: 'bnpl', id: a.id, ack: true } : null;
+			if (a.op === 'repay') return amount && DEBT_KINDS.includes(a.kind as DebtKind) ? { t: 'bank', op: 'repay', kind: a.kind as DebtKind, amount } : null;
+			return null;
+		}
+		case 'swap':
+			// 只收形状合法的字段；客户端发来的价格等多余字段一律丢掉
+			if (a.op === 'buy') return str(a.id) && str(a.ref) && (a.how === 'pickup' || a.how === 'prepay') ? { t: 'swap', op: 'buy', id: a.id, ref: a.ref, how: a.how, haggle: a.haggle === true } : null;
+			if (a.op !== 'sell' || !str(a.ref) || !SWAP_GOODS.some((g) => g.kind === a.kind && g.ref === a.ref)) return null;
+			return Number.isInteger(a.buyer) && (a.buyer as number) >= 0 && (a.buyer as number) < 10 ? { t: 'swap', op: 'sell', kind: a.kind as SwapKind, ref: a.ref, buyer: a.buyer as number, verify: a.verify === true } : null;
 		case 'sport':
 			if (a.op === 'enter' || a.op === 'race' || a.op === 'join') return str(a.id) ? { t: 'sport', op: a.op, id: a.id } : null;
 			return a.op === 'club' || a.op === 'quit' ? { t: 'sport', op: a.op } : null;
@@ -193,6 +248,13 @@ export function parseAction(raw: unknown): GameAction | null {
 			if (a.op === 'buy') return { t: 'property', op: 'buy', id: a.id, loan: a.loan === true };
 			if (a.op === 'repay') return finite(a.amount) && a.amount > 0 && a.amount <= 1e9 ? { t: 'property', op: 'repay', id: a.id, amount: Math.floor(a.amount) } : null;
 			return a.op === 'sell' || a.op === 'movein' || a.op === 'rentout' ? { t: 'property', op: a.op, id: a.id } : null;
+		case 'tax':
+			return a.op === 'tfn' || a.op === 'abn' || a.op === 'lodge' ? { t: 'tax', op: a.op } : null;
+		case 'biz':
+			if (a.op === 'gig' || a.op === 'license') return str(a.id) ? { t: 'biz', op: a.op, id: a.id } : null;
+			if (a.op === 'open') return str(a.shop) && str(a.site) ? { t: 'biz', op: 'open', shop: a.shop, site: a.site } : null;
+			if (a.op === 'restock') return Number.isInteger(a.qty) && (a.qty as number) >= 1 && (a.qty as number) <= 1000 ? { t: 'biz', op: 'restock', qty: a.qty as number } : null;
+			return a.op === 'hire' || a.op === 'fire' || a.op === 'tend' || a.op === 'close' ? { t: 'biz', op: a.op } : null;
 		case 'mind':
 			return typeof a.op === 'string' && Object.hasOwn(MIND_ACTS, a.op) ? { t: 'mind', op: a.op as MindOp } : null;
 		case 'onboard': {
@@ -215,6 +277,9 @@ export function applyAction(state: PlayerState, region: Region, a: GameAction, n
 	}
 	const noVisa = visaWorkBlocked(state, a); // 签证过期不能工作（第 43 批）
 	if (noVisa) return { ok: false, state, msg: noVisa };
+	// 证件和办事：手续没办好的动作在这里拦下（合并 main 后只拦考重型卡车驾照，见 core/paperwork.ts paperGate）
+	const gate = paperGate(state, a);
+	if (gate) return { ok: false, state, msg: gate };
 	let r: ActionResult;
 	switch (a.t) {
 		case 'travel': {
@@ -233,6 +298,7 @@ export function applyAction(state: PlayerState, region: Region, a: GameAction, n
 		case 'home':
 			r = a.op === 'rent' ? applyForHome(state, region, a.home, a.term)
 				: a.op === 'sleep' ? sleepHome(state, region)
+				: a.op === 'nap' ? napHome(state, region)
 				: a.op === 'cook' ? cookRecipe(state, region, a.recipe)
 				: a.op === 'host' ? hostDinner(state, region, a.recipe)
 				: a.op === 'delivery' ? orderDelivery(state, region)
@@ -246,10 +312,32 @@ export function applyAction(state: PlayerState, region: Region, a: GameAction, n
 				: a.op === 'scam-pay' || a.op === 'scam-check' ? handleScam(state, region, a.op === 'scam-pay')
 				: leaseAction(state, region, a.op);
 			break;
+		case 'flat':
+			r = a.op === 'chore' ? doChore(state, region)
+				: a.op === 'invite' ? inviteFlatmate(state, region, a.mate)
+				: a.op === 'askout' ? askFlatmateOut(state, a.mate)
+				: a.op === 'resolve' ? resolveFlatEvent(state, region, a.choice)
+				: setSublet(state, region, a.op === 'sublet');
+			break;
 		case 'furniture': r = a.op === 'buy' ? buyFurniture(state, region, a.id) : sellFurniture(state, a.slot); break;
-		case 'vehicle': r = a.op === 'buy' ? buyVehicle(state, region, a.id) : a.op === 'sell' ? sellVehicle(state, region) : a.op === 'service' ? serviceVehicle(state, region) : sleepInVehicle(state, region); break;
+		case 'vehicle': {
+			// 有车贷时，车是抵押物：卖车、换车（旧车折抵）都要先还清
+			const held = a.op === 'buy' || a.op === 'sell' ? carLoanBlocks(state) : undefined;
+			r = held ? fail(state, held) : a.op === 'buy' ? buyVehicle(state, region, a.id) : a.op === 'sell' ? sellVehicle(state, region) : a.op === 'service' ? serviceVehicle(state, region) : sleepInVehicle(state, region);
+			break;
+		}
+		case 'bank':
+			r = a.op === 'open' ? openAccount(state)
+				: a.op === 'card' ? applyCard(state)
+				: a.op === 'draw' ? cashAdvance(state, a.amount)
+				: a.op === 'loan' ? personalLoan(state, a.amount)
+				: a.op === 'carloan' ? (carLoanBlocks(state) ? fail(state, carLoanBlocks(state)!) : buyVehicleWithLoan(state, region, a.id))
+				: a.op === 'bnpl' ? buyFurnitureBnpl(state, region, a.id, a.ack)
+				: a.op === 'repay' ? repayBank(state, a.kind, a.amount)
+				: fail(state, '未知的银行操作。');
+			break;
 		case 'property':
-			r = a.op === 'buy' ? buyProperty(state, region, a.id, a.loan)
+			r = a.op === 'buy' ? (a.loan ? buyPropertyWithLoan(state, region, a.id) : buyProperty(state, region, a.id, false))
 				: a.op === 'sell' ? sellProperty(state, a.id)
 				: a.op === 'movein' ? moveIntoProperty(state, a.id)
 				: a.op === 'repay' ? repayLoan(state, a.id, a.amount)
@@ -286,6 +374,20 @@ export function applyAction(state: PlayerState, region: Region, a: GameAction, n
 				: quitClub(state);
 			break;
 		case 'mind': r = mindAction(state, region, a.op); break;
+		case 'swap': r = a.op === 'buy' ? buyListing(state, region, a.id, a.ref, a.how, a.haggle) : sellToBuyer(state, region, a.kind, a.ref, a.buyer, a.verify); break;
+		case 'biz':
+			r = a.op === 'gig' ? doGig(state, region, a.id)
+				: a.op === 'license' ? getLicense(state, region, a.id)
+				: a.op === 'open' ? openShop(state, region, a.shop, a.site)
+				: a.op === 'restock' ? restockShop(state, region, a.qty)
+				: a.op === 'tend' ? tendShop(state, region)
+				: a.op === 'close' ? closeShop(state, region)
+				: hireStaff(state, region, a.op);
+			break;
+		case 'tax': r = a.op === 'tfn' ? applyTfn(state) : a.op === 'abn' ? applyAbn(state) : lodgeReturn(state); break;
+		case 'volunteer': r = doVolunteer(state, region, a.id, now); break;
+		case 'paper': r = doPaper(state, region, a.id); break;
+		case 'trip': r = takeTrip(state, region, a.dest, a.days); break;
 	}
 	// resolveEvent 在“待处理事件已失效”时会返回 ok:false 但清掉了 pending，这个修正也要保存
 	const changed = r.ok || r.state !== state;
@@ -311,8 +413,15 @@ export function applyAction(state: PlayerState, region: Region, a: GameAction, n
 			noteTraining(r.state, a); // 日常运动记一次训练（跑步、游泳、健身……，见 core/sports.ts）
 		} else refreshWishes(r.state); // 跨日晕倒也要换成新一天的心愿
 		pruneMoodlets(r.state);
+		// 自己的店结算到昨天（没有店时什么也不做、不消耗随机数）；结算出的钱单独记成「工作与零工」，不算到这次动作头上（合并 main 后）
+		const bizCash = r.state.cash;
+		msg += settleBiz(r.state, region);
+		if (r.state.tally && r.state.cash !== bizCash) {
+			r.state.tally = copyTally(r.state.tally);
+			tallyCash(r.state, 'work', r.state.cash - bizCash);
+		}
 		settleMind(r.state, dayOf(state.clock)); // 跨过午夜：结算孤独、思乡、压力和低落天数（同一天什么也不做）
-		const visaNote = settleVisa(state, r.state); // 签证：记经验、毕业、到期提醒和过期（第 43 批）
+		const visaNote = settleVisa(state, r.state, !r.collapsed); // 签证：记经验、毕业、到期提醒和过期（第 43 批）；途中晕倒的班不记经验
 		if (visaNote) msg += ` ${visaNote}`;
 	}
 	// 跨过午夜：好久没来往的关系变淡（第 29 批）。按动作开始前后的游戏日结算，失败的动作不推进时间
@@ -383,5 +492,6 @@ export function applyBlock(state: PlayerState, op: 'block' | 'unblock', p: { has
 /** 发给客户端的存档：隐去随机数种子，客户端无法预知检定结果 */
 export function publicState(state: PlayerState): PlayerState {
 	// 两个种子都不能给客户端：知道种子就能推算以后的随机结果和行情。行情改由服务端算好放进 quotes（只到今天）
-	return { ...state, seed: 0, marketSeed: 0, quotes: marketView(state) };
+	// rngKey（v106）是检定和行情的密钥，同样不能给；held 是服务端寄存的未知 id，界面用不到
+	return { ...state, seed: 0, marketSeed: 0, rngKey: '', rngDay: 0, held: {}, quotes: marketView(state) };
 }

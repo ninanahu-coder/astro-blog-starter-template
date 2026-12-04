@@ -13,7 +13,7 @@ export interface Prefs {
 	motion: Motion; // 动画：跟随系统 / 减少 / 正常
 	font: FontSize; // 字号：标准 / 大 / 特大
 	guide: boolean; // 显示新手指南
-	recap: boolean; // 显示昨天回顾
+	recap: boolean; // 显示昨天的成长单（v122 以前叫昨天回顾）
 	achToast: boolean; // 达成成就时弹出提示
 	sound: boolean; // 音效（体验改造 P2 起默认开，用户 2026-11-21 定；第一次点页面后才出声）
 	ambience: boolean; // 环境音：海浪、城市、风、雨（v37，默认关）
@@ -38,7 +38,7 @@ export const VISUAL_OPTIONS: [VisualMode, StrKey][] = [['auto', 'pref.visual.aut
 export const VOLUME_OPTIONS: [VolumeLevel, StrKey][] = [['low', 'pref.volume.low'], ['mid', 'pref.volume.mid'], ['high', 'pref.volume.high']];
 export const TIP_OPTIONS: [keyof Pick<Prefs, 'guide' | 'recap' | 'achToast'>, string, string][] = [
 	['guide', '新手指南', '前三天在今天页顶上的分步提示'],
-	['recap', '昨天回顾', '跨过一天后在今天页顶上显示前一天的变化'],
+	['recap', '昨天的成长单', '跨过一天后在今天页显示前一天长了什么'],
 	['achToast', '成就提示', '达成成就时在屏幕底部弹出一句'],
 ];
 

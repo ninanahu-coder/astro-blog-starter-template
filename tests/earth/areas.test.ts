@@ -9,7 +9,9 @@ import { FULL_AREAS, getRegion, WA, WORLD } from '../../src/game/data/wa.ts';
 import saVenues from '../../src/game/data/sa.venues.json' with { type: 'json' };
 import { applyAction } from '../../src/game/core/actions.ts';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
-import { travelOptions } from '../../src/game/core/engine.ts';
+import { matches, travelOptions } from '../../src/game/core/engine.ts';
+import { HOMES } from '../../src/game/data/housing.ts';
+import { PROPERTIES } from '../../src/game/data/properties.ts';
 import type { Region } from '../../src/game/core/types.ts';
 
 /** 假的第二区域：两个地点、一条公路 */
@@ -24,6 +26,14 @@ const FAKE: Region = {
 };
 const CROSS = [{ a: 'perth', b: 'zz-a', mode: 'air' as const }];
 const W2 = mergeAreas([WA, FAKE], CROSS);
+
+test('第二十四轮：每套可购房产的房型在当地也能租到', () => {
+	for (const p of PROPERTIES) {
+		const loc = WORLD.locations.find((l) => l.id === p.loc)!;
+		const home = HOMES.find((h) => h.id === p.homeType)!;
+		assert.ok(matches(home.where, loc), `${p.id} 的 ${p.homeType} 在 ${p.loc} 也能租到`);
+	}
+});
 
 test('合并：地点、路线、打卡点、真实地点拼在一起，范围取并集；出生点和默认医院用第一个区域的', () => {
 	assert.equal(W2.locations.length, WA.locations.length + 2);
@@ -186,6 +196,10 @@ test('南澳职业与住处（第 45 轮）：每个南澳地点都有至少一�
 	}
 	const dug = HOMES.find((h) => h.id === 'dugout')!;
 	assert.deepEqual(WORLD.locations.filter((l) => hit(dug.where, l)).map((l) => l.id), ['coober-pedy'], '地下屋只在库伯佩迪');
+	// 第十二轮：地下屋 140 → 115，回到「营地 < 地下屋 < 合租」的租金阶梯；旧存档按 $140 交的押金不砍
+	const rent = (id: string) => HOMES.find((h) => h.id === id)!.rentWeek;
+	assert.ok(rent('campground') < dug.rentWeek && dug.rentWeek < rent('room'), `营地 ${rent('campground')} < 地下屋 ${dug.rentWeek} < 合租 ${rent('room')}`);
+	assert.equal(dug.rentWas, 140);
 	const same = (a: string, b: string) => {
 		const [x, y] = [PROPERTIES.find((p) => p.id === a)!, PROPERTIES.find((p) => p.id === b)!];
 		assert.deepEqual([x.price, x.weekly, x.rentIncome, x.homeType], [y.price, y.weekly, y.rentIncome, y.homeType], `${a} 照搬 ${b}`);

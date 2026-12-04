@@ -9,8 +9,15 @@ export interface PlanResult {
 	metrics: {
 		cashDay7: number; cashDay30: number; cashEnd: number; cashEndP10: number; cashEndP90: number;
 		netPerDay: number; netWorth: number; homeDay: number | null; mood: number;
-		collapses: number; evictions: number; promotions: number; promo1Day: number | null; promo2Day: number | null;
-		brokeShare: number; events: number; coops: number;
+		collapses: number; evictions: number;
+		/** evictions 拆开（第十一轮）：首个租约结算期被收房 / 之后被收房 / 断供强制卖房，每人平均 */
+		evictFirst: number; evictLater: number; forcedSales: number;
+		promotions: number; promo1Day: number | null; promo2Day: number | null;
+		/** 第十六轮：入职日、升职尾部、到顶比例和入职后的等待天数 */
+		jobDay: number | null; jobDayP10: number | null; jobDayP90: number | null;
+		promo1DayP10: number | null; promo1DayP90: number | null; promo2DayP10: number | null; promo2DayP90: number | null;
+		jobShare: number; topShare: number; promo1AfterHire: number | null; promo2AfterHire: number | null;
+		brokeShare: number; lowCashDays: number; events: number; coops: number;
 		/** 每人每天的现金投放 / 回收合计 */
 		ecoIn: number; ecoOut: number;
 	};
@@ -21,6 +28,111 @@ export interface PlanResult {
 	eco: { in: Record<string, number>; out: Record<string, number>; inDetail: Record<string, number>; outDetail: Record<string, number> };
 	/** 系统关掉后每人被拦下的次数 */
 	blocked: Record<string, number>;
+	/** 第十九轮：转行 / 换城哨兵；只在 --switch 路线输出。 */
+	transition?: {
+		kind: 'career' | 'transfer'; requestedDay: number;
+		sourceLevel: Quantiles; sourceTopShare: number;
+		hireShare: number; hireDay: Quantiles | null; daysToHire: Quantiles | null;
+		firstPromoDay: Quantiles | null; topDay: Quantiles | null;
+		daysHireToFirstPromo: Quantiles | null; daysHireToTop: Quantiles | null;
+		preNet30: number; postNet30: number | null; relocationCost: number;
+	};
+	/** 第十八轮：只有 DAYS >= 365 时生成，默认短跑和 baseline.json 不变。 */
+	long?: {
+		netWorthDay0: Quantiles; netWorthDay180: Quantiles; netWorthDay365: Quantiles;
+		cashDay180: Quantiles; cashDay365: Quantiles;
+		cashNetPerDay181_365: number; worthGrowthPerDay1_180: number; worthGrowthPerDay181_365: number;
+		cashNetPerDayLateBins: number[]; worthGrowthPerDayLateBins: number[];
+		moodDay90: number; moodDay180: number; moodDay365: number; moodMean181_365: number; moodNoonMean181_365: number;
+		moodMeanLateBins: number[];
+		moodActionMean181_365: number; moodActionMeanLateBins: number[];
+		collapses181_365: number; evictions181_365: number; lowCashDays181_365: number;
+		homeShare: number; homeDay: Quantiles | null;
+		homeUpgradeShare: number; homeUpgradeDay: Quantiles | null;
+		visaExpiredDaysTotal: number; visaExpiredDays181_365: number;
+		visaTransitions: Record<string, { count: number; share: number; day: Quantiles }>;
+		lateActionsPerDay: Record<string, number>; lateActionMinuteShare: Record<string, number>;
+	};
+	/** 第二十轮：只有 --risk 时生成；原始逐种子行用于配对反事实和换种子复核。 */
+	risk?: {
+		netWorth: Quantiles; p10P50: number;
+		workStopDays: Distribution; sickLeaveDays: Distribution; sickDays: Distribution; collapseDays: Distribution;
+		badShifts: Distribution; jobGross: Distribution; bonusForegone: Distribution;
+		missedRiskGross: Distribution; workStopLostGross: Distribution; sickLostGross: Distribution; careCashLoss: Distribution;
+		jobLosses: Distribution; demotions: Distribution; evictions: Distribution;
+		lowCashDays: Distribution; lowCashStreak: Distribution;
+		minMood: Quantiles; minHealth: Quantiles;
+		maxSleepDebt: Distribution; sleepDebtDays: Distribution; poorSleeps: Distribution;
+		seeds: RiskSeed[];
+	};
+	/** 第二十一轮进修回报输出；同 pair、同 seed 直接做差。 */
+	education?: {
+		pair: string; variant: string; item?: string;
+		seeds: EducationSeed[];
+	};
+	/** 第二十二轮：只有 --visa 时生成；逐种子记录用于换种子和路径审计。 */
+	visa?: {
+		strategy: string;
+		finalKinds: Record<string, number>;
+		prShare: number; prDay: Quantiles | null;
+		expiredDays: { mean: number; max: number };
+		visaFees: Quantiles;
+		ieltsAttempts: { mean: number; max: number };
+		routes: Record<string, { count: number; share: number; day: Quantiles }>;
+		seeds: {
+			seed: number; finalKind: string; prDay: number | null; expiredDays: number;
+			visaFees: number; ieltsAttempts: number; finalIelts: number;
+			applications: { day: number; route: string; from: string; to: string; fee: number }[];
+		}[];
+	};
+	/** 第二十三轮：只有 --housing 时生成；逐种子日快照用于同种子回本比较。 */
+	housing?: {
+		pair: string;
+		variant: string;
+		property: string;
+		second?: string;
+		seeds: HousingSeed[];
+	};
+}
+
+interface Quantiles { p10: number; median: number; p90: number }
+interface Distribution { mean: number; p90: number; max: number }
+interface RiskSeed {
+	seed: number; netWorth: number; cash: number;
+	workStopDays: number; sickLeaveDays: number; sickDays: number; collapseDays: number; collapses: number;
+	badShifts: number; goodShifts: number; jobGross: number; bonusGross: number; bonusForegone: number;
+	badShiftsByLevel: [number, number, number]; bonusForegoneByLevel: [number, number, number];
+	missedRiskGross: number; workStopLostGross: number; sickLostGross: number; collapseLostGross: number; careCashLoss: number;
+	jobLosses: number; demotions: number; evictions: number; lowCashDays: number; lowCashStreak: number;
+	lowCashStreakStart: number | null; leaseDay: number | null;
+	minMood: number; minHealth: number; maxSleepDebt: number; sleepDebtDays: number; poorSleeps: number;
+}
+
+interface EducationSeed {
+	seed: number; jobDay: number | null; topDay: number | null;
+	netWorthDay180: number; netWorthDay365: number; cashDay180: number; cashDay365: number;
+	mood: number; promotions: number; shifts: number; collapses: number; evictions: number;
+	netWorthByDay: number[]; cashByDay: number[]; moodByDay: number[];
+	actions: Record<string, { actions: number; spend: number; minutes: number; firstDay: number; lastDay: number }>;
+}
+
+interface HousingSeed {
+	seed: number;
+	firstBuyDay: number | null;
+	secondBuyDay: number | null;
+	netWorthDay180: number;
+	netWorthDay365: number;
+	cashDay180: number;
+	cashDay365: number;
+	mood: number;
+	collapses: number;
+	evictions: number;
+	forcedSales: number;
+	properties: number;
+	rented: number;
+	buys: { day: number; id: string; use: 'self' | 'rental'; cashBefore: number; worthBefore: number }[];
+	netWorthByDay: number[];
+	cashByDay: number[];
 }
 
 /** 一次模拟（sim.ts --format=json 的输出，多了 variant 字段） */

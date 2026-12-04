@@ -10,7 +10,7 @@
 | `src/game/server/world.ts` | Durable Object `EarthWorld`，保留实例 `@SAVES` 负责云存档：`handleSave`、`handleSaveLocked`、`persistMany`、`exportOf`、`deleteAccount` |
 | `src/game/core/character.ts` | `sanitizeState()`：清洗不可信存档；`nextRev()`、`CAPS` |
 | `src/game/core/save.ts` | 格式版本 `SAVE_VERSION`、迁移表 `MIGRATIONS`、`migrateSave()`、未知字段保留 `carryUnknown()`、`RETIRED_KEYS` |
-| `src/game/ui/queue.ts` | 离线排队：`enqueue`、`parseQueue`、`flushSummary` |
+| `src/game/ui/queue.ts` | 离线排队：`enqueue`、`parseQueue`、`flushSummary`；补交一步怎么走 `flushStep`；服务器出错（5xx 且不是 JSON）和断网分开 `readReply`、`srvErrWait` |
 | `src/game/ui/transfer.ts` | 同步码：`parseSyncCode`、`readSyncHash`、`hashAction`、`parseCred`、`parsePendingKey`、`exportName` |
 | `src/pages/earth.astro` | 页面：`api`、`adopt`、`pullCloud`、`act`/`actOnce`/`flushQueue`、`restoreFrom`、`fromSyncLink`、`finishRekey`、`recode`、`exportSave`、`deleteAccount` |
 | `tests/earth/save-sync.test.ts` | 本批的 core 和服务端测试；页面端测试在 `tests/earth/ui.test.ts` 末尾 |
@@ -133,7 +133,11 @@ sequenceDiagram
 3. `v > SAVE_VERSION` → 比这版代码新：不判损坏，按现在的格式尽量读。
 
 升级到 v2 的做法和例子见 §5.3。服务端读到旧格式的存档时，第一次 `get` 就会把迁移后的结果写回（`migrated`），
-之后不再重复迁移；客户端缓存里的旧格式存档同样在读出时迁移。
+之后不再重复迁移（`sanitizeState` 写出的 `v` 取 `SAVE_VERSION`，库里的版本号跟着升上来）；客户端缓存里的旧格式存档同样在读出时迁移。
+「不再重复迁移」只对服务端成立：页面写本机缓存不经过 `carryUnknown`，还开着的旧页面（或切回旧分支的页面）会把缓存写回旧版本号，
+新页面读到时会再迁移一遍，所以迁移必须幂等。服务端是权威，缓存只是副本，影响限于这一次重复迁移。
+`migrated` 这条写回路径在升级方向上没有经过 `EarthWorld` 的测试（测试里的假版本号传不进 world），只有 `sanitizeState` + `carryUnknown` 的断言间接代表；
+回滚方向（库里版本号比代码新）由「来回部署」那条测试直接覆盖。真升 v2 时按 §5.3 第 2 步补一条经过 world 的测试。
 
 ### 3.4 损坏恢复
 
@@ -175,6 +179,7 @@ sequenceDiagram
   交易所（`player-trade.md`）另外删 `mail:`、`mops:`、`since:`、`xq:`：自己挂的拍品撤下，已经有人出价的全额退回出价人的邮箱；自己是最高出价的拍品清掉出价。
   导出暂时不含交易所邮箱和自己挂的拍品（`player-trade.md` 里列为提议）。
   本机随后清掉全部四个键并重新载入。删除后的同码请求都是 404；排在删除后面的动作不会把存档写回来。
+- v114 起一并删除按 id 哈希记的三条：注册日（`born:`）、别人举报这个号的记录（`report:`，带被举报内容的原文）、举报次数（`reportcd:`）。
 - **删不掉的**：别的玩家存档里「常遇见的人」（`met`）记着你的名字、形象和 id 哈希前缀，那是对方的数据；
   全服周目标的累计数是匿名汇总。
 
@@ -224,6 +229,18 @@ sequenceDiagram
 | 9 | **存档 id 和键不一致时照常结算** | 存储里 `save:X` 的 `state.id` 因为人工修复出错变成 `Y` → 服务器照常结算，客户端 `adopt` 采用，页面缓存的 id 和凭证对不上，下次启动凭证被丢（问题 3） | 服务器把这种存档当损坏（500 `corrupt`，原样留着）；共同事件、交易读队友存档时同样检查 | 「损坏存档」 |
 | 10 | **留言列表拉取失败时请求死循环**：`loadNotes` 失败时不记下地点，`renderPanel` 里的 `notesCard` 又立刻调它 | 在「今天」页时留言接口返回 429（限流）、403（同步码失效）、500，或断网 → 页面不停地重发留言请求（越被限流越发），手机发热耗电，服务器被自己的客户端刷 | 失败也记下这次试过的地点，30 秒后才重试；同步码失效时所有后台拉取都停 | 「留言列表拉取失败……不会立刻再拉」 |
 
+### 4.1.2 已修复（v106，2026-11-28 四维检查）
+
+| # | 问题 | 复现条件 | 修复 | 测试 |
+| --- | --- | --- | --- | --- |
+| 11 | **屏蔽 / 取消屏蔽 / 举报落盘不带原存档**：`handleSafety` 调 `persist` 时漏传 `raw`，不走 `carryUnknown` | 存档里有别的分支加的顶层字段 → 玩家屏蔽或取消屏蔽任意一人 → 这些字段被删掉，格式版本号也可能倒退 | `handleSafety` 收 `raw` 并传给 `persist`；`persist` 的 `raw` 改成必填，漏传在类型检查时报错 | `review-fixes.test.ts`「屏蔽、取消屏蔽落盘时保留别的分支加的字段」 |
+| 12 | **已知字段里的 id 清单被旧代码永久裁掉**：`carryUnknown` 只保住顶层未知字段，`achClaimed`、`checkins`、`inventory`、`job` 等仍按当前数据表过滤 | 分支 A 新增成就 / 物品 / 职业，玩家领奖、买了、入职 → 线上切到没有这些 id 的分支 B，玩家打开一次页面 → id 被清掉并落盘 → 切回 A 后奖励可再领一次，物品和工作找不回 | 被数据表筛掉的 id 放进 `held`（`core/held.ts`），下次清洗前先接回原处重新认：认识了回到原清单，不认识继续寄存。覆盖 `checkins`、`seen`、`photos`、`collected`、`certs`、`dex`、`dexSets`、`duos`、`achClaimed`、背包、工作 | 「寄存」四条 |
+
+另：v106 的随机数密钥（`core/prf.ts`）**不放在存档里**，单独存在 `rk:<id> = { key, day }`，读档时拼到内存里的 `state.rngKey` / `rngDay`，落盘前清空（`persistMany`）。这是 §5.1 第 6 条「不放秘密」的加强版：存档顶层字段会被不认识它的分支当成未知字段带进 `export`，`publicState` 清不掉别的分支的字段。删号时 `rk:<id>` 一起删。
+
+第 12 条的边界：只对 v106 及以后的代码有效。切到 v105 或更早的代码时，那版代码照旧裁掉不认识的 id，不会放进 `held`（但会把 `held` 当未知顶层字段原样带着）。
+没有覆盖的字段：车辆、住处、宠物、心愿、职业履历（`careerLevels`）里的未知 id 仍会被清掉。每个清单最多寄存 60 个 id；被正式删除的旧内容也会留在 `held` 里，占这个名额。
+
 ### 4.1.1 变异检查
 
 把每个修复逐个改回原来的写法（或删掉关键的一行），只跑对应的测试，确认测试会失败。脚本思路：替换一处源码 → `node --test --test-name-pattern=…` → 还原。
@@ -258,6 +275,8 @@ sequenceDiagram
 | R6 | 数据回滚后动作可能重复结算 | 见 §3.2 | 恢复前公告；恢复时保留 `ops:` 键的最新值 |
 | R7 | 其他设备不会被推送存档变化 | 两台设备同时开着，另一台的画面要等切回前台或下次动作（409）才更新 | 可以在在线频道里给同一 id 哈希的其他连接发无内容的「存档变了」提醒（和共同事件提醒同一做法） |
 | R8 | 未知字段只在服务端保留 | 新分支的字段在旧分支页面上不显示（预期如此）；客户端缓存也不带这些字段，但缓存只用于显示 | 无需处理 |
+| R9 | 页面和服务端没有版本握手 | 页面比服务端旧（发版瞬间、线上在分支之间切换），服务器存档里的待处理事件或所在地点这版页面不认识：页面清洗时把事件清成空、不弹事件卡，服务端却拦着所有动作 | 只做了页面兜底（`ui/stale.ts` 的 `pageStale`，`adopt` 里每次判断）：弹「游戏更新了」卡，给「刷新页面」「稍后」两个按钮，不自动刷新（断网时 `sw.js` 会给回旧页面）；卡在不认识的事件上时，动作失败提示换成「页面是旧版本，刷新后才能继续」。没有做完整握手（每个回复带构建号）。有待处理事件时，离线排队的动作照旧会在补交时被取消（现有行为，刷新后不会接上）。没有这段代码的更旧页面仍是老问题，刷新一次后才有兜底 |
+| R10 | `shiftDay`（v112）在旧分支上不更新 | 线上切到不认识这个字段的旧代码期间上完的班只写 `workDay`，存档里带着的 `shiftDay` 不变。切回后读档会自愈：现在这份工作 `shifts > 0` 而 `shiftDay` 还是 −1 时按 `workDay` 补。补不上的只有一种：在旧代码上完第一班后又辞职（班次清零），回到新代码时指南「上一个班」显示没做、漏斗 `fn.work` 记在之后某一班 | 只影响新手指南显示和一次统计，不涉及奖励；其他还会推送的分支先合并 main |
 
 ## 5. 给 PlayerState 加字段的规范（各分支必须遵守）
 
@@ -297,10 +316,14 @@ sequenceDiagram
 
 1. `save.ts`：`SAVE_VERSION = 2`；`MIGRATIONS[1] = (r) => ({ ...r, /* 把旧形状改成新形状 */ })`。迁移函数必须：
    - 纯函数、不改入参；
-   - **幂等**：存档可能被旧代码碰过（回滚期间旧代码按 v2 尽量读、落盘时版本号保持 2），再次升级时可能遇到已经是新形状的数据；
+   - **幂等**：同一份存档可能被迁移不止一次。页面写本机缓存不经过 `carryUnknown`，还开着的旧页面会把缓存写回 `v: 1`（其余字段已经是新形状），新页面读到时会再迁移一遍；
    - 能处理字段缺失和坏值（迁移后还会再过 `sanitizeState`）。
-2. 在 `save-sync.test.ts` 加测试：v1 存档迁移后的结果、重复迁移结果不变、迁移后过 `sanitizeState` 合格。
-3. 合并到 main 前确认没有正在跑的旧分支部署：v2 存档在旧代码上能读（不判损坏），但旧代码会按 v1 形状清洗那个字段。
+   `character.ts` 的 `createCharacter` 和 `sanitizeState` 写出的 `v` 直接取 `SAVE_VERSION`，不用另改。
+2. 在 `save-sync.test.ts` 加测试：v1 存档迁移后的结果、重复迁移结果不变、迁移后过 `sanitizeState` 合格；
+   再加一条经过 `EarthWorld` 的：库里放一份 v1 存档，第一次 `get` 写回 v2，第二次 `get` 不再写盘。
+3. 合并到 main 前确认没有正在跑的旧分支部署。这是服务端唯一的保障，幂等兜不住：v2 存档在旧代码上能读（不判损坏），
+   但旧代码按 v1 形状读写那个字段，落盘时版本号保持 2；新代码回来看到 `v: 2` 不会再迁移，旧代码期间写进旧形状字段的数据就留在旧字段里、不会进新形状
+   （下面的例子里：旧代码期间买的车写在 `vehicle`，回到新代码后 `vehicles` 里没有它）。做不到这一点就改用扩展—收缩。
 
 例子（假设要把 `vehicle: string` 改成 `vehicles: string[]`；这种情况其实更推荐扩展—收缩）：
 

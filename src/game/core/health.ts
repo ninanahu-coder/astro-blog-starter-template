@@ -70,7 +70,9 @@ export function illnessRisk(state: PlayerState, day: number): Record<string, num
 	const wx = weatherOn(state.loc, day).id;
 	const winter = dateOf(day * 1440).season === 'winter';
 	let mult = 1;
-	if (state.needs.energy < HEALTH.fatigueAt) mult *= HEALTH.fatigueMult;
+	// 用存着的 rest.debt，不现算：睡着时掷病，钟已经拨到醒来那一刻，现算会把睡着的时间也当成熬夜
+	const debt = Math.min(HEALTH.debtCap, Math.max(0, state.rest?.debt ?? 0));
+	if (debt > 0) mult *= 1 + HEALTH.debtMult * debt;
 	if (state.needs.hunger < HEALTH.hungryAt) mult *= HEALTH.hungryMult;
 	if (state.health < HEALTH.weakAt) mult *= HEALTH.weakMult;
 	const out: Record<string, number> = {};
@@ -135,7 +137,8 @@ export function illnessTick(state: PlayerState, t0: number, rand: () => number):
 		}
 		const span = Math.max(0, Math.min(to, ill.until) - Math.max(from, ill.since));
 		if (span > 0) {
-			state.needs.energy = clamp100(state.needs.energy - (def.energyPerHour * span) / 60);
+			const relief = ill.care.includes('pharmacy') || ill.care.includes('rx') ? HEALTH.reliefMult : 1; // 吃了药好受些：只减额外掉的精力，健康照掉
+			state.needs.energy = clamp100(state.needs.energy - (def.energyPerHour * relief * span) / 60);
 			if (state.health > HEALTH.illFloor) state.health = Math.max(HEALTH.illFloor, state.health - (def.healthPerDay * span) / 1440);
 		}
 		if (ill.until <= to) {
@@ -205,6 +208,20 @@ const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
  *   急诊：有 Medicare 的公立医院免费；时长按严重程度加候诊
  * 没病只是健康不满也能看（只回健康，不缩短病程）。
  */
+/**
+ * 这种病的处方药现在吃还来不来得及（v119）：只有处方药能缩短病程（rx < 1）的病才有窗口，发病 rxWindowMin 分钟内。
+ * extra：从现在到真正吃上药还要多少分钟（看 GP 时要算上看病和去药房的时间，不然压着线开出来的处方到药房已经过期）
+ */
+export function rxInTime(state: PlayerState, ill: NonNullable<PlayerState['illness']>, def: ConditionDef, extra = 0): boolean {
+	return (def.rx ?? 1) >= 1 || state.clock + extra - ill.since <= HEALTH.rxWindowMin;
+}
+
+/** 手里有一张还没取、现在取还有用的处方（页面提示用） */
+export function rxPending(state: PlayerState): boolean {
+	const cur = currentIllness(state);
+	return !!cur && cur.ill.rx && !cur.ill.care.includes('rx') && rxInTime(state, cur.ill, cur.def);
+}
+
 export function careOutcome(state: PlayerState, kind: CareKind): CareOutcome {
 	const care = getCare(kind)!;
 	const cover = coverOf(state);
@@ -220,16 +237,23 @@ export function careOutcome(state: PlayerState, kind: CareKind): CareOutcome {
 	if (kind === 'gp') {
 		rebate = Math.min(listPrice, Math.round(REAL_FEES.mbsGp * cover.gpRebate * 100) / 100);
 		if (rebate) notes.push(`${cover.name} 按 MBS 收费标准报销 ${money(rebate)}`);
-		script = !!cur && !done && !!cur.def.script && !cur.ill.rx;
-		if (script) notes.push('开了处方，去药房取药');
+		const wants = !!cur && !done && !!cur.def.script && !cur.ill.rx;
+		script = wants && rxInTime(state, cur!.ill, cur!.def, care.minutes + (getCare('pharmacy')?.minutes ?? 0));
+		if (script) notes.push((cur!.def.rx ?? 1) < 1 ? '开了处方，看完马上去药房取药（要在发病 48 小时内吃上才有用）' : '开了处方，去药房取药');
+		else if (wants) notes.push('发病快到或已过 48 小时，抗病毒药来不及了，不开处方；去药房买点缓解症状的药就行');
+		else if (cur && !done && factor >= 1) notes.push(`${cur.def.name}看医生不会好得更快，只回一点健康`);
 	} else if (kind === 'pharmacy') {
-		fillRx = !!cur && cur.ill.rx && !cur.ill.care.includes('rx');
+		const hasRx = !!cur && cur.ill.rx && !cur.ill.care.includes('rx');
+		// 处方过了窗口就不按处方取了（$40 的抗病毒药已经没用）：改买非处方药，价钱和效果都按非处方药算
+		fillRx = hasRx && rxInTime(state, cur!.ill, cur!.def);
 		if (fillRx) {
 			listPrice = RX_PRICE;
 			if (cover.pbs) rebate = Math.max(0, listPrice - REAL_FEES.pbsGeneral);
 			factor = cur!.def.rx ?? 1;
 			notes.push(cover.pbs ? `按处方取药，PBS 自付最多 ${money(REAL_FEES.pbsGeneral)}` : '按处方取药（没有 PBS，按药价付）');
-		} else notes.push('买了非处方药');
+		} else notes.push(hasRx ? '发病超过 48 小时，处方上的抗病毒药已经没用了，改买非处方药' : '买了非处方药');
+		// 药的实际作用：病中没那么累。已经吃着药的再买没有用
+		if (cur && cur.def.energyPerHour > 0 && !cur.ill.care.includes('pharmacy') && !cur.ill.care.includes('rx')) notes.push(`吃了药病中没那么累（额外掉的精力 ×${HEALTH.reliefMult}），${factor < 1 ? '' : '不会好得更快'}`.replace(/，$/, ''));
 	} else {
 		if (cover.publicEd) rebate = listPrice;
 		notes.push(cover.publicEd ? `${cover.name}：公立医院急诊不收费` : '自费：急诊按医院标价收费');

@@ -3,7 +3,7 @@
 // 同一天买了马上卖一定亏手续费（储蓄没有手续费，存了马上取不赚不亏）。
 import { ASSET_MIN_TRADE, ASSET_TRADE_MINUTES, ASSETS } from '../data/assets.ts';
 import { applyEffect, clone, collapsedResult, fail, log } from './engine.ts';
-import { assetPrice, getAsset, sellValue } from './market.ts';
+import { assetPrice, cutHolding, getAsset, sellValue } from './market.ts';
 import type { ActionResult, AssetDef, PlayerState, Region } from './types.ts';
 
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-AU')}`;
@@ -63,12 +63,7 @@ export function sellAsset(prev: PlayerState, region: Region, id: string, amount:
 	const all = amount >= held * price;
 	const units = all ? held : amount / price;
 	const got = sellValue(def, units, price);
-	if (all) state.holdings = Object.fromEntries(Object.entries(state.holdings).filter(([k]) => k !== id));
-	else {
-		const h = state.holdings[id];
-		h.cost = h.cost * (1 - units / held);
-		h.units = held - units;
-	}
+	cutHolding(state, id, units, all);
 	state.cash += got;
 	if (applyEffect(state, { minutes: ASSET_TRADE_MINUTES }, region)) return collapsedResult(state);
 	const msg = `卖出${all ? '全部' : ''}${def.name}，到手 ${money(got)}（单价 $${price.toFixed(2)}）。`;

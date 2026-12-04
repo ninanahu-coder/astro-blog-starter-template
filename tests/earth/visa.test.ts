@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyAction, parseAction } from '../../src/game/core/actions.ts';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
-import { applyVisa, canWork, degreeOf, ieltsAt, regionalCategory, routeUnmet, settleVisa, takeIelts, visaAge, visaKindNow, visaOptions, visaPoints, visaWorkBlocked } from '../../src/game/core/immigration.ts';
+import { applyVisa, canWork, degreeOf, ieltsAt, regionalCategory, routeUnmet, settleVisa, takeIelts, visaAge, visaExperienceDays, visaKindNow, visaOptions, visaPoints, visaWorkBlocked } from '../../src/game/core/immigration.ts';
 import { visaBlocked, visaCapped } from '../../src/game/core/visa.ts';
 import { shiftBlocked } from '../../src/game/core/engine.ts';
 import { venueAction } from '../../src/game/core/venues.ts';
 import { SYSTEM_IDS, systemOf } from '../../tools/earth/balance/systems.ts';
-import { cleanVisa, newVisa } from '../../src/game/core/visa-save.ts';
-import { visaCardHtml } from '../../src/game/ui/visa-card.ts';
+import { cleanVisa, cleanVisaExp, newVisa } from '../../src/game/core/visa-save.ts';
+import { courseLossNote, visaCardHtml } from '../../src/game/ui/visa-card.ts';
 import { CAREERS } from '../../src/game/data/careers.ts';
 import { ACTIVITIES } from '../../src/game/data/activities.ts';
 import { WORLD_BASE } from '../../src/game/data/areas-base.ts';
@@ -20,6 +20,7 @@ import type { PlayerState, VisaState } from '../../src/game/core/types.ts';
 const R = VISA_RULES;
 const Y = R.daysPerYear;
 const at = (hour: number, day = 0) => day * 1440 + hour * 60;
+const escHtmlForTest = (x: unknown) => String(x).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const careers = new Set(CAREERS.map((c) => c.id));
 const make = (over: Partial<PlayerState> = {}, visa: Partial<VisaState> = {}): PlayerState => {
 	const s = createCharacter({ id: 'visa-player', name: '签', avatar: '🧑', origin: 'student', region: 'wa', spawn: WA.spawn, seed: 11 });
@@ -40,7 +41,8 @@ test('数据：路线 id 唯一、起止状态存在、费用为正；职业对�
 		const c = CAREERS.find((x) => x.id === o.career);
 		assert.ok(c, o.career);
 		assert.ok(o.minLevel >= 0 && o.minLevel < c!.levels.length, o.career);
-		assert.ok(o.skilled || o.sponsor, o.career);
+		assert.ok(o.skilled || o.state || o.regional || o.sponsor, o.career);
+		if (o.skilled || o.state) assert.equal(o.regional, true, `${o.career} 的技术职业也能走偏远提名`);
 	}
 	for (let i = 1; i < POINTS.age.length; i++) assert.equal(POINTS.age[i][0], POINTS.age[i - 1][1] + 1);
 	assert.equal(POINTS.age.at(-1)![1], R.points.maxAge - 1, '45 岁起不能打分');
@@ -96,6 +98,12 @@ test('存档：旧存档没有 visa 按今天补开局签证；坏值不抛异�
 	assert.equal(cleanVisa({ kind: 'pr', until: 99 }, 'student', 5, careers).until, -1, 'PR 不会到期');
 	assert.equal(newVisa('fifo', 3).kind, 'none');
 	assert.deepEqual(cleanVisa({ kind: 'graduate', had: 'graduate' }, 'student', 5, careers).had, [], '坏的 had 清成空列表');
+	const oldVisa = { ...s.visa, exp: 60, occ: 'barista' };
+	assert.deepEqual(cleanVisaExp(undefined, oldVisa, careers), { barista: 60 }, '旧档把总经验给最后职业');
+	const dirty = { barista: 20, 'it-support': 10, nope: 99, bad: NaN, negative: -2 };
+	const cleaned = cleanVisaExp(dirty, oldVisa, careers);
+	assert.deepEqual(cleaned, { barista: 50, 'it-support': 10 });
+	assert.deepEqual(cleanVisaExp(cleaned, oldVisa, careers), cleaned, '分职业经验清洗幂等');
 });
 
 test('打分：刚毕业的留学生 60 分；190 加 5、491 加 15；年龄、英语、经验分档', () => {
@@ -189,7 +197,7 @@ test('482 → 186：要在担保职业的对应等级、经验 1 年；担保下
 	assert.match(routeUnmet({ ...junior, job: { ...junior.job, level: 1 } }, WA, 'sponsored')!, /不在担保职业/, '咖啡师还不算，要店长');
 	const manager = { ...junior, job: { ...junior.job, level: 2 } };
 	assert.match(routeUnmet(manager, WA, 'sponsored')!, /经验要 1 年/);
-	const r = applyVisa({ ...manager, visa: { ...manager.visa, exp: Y } }, WA, 'sponsored');
+	const r = applyVisa({ ...manager, visa: { ...manager.visa, exp: Y, occ: 'barista' }, visaExp: { barista: Y } }, WA, 'sponsored');
 	assert.ok(r.ok, r.msg);
 	assert.deepEqual(r.state.visa.sponsor, { career: 'barista', days: 0 });
 	assert.equal(r.state.visa.until, 95 + 4 * Y);
@@ -197,6 +205,7 @@ test('482 → 186：要在担保职业的对应等级、经验 1 年；担保下
 	const shift = applyAction(r.state, WA, { t: 'job', op: 'work' });
 	assert.ok(shift.ok, shift.msg);
 	assert.equal(shift.state.visa.exp, Y + 1);
+	assert.equal(shift.state.visaExp.barista, Y + 1);
 	assert.equal(shift.state.visa.sponsor!.days, 1);
 	assert.equal(shift.state.visa.occ, 'barista');
 	const after = applyAction(shift.state, WA, { t: 'activity', id: 'rest' });
@@ -210,6 +219,18 @@ test('482 → 186：要在担保职业的对应等级、经验 1 年；担保下
 	assert.ok(canWork({ ...ens.state, clock: at(10, 9999) }), 'PR 不会过期');
 });
 
+test('第二十四轮：持 482 换职业可重新担保，同职业不得重复交费', () => {
+	const job = { career: 'barista', loc: 'perth', level: 2, shifts: 40, good: 20, lastDay: -1 };
+	const sponsored = graduate({ job }, { kind: 'sponsored', until: 999, ielts: 6, exp: 2 * Y, occ: 'barista', sponsor: { career: 'barista', days: Y } });
+	assert.match(routeUnmet(sponsored, WA, 'sponsored')!, /已经在这份职业的担保下/);
+	const switched = { ...sponsored, job: { ...job, career: 'carer', level: 1 }, visaExp: { barista: Y, carer: Y } };
+	assert.equal(routeUnmet(switched, WA, 'sponsored'), undefined);
+	const r = applyVisa(switched, WA, 'sponsored');
+	assert.ok(r.ok, r.msg);
+	assert.deepEqual(r.state.visa.sponsor, { career: 'carer', days: 0 });
+	assert.equal(r.state.cash, switched.cash - 750);
+});
+
 test('学徒的班不算清单职业经验', () => {
 	const s = make({ loc: 'perth', clock: at(7, 3), job: { career: 'barista', loc: 'perth', level: 0, shifts: 0, good: 0, lastDay: -1 } });
 	const r = applyAction(s, WA, { t: 'job', op: 'work' });
@@ -221,38 +242,131 @@ test('学徒的班不算清单职业经验', () => {
 	assert.equal(v.visa.exp, 1, '直接调用：换日上过班、等级够就记');
 });
 
+test('上班途中晕倒：不记签证经验和担保天数，当天也不能再上班', () => {
+	const faint = (visa: Partial<VisaState> = {}) =>
+		make({ loc: 'perth', clock: at(7, 3), health: 3, needs: { hunger: 0, energy: 90, hygiene: 90, fun: 90, social: 90 }, job: { career: 'barista', loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: -1 } }, visa);
+	const r = applyAction(faint(), WA, { t: 'job', op: 'work' });
+	// 前置：这组数值确实会在上班途中晕倒，班没算（否则下面的断言是空转）
+	assert.ok(r.ok, r.msg);
+	assert.equal(r.collapsed, true);
+	assert.equal(r.state.job!.shifts, 0);
+	assert.equal(r.state.visa.exp, 0, '晕倒的班不记经验');
+	assert.deepEqual(r.state.visaExp, {});
+	assert.equal(r.state.visa.occ, null);
+	// 不是靠挪 workDay/lastDay 赋值修的：晕倒当天仍然算上过班，不能再上一次
+	assert.equal(r.state.job!.lastDay, 3);
+	assert.equal(r.state.workDay, 3);
+	assert.equal(r.state.shiftDay, -1, '没上完的班不写 shiftDay（v112：新手指南和漏斗看它）');
+	// 之后也不补记：下一个普通动作 workDay 没再涨
+	const next = applyAction(r.state, WA, { t: 'activity', id: 'rest' });
+	assert.ok(next.ok && !next.collapsed, next.msg);
+	assert.equal(next.state.visa.exp, 0, '晕倒那天之后不补记');
+	// 担保签证：担保天数同样不记
+	const sp = applyAction(faint({ kind: 'sponsored', sponsor: { career: 'barista', days: 0 } }), WA, { t: 'job', op: 'work' });
+	assert.ok(sp.ok && sp.collapsed, sp.msg);
+	assert.equal(sp.state.visa.sponsor!.days, 0, '晕倒的班不记担保天数');
+	assert.equal(sp.state.visa.exp, 0);
+	// 对照：同一份存档吃饱了、健康正常，上完班就记（证明上面的 0 来自晕倒，不是别的条件没满足）
+	const okRun = applyAction({ ...faint({ kind: 'sponsored', sponsor: { career: 'barista', days: 0 } }), health: 90, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 } }, WA, { t: 'job', op: 'work' });
+	assert.ok(okRun.ok && !okRun.collapsed, okRun.msg);
+	assert.equal(okRun.state.visa.exp, 1);
+	assert.equal(okRun.state.visa.sponsor!.days, 1);
+});
+
+test('settleVisa 的 worked 参数：false 不记经验和担保天数，默认照记；毕业和过期不受影响', () => {
+	const s = make({ loc: 'perth', clock: at(7, 3), job: { career: 'barista', loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: -1 } }, { kind: 'sponsored', sponsor: { career: 'barista', days: 0 } });
+	const after = { ...s, workDay: 3 };
+	const off = structuredClone(after);
+	settleVisa(s, off, false);
+	assert.equal(off.visa.exp, 0);
+	assert.deepEqual(off.visaExp, {});
+	assert.equal(off.visa.sponsor!.days, 0);
+	const on = structuredClone(after);
+	settleVisa(s, on);
+	assert.equal(on.visa.exp, 1, '不传第三个参数仍然记');
+	assert.equal(on.visaExp.barista, 1);
+	assert.equal(on.visa.sponsor!.days, 1);
+	// worked 为 false 只挡经验：课程到期照常毕业、签证过了到期日照常改状态
+	const stu = make({ clock: at(7, 3) }, { kind: 'student', course: { end: 3, award: 'bachelor' }, degree: 'none', until: 2 });
+	const g = structuredClone(stu);
+	const note = settleVisa(stu, g, false);
+	assert.equal(g.visa.degree, 'bachelor');
+	assert.equal(g.visa.course, null);
+	assert.ok(g.certs.includes('bachelor'));
+	assert.equal(g.visa.kind, 'expired');
+	assert.match(note, /毕业/);
+	assert.match(note, /过期/);
+});
+
 test('打分类：要技术移民清单职业的经验、45 岁以下、雅思 6、分数够；491 担保清单职业也行', () => {
+	// v111 起 189 / 190 分开：游戏职业都不在 189 的 MLTSSL 上；咖啡、IT 在 STSOL，能走 190 / 491（visa.md §3.5 2026-12-01）
 	const g = graduate({}, { ielts: 6, exp: Y, occ: 'barista' });
-	assert.match(routeUnmet(g, WA, 'skilled')!, /技术移民清单/);
+	assert.match(routeUnmet(g, WA, 'skilled')!, /189 的长期技术清单/);
+	assert.equal(routeUnmet(g, WA, 'state'), undefined, '咖啡馆经理能走 190');
 	assert.equal(routeUnmet(g, WA, 'regional'), undefined, '咖啡馆经理能走 491');
-	const m = graduate({}, { ielts: 6, exp: Y, occ: 'miner' });
-	assert.match(routeUnmet(graduate({}, { ielts: 6, exp: Y - 1, occ: 'miner' }), WA, 'skilled')!, /经验要 1 年/);
+	for (const career of ['bartender', 'lifeguard', 'trucker', 'carer']) {
+		const blocked = graduate({ job: { career, loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: -1 }, visaExp: { [career]: Y } }, { ielts: 6, exp: Y, occ: career });
+		assert.match(routeUnmet(blocked, WA, 'state')!, /州担保（190）清单/);
+		assert.match(routeUnmet(blocked, WA, 'regional')!, /州担保偏远地区清单/);
+		assert.equal(routeUnmet(blocked, WA, 'sponsored'), undefined, `${career} 仍可走 482`);
+	}
+	// v110 按 WA 完整清单收紧（visa.md §3.5 2026-11-30）：导游、矿工两州都不在列，只走 482；农场、建筑只给 491
+	for (const career of ['guide', 'miner', 'farmhand', 'builder']) {
+		const s2 = graduate({ job: { career, loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: -1 }, visaExp: { [career]: Y } }, { ielts: 6, exp: Y, occ: career });
+		assert.match(routeUnmet(s2, WA, 'skilled')!, /189 的长期技术清单/, `${career} 不走 189`);
+		assert.match(routeUnmet(s2, WA, 'state')!, /州担保（190）清单/, `${career} 不走 190`);
+		const only482 = career === 'guide' || career === 'miner';
+		if (only482) assert.match(routeUnmet(s2, WA, 'regional')!, /州担保偏远地区清单/, `${career} 不走 491`);
+		else assert.equal(routeUnmet(s2, WA, 'regional'), undefined, `${career} 仍可走 491`);
+		assert.equal(routeUnmet(s2, WA, 'sponsored'), undefined, `${career} 仍可走 482`);
+	}
+	assert.ok(OCCUPATIONS.every((o) => !o.skilled), '游戏职业都不在 MLTSSL 上');
+	const m = graduate({}, { ielts: 6, exp: Y, occ: 'it-support' });
+	assert.match(routeUnmet(m, WA, 'skilled')!, /189 的长期技术清单/, 'IT 在 STSOL，不走 189');
+	assert.match(routeUnmet(graduate({}, { ielts: 6, exp: Y - 1, occ: 'it-support' }), WA, 'state')!, /经验要 1 年/);
 	assert.equal(visaPoints(m).total, 65, '60 + 一年经验 5 分');
-	assert.equal(routeUnmet(m, WA, 'skilled'), undefined);
-	assert.match(routeUnmet(graduate({}, { ielts: 5.5, exp: Y, occ: 'miner' }), WA, 'state')!, /雅思要 6/);
-	assert.match(routeUnmet(graduate({}, { ielts: 8, exp: Y, occ: 'miner', age0: 50 }), WA, 'state')!, /45 岁以下/);
-	const a45 = (age: number) => graduate({}, { ielts: 8, exp: Y, occ: 'miner', age0: age - Math.floor(95 / Y) });
-	assert.match(routeUnmet(a45(45), WA, 'skilled')!, /45 岁以下/);
+	assert.equal(visaPoints(m, 'state').total, 70, '州提名 +5');
+	assert.match(routeUnmet(graduate({}, { ielts: 5.5, exp: Y, occ: 'it-support' }), WA, 'state')!, /雅思要 6/);
+	assert.match(routeUnmet(graduate({}, { ielts: 8, exp: Y, occ: 'it-support', age0: 50 }), WA, 'state')!, /45 岁以下/);
+	const a45 = (age: number) => graduate({}, { ielts: 8, exp: Y, occ: 'it-support', age0: age - Math.floor(95 / Y) });
+	assert.match(routeUnmet(a45(45), WA, 'state')!, /45 岁以下/);
 	assert.equal(routeUnmet(a45(44), WA, 'state'), undefined);
-	// 60 分不及格：40 岁 15 + 经验 3 年 10 + 学历 15 + 两项学习 10 + 单身 10
-	const sixty = graduate({}, { ielts: 6, exp: 3 * Y, occ: 'miner', age0: 40 - Math.floor(95 / Y) });
+	// 60 分：40 岁 15 + 经验 3 年 10 + 学历 15 + 两项学习 10 + 单身 10；州提名 +5 刚好及格
+	const sixty = graduate({}, { ielts: 6, exp: 3 * Y, occ: 'it-support', age0: 40 - Math.floor(95 / Y) });
 	assert.equal(visaPoints(sixty).total, 60);
-	assert.match(routeUnmet(sixty, WA, 'skilled')!, /打分 60，要 65/);
 	assert.equal(routeUnmet(sixty, WA, 'state'), undefined, '州提名 +5 刚好及格');
 	const pr = applyVisa(m, WA, 'state');
 	assert.ok(pr.ok && pr.state.visa.kind === 'pr', pr.msg);
 	assert.equal(pr.state.respect, m.respect + 10);
+	const fast = applyVisa(g, WA, 'state');
+	assert.ok(fast.ok && fast.state.visa.kind === 'pr', '咖啡馆经理走 190 直接拿永居');
 });
 
-test('491 → 191：住满 3 年、期间一半日子在上班才能转永居', () => {
-	const g = graduate({ loc: 'kalgoorlie' }, { ielts: 6, exp: Y, occ: 'miner' });
+test('第二十四轮：签证经验按职业分开，上一班 IT 不能把咖啡经验变成 IT 经验', () => {
+	const s = graduate({
+		job: { career: 'it-support', loc: 'perth', level: 0, shifts: 1, good: 0, lastDay: 95 },
+		visaExp: { barista: Y, 'it-support': 1 },
+	}, { ielts: 6, exp: Y + 1, occ: 'it-support' });
+	assert.equal(visaExperienceDays(s, 'barista'), Y);
+	assert.equal(visaExperienceDays(s, 'it-support'), 1);
+	assert.equal(visaPoints(s, undefined, visaExperienceDays(s, 'it-support')).lines.find((l) => l.label.includes('本行经验'))!.pts, 0);
+	assert.match(visaCardHtml(s, WA), /技术移民打分：65 分/, '签证卡按最好的一行清单经验（咖啡 1 年）算，不把两行加在一起');
+	assert.equal(routeUnmet(s, WA, 'state'), undefined, '咖啡经验可用来申请 190（v111 起咖啡在 190 清单）');
+	assert.equal(routeUnmet(s, WA, 'regional'), undefined, '旧咖啡经验仍可用来申请 491');
+	assert.match(routeUnmet(s, WA, 'sponsored')!, /经验要 1 年/, '482 也只认当前 IT 经验');
+});
+
+test('491 → 191：住满 3 年、期间一半日子在做清单职业的工作才能转永居', () => {
+	const g = graduate({ loc: 'kalgoorlie' }, { ielts: 6, exp: Y, occ: 'builder' });
 	const r = applyVisa(g, WA, 'regional');
 	assert.ok(r.ok, r.msg);
 	assert.equal(r.state.visa.until, 95 + 5 * Y);
 	assert.equal(r.state.visa.expAt, Y);
 	const later = (days: number, worked: number) => ({ ...r.state, clock: at(10, 95 + days), visa: { ...r.state.visa, exp: Y + worked } });
 	assert.match(routeUnmet(later(3 * Y - 1, 3 * Y), WA, 'regionalPr')!, /要满 3 年/);
-	assert.match(routeUnmet(later(3 * Y, 3 * Y * R.regionalPr.workShare - 1), WA, 'regionalPr')!, /上班的日子/);
+	assert.match(routeUnmet(later(3 * Y, 3 * Y * R.regionalPr.workShare - 1), WA, 'regionalPr')!, /做清单职业上班的日子要有 \d+ 天/);
+	assert.match(VISA_ROUTES.find((x) => x.id === 'regionalPr')!.desc, /清单职业/);
+	assert.match(VISA_KINDS.find((x) => x.id === 'regional')!.desc, /清单职业/);
 	assert.equal(routeUnmet(later(3 * Y, 3 * Y * R.regionalPr.workShare), WA, 'regionalPr'), undefined);
 });
 
@@ -303,9 +417,20 @@ test('签证卡片：数据文字都经过 esc；有出处和免责声明；按�
 	const s = graduate({ loc: 'perth', clock: at(10, 95) }, { ielts: 6 });
 	const html = visaCardHtml(s, WA, esc);
 	for (const o of visaOptions(s, WA)) {
+		if (o.route.id === 'skilled') continue; // v112：没有职业能走 189 时不占按钮行，下面单独查
 		assert.ok(html.includes(`⟦${o.route.name}⟧`), o.route.id);
 		assert.ok(html.includes(`data-visa="⟦${o.route.id}⟧"`), o.route.id);
 	}
+	// v112：189 改成末尾一句说明，没有按钮、价格和分数；以后有职业上了 189 清单，这里会报错提醒恢复成普通行
+	assert.ok(OCCUPATIONS.every((o) => !o.skilled), '有职业能走 189 了：签证卡会恢复成普通行，改这段断言');
+	const o189 = visaOptions(s, WA).find((o) => o.route.id === 'skilled')!;
+	assert.ok(o189 && o189.blocked, '学生 / 毕业生的路线里仍有 189，只是界面不画按钮');
+	assert.ok(!html.includes('data-visa="⟦skilled⟧"'), '189 没有按钮');
+	const note = `⟦${o189.route.name}（${o189.route.sub}）：${o189.blocked}⟧`;
+	assert.ok(html.includes(note), '189 的说明过 esc');
+	assert.match(note, /189 的长期技术清单/);
+	assert.ok(html.indexOf(note) > html.lastIndexOf('data-visa'), '说明排在所有路线和雅思之后');
+	assert.ok(html.indexOf(note) < html.indexOf('⟦Home Affairs⟧'), '说明排在免责声明之前');
 	assert.ok(html.includes('⟦Home Affairs⟧'));
 	assert.ok(marks.some((m) => m.includes('以官方为准、游戏简化')));
 	assert.ok(html.includes('data-visa-ielts'));
@@ -378,4 +503,77 @@ test('签证过期（合并 main 后）：真实地点直接调也打不了上�
 	assert.match(r.msg, /签证已过期/);
 	assert.equal(systemOf({ t: 'visa', op: 'ielts' }), 'visa');
 	assert.ok(SYSTEM_IDS.includes('visa'));
+});
+
+test('路线起点（v114 补）：现在的签证不在这条路线的起点里，一律「不能申请这一类」', () => {
+	let checked = 0;
+	const seen = new Set<string>();
+	for (const k of VISA_KINDS) {
+		// 条件给足（学历、雅思、经验、担保天数）：被拒只能是因为起点不对
+		const s = make({ clock: at(10, 95) }, { kind: k.id, until: k.id === 'expired' ? 0 : k.id === 'pr' || k.id === 'none' ? -1 : 9999, degree: 'bachelor', course: null, ielts: 8, exp: 5 * Y, occ: 'it-support', sponsor: { career: 'barista', days: 3 * Y } });
+		const now = visaKindNow(s);
+		for (const r of VISA_ROUTES) {
+			if (r.from.includes(now)) continue;
+			assert.match(routeUnmet(s, WA, r.id) ?? '', /不能申请这一类/, `${now} → ${r.id}`);
+			assert.equal(applyVisa(s, WA, r.id).ok, false, `${now} → ${r.id} 申请不了`);
+			seen.add(`${now}>${r.id}`);
+			checked++;
+		}
+	}
+	assert.ok(checked >= 20, `只查到 ${checked} 组`);
+	for (const must of ['regional>state', 'regional>skilled', 'pr>regionalPr', 'student>ens', 'student>regionalPr']) assert.ok(seen.has(must), `没覆盖 ${must}`);
+});
+
+test('及格线和 186 年龄上限（v114 补）：打分 60 被拒、65 通过；186 在 44 岁通过、45 岁被拒', () => {
+	const pts = (exp: number) => graduate({}, { ielts: 6, exp, occ: 'it-support', age0: 40 - Math.floor(95 / Y) });
+	assert.equal(visaPoints(pts(Y), 'state').total, 60);
+	assert.match(routeUnmet(pts(Y), WA, 'state')!, new RegExp(`打分 60，要 ${R.points.pass} 分`));
+	assert.equal(visaPoints(pts(3 * Y), 'state').total, 65);
+	assert.equal(routeUnmet(pts(3 * Y), WA, 'state'), undefined, '刚好及格');
+	const ens = (age: number) => make({ clock: at(10, 95) }, { kind: 'sponsored', until: 9999, ielts: 8, sponsor: { career: 'barista', days: R.ens.sponsorYears * Y }, age0: age - Math.floor(95 / Y) });
+	assert.equal(visaKindNow(ens(44)), 'sponsored');
+	assert.equal(visaAge(ens(44)), 44);
+	assert.equal(routeUnmet(ens(44), WA, 'ens'), undefined, '44 岁还行');
+	assert.match(routeUnmet(ens(45), WA, 'ens')!, new RegExp(`${R.ens.maxAge} 岁以下`));
+});
+
+// ---------- v120：转签证前提醒在读课程会作废 ----------
+
+test('转签提醒（v120）：在读时能申请的路线写明课程作废和还差几天；点不了的行、续读硕士、已毕业都不提醒', () => {
+	// 在读本科、IT 公司上班满 1 年清单经验、雅思够：雇主担保能申请，毕业生签证还不能
+	const end = 95;
+	const s = make({ loc: 'perth', clock: at(10, 90), job: { loc: 'perth', career: 'it-support', level: 1 } as never, visaExp: { 'it-support': 60 } }, { ielts: 6, exp: 60, occ: 'it-support', course: { end, award: 'bachelor' } });
+	const offers = visaOptions(s, WA);
+	const open = offers.filter((o) => !o.blocked);
+	assert.deepEqual(open.map((o) => o.route.id), ['sponsored'], '前提：这个状态下只有雇主担保能申请');
+	const note = courseLossNote(s, 'sponsored')!;
+	assert.equal(note, '现在申请会退学：在读的本科作废，拿不到学历（还差 5 天毕业）');
+	const marks: string[] = [];
+	const html = visaCardHtml(s, WA, (x) => { marks.push(String(x)); return escHtmlForTest(x); });
+	assert.ok(marks.includes(note), '提醒文字过 esc');
+	assert.equal(html.split('现在申请会退学').length - 1, open.length, '只有能申请的行有提醒，点不了的行没有');
+	const row = html.slice(html.indexOf('data-visa="sponsored"') - 600, html.indexOf('data-visa="sponsored"'));
+	assert.match(row, /<small><span class="warn-text">⚠️ 现在申请会退学/, '红字在雇主担保那一行；类名放在 small 里面的 span 上，直接放在 small 上会被 .row .body small 的灰色盖掉');
+
+	// 提醒说的是真的：申请之后课程没了，到了原定毕业日也没有学历
+	const r = applyAction(s, WA, { t: 'visa', op: 'apply', route: 'sponsored' });
+	assert.equal(r.ok, true);
+	assert.equal(r.state.visa.course, null);
+	assert.equal(r.state.visa.degree, 'none');
+	assert.ok(!r.state.certs.includes('bachelor'));
+
+	// 到了毕业日课程还挂着 = 毕业还没结算：这时申请照样清空（下面实测），所以照样提醒，并告诉玩家怎么避开
+	const due = { ...s, clock: at(10, end) };
+	assert.match(courseLossNote(due, 'sponsored')!, /今天毕业，还没结算；先做一件别的事再来申请/);
+	const lost = applyAction(due, WA, { t: 'visa', op: 'apply', route: 'sponsored' });
+	assert.equal(lost.ok, true);
+	assert.ok(lost.state.visa.course === null && lost.state.visa.degree === 'none' && !lost.state.certs.includes('bachelor'), '毕业日没结算就申请：学历真的没了');
+	// 本科已经另外读出来的人，签证课程清掉不少什么：不吓人
+	assert.equal(courseLossNote({ ...s, certs: [...s.certs, 'bachelor'] }, 'sponsored'), undefined);
+	assert.match(courseLossNote({ ...s, certs: [...s.certs, 'bachelor'], visa: { ...s.visa, course: { end, award: 'master' } } }, 'sponsored')!, /在读的硕士作废/, '硕士在读不受本科证书影响');
+	assert.match(courseLossNote({ ...s, clock: at(10, end - 1) }, 'sponsored')!, /还差 1 天毕业/);
+	assert.match(courseLossNote({ ...s, visa: { ...s.visa, course: { end, award: 'master' } } }, 'sponsored')!, /在读的硕士作废/);
+	const done = graduate({ loc: 'perth' }, { ielts: 7 });
+	assert.equal(courseLossNote(done, 'graduate'), undefined);
+	assert.doesNotMatch(visaCardHtml(done, WA), /现在申请会退学/, '已毕业的人看不到提醒');
 });

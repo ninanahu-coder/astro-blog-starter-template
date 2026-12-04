@@ -286,7 +286,8 @@ test('服务端：落盘的存档永远是规范形式（再校验一次不变�
 	assert.ok(saved.job.shifts <= 1e6, `班次 ${saved.job.shifts} 不越过上限`);
 	assert.deepEqual(sanitizeState(saved, locs, { fallbackLoc: WA.spawn, now: Date.now() }), saved, '落盘的存档再校验一次不变');
 	const { quotes, ...shown } = r.data.state;
-	assert.deepEqual({ ...shown, seed: saved.seed, marketSeed: saved.marketSeed }, saved, '响应和落盘一致（除了隐藏的种子、行情种子和附带的行情）');
+	assert.deepEqual({ ...shown, seed: saved.seed, marketSeed: saved.marketSeed, rngKey: saved.rngKey, rngDay: saved.rngDay, held: saved.held }, saved, '响应和落盘一致（除了隐藏的种子、行情种子、随机数密钥、寄存的 id 和附带的行情）');
+	assert.equal(r.data.state.rngKey, '', '随机数密钥不发给客户端');
 	assert.equal(r.data.state.marketSeed, 0, '行情种子不发给客户端');
 	assert.ok(quotes && Object.values(quotes).every((q) => Array.isArray(q) && q.length >= 1), '响应带着行情');
 	assert.equal(saved.quotes, undefined, '落盘的存档里没有行情');
@@ -739,9 +740,51 @@ test('送礼：撤回、拒绝、同时最多挂 3 件、挂单数不超过背�
 	w.data.set('save:' + A.id, rec);
 	const late = await w.call({ action: 'trade', op: 'accept', ...B, offer: s1.data.offers[0].id, rev: b0.rev });
 	assert.equal(late.data.ok, false);
-	assert.match(late.data.msg, /没有这件/);
+	assert.equal(late.data.msg, '对方现在给不了这件东西', '挂单人那边的原因不原样说给接单的人（v114）');
 	assert.equal(w.data.get('save:' + B.id).state.rev, b0.rev);
 	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 0, '作废的单子撤下');
+});
+
+test('接单失败（v114）：挂单人有事件没处理时，不把写给他的提示说给接单的人，单子也留着；处理完还能成交', async () => {
+	const w = makeWorld();
+	const { A, B, b0 } = await twoPlayers(w, 31, { snack: 1 });
+	const s1 = await w.call({ action: 'trade', op: 'gift', ...A, to: await peerHash(B.id), item: 'snack' });
+	const rec = w.data.get('save:' + A.id);
+	rec.state.pending = { eventId: 'rain-shelter' };
+	w.data.set('save:' + A.id, rec);
+	const busy = await w.call({ action: 'trade', op: 'accept', ...B, offer: s1.data.offers[0].id, rev: b0.rev });
+	assert.equal(busy.data.ok, false);
+	assert.equal(busy.data.msg, '对方现在给不了这件东西，稍后再试');
+	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 1, '单子还在');
+	const rec2 = w.data.get('save:' + A.id);
+	rec2.state.pending = null;
+	w.data.set('save:' + A.id, rec2);
+	assert.equal((await w.call({ action: 'trade', op: 'accept', ...B, offer: s1.data.offers[0].id, rev: b0.rev })).data.ok, true, '对方处理完事件后照常收下');
+});
+
+test('送礼（v114）：收件人走开后，留在原地的单子不占他「最多 3 份待收」的名额', async () => {
+	const w = makeWorld();
+	const { A, B, b0 } = await twoPlayers(w, 32, { water: 5 });
+	await w.call({ action: 'get', ...B });
+	const toB = await peerHash(B.id);
+	for (let i = 0; i < 3; i++) assert.ok((await w.call({ action: 'trade', op: 'gift', ...A, to: toB, item: 'water' })).data.ok);
+	const D = { id: 'trade-also-32', key: 'd'.repeat(24) };
+	const d0 = (await w.call({ action: 'create', ...D, profile })).data.state;
+	assert.ok((await w.call({ action: 'act', ...D, rev: d0.rev, act: { t: 'travel', to: 'fremantle', mode: 'road' } })).data.ok);
+	const recD = w.data.get('save:' + D.id);
+	recD.state.inventory = { water: 2 };
+	recD.state.pending = null; // 路上可能碰到事件：这里只测名额
+	w.data.set('save:' + D.id, recD);
+	assert.ok((await w.call({ action: 'act', ...B, rev: b0.rev, act: { t: 'travel', to: 'fremantle', mode: 'road' } })).data.ok);
+	const recB = w.data.get('save:' + B.id);
+	recB.state.pending = null;
+	w.data.set('save:' + B.id, recB);
+	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 0, '走开后看不到原地的单子');
+	const sent = await w.call({ action: 'trade', op: 'gift', ...D, to: toB, item: 'water' });
+	assert.ok(sent.data.ok, sent.data.msg);
+	// 面交换物的名额同样只数当前地点
+	const swap = await w.call({ action: 'trade', op: 'swap', ...D, to: toB, give: { items: [{ item: 'water', n: 1 }] }, want: { items: [{ item: 'water', n: 1 }] } });
+	assert.ok(swap.data.ok, swap.data.msg);
 });
 
 test('送礼：收下和撤回同时到，只有一个生效', async () => {
@@ -1148,4 +1191,26 @@ test('南澳（第 9 批审查问题 6）：双方都在南澳时，共同事件
 		assert.equal(st.loc, 'adelaide', `${id} 还在阿德莱德`);
 		assert.equal(st.region, 'sa');
 	}
+});
+
+test('二手摊接单失败（v114）：摊主没货了摊子收掉，摊主只是有事件没处理摊子留着；都不把写给摊主的提示说给买家', async () => {
+	const w = makeWorld();
+	const { A, B, b0 } = await twoPlayers(w, 33, { firstaid: 2 });
+	const up = await w.call({ action: 'trade', op: 'sale', ...A, item: 'firstaid', price: 40 });
+	assert.ok(up.data.ok, up.data.msg);
+	const lot = up.data.offers[0].id;
+	const recB = w.data.get('save:' + B.id);
+	recB.state.cash = 500;
+	w.data.set('save:' + B.id, recB);
+	const setA = (f: (st: any) => void) => { const rec = w.data.get('save:' + A.id); f(rec.state); w.data.set('save:' + A.id, rec); };
+	setA((st) => { st.pending = { eventId: 'rain-shelter' }; });
+	const busy = await w.call({ action: 'trade', op: 'accept', ...B, offer: lot, rev: b0.rev });
+	assert.equal(busy.data.ok, false);
+	assert.equal(busy.data.msg, '摊主现在卖不了这件东西，稍后再试');
+	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 1, '摊子还在');
+	setA((st) => { st.pending = null; delete st.inventory.firstaid; });
+	const gone = await w.call({ action: 'trade', op: 'accept', ...B, offer: lot, rev: b0.rev });
+	assert.equal(gone.data.msg, '摊主现在卖不了这件东西，这个摊收了');
+	assert.equal((await w.call({ action: 'trade', op: 'list', ...B })).data.offers.length, 0, '摊子收了');
+	assert.equal(w.data.get('save:' + B.id).state.cash, 500, '买家没花钱');
 });

@@ -12,6 +12,7 @@ import { vehicleDuty } from '../../src/game/core/finance.ts';
 import { dayOf } from '../../src/game/core/time.ts';
 import { weatherOn } from '../../src/game/core/weather.ts';
 import { BOND_WEEKS, HOMES } from '../../src/game/data/housing.ts';
+import { homeAllowsPet } from '../../src/game/data/pets.ts';
 import { DEPRECIATION, VEHICLES } from '../../src/game/data/vehicles.ts';
 import { WEATHERS } from '../../src/game/data/weather.ts';
 import { WA, WORLD } from '../../src/game/data/wa.ts';
@@ -31,6 +32,17 @@ const make = (over: Partial<PlayerState> = {}): PlayerState => ({
 });
 const home = (id: string) => HOMES.find((h) => h.id === id)!;
 const locs = new Set(WORLD.locations.map((l) => l.id));
+
+test('第二十四轮：卡尔古利可租一居室，库伯佩迪和黑德兰港的住房阶梯不变', () => {
+	const ids = (loc: string) => homesAt(make({ loc, cash: 5000, clock: at(9) }), WORLD).map((o) => o.home.id);
+	assert.ok(ids('kalgoorlie').includes('flat'));
+	assert.ok(!ids('coober-pedy').includes('flat'));
+	assert.ok(ids('coober-pedy').includes('dugout'));
+	assert.ok(!ids('port-hedland').includes('flat'), '黑德兰港没有 gold 标签，住房阶梯不变');
+	const mining = WORLD.locations.filter((l) => l.kind === 'mining' && ids(l.id).includes('flat')).map((l) => l.id);
+	assert.deepEqual(mining, ['kalgoorlie']);
+	assert.ok(homeAllowsPet('flat', 'dog') && homeAllowsPet('flat', 'cat'), '卡尔古利新开放的 flat 沿用猫狗规则');
+});
 
 // ---------- 过户印花税 ----------
 test('过户印花税：西澳按 2.75% / 滑动费率 / 6.5% 三档', () => {
@@ -104,7 +116,7 @@ test('卖车、折抵、净资产都按现在的里程算', () => {
 
 // ---------- 租房押金 ----------
 test('押金：周租 × BOND_WEEKS，房车营地免押金', () => {
-	assert.equal(bondFor(home('room')), 160 * BOND_WEEKS);
+	assert.equal(bondFor(home('room')), 120 * BOND_WEEKS);
 	assert.equal(bondFor(home('campground')), 0);
 	for (const h of HOMES) assert.ok(bondFor(h) <= h.rentWeek * 4, `${h.id} 不超过真实上限 4 周`);
 });
@@ -113,32 +125,32 @@ test('租房先付首期 + 押金；押金搬走全退、算进净资产', () =>
 	const s = make({ cash: 1000, clock: at(9) });
 	const r = rentHome(s, WA, 'room');
 	assert.ok(r.ok);
-	assert.equal(r.state.home!.bond, 320);
-	assert.equal(r.state.cash, 1000 - 160 - 320);
-	assert.match(r.msg, /押金 \$320/);
-	assert.equal(netWorth(r.state), r.state.cash + 320, '押金是自己的钱');
+	assert.equal(r.state.home!.bond, 240);
+	assert.equal(r.state.cash, 1000 - 120 - 240);
+	assert.match(r.msg, /押金 \$240/);
+	assert.equal(netWorth(r.state), r.state.cash + 240, '押金是自己的钱');
 	const left = leaveHome(r.state);
-	assert.equal(left.state.cash, r.state.cash + 320);
-	assert.match(left.msg, /押金退回 \$320/);
+	assert.equal(left.state.cash, r.state.cash + 240);
+	assert.match(left.msg, /押金退回 \$240/);
 	assert.equal(s.home, null, '入参没被改');
 });
 
 test('钱够首期不够押金：租不了；换房时旧押金先退回再算', () => {
 	const poor = make({ cash: 300, clock: at(9) });
 	const room = homesAt(poor, WA).find((o) => o.home.id === 'room')!;
-	assert.match(room.blocked!, /押金 \$320/);
+	assert.match(room.blocked!, /押金 \$240/);
 	assert.equal(rentHome(poor, WA, 'room').ok, false);
-	// 已经住合租（押金 $320），手头 $300：换一居室要首期 320 + 押金 640 − 退回 320 = 640，仍不够
-	const housed = rentHome(make({ cash: 780, clock: at(9) }), WA, 'room').state;
+	// 已经住合租（押金 $240），手头 $300：换一居室要首期 320 + 押金 640 − 退回 240 = 720，仍不够
+	const housed = rentHome(make({ cash: 660, clock: at(9) }), WA, 'room').state;
 	assert.equal(housed.cash, 300);
-	assert.equal(moveInCost(housed, home('flat')), 320 + 640 - 320);
+	assert.equal(moveInCost(housed, home('flat')), 320 + 640 - 240);
 	assert.ok(homesAt(housed, WA).find((o) => o.home.id === 'flat')!.blocked);
-	const richer = { ...housed, cash: 640 };
+	const richer = { ...housed, cash: 720 };
 	const moved = rentHome(richer, WA, 'flat');
 	assert.ok(moved.ok, moved.msg);
 	assert.equal(moved.state.cash, 0, '旧押金退回后正好付清');
 	assert.equal(moved.state.home!.bond, 640);
-	assert.match(moved.msg, /旧住处押金退回 \$320/);
+	assert.match(moved.msg, /旧住处押金退回 \$240/);
 });
 
 test('付不起房租被收房：押金先抵一周房租，剩下的退回', () => {
@@ -155,16 +167,16 @@ test('搬进自己的房子：租房押金退回；自有房没有押金', () =>
 	const before = s.cash;
 	const r = moveIntoProperty(s, 'perth-apartment');
 	assert.ok(r.ok);
-	assert.equal(r.state.cash, before + 320);
+	assert.equal(r.state.cash, before + 240);
 	assert.equal(r.state.home!.bond, undefined);
-	assert.match(r.msg, /押金退回 \$320/);
+	assert.match(r.msg, /押金退回 \$240/);
 });
 
 test('存档清洗：押金钳到这种房型的上限，自有房去掉押金，旧存档按 0', () => {
 	const base = rentHome(make({ cash: 1000, clock: at(9) }), WA, 'room').state;
 	const clean = (h: unknown, extra: object = {}) => sanitizeState({ ...base, ...extra, home: h }, locs)!.home;
-	assert.equal(clean({ ...base.home, bond: 320 })!.bond, 320);
-	assert.equal(clean({ ...base.home, bond: 99999 })!.bond, 320, '不超过 2 周房租');
+	assert.equal(clean({ ...base.home, bond: 240 })!.bond, 240);
+	assert.equal(clean({ ...base.home, bond: 99999 })!.bond, 320, '不超过 2 周房租（降过租的按以前最高的 $160 算，旧存档的押金不砍）');
 	assert.equal(clean({ ...base.home, bond: -5 })!.bond, undefined);
 	assert.equal(clean({ ...base.home, bond: 'x' })!.bond, undefined);
 	assert.equal(clean({ type: 'room', loc: 'perth', furniture: {} })!.bond, undefined, '旧存档没有押金');

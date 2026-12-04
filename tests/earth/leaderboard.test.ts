@@ -606,3 +606,42 @@ test('页面：切榜时旧请求的结果作废并重拉；上榜提示盖着�
 	assert.match(src, /paint\(modal, lbAskHtml\(\)\)/);
 	assert.ok(!/setHtml\(modal, lbAskHtml\(\)\)/.test(src));
 });
+
+// 第十轮平衡定口径：身家榜 = netWorth（持仓按卖出到手价，扣全部欠银行的钱），不拆现金榜、不给持仓再打折
+test('身家榜口径：等于净资产，含理财到手价，扣信用卡和贷款', async () => {
+	const { netWorth } = await import('../../src/game/core/engine.ts');
+	const { holdingsValue } = await import('../../src/game/core/market.ts');
+	const { buyAsset } = await import('../../src/game/core/invest.ts');
+	const b0 = base();
+	const s = buyAsset({ ...b0, cash: 3000 }, WA, 'emu-coin', 1000).state;
+	assert.ok(holdingsValue(s) > 0);
+	assert.equal(lbStats(s).worth, Math.round(netWorth(s)));
+	assert.ok(Math.abs(lbStats(s).worth - lbStats({ ...s, holdings: {} }).worth - holdingsValue(s)) <= 1, '持仓按卖出到手价计入');
+	const owed = structuredClone(s);
+	owed.bank.card = { limit: 500, bal: 120, missed: 0 };
+	owed.bank.loans.push({ kind: 'personal', bal: 300, pay: 10, rate: 0.003, missed: 0 });
+	assert.equal(lbStats(s).worth - lbStats(owed).worth, 420, '扣欠银行的钱');
+});
+
+test('榜单身家（soc4）：交易所替玩家保管的现金（邮箱 + 领先出价）加进身家；不传就是 netWorth', async () => {
+	const { parkedCash } = await import('../../src/game/core/exchange.ts');
+	const s = base();
+	const w0 = lbStats(s).worth;
+	assert.equal(lbStats(s, 150).worth, w0 + 150);
+	assert.equal(lbStats(s, 150.4).worth, w0 + 150, '取整');
+	assert.equal(lbStats(s, -50).worth, w0, '负数不扣');
+	assert.equal(lbStats(s, NaN).worth, w0);
+	assert.equal(lbStats(s, Infinity).worth, w0);
+	const e = lbEntry(s, 1000, undefined, undefined, 150);
+	assert.equal(e.worth, w0 + 150);
+	assert.equal(e.stats.worth, w0 + 150);
+	assert.equal(lbEntry(s, 1000).worth, w0);
+	// parkedCash：邮箱只算现金（带物品的信 cash 是 0）；拍品只算我领先的
+	const mail = (cash: number, item: string | null) => ({ id: 'm' + cash + item, cash, item, n: item ? 1 : 0, text: '', at: 0 });
+	const lot = (bidder: string | null, bid: number) => ({ id: 'l' + bidder + bid, bidder, bid }) as never;
+	assert.equal(parkedCash('me', [], []), 0);
+	assert.equal(parkedCash('me', [mail(120, null), mail(0, 'swag'), mail(30, null)], []), 150);
+	assert.equal(parkedCash('me', [mail(NaN, null), mail(-5, null), mail(10, null)], []), 10, '坏数据不计');
+	assert.equal(parkedCash('me', [], [lot('me', 200), lot('other', 500), lot(null, 0), lot('me', 0), lot('me', NaN)]), 200);
+	assert.equal(parkedCash('me', [mail(40, null)], new Map([['a', lot('me', 60)]]).values()), 100);
+});

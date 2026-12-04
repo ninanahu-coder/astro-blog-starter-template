@@ -40,8 +40,11 @@ export const MOODLETS: MoodletDef[] = [
 	{ id: 'home-cooked', name: '吃上了自己做的饭', icon: '🍳', value: 5, hours: 8 },
 	{ id: 'taste-of-home', name: '家乡的味道', icon: '🥢', value: 6, hours: 12, relieves: ['homesick'] },
 	{ id: 'hosted', name: '请朋友吃了顿饭', icon: '🍽️', value: 8, hours: 24, relieves: ['lonely'] },
+	{ id: 'flat-harmony', name: '室友相处融洽', icon: '🏠', value: 5, hours: 24, relieves: ['lonely'] }, // 室友系统；合并 main 后：和室友处得好能缓解孤单（待平衡）
+	{ id: 'trip-glow', name: '旅行回来', icon: '🧳', value: 8, hours: 48, relieves: ['stressed'] }, // 第 43 批：跨州旅行回来；合并 main 后：出去玩一趟能缓解压力（待平衡）
+	{ id: 'family-time', name: '见到了家人', icon: '🏮', value: 12, hours: 96, relieves: ['homesick', 'lonely'] }, // 第 43 批：回国探亲回来；合并 main 后：见到家人缓解想家和孤单（待平衡）
 	// 负面
-	{ id: 'rough-night', name: '没睡好', icon: '🥱', value: -2, hours: 8 }, // 第七轮起露营改给 camp-calm；保留定义，旧存档里的状态照常显示到过期
+	{ id: 'rough-night', name: '没睡好', icon: '🥱', value: -2, hours: 8 }, // 第七轮起露营改给 camp-calm；时间和睡眠（v89）起睡眠质量低于 0.75 的一觉会挂它（白天睡、城里露营等）
 	{ id: 'camp-calm', name: '星空下醒来', icon: '🌌', value: 10, hours: 24, relieves: ['stressed'] }, // 露营专属（第七轮平衡：替代「没睡好」，托住穷角色的心情）
 	{ id: 'gift-awkward', name: '送错了礼物', icon: '😅', value: -3, hours: 6 },
 	{ id: 'sore', name: '肌肉酸痛', icon: '🦵', value: -3, hours: 12 },
@@ -49,6 +52,7 @@ export const MOODLETS: MoodletDef[] = [
 	{ id: 'in-trouble', name: '惹上了麻烦', icon: '😬', value: -6, hours: 24 },
 	{ id: 'sick-mild', name: '身体不太舒服', icon: '🤧', value: -5, hours: 96 }, // 感冒、扭伤（第 1 版健康系统，待平衡）；时长跟病程走，见 core/health.ts
 	{ id: 'sick-bad', name: '病得难受', icon: '🤒', value: -10, hours: 120 }, // 流感、肠胃炎、热衰竭（待平衡）
+	{ id: 'sleep-debt', name: '熬夜没缓过来', icon: '🫠', value: -5, hours: 12 }, // 第 43 批：醒来时睡眠债还多（待平衡）
 	{ id: 'collapsed', name: '刚从医院出来', icon: '🏥', value: -12, hours: 48 },
 	{ id: 'evicted', name: '被赶出了家门', icon: '📦', value: -15, hours: 72 },
 	// 第 43 批：心事（每个游戏日按 data/mind.ts 的条件结算一次，见 core/mind.ts），待平衡
@@ -56,7 +60,15 @@ export const MOODLETS: MoodletDef[] = [
 	{ id: 'homesick', name: '想家', icon: '🌙', value: -5, hours: 24 },
 	{ id: 'stressed', name: '压力有点大', icon: '😣', value: -5, hours: 24 },
 	{ id: 'scammed', name: '被骗租了', icon: '🪤', value: -10, hours: 48 }, // 租房市场（待平衡）
+	{ id: 'debt-collection', name: '被催收', icon: '📞', value: -6, hours: 168 }, // 银行欠款违约后每周刷新（banking.md，待平衡）
+	// 室友系统（数值待平衡）
+	{ id: 'flat-noisy', name: '被室友吵到了', icon: '🔊', value: -4, hours: 10 },
+	{ id: 'flat-annoyed', name: '有点憋屈', icon: '😤', value: -2, hours: 8 },
+	{ id: 'flat-messy', name: '家里乱糟糟', icon: '🧺', value: -4, hours: 12 },
+	{ id: 'jetlag', name: '倒时差', icon: '🥴', value: -4, hours: 24 }, // 第 43 批：时差 ≥ 2 小时的旅行回来（待平衡）
 ];
 
 /** 存档里最多保留的状态数 */
 export const MOODLET_MAX = 12;
+/** 「乔迁之喜」（租房签约）和「家里多了一位成员」（领养）各自两次之间至少隔这么多天（v115）：以前每次签约、每次领养都给，换着租、领了送走再领可以一直续 */
+export const JOY_COOLDOWN_DAYS = 14;

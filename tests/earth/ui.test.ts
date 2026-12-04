@@ -12,6 +12,7 @@ import { test } from 'node:test';
 import { build } from 'esbuild';
 import { EarthWorld } from '../../src/game/server/world.ts';
 import { WA, WORLD } from '../../src/game/data/wa.ts';
+import { achievements, achReward } from '../../src/game/core/achievements.ts';
 import { SEASON_DAYS } from '../../src/game/core/time.ts';
 import { weatherOn } from '../../src/game/core/weather.ts';
 import { npcsAt } from '../../src/game/core/engine.ts';
@@ -117,9 +118,9 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 	// 让「下一步」有明确的建议：服务端存档的饱食改低
 	const rec = data.get('save:' + cred.id) as any;
 	rec.state.needs.hunger = 15;
-	// 租着合租房间、现金只有 $120、明天周结算：今天页应该出预警
+	// 租着合租房间、现金只有 $80、明天周结算：今天页应该出预警
 	rec.state.home = { type: 'room', loc: rec.state.loc, furniture: {} };
-	rec.state.cash = 120;
+	rec.state.cash = 80; // 第十一轮合租 $120：要比一周房租少
 	rec.state.nextWeek = Math.floor(rec.state.clock / 1440) + 1;
 	// 宠物（v31）：名字是玩家输入，存档里故意带 HTML，页面必须转义。寄养着：后面要坐船上罗特内斯特岛，带着宠物上不了岛
 	rec.state.pet = { kind: 'budgie', name: '<i>啾</i>', from: 'shelter', since: 0, bond: 40, fedDay: 0, playDay: -1, walkDay: -1, vetDay: 0, board: { loc: rec.state.loc, until: Math.floor(rec.state.clock / 1440) + 14 } };
@@ -205,8 +206,8 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		// 开局时页面先画本机缓存，再去服务端拉存档（上面把饱食、现金改了）：等本机缓存换成服务端那份再往下测（最多 2 秒）。
 		// 原来固定只等 50 毫秒，机器忙时偶尔还没拉到就断言，周结算预警那条会时好时坏（第 15 批 20 次重复测试里抓到）
 		const pulled = () => (JSON.parse(store.get('earth.save.v1') ?? 'null') as { cash?: number; needs?: { hunger?: number } } | null);
-		for (let i = 0; i < 100 && !(pulled()?.cash === 120 && pulled()?.needs?.hunger === 15); i++) await pause(20);
-		assert.equal(pulled()?.cash, 120, '开局没有拉到服务端存档');
+		for (let i = 0; i < 100 && !(pulled()?.cash === 80 && pulled()?.needs?.hunger === 15); i++) await pause(20);
+		assert.equal(pulled()?.cash, 80, '开局没有拉到服务端存档');
 		await idle();
 		// 旧角色：弹一次上榜提示，背后页面不可点；选「匿名上榜」后关掉并记到服务端
 		for (let i = 0; i < 100 && !el('modal').innerHTML.includes('lbask-title'); i++) await pause(20);
@@ -225,7 +226,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		// 开局：游戏页显示、创建页隐藏，五个标签
 		assert.equal(el('create').classList.contains('hidden'), true);
 		assert.equal(el('game').classList.contains('hidden'), false);
-		assert.equal(strip(el('tabs').innerHTML), '今天 出行 成长 社交 我');
+		assert.equal(strip(el('tabs').innerHTML).replace(/ \d+(?= |$)/g, ''), '今天 出行 成长 社交 我'); // 成长标签上可能带可领奖励的数字（v116）
 		assert.equal(el('map-wrap').classList.contains('hidden'), true, '今天页不显示地图');
 		assert.ok(rootClasses.contains('p-day') && !rootClasses.contains('p-night'), '开局 8 点是白天');
 		// 名字里的 HTML 被转义（服务端可能已清洗掉尖括号；无论如何不能原样出现）
@@ -241,7 +242,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		// 顶栏（草图样式）：时间小字 + 地点大标题 + 天气；一排现金、等级、心情
 		assert.match(el('hud').innerHTML, /<h1>[^<]+<\/h1>/, '今天页顶栏用地点做大标题');
 		assert.match(el('hud').innerHTML, /class="wx-pill/, '顶栏有天气');
-		assert.match(el('hud').innerHTML, /class="chip cash">\$120</, '顶栏有现金');
+		assert.match(el('hud').innerHTML, /class="chip cash">\$80</, '顶栏有现金');
 		// 今天页：下一步在最上面，然后是状态卡，最低的一项标「最缺」
 		// 主界面定稿（第 15 批）：需求环 → 下一步 → 心愿 → 快捷动作
 		assert.ok(panel().indexOf('<h3>状态</h3>') >= 0 && panel().indexOf('<h3>状态</h3>') < panel().indexOf('class="next"'), '需求环排在下一步前面');
@@ -259,9 +260,9 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		await click({ drawerClose: '' });
 		// 左上人物名牌：等级环，点了去成长页；右上现金和天气
 		assert.match(el('hud').innerHTML, /<button class="lv-plate" data-tab="grow" aria-label="Lv1 新来的，升级进度 \d+%，去成长页">/);
-		assert.match(el('hud').innerHTML, /<div class="scene-right"><span class="chip cash">\$120<\/span>/);
+		assert.match(el('hud').innerHTML, /<div class="scene-right"><span class="chip cash">\$80<\/span>/);
 		assert.match(panel(), /最缺/);
-		assert.match(panel(), /要付 \$160（房租 \$160），现在只有 \$120，还差 \$40/);
+		assert.match(panel(), /要付 \$120（房租 \$120），现在只有 \$80，还差 \$40/);
 		// 「下一步」：饱食最低 → 吃饭
 		const next = panel().match(/<div class="next">[\s\S]*?<\/div>/)?.[0] ?? '';
 		assert.match(next, /肚子有点饿了/);
@@ -307,8 +308,46 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 				assert.equal(Number(lvm![1]) + Number(lvm![2]), 10, '声望 + 还差 = 下一级门槛');
 				assert.equal(Number(lvm![3]), Math.round(Number(lvm![1]) * 10), '进度百分比按声望算');
 				assert.equal(lvm![3], lvm![4], '读屏文字和条宽一致');
-				for (const h of ['每日奖励', '成就 ', '收藏册 ', '天气相册 ', '野生动物图鉴 ', '鱼获 ', '见闻录 ', '足迹 ']) assert.ok(panel().includes(`<h3>${h}`), `成长页缺 ${h}`);
+				// 三个分页（v121）：资料 / 证件 / 收藏。等级卡三页都在；每张卡只在自己那一页
+				const PROFILE = ['任务', '每日奖励', '成就 ', '称号 '], SHELF = ['收藏 ', '爱好', '收集册', '收藏册 ', '天气相册 ', '野生动物图鉴 ', '鱼获 ', '见闻录 ', '足迹 '];
+				const segOf = (on: string) => new RegExp(`<div class="seg" role="tablist" aria-label="成长页的分页">${[['profile', '资料'], ['wallet', '证件'], ['shelf', '收藏']].map(([id, label]) => `<button role="tab" data-growtab="${id}" class="${id === on ? 'on' : ''}" aria-selected="${id === on}">${label}${id === 'profile' && on !== 'profile' && ready ? `<span class="new-tag">${ready}</span>` : ''}</button>`).join('')}</div>`);
+				// 可领的成就数：人在别的分页时标在「资料」那一格上；在资料页自己身上不标，别的格子从来不标
+				const ready = (panel().match(/data-claim="/g) ?? []).length;
+				assert.ok(ready > 0, '前提：这个角色有成就可领');
+				assert.match(panel(), segOf('profile'), '默认在资料页');
+				for (const h of PROFILE) assert.ok(panel().includes(`<h3>${h}`), `资料页缺 ${h}`);
+				for (const h of [...SHELF, '证件夹 ']) assert.ok(!panel().includes(`<h3>${h}`), `资料页不该有 ${h}`);
 				assert.ok(panel().indexOf('<h3>每日奖励') < panel().indexOf('<h3>成就 '), '每日奖励在成就前');
+				await click({ growtab: 'shelf' });
+				assert.match(panel(), segOf('shelf'));
+				assert.ok(panel().includes('<div class="card grow-head">'), '收藏页也有等级卡');
+				for (const h of SHELF) assert.ok(panel().includes(`<h3>${h}`), `收藏页缺 ${h}`);
+				for (const h of [...PROFILE, '证件夹 ']) assert.ok(!panel().includes(`<h3>${h}`), `收藏页不该有 ${h}`);
+				// 总览的合计 = 各格相加
+				const cells = [...panel().matchAll(/<span class="shelf-n">(\d+)\/(\d+)<\/span>/g)];
+				assert.equal(cells.length, 11, '体验 + 8 本收集册 + 见闻录 + 足迹');
+				const sum = /<h3>收藏 (\d+)\/(\d+)<\/h3>/.exec(panel())!;
+				assert.equal(Number(sum[1]), cells.reduce((n, c) => n + Number(c[1]), 0));
+				assert.equal(Number(sum[2]), cells.reduce((n, c) => n + Number(c[2]), 0));
+				await click({ growtab: 'wallet' });
+				assert.match(panel(), segOf('wallet'));
+				assert.match(panel(), /<h3>证件夹 \d+\/\d+<\/h3>/);
+				for (const h of [...PROFILE, ...SHELF]) assert.ok(!panel().includes(`<h3>${h}`), `证件页不该有 ${h}`);
+				await click({ growtab: 'nope' });
+				assert.match(panel(), segOf('wallet'), '不认识的分页名不理');
+				// 再点一次底部的成长标签：回到资料页
+				await click({ tab: 'grow' });
+				assert.match(panel(), segOf('profile'));
+				// 停在收藏页离开，再从别的页进来（底部标签、去成长页的目标）：都回到资料页，领奖按钮在那
+				await click({ growtab: 'shelf' });
+				await click({ tab: 'social' });
+				await click({ tab: 'grow' });
+				assert.match(panel(), segOf('profile'), '从别的页点成长标签：回资料页');
+				await click({ growtab: 'shelf' });
+				await click({ tab: 'social' });
+				await click({ goalGo: 'grow' });
+				assert.match(panel(), segOf('profile'), '点去成长页的目标：回资料页');
+				assert.match(el('tabs').innerHTML, /data-tab="grow" class="on"/);
 			}
 			if (t === 'me') for (const h of ['每日奖励', '成就 ', '收藏册 ', '足迹 ']) assert.ok(!panel().includes(`<h3>${h}`), `「我」页不该再有 ${h}`);
 		}
@@ -385,6 +424,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 
 		// 分享进度：没有系统分享时复制到剪贴板；只含展示信息，不含存档 id 和同步码
 		await click({ tab: 'grow' });
+		await click({ growtab: 'shelf' }); // 足迹和见闻录在收藏分页（v121）
 		// 足迹：全部地点；点一个没去过的地方跳到出行页并选中它
 		assert.match(panel(), new RegExp(`足迹 1/${WORLD.locations.length}<`));
 		assert.match(panel(), new RegExp(`<p class="trail-area">西澳大利亚 · 1/${WA.locations.length}</p>`), '足迹按区域分组');
@@ -401,7 +441,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		assert.doesNotMatch(panel(), /出发去布鲁姆/);
 		await click({ loc: 'fremantle' });
 		assert.match(panel(), /class="tile on" data-dmode="[a-z]+" data-dest="fremantle" aria-pressed="true"/);
-		assert.match(panel(), /路费后剩 \$\d+，1 天后周结算要付 \$160，会不够/);
+		assert.match(panel(), /路费后剩 \$\d+，1 天后周结算要付 \$120，会不够/);
 		assert.match(panel(), /data-go="fremantle" data-mode="[a-z]+">出发去弗里曼特尔/);
 		// 第 32 批：珀斯—弗里曼特尔多了 Transperth 火车，默认选最便宜的火车，长途巴士是另一个能点的方块（换走法在最后用卡尔古利测）
 		assert.match(panel(), /class="tile on" data-dmode="transit" data-dest="fremantle"/);
@@ -550,7 +590,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		winListeners.online?.({});
 		await pause(60);
 		// 出行到罗特尼斯岛（先到弗里曼特尔坐渡轮）：第一次抵达有事件，弹窗打开时锁住背后
-		// 开头为了测周结算预警把现金设成 $120：弗里曼特尔抽到的事件不固定，有的选项要花钱，剩下的不够坐渡轮去罗特尼斯岛。出发前补足
+		// 开头为了测周结算预警把现金设成 $80：弗里曼特尔抽到的事件不固定，有的选项要花钱，剩下的不够坐渡轮去罗特尼斯岛。出发前补足
 		const rich = data.get('save:' + cred.id) as any;
 		rich.state.cash = 2000;
 		rich.state.rev += 1;
@@ -640,16 +680,76 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		rc.state.dayMark = { day: today, at: today * 1440, cash: rc.state.cash, respect: rc.state.respect, places: Object.keys(rc.state.visited).length };
 		rc.state.yday = { day: today - 1, days: 1, from: (today - 1) * 1440 - 1, to: today * 1440, cash: -42, respect: 1, places: 2 };
 		rc.state.journal.push({ t: (today - 1) * 1440 + 600, text: '<i>在码头</i>看了一下午的船' });
+		// 成长单（v122）：昨天开始时体能少 1.5，今天开始时就是现在的样子
+		const snap = { day: today, skills: { ...rc.state.skills }, respect: rc.state.respect, pet: rc.state.pet ? { kind: rc.state.pet.kind, since: rc.state.pet.since, bond: rc.state.pet.bond } : null, job: rc.state.job ? { career: rc.state.job.career, level: rc.state.job.level } : null, certs: [...rc.state.certs] };
+		rc.state.growMark = snap;
+		rc.state.growPrev = { ...snap, day: today - 1, skills: { ...snap.skills, stamina: snap.skills.stamina - 1.5 } };
 		data.set('save:' + cred.id, rc);
 		docListeners.visibilitychange({});
-		for (let i = 0; i < 100 && !panel().includes('昨天回顾'); i++) { await pause(20); if (i % 10 === 9) await click({ tab: 'place' }); }
-		assert.match(panel(), new RegExp(`昨天回顾（第 ${today} 天）`));
-		assert.match(panel(), /现金 −\$42 · 声望 \+1 · 新去了 2 个地方/);
-		assert.match(panel(), /10:00<\/span> &lt;i&gt;在码头/, '日志带时间、转义');
-		await click({ recapClose: String(today - 1) });
-		assert.ok(!panel().includes('昨天回顾'), '点知道了后收起');
+		for (let i = 0; i < 100 && !panel().includes('昨天的成长单'); i++) { await pause(20); if (i % 10 === 9) await click({ tab: 'place' }); }
+		assert.match(panel(), new RegExp(`<div class="card recap receipt"><div class="guide-head"><h3>昨天的成长单（第 ${today} 天）</h3><button data-recap-close="${today - 1}">知道了</button>`));
+		const row = (tone: string, k: string, v: string) => new RegExp(`<li class="rc-row ${tone}"><span class="rc-k">${k}(<small>[^<]*</small>)?</span><span class="rc-v">${v}</span></li>`);
+		assert.match(panel(), row('down', '现金', '−\\$42'));
+		assert.match(panel(), row('up', '声望', '\\+1'));
+		assert.match(panel(), row('up', '新去的地方', '\\+2'));
+		assert.match(panel(), /<h4 class="rc-group">能力<\/h4><ul class="rc-list"><li class="rc-row (up|gold)"><span class="rc-k">体能<small>到 [\d.]+[^<]*<\/small><\/span><span class="rc-v">\+1\.5<\/span><\/li><\/ul>/, '存档里两份快照的差写成一行');
+		assert.match(panel(), /<p class="rc-total on">合计 2 项有长进<\/p>/, '声望和体能');
+		assert.match(panel(), /<details class="rc-log"><summary>那天记下的事 · \d+ 条<\/summary><ul class="recap-log">[\s\S]*10:00<\/span> &lt;i&gt;在码头/, '日志收在折叠里，带时间、转义');
+		// 成长页资料分页、任务卡下面：今天到现在（同一张收据，没有「知道了」）
+		await click({ tab: 'grow' });
+		assert.match(panel(), new RegExp(`<div class="card receipt"><h3>今天到现在（第 ${today + 1} 天）</h3><ul class="rc-list"><li class="rc-row flat"><span class="rc-k">现金</span><span class="rc-v">没变</span></li></ul><p class="rc-total">这段日子没有记到长进。</p><p class="muted">过了午夜`));
+		await click({ growtab: 'shelf' });
+		assert.ok(!panel().includes('今天到现在'), '只在资料分页');
+		await click({ tab: 'place' });
+		/** 把服务端的存档改一下，等页面同步回来、面板里出现 want */
+		const resync = async (edit: (st: any) => void, want: RegExp, tabId = 'place') => {
+			const cur = data.get('save:' + cred.id) as any;
+			edit(cur.state);
+			cur.state.rev += 1;
+			data.set('save:' + cred.id, cur);
+			docListeners.visibilitychange({});
+			await click({ tab: tabId });
+			for (let i = 0; i < 100 && !want.test(panel()); i++) { await pause(20); if (i % 10 === 9) await click({ tab: tabId }); }
+			assert.match(panel(), want);
+		};
+		// 今天真的有变化：今天开始时现金少 30、声望少 2、体能少 0.8、少去一个地方 —— 卡上是加号，不是反过来
+		await resync((st) => {
+			st.dayMark = { ...st.dayMark, cash: st.cash - 30, respect: st.respect - 2, places: st.dayMark.places - 1 };
+			st.growMark = { ...snap, skills: { ...snap.skills, stamina: snap.skills.stamina - 0.8 } };
+		}, /今天到现在[\s\S]*?<span class="rc-k">现金<\/span><span class="rc-v">\+\$30<\/span>/, 'grow');
+		const todayCard = panel().match(/<div class="card receipt"><h3>今天到现在[\s\S]*?<p class="muted">过了午夜/)![0];
+		assert.match(todayCard, row('up', '现金', '\\+\\$30'));
+		assert.match(todayCard, row('up', '声望', '\\+2'));
+		assert.match(todayCard, row('up', '新去的地方', '\\+1'));
+		assert.match(todayCard, row('(up|gold)', '体能', '\\+0\\.8'));
+		assert.match(todayCard, /合计 2 项有长进/);
+		assert.ok(!todayCard.includes('只从这次更新之后记起'));
+		// 今天的快照是半路补记的：合计后面多一句说明
+		await resync((st) => { st.growMark = { ...st.growMark, part: true }; }, /能力、宠物和台阶今天只从这次更新之后记起，明天起是整天的。/, 'grow');
+		// 昨天的起点是半路补记的（更新后的第一张）：只有现金、声望、地方三行，写明明细从今天起记
+		await resync((st) => { st.growPrev = { ...st.growPrev, part: true }; }, /明细从今天开始记/);
+		let recap = panel().match(/<div class="card recap receipt">[\s\S]*?<\/div>\s*<\/div>/)![0];
+		assert.ok(!recap.includes('rc-group') && !recap.includes('体能') && !recap.includes('合计'), '不出明细和合计');
+		assert.match(recap, row('down', '现金', '−\\$42'));
+		// 上一段的快照对不上 yday 那天（存档清洗会丢掉它）：同样只有三行
+		await resync((st) => { st.growPrev = { ...st.growPrev, part: undefined, day: st.yday.day - 1 }; }, /明细从今天开始记/);
+		assert.ok(!panel().match(/<div class="card recap receipt">[\s\S]*?<\/div>\s*<\/div>/)![0].includes('rc-group'));
+		// 一个动作跨了好几天（把时钟再拨两天）：标题写过去几天，折叠写「那几天」
+		const T = today + 2;
+		await resync((st) => {
+			st.clock += 2880;
+			st.dayMark = { ...st.dayMark, day: T, at: T * 1440 };
+			st.yday = { ...st.yday, day: T - 3, days: 3, from: (T - 3) * 1440 - 1, to: T * 1440 };
+			st.growMark = { ...snap, day: T };
+			st.growPrev = { ...snap, day: T - 3, skills: { ...snap.skills, stamina: snap.skills.stamina - 1.5 } };
+		}, new RegExp(`<h3>过去 3 天的成长单（第 ${T - 2}–${T} 天）</h3><button data-recap-close="${T - 3}">`));
+		recap = panel().match(/<div class="card recap receipt">[\s\S]*?<\/div>\s*<\/div>/)![0];
+		assert.match(recap, /<summary>那几天记下的事 · \d+ 条<\/summary>/);
+		assert.match(recap, row('(up|gold)', '体能', '\\+1\\.5'));
+		await click({ recapClose: String(T - 3) });
+		assert.ok(!panel().includes('的成长单'), '点知道了后收起');
 		// 附近页底部有留言板和输入框
-		assert.match((await placeAll()), /📝 留言板/);
+		assert.match((await placeAll()), /<h3><svg class="lu" aria-hidden="true" focusable="false"><use href="#lu-notebook-pen"\/><\/svg>留言板<\/h3>/);
 		assert.match((await placeAll()), /id="note-form"[\s\S]*maxlength="60"/);
 		// 夜里：根元素换成夜晚，出行页地图上有星星
 		assert.ok(rootClasses.contains('p-night') && !rootClasses.contains('p-day'), '夜里换成夜晚配色');
@@ -1520,7 +1620,7 @@ test('界面：新手引导（v36）——新角色先藏钓鱼等卡片并写�
 		},
 	});
 	assert.match(place, /<div class="later"><p><b>之后会出现<\/b>爱好（钓鱼、摄影、观鸟……）和星空（到第 2 天或去过第二个地方）/);
-	assert.doesNotMatch(place, /<h3>🎣 钓鱼/);
+	assert.doesNotMatch(place, /#lu-fish"\/><\/svg>钓鱼/);
 	assert.match(go, /<section class="slip" aria-labelledby="slip-go">/);
 	assert.match(go, /data-ob-tip="go" aria-label="关掉提示「出行：路费和时间出发前就写着」，以后不再出现">知道了/);
 	assert.deepEqual(a11yIssues(go), []);
@@ -1852,6 +1952,72 @@ test('界面：留言列表拉取失败（限流、同步码失效、断网）�
 	assert.ok(notes >= 1 && notes <= 3, `留言列表请求了 ${notes} 次`);
 });
 
+test('界面：落地清单（合并 main 后在「在这里」的抽屉里）——进度、现实流程和来源；点「办理」真的办好；开户直接在 main 的银行办', async () => {
+	const { world } = makeWorld();
+	const a = await makeChar(world, 'paper-card-a', '办事甲');
+	let place = '', before = '', after = '', bank = '';
+	await openWithHash('', a, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			place = el('panel').innerHTML;
+			await click({ drawer: 'papers' });
+			before = el('modal').innerHTML;
+			await click({ paper: 'phone' });
+			await click({ tab: 'place' });
+			await click({ drawer: 'papers' });
+			after = el('modal').innerHTML;
+			await click({ paper: 'bank' });
+			await click({ tab: 'place' });
+			await click({ drawer: 'papers' });
+			bank = el('modal').innerHTML;
+		},
+	});
+	assert.match(place, /data-drawer="papers"[^>]*>[\s\S]*?落地清单[\s\S]*?\d+\/\d+ 办好/, '抽屉摘要写进度');
+	assert.match(before, /🛂 落地清单<\/h3> <span class="muted">\d+\/\d+<\/span>/);
+	assert.match(before, /以官方为准：<a href="https:\/\/www\.acma\.gov\.au\/id-checks-prepaid-mobiles" target="_blank" rel="noopener">/);
+	assert.match(before, /data-paper="phone" >办理/);
+	assert.match(before, /data-paper="bank" >办理/, '开户不再要先办手机卡（main 的银行在手机上就能开）');
+	assert.match(before, /点「办理」就在「我 · 资产」的银行办/);
+	assert.match(after, /✅ 📱 办手机卡<small>已办好/);
+	assert.match(bank, /✅ 🏦 开银行户<small>已办好（「我 · 资产」的银行）/);
+	assert.match(before, /<b>在哪办：<\/b>「我 · 资产」的银行（点「办理」就在那边办，不花时间）/, '链接到 main 的行不写清单自己的地点和时间');
+	assert.doesNotMatch(before, /有银行网点的城镇/);
+	assert.deepEqual(a11yIssues(before), []);
+});
+
+test('界面：跨州旅行和回国探亲（第 43 批）——珀斯机场列出航线、票价出处、行李和请假提示；点了以后离开几天再回来', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'trip-ui-a', '旅行甲');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.cash = 5000;
+	rec.state.loc = 'perth';
+	rec.state.job = { career: 'barista', loc: 'perth', level: 0, shifts: 0, good: 0, lastDay: -1 };
+	data.set('save:' + a.cred.id, rec);
+	const clock0 = rec.state.clock;
+	let list = '', saved: any = null;
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'go' });
+			list = el('panel').innerHTML;
+			await click({ trip: 'sydney', days: '3' });
+			for (let i = 0; i < 100 && (data.get('save:' + a.cred.id) as any).state.clock === clock0; i++) await pause(20);
+			saved = (data.get('save:' + a.cred.id) as any).state;
+		},
+	});
+	assert.match(list, /🧳 跨州旅行和回国探亲/);
+	assert.match(list, /data-trip="home-cn" data-days="14"/);
+	assert.match(list, /南航 CZ320 直飞广州/);
+	assert.match(list, /票价出处：Google Flights/);
+	assert.match(list, /飞行约 7 小时 50 分/);
+	assert.match(list, /超过可保留工作的请假（今年还剩 9 天），工作会丢/, '14 天超过请假上限');
+	assert.match(list, /工作保留，不带薪（今年还剩 9 天，这趟用 [0-9]+ 天）/);
+	assert.match(list, /可保留工作的请假共 9 天，离开期间不发工资/);
+	assert.match(list, /别忘了：.*护照/);
+	assert.match(list, /🚗 三天自驾游建议/);
+	assert.equal(saved.clock, clock0 + 3 * 1440);
+	assert.equal(saved.inventory['souvenir-syd'], 1);
+	assert.equal(saved.loc, 'perth');
+});
 test('界面：体验改造 P1——今天页分三层，第 1 天不超过 6 张卡；商店、做事等收进底部抽屉，抽屉能开能关', async () => {
 	const { data, world } = makeWorld();
 	const a = await makeChar(world, 'ux-p1-a', '三层');
@@ -2127,4 +2293,442 @@ test('界面：画面设置（P3 复核）——跟随系统并且系统开了�
 	});
 	assert.match(html, /data-pref="visual" data-val="auto" class="on" aria-pressed="true">跟随系统/);
 	assert.match(html, /<p class="muted" style="margin-top:4px">系统开了省流量，按「省流量」：不放短片、不下真实地图/, '写明按哪一档、为什么');
+});
+
+test('界面：时间和睡眠（合并 main 后）——有工作时今天页有今日日程；住处抽屉里回家睡觉、补觉写着睡眠质量', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'sleep-ui-a', '作息');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'perth';
+	rec.state.cash = 500;
+	rec.state.job = { career: 'barista', loc: 'perth', level: 0, shifts: 0, good: 0, lastDay: -1 };
+	rec.state.home = { type: 'room', loc: 'perth', furniture: {} };
+	data.set('save:' + a.cred.id, rec);
+	let place = '', home = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			place = el('panel').innerHTML;
+			await click({ drawer: 'home' });
+			home = el('modal').innerHTML;
+		},
+	});
+	assert.match(place, /🗓️ 今日日程/);
+	assert.match(home, /data-home="sleep"/);
+	assert.match(home, /心情 \+\d+ · 睡眠质量 \d+%/, '回家睡觉一行写睡眠质量');
+	assert.match(home, /补觉：睡眠质量 \d+%/);
+	assert.match(home, /睡眠质量 \d+%[^<]*，精力最多回到上限 \d+/, '整觉写精力上限（第十轮）');
+	assert.doesNotMatch(home, /补觉：[^<]*精力最多回到上限/, '补觉不写上限');
+});
+
+test('界面：跨州旅行（合并 main 后）——带着没寄养的宠物，旅行按钮变灰并写原因', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'trip-ui-pet', '带狗');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.cash = 5000;
+	rec.state.loc = 'perth';
+	rec.state.pet = { kind: 'dog', name: '豆豆', from: 'shelter', since: 0, bond: 50, fedDay: 0, playDay: -1, walkDay: -1, vetDay: 0, board: null };
+	data.set('save:' + a.cred.id, rec);
+	let list = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'go' });
+			list = el('panel').innerHTML;
+		},
+	});
+	assert.match(list, /data-trip="sydney" data-days="3" disabled/);
+	assert.match(list, /豆豆不能随你坐飞机，先寄养/);
+});
+
+test('界面：落地清单（合并 main 后）——签证不带医保的角色，医保那一行只写说明、没有「办理」按钮', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'paper-card-bp', '背包');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.origin = 'backpacker';
+	rec.state.visa = { ...rec.state.visa, kind: 'none', until: -1 };
+	data.set('save:' + a.cred.id, rec);
+	let html = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ drawer: 'papers' });
+			html = el('modal').innerHTML;
+		},
+	});
+	assert.match(html, /ℹ️ 💳 登记 Medicare<small>你的签证不带 Medicare，看病全额自付/);
+	assert.doesNotMatch(html, /data-paper="medicare"/);
+});
+
+
+test('界面：成长看得见（v116）——毕业又升级：两张盖章卡排队，收下一张看下一张，Esc 也算收下；能力条有门槛刻度；学历、升职、宠物有进度条', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'grow-ui-a', '成长'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, {
+		loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99, certs: [], respect: 9.9, study: { 'english-class': { n: 9, day: 3 } },
+		needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 },
+		job: { career: 'barista', loc: 'perth', level: 0, shifts: 3, good: 2, lastDay: 4 },
+		home: { type: 'flat', loc: 'perth', furniture: {} },
+		pet: { kind: 'dog', name: '豆豆', from: 'shelter', since: 2, bond: 45, fedDay: 5, playDay: 4, walkDay: 4, vetDay: 2, board: null },
+	});
+	data.set('save:' + a.cred.id, rec);
+	let before = '', card1 = '', card2 = '', open1 = false, open2 = false, open3 = false, strip = '', me = '', assets = '', petDrawer = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el, doc }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ drawer: 'study' });
+			before = el('modal').innerHTML;
+			await click({ study: 'english-class' });
+			await pause(80);
+			card1 = el('modal').innerHTML;
+			open1 = !el('modal').classList.contains('hidden');
+			await click({ stampOk: 'one' });
+			card2 = el('modal').innerHTML;
+			open2 = !el('modal').classList.contains('hidden');
+			(doc as any).keydown({ key: 'Escape' });
+			await pause(20);
+			open3 = !el('modal').classList.contains('hidden') && /id="stamp-title"/.test(el('modal').innerHTML);
+			await click({ tab: 'place' });
+			strip = el('panel').innerHTML;
+			await click({ drawer: 'pet' });
+			petDrawer = el('modal').innerHTML;
+			await click({ tab: 'me' });
+			me = el('panel').innerHTML;
+			await click({ metab: 'assets' });
+			assets = el('panel').innerHTML;
+		},
+	});
+	assert.match(before, /role="progressbar" aria-label="上了 9\/10 次" aria-valuemin="0" aria-valuemax="10" aria-valuenow="9"/, '在读的学历有进度条');
+	assert.ok(open1, '毕业后弹出结算卡');
+	assert.match(card1, /<span class="ev-stamp fresh">升级<\/span>/, '第一张是升级');
+	assert.match(card1, /data-stamp-ok="all"[^>]*>全部收下（还有 1 张）/, '后面还排着一张');
+	assert.deepEqual(a11yIssues(card1), []);
+	assert.ok(open2, '收下一张，弹窗还开着');
+	assert.match(card2, /<span class="ev-stamp fresh">毕业<\/span>/, '第二张是毕业');
+	assert.ok(!card2.includes('data-stamp-ok="all"'), '最后一张没有「全部收下」');
+	assert.equal(open3, false, 'Esc 收下最后一张，结算卡关掉');
+	assert.match(strip, /class="pill gold">魅力 \+/, '能力涨了：烫金小签');
+	assert.match(petDrawer, /class="stage" role="progressbar" aria-label="好感 45\/100，熟悉了，离「很亲你」还差 15"/);
+	assert.match(me, /<div class="bar marked" role="progressbar" aria-label="游泳 \d+\/100，下一个门槛 \d+：/);
+	assert.match(me, /<i class="tick next" style="left:\d+%"/);
+	assert.match(me, /下一个：\d+ · [^<]+（还差 [\d.]+）/);
+	assert.deepEqual(a11yIssues(me), []);
+	assert.match(assets, /class="prog-3"/);
+	assert.match(assets, /role="progressbar" aria-label="上班 3\/8" aria-valuemin="0" aria-valuemax="8" aria-valuenow="3"/);
+	assert.match(assets, /aria-label="表现好 2\/5"/);
+	assert.deepEqual(a11yIssues(assets), []);
+});
+
+test('界面：成长看得见（v116）——当天第一次打开，每日奖励留在今天页顶部的日期戳里；有奖可领时成长标签带数字，全部领取一次领完、小签写合计', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'grow-ui-b', '戳戳'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	// 昨天领过：今天再打开，服务端发今天的奖励。有住处、身家过万：至少两项成就达成没领
+	Object.assign(rec.state, { daily: { day: rec.state.daily.day - 1, streak: 2 }, loc: 'perth', cash: 20000, home: { type: 'flat', loc: 'perth', furniture: {} } });
+	data.set('save:' + a.cred.id, rec);
+	const ready = achievements(rec.state, WORLD).filter((x) => x.done && !x.claimed);
+	assert.ok(ready.length >= 2, `前提：至少两项成就可领，实际 ${ready.length}`);
+	const prize = ready.reduce((sum, x) => sum + (achReward(x.def).respect ?? 0), 0);
+	assert.ok(prize >= 2 && Number.isInteger(prize), `前提：每项都给声望，合计是整数，实际 ${prize}`);
+	assert.ok(ready.every((x) => (achReward(x.def).respect ?? 0) < prize), '前提：合计比任何一项都多，才分得清合计和最后一项');
+	let first = '', closed = '', tabs0 = '', grow0 = '', grow1 = '', tabs1 = '', place = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await pause(60);
+			first = el('panel').innerHTML;
+			await click({ dailyOk: '1' });
+			closed = el('panel').innerHTML;
+			tabs0 = el('tabs').innerHTML;
+			await click({ tab: 'grow' });
+			grow0 = el('panel').innerHTML;
+			await click({ claimAll: '1' });
+			for (let i = 0; i < 80 && /data-claim="/.test(el('panel').innerHTML); i++) await pause(40);
+			await pause(80);
+			grow1 = el('panel').innerHTML;
+			tabs1 = el('tabs').innerHTML;
+			await click({ tab: 'place' });
+			place = el('panel').innerHTML;
+		},
+	});
+	assert.match(first, /class="card daily-strip"/, '今天页顶部有每日奖励那一行');
+	assert.match(first, /aria-label="连续登录这一轮 7 天里到了第 3 天"/);
+	assert.match(first, /<b>每日奖励[^<]*<\/b> · 明天接着来能领 \$\d+/);
+	assert.ok(first.indexOf('daily-strip') < first.indexOf('class="rings"'), '在状态环上面');
+	assert.deepEqual(a11yIssues(first), []);
+	assert.ok(!closed.includes('daily-strip'), '点了「知道了」就收起');
+	const badge = /data-tab="grow"[^>]*>.*?<span class="badge stamp" aria-label="(\d+) 项奖励可领">(\d+)<\/span>/.exec(tabs0);
+	assert.ok(badge, '有可领的成就，成长标签带数字');
+	assert.equal(Number(badge![1]), ready.length);
+	assert.equal(badge![2], badge![1]);
+	assert.equal((grow0.match(/data-claim="/g) ?? []).length, ready.length);
+	assert.match(grow0, new RegExp(`data-claim-all="1"[^>]*>全部领取（${ready.length} 项）`));
+	assert.ok(!/data-claim="/.test(grow1), '全部领取后没有还能领的');
+	assert.ok(!grow1.includes('data-claim-all'));
+	assert.ok(!/badge stamp/.test(tabs1), '成长标签上的数字消失');
+	assert.ok(place.includes(`领了 ${ready.length} 项成就奖励。`));
+	assert.ok(place.includes(`>声望 +${prize}<`), `小签写这一轮合计的声望 +${prize}`);
+});
+
+test('界面：最近的目标（v118）——第 2 天起今天页有三个目标；钉住一个，顶栏各页都有追踪条；点目标跳到做这件事的地方；再点松开', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'goal-ui-a', '目标'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, {
+		loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99,
+		needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 },
+		job: { career: 'barista', loc: 'perth', level: 0, shifts: 6, good: 4, lastDay: 4 },
+	});
+	data.set('save:' + a.cred.id, rec);
+	let place0 = '', hud0 = '', placePinned = '', hudPlace = '', hudMe = '', modalGo = '', modalOpen = false, hudOff = '', pinId = '', stored = '', trackGo = '', afterTrack = '', afterBad = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			place0 = el('panel').innerHTML;
+			hud0 = el('hud').innerHTML;
+			pinId = [...place0.matchAll(/data-goal-pin="([^"]+)"/g)][1]?.[1] ?? ''; // 第二行（第一行是主线）
+			await click({ goalPin: pinId });
+			placePinned = el('panel').innerHTML;
+			hudPlace = el('hud').innerHTML;
+			stored = (globalThis as any).localStorage.getItem('earth.goal.pin.v1') ?? '';
+			await click({ tab: 'me' });
+			await click({ metab: 'assets' }); // 先把「我」页切到别的子页：下面点追踪条要能切回概况
+			await click({ tab: 'social' });
+			hudMe = el('hud').innerHTML;
+			// 点追踪条：用它自己带的属性
+			const attrs = /<button class="goal-track" data-goal-go="([a-z]+)"(?: data-goal-metab="([a-z]+)")?(?: data-goal-drawer="([a-z]+)")?/.exec(hudMe)!;
+			trackGo = attrs.slice(1).map((x) => x ?? '').join('/');
+			await click({ goalGo: attrs[1], ...(attrs[2] ? { goalMetab: attrs[2] } : {}), ...(attrs[3] ? { goalDrawer: attrs[3] } : {}) });
+			afterTrack = el('panel').innerHTML;
+			await click({ goalGo: 'nowhere' });
+			afterBad = el('panel').innerHTML;
+			await click({ goalGo: 'place', goalDrawer: 'work' });
+			modalGo = el('modal').innerHTML;
+			modalOpen = !el('modal').classList.contains('hidden');
+			await click({ drawerClose: '' });
+			await click({ goalPin: pinId });
+			hudOff = el('hud').innerHTML;
+		},
+	});
+	assert.match(place0, /<div class="card goals"><h3>最近的目标<\/h3>/);
+	assert.equal((place0.match(/class="goal-main"/g) ?? []).length, 3, '三个目标');
+	assert.ok(place0.indexOf('class="next"') < place0.indexOf('card goals'), '在「下一步」下面');
+	assert.match(place0, /<span class="goal-tag">主线<\/span>/, '主线一定在');
+	assert.ok(pinId && !pinId.startsWith('story:'), `第二行是主线以外的目标：${pinId}`);
+	assert.deepEqual(a11yIssues(place0), []);
+	assert.ok(!hud0.includes('<button class="goal-track"'), '没钉住时顶栏没有追踪条');
+	assert.match(placePinned, new RegExp(`<div class="goal pinned">.*?data-goal-pin="${pinId}" aria-pressed="true"`));
+	assert.ok(placePinned.indexOf('goal pinned') < placePinned.indexOf('goal-tag">主线'), '钉住的排第一');
+	assert.match(hudPlace, /<button class="goal-track" data-goal-go="[a-z]+"[^>]* aria-label="[^"]+ \d+%，钉住的目标。/);
+	assert.equal(stored, `${a.cred.id}|${pinId}`, '记在本机，带着角色 id');
+	assert.match(hudMe, /<button class="goal-track"/, '别的页也显示');
+	assert.deepEqual(a11yIssues(hudMe), []);
+	// 第二行是能力目标（新角色最近的就是它）：追踪条带的是「我 · 概况」
+	assert.ok(pinId.startsWith('skill:'), `前提：钉的是能力目标，实际 ${pinId}`);
+	assert.equal(trackGo, 'me/overview/');
+	assert.match(afterTrack, /<h3>能力<\/h3>/, '点追踪条：到「我 · 概况」的能力卡');
+	assert.equal(afterBad, afterTrack, '不认识的页名：不动');
+	assert.ok(modalOpen, '带抽屉的目标：回到今天页并打开工作抽屉');
+	assert.match(modalGo, /id="drawer-title"/);
+	assert.ok(!hudOff.includes('<button class="goal-track"'), '再点一次松开');
+});
+
+test('界面：最近的目标（v118）——第 1 天不出目标卡（今天页最多 6 张卡）；钉住的目标达成后自动松开', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'goal-ui-b', '新人'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, { loc: 'perth', clock: 10 * 60, certs: [], study: { 'english-class': { n: 9, day: -1 } }, cash: 800, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 } });
+	data.set('save:' + a.cred.id, rec);
+	let day1 = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, { after: async ({ click, el }) => { await click({ tab: 'place' }); await click({ dailyOk: '1' }); day1 = el('panel').innerHTML; } });
+	assert.ok(!day1.includes('card goals'), '第 1 天没有目标卡');
+
+	const w2 = makeWorld();
+	const b = asVeteran(w2.data, await makeChar(w2.world, 'goal-ui-c', '毕业'));
+	const rec2 = w2.data.get('save:' + b.cred.id) as any;
+	Object.assign(rec2.state, {
+		loc: 'perth', clock: 5 * 1440 + 10 * 60, nextWeek: 99, certs: [], study: { 'english-class': { n: 9, day: 3 } }, cash: 800, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 },
+		home: { type: 'flat', loc: 'perth', furniture: {} },
+		pet: { kind: 'dog', name: '豆豆', from: 'shelter', since: 2, bond: 45, fedDay: 5, playDay: 4, walkDay: 4, vetDay: 2, board: null },
+	});
+	w2.data.set('save:' + b.cred.id, rec2);
+	let before = '', hudBefore = '', hudAfter = '', stored = 'x', toastDone = '', hudPet = '', hudGone = '', toastGone = '', storedGone = '', storedBad = '';
+	await openWithHash('', { cred: b.cred, state: rec2.state }, w2.world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			before = el('panel').innerHTML;
+			await click({ goalPin: 'study:english-class' });
+			hudBefore = el('hud').innerHTML;
+			await click({ study: 'english-class' });
+			await pause(80);
+			await click({ stampOk: 'all' });
+			await pause(700);
+			hudAfter = el('hud').innerHTML;
+			toastDone = el('toast').textContent;
+			stored = (globalThis as any).localStorage.getItem('earth.goal.pin.v1') ?? '';
+			// 再钉一个宠物的目标，然后把宠物送走：做不了了，只松开，不说「完成」
+			await click({ goalPin: 'pet:60' });
+			hudPet = el('hud').innerHTML;
+			await click({ pet: 'rehome' });
+			await pause(700);
+			hudGone = el('hud').innerHTML;
+			toastGone = el('toast').textContent;
+			storedGone = (globalThis as any).localStorage.getItem('earth.goal.pin.v1') ?? 'x';
+			// 钉一个不存在的目标：不认
+			await click({ goalPin: 'skill:nonsense:5' });
+			storedBad = (globalThis as any).localStorage.getItem('earth.goal.pin.v1') ?? 'x';
+		},
+	});
+	assert.match(before, /data-goal-pin="study:english-class"/, '在读的学历是候选目标');
+	assert.match(hudBefore, /<button class="goal-track"[^>]*aria-label="学业 读完英语强化班 90%，钉住的目标。还差 1 次课/);
+	assert.ok(!hudAfter.includes('<button class="goal-track"'), '毕业后追踪条消失');
+	assert.equal(stored, '', '本机的记录也清掉');
+	assert.match(toastDone, /钉住的目标完成了/, '真的毕业了：说完成');
+	assert.match(hudPet, /<button class="goal-track"[^>]*aria-label="陪伴 和豆豆到「很亲你」/);
+	assert.ok(!hudGone.includes('<button class="goal-track"'), '宠物送走后追踪条消失');
+	assert.match(toastGone, /现在做不了了，已经松开/, '没达成：不说完成');
+	assert.ok(!/完成了/.test(toastGone));
+	assert.equal(storedGone, '');
+	assert.equal(storedBad, '', '不存在的目标钉不上');
+});
+
+test('界面：地图路标（v121）——钉住的目标在别处做：出行页有一行字和小旗，点目标先去出行页选中那个地点；人到了就写「在这里就能做」', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'flag-ui-a', '路标'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, {
+		loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99,
+		needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 },
+		job: { career: 'barista', loc: 'fremantle', level: 0, shifts: 6, good: 4, lastDay: 4 },
+	});
+	data.set('save:' + a.cred.id, rec);
+	let go0 = '', map0 = '', goPinned = '', mapPinned = '', afterGoal = '', tabsGoal = '', afterStrip = '', goOff = '', mapOff = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ tab: 'go' });
+			go0 = el('panel').innerHTML;
+			map0 = el('map').innerHTML;
+			await click({ goalPin: 'promo:barista:1' });
+			goPinned = el('panel').innerHTML;
+			mapPinned = el('map').innerHTML;
+			// 从今天页点这个目标：按钮上带着地点，人不在那里 → 去出行页并选中它
+			await click({ tab: 'place' });
+			await click({ goalGo: 'go', goalLoc: 'fremantle' });
+			afterGoal = el('panel').innerHTML;
+			tabsGoal = el('tabs').innerHTML;
+			// 目的地卡片开着时不重复那一行；关掉卡片后再出现
+			await click({ loc: 'fremantle' });
+			afterStrip = el('panel').innerHTML;
+			// 不认识的地点、就是这里：都不改去出行页
+			await click({ goalGo: 'place', goalDrawer: 'work', goalLoc: 'nowhere' });
+			assert.match(el('tabs').innerHTML, /data-tab="place" class="on"/, '不认识的地点：照原来的去今天页');
+			await click({ drawerClose: '' });
+			await click({ goalGo: 'place', goalLoc: 'perth' });
+			assert.match(el('tabs').innerHTML, /data-tab="place" class="on"/, '人就在那里：留在今天页');
+			await click({ goalPin: 'promo:barista:1' });
+			await click({ tab: 'go' });
+			goOff = el('panel').innerHTML;
+			mapOff = el('map').innerHTML;
+		},
+	});
+	assert.ok(!go0.includes('class="goal-flag"') && !map0.includes('class="flag"'), '没钉住：没有路标');
+	assert.match(goPinned, /^<div class="seg"[\s\S]*?<\/div><button class="goal-flag" data-loc="fremantle"><span aria-hidden="true">🚩<\/span><span class="flag-text">钉住的目标「升到[^」]+」在弗里曼特尔<\/span><span class="flag-go">看怎么去<\/span><\/button>/);
+	assert.equal((mapPinned.match(/<text class="flag"/g) ?? []).length, 1, '手绘地图上一面小旗');
+	const ring = /<circle class="flag-ring" cx="([\d.]+)" cy="([\d.]+)" r="9"\/><text class="flag" x="([\d.]+)" y="([\d.-]+)" text-anchor="middle">🚩<\/text>\s*<circle class="dot[^"]*" /.exec(mapPinned);
+	assert.ok(ring, '画在一个不是当前所在地的地点上');
+	const hit = /<circle class="hit" data-loc="fremantle" cx="([\d.]+)" cy="([\d.]+)"/.exec(mapPinned)!;
+	assert.deepEqual([ring![1], ring![2], ring![3]], [hit[1], hit[2], hit[1]], '小旗和圈的位置就是弗里曼特尔那个点');
+	assert.equal(Number(ring![4]), Number(hit[2]) - 10, '小旗在点的上方');
+	assert.deepEqual(a11yIssues(goPinned), []);
+	assert.match(tabsGoal, /data-tab="go" class="on"/, '点目标：去出行页');
+	assert.match(afterGoal, /<div class="card dest">[\s\S]*?弗里曼特尔/, '目的地卡片开着');
+	assert.ok(!afterGoal.includes('class="goal-flag"'), '卡片开着时不重复那一行');
+	assert.ok(afterStrip.includes('class="goal-flag"') && !afterStrip.includes('card dest'), '关掉卡片后那一行回来');
+	assert.ok(!goOff.includes('class="goal-flag"') && !mapOff.includes('class="flag"'), '松开后路标消失');
+
+	// 人就在上班的地方：写「在这里就能做」，点了回今天页；第 1 天不显示
+	const w2 = makeWorld();
+	const b = asVeteran(w2.data, await makeChar(w2.world, 'flag-ui-b', '到了'));
+	const rec2 = w2.data.get('save:' + b.cred.id) as any;
+	Object.assign(rec2.state, { loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 }, job: { career: 'barista', loc: 'perth', level: 0, shifts: 6, good: 4, lastDay: 4 } });
+	w2.data.set('save:' + b.cred.id, rec2);
+	let here = '', mapHere = '';
+	await openWithHash('', { cred: b.cred, state: rec2.state }, w2.world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ goalPin: 'promo:barista:1' });
+			await click({ tab: 'go' });
+			here = el('panel').innerHTML;
+			mapHere = el('map').innerHTML;
+			await click({ loc: 'perth' });
+			assert.match(el('tabs').innerHTML, /data-tab="place" class="on"/, '点那一行：回今天页');
+		},
+	});
+	assert.match(here, /<button class="goal-flag" data-loc="perth">.*?在这里就能做<\/span><span class="flag-go">回今天页<\/span>/);
+	assert.match(mapHere, /<text class="flag"[^>]*>🚩<\/text>\s*<circle class="here"/, '小旗画在所在地上');
+});
+
+test('界面：地图路标（v121）——目标在别的区域：那一行带区域名，小旗标在通往那个区域的出口上；第 1 天不显示', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'flag-ui-x', '跨区'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, { loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 }, job: { career: 'barista', loc: 'adelaide', level: 0, shifts: 6, good: 4, lastDay: 4 } });
+	data.set('save:' + a.cred.id, rec);
+	let go = '', map = '', map0 = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ tab: 'go' });
+			map0 = el('map').innerHTML;
+			await click({ goalPin: 'promo:barista:1' });
+			go = el('panel').innerHTML;
+			map = el('map').innerHTML;
+		},
+	});
+	assert.match(go, /<button class="goal-flag" data-loc="adelaide">.*?在阿德莱德（南澳大利亚）<\/span><span class="flag-go">看怎么去<\/span>/);
+	const exits = (html: string) => [...html.matchAll(/<text class="exit-label"[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]);
+	assert.ok(exits(map0).length > 0 && exits(map0).every((x) => !x.includes('🚩')), '没钉住：出口上没有小旗');
+	assert.equal(exits(map).length, exits(map0).length);
+	const flagged = exits(map).filter((x) => x.includes('🚩'));
+	assert.ok(flagged.length > 0, '通往南澳的出口上有小旗');
+	for (const x of exits(map)) assert.equal(x.includes('🚩'), x.includes('（南澳大利亚）'), `只标通往目标所在区域的出口：${x}`);
+	assert.ok(flagged.every((x) => x.startsWith('🚩')));
+	assert.ok(!map.includes('<text class="flag"'), '目标不在本区域：本区域的地点上不画');
+
+	// 第 1 天：本机留着钉住的记录也不画（和追踪条一样）
+	const w2 = makeWorld();
+	const b = asVeteran(w2.data, await makeChar(w2.world, 'flag-ui-d1', '头天'));
+	const rec2 = w2.data.get('save:' + b.cred.id) as any;
+	Object.assign(rec2.state, { loc: 'perth', cash: 800, clock: 10 * 60, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 }, job: { career: 'barista', loc: 'fremantle', level: 0, shifts: 6, good: 4, lastDay: 0 } });
+	w2.data.set('save:' + b.cred.id, rec2);
+	let d1 = '', d1map = '', kept = '';
+	await openWithHash('', { cred: b.cred, state: rec2.state }, w2.world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ goalPin: 'promo:barista:1' });
+			kept = (globalThis as any).localStorage.getItem('earth.goal.pin.v1') ?? '';
+			await click({ tab: 'go' });
+			d1 = el('panel').innerHTML;
+			d1map = el('map').innerHTML;
+		},
+	});
+	assert.equal(kept, `${b.cred.id}|promo:barista:1`, '前提：钉住的记录在');
+	assert.ok(!d1.includes('class="goal-flag"') && !d1map.includes('class="flag"'), '第 1 天不显示路标');
+});
+
+test('页面模板（v121）：真实底图的标记带上路标——本区域的地点比对目标地点，出口比对目标所在区域', async () => {
+	const { readFileSync } = await import('node:fs');
+	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	const fn = src.slice(src.indexOf('function renderBasemap('), src.indexOf('function dropBasemap('));
+	assert.match(fn, /const flag = pinnedPlace\(s\);\n\t*const flagArea = flag && !area\.locations\.some\(\(l\) => l\.id === flag\.loc\.id\) \? areaOf\(flag\.loc\.id\)\?\.id : undefined;/);
+	assert.match(fn, /area\.locations\.map\(\(l\) => \(\{[^\n]*goal: flag\?\.loc\.id === l\.id \}\)\)/, '地点标记');
+	assert.match(fn, /exit: \{[^}]*\}, goal: !!flagArea && areaOf\(far\.id\)\?\.id === flagArea \};/, '出口标记');
 });

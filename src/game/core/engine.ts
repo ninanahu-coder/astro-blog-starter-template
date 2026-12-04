@@ -1,5 +1,6 @@
 // 游戏规则引擎：纯函数、确定性（随机数来自存档里的 seed），前后端与测试共用。
 // 所有动作返回新的 PlayerState，不修改入参。
+import { keyOf, prf32, PRF_ROLL, secretSeed } from './prf.ts';
 import { activityClosed, outageBlocksCook, routeClosed, workStopped } from './disasters.ts';
 import { unit, weatherAt, weatherOn } from './weather.ts';
 import { ANIMALS, DEX_GROUPS, type AnimalDef } from '../data/wildlife.ts';
@@ -24,10 +25,12 @@ import { CAREERS, GOOD_BONUS, PROMOTE_GOOD, PROMOTE_SHIFTS, SHIFT_DC } from '../
 import { BOND_WEEKS, HOMES } from '../data/housing.ts';
 import { areaOf } from '../data/areas-base.ts';
 import { ODDS, RENTAL, RENTAL_BODIES, SCAM_TIP } from '../data/rental.ts';
-import { applicantsFor, applyOdds, claimOutcome, endLease, leaseMatches, moveOutSplit, needsLease, oddsLabel, rejectReason, rejectedToday, renew, renewBlocked, rentalTick, rentalWeek, rentDue, scamAd, startLease, viewedOk, type OddsInput, type ScamAd } from './rental.ts';
+import { addRejected, applicantsFor, applyOdds, claimOutcome, endLease, leaseMatches, moveOutSplit, needsLease, oddsLabel, paidAhead, rejectReason, rejectedToday, renew, renewBlocked, rentalTick, rentalWeek, rentDue, scamAd, startLease, viewedOk, type OddsInput, type ScamAd } from './rental.ts';
 import { PROPERTIES } from '../data/properties.ts';
 import { careerPayMult, fuelMult, hiringFrozen, loanRateMult, rentOn, type FareKind } from './world.ts';
-import { downPayment, FINANCE, loanPayment, propertyEquity, repairRange, saleProceeds, vehicleDuty, weeklyInterest, weeklyPrincipal } from './finance.ts';
+import { downPayment, FINANCE, loanCap, loanPayment, propertyEquity, repairRange, saleNote, saleProceeds, vehicleDuty, weeklyInterest, weeklyPrincipal } from './finance.ts';
+import { bankDebt, inDefault, settleBank } from './credit.ts';
+import { BANK } from '../data/credit.ts';
 import { FURNITURE, FURNITURE_RESALE, FURNITURE_SLOTS, HOME_COOK, HOME_RELAX } from '../data/furniture.ts';
 import { BREAKDOWN, CAR_KM_MAX, DEALER_HOURS, DEALER_TAG, DEPRECIATION, GARAGE, SERVICE_KM, VEHICLES } from '../data/vehicles.ts';
 import { COURSE_PRICE_STEP, COURSES } from '../data/courses.ts';
@@ -38,7 +41,9 @@ import { AREAS, EXPERIENCES, REPEAT_FUN_SHARE } from '../data/experiences.ts';
 import { dateOf, dayOf, hourOf, hoursLabel, inSpan, isOpen, period, SEASONS } from './time.ts';
 import { WEATHERS } from '../data/weather.ts';
 import { FESTIVALS } from '../data/festivals.ts';
-import { MOODLET_MAX, MOODLETS } from '../data/moodlets.ts';
+import { JOY_COOLDOWN_DAYS, MOODLET_MAX, MOODLETS } from '../data/moodlets.ts';
+import { SLEEP } from '../data/sleep.ts';
+import { debtNow, restOf, settleSleep, sleepFx, sleepNote, sleepQuality, type SleepQuality, type SleepSpot } from './sleep.ts';
 import { checkScore, costMult, gainMult, getItem, heatMult, homeComfort, hurtMult } from './attributes.ts';
 import { CAPS, clamp100, JOURNAL_MAX, SKILL_META } from './character.ts';
 import { haversineKm, locateInRegion, POI_RADIUS_KM } from './geo.ts';
@@ -48,13 +53,16 @@ import { applyLawOutcome, lawWeekly, licenceBanned, noteDrink, serveCommunity } 
 import { COMMUNITY_SERVICE } from '../data/law.ts';
 import { GPS_FIX_RULES } from '../data/venues.ts';
 import { efficiency, moodletGainMult } from './formulas.ts';
+import { refRespect } from './respect.ts';
 import { settleLoss } from './insurance.ts';
 import { applyCare, careAvailableAt, careOutcome, currentIllness, getCare, getCondition, illnessBlock, illnessTick, injure, loadOfActivity, loadOfEffect, startIllness, type CareOutcome } from './health.ts';
 import { CARE, type CareKind } from '../data/health.ts';
 import { modeNeeds, transitOptions, WALK_STAMINA_PER_KM, withRouteFare } from './transport.ts';
-import { holdingsValue } from './market.ts';
+import { drawSavings, holdingsValue, savingsAvailable } from './market.ts';
 import { bodyScaled, gainNeed, passTime } from './vitals.ts';
 import { NEED_KEYS, SKILL_KEYS } from './types.ts';
+import { activeMates, afterSleepFlat, emptyFlatshare, fillAutoMates, flatRentDue, homeKey, settleFlatWeek } from './flatmates.ts';
+import { activityIncome, hasAbn, hobbyIncome, recordBiz, recordRent, recordRentCost, recordWage, taxTick, wageSplit } from './tax.ts';
 import { dailyFull, eventReady, memoryOn, needMet, noteResolved, noteTriggered, pickChain, weightedPick, weightOf, type EventSource } from './event-rules.ts';
 import type {
 	ActionResult, Activity, CareerDef, CareerLevel, CertDef, Effect, GameEvent, GiftReaction, GameLocation, HomeDef, ItemDef, NpcAction, SkillKey, VehicleDef, CourseDef, ExperienceDef, FestivalDef, FurnitureDef, OwnedProperty, PropertyDef, NpcDef, PlayerState, Region, Relation, Route, TravelMode, Where,
@@ -68,8 +76,12 @@ export const ARRIVAL_EVENT_CHANCE = 0.55;
 export const HEAT_CHECK_AT = 60;
 
 // ---------- 随机数（mulberry32，状态存于 state.seed） ----------
+// v106：有密钥的存档（state.rngKey，服务端生成，见 prf.ts）改用带密钥的函数：seed 仍然每次加同一个数当计数器，
+// 但输出要过 128 位密钥，从看到的检定结果穷举不出后面的结果。没有密钥（模拟、测试、客户端）走旧算法，基线不变。
 export function roll(state: PlayerState): number {
 	let t = (state.seed = (state.seed + 0x6d2b79f5) >>> 0);
+	const key = keyOf(state);
+	if (key) return prf32(key, t, PRF_ROLL, 0, 0) / 4294967296;
 	t = Math.imul(t ^ (t >>> 15), t | 1);
 	t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
 	return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -93,7 +105,7 @@ export function getLocation(region: Region, id: string): GameLocation | undefine
  * 时间流逝：需求衰减、饥饿伤害、健康自然恢复、麻烦值冷却（见 vitals.ts），再做跨周结算。返回途中是否晕倒。
  * gains 是本动作的收获（工资等）：没晕倒才入账，而且在跨周结算之前，所以这一班的工资能付刚到期的房租房贷。
  */
-function advance(state: PlayerState, minutes: number, region: Region, gains?: () => void, asleep = false): boolean {
+export function advance(state: PlayerState, minutes: number, region: Region, gains?: () => void, asleep = false): boolean {
 	if (minutes <= 0) {
 		gains?.();
 		return false;
@@ -108,6 +120,16 @@ function advance(state: PlayerState, minutes: number, region: Region, gains?: ()
 	if (!collapsed) return false;
 	collapse(state, region);
 	return true;
+}
+
+/**
+ * 人不在地图上的时间流逝（跨州旅行、回国，见 core/trips.ts；合并 main 后改名，main 的 vitals.ts 里 passTime 是按分钟扣需求的那个）：只走时钟和跨周结算（房租、车险、房产照常扣），
+ * 不扣需求、不会晕倒——离开期间吃住另算。原地修改
+ */
+export function awayTime(state: PlayerState, minutes: number, region: Region) {
+	if (minutes <= 0) return;
+	state.clock = Math.min(CAPS.clock, state.clock + minutes);
+	weeklyTick(state, region);
 }
 
 /** 事件选项显示给玩家的文字：要先付钱的选项一律带金额（文案里已经写了就不重复） */
@@ -126,6 +148,7 @@ function collapse(state: PlayerState, region: Region) {
 	state.loc = nearestHospital(state, region);
 	state.pending = null;
 	state.clock = Math.min(CAPS.clock, state.clock + 12 * 60);
+	state.rest = { wake: state.clock, debt: debtNow({ ...state, clock: state.clock - 12 * 60 }) }; // 在医院躺了 12 小时：醒着的时间从出院算起；入院前熬夜欠的觉也记上，不免（合并 main 时复核）
 	addMoodlet(state, 'collapsed'); // 出院时才开始计时，醒来时剩满 48 小时
 	log(state, `你晕倒了，在${getLocation(region, state.loc)?.name ?? ''}的医院醒来，医药费 $${bill}。`);
 	// 住院又过了 12 小时：跨过结算日的话也要结算，不然醒来能抢在结算前卖房、退租。放在这里，饿晕和受伤致晕两条路都覆盖
@@ -463,7 +486,7 @@ export function seasonAnimals(clock: number): AnimalDef[] {
 
 /** 抵达时看见哪只新动物（最多一只）。只读种子做哈希、不推进它，所以不影响其他随机结果 */
 function spotAnimal(state: PlayerState, loc: GameLocation): AnimalDef | undefined {
-	return animalsAt(state, loc).find((a) => unit(`${state.seed}|${state.clock}|${loc.id}|${a.id}`) < a.chance);
+	return animalsAt(state, loc).find((a) => unit(`${secretSeed(state)}|${state.clock}|${loc.id}|${a.id}`) < a.chance);
 }
 
 /** 记进野生动物图鉴（原地修改）；集齐一组发声望。观鸟看见图鉴里的鸟也调它 */
@@ -598,7 +621,7 @@ export function resolveEvent(prev: PlayerState, region: Region, choiceIdx: numbe
 		if (!passed && choice.fail) outcome = choice.fail;
 	}
 	if (choice.risk !== undefined && choice.fail && roll(state) < choice.risk) outcome = choice.fail;
-	state.evMem = noteResolved(state.evMem, outcome, state.clock);
+	state.evMem = noteResolved(state.evMem, outcome, state.clock, EVENTS);
 	// 法律后果在晕倒之前记下：拒绝吹气、逃跑时正好晕倒，罚款、停驾、定罪照样算（合并 main 后复核）
 	const collapsed = applyEffect(state, outcome.fx, region);
 	const law = outcome.law ? applyLawOutcome(state, outcome.law) : '';
@@ -661,7 +684,21 @@ export function performActivity(prev: PlayerState, region: Region, activityId: s
 	const blocked = blockedReason(prev, act) ?? activityClosed(loc, dayOf(prev.clock), act.id);
 	if (blocked) return fail(prev, blocked);
 	const state = clone(prev);
-	if (applyEffect(state, bodyScaled(prev, { ...scaledFx(prev, act), minutes: act.minutes }), region)) return collapsedResult(state);
+	const fx = scaledFx(prev, act);
+	// 住旅馆、露营这类「一觉」走睡眠规则（时间和睡眠）：恢复乘睡眠质量，醒来结算睡眠债；体质系数和「睡着」在 sleepFor 里统一加
+	if (act.bed) {
+		const slept = sleepFor(state, region, { ...fx, minutes: act.minutes }, { bed: act.bed });
+		if (!slept) return collapsedResult(state);
+		log(state, `在${loc.name}${act.name}，${sleepNote(slept)}。`);
+		return { ok: true, state, msg: `${act.icon} ${act.name}完成，${sleepNote(slept)}。` };
+	}
+	// 税务：临时工工资先预扣；有 ABN 时街头表演按生意收入算（见 core/tax.ts）
+	const kind = fx.cash && fx.cash > 0 ? activityIncome(act.id) : 'none';
+	const gross = kind === 'hobby' ? hobbyIncome(state, fx.cash!) : fx.cash ?? 0;
+	const pay = kind === 'wage' ? wageSplit(state, gross) : { net: gross, withheld: 0 };
+	if (applyEffect(state, bodyScaled(prev, { ...fx, cash: kind === 'none' ? fx.cash : pay.net, minutes: act.minutes }), region)) return collapsedResult(state);
+	if (kind === 'wage') recordWage(state, gross, pay.withheld);
+	else if (kind === 'hobby' && hasAbn(state)) recordBiz(state, gross);
 	if (VISA_GIGS.includes(act.id)) logWork(state, act.minutes, prev.clock);
 	noteDrink(state, act.id);
 	if (act.id === COMMUNITY_SERVICE.activity) {
@@ -669,8 +706,8 @@ export function performActivity(prev: PlayerState, region: Region, activityId: s
 		log(state, `在${loc.name}做了 ${act.minutes / 60} 小时社区服务，${left ? `还差 ${left} 小时` : '全部做完了'}。`);
 		return { ok: true, state, msg: `${act.icon} ${left ? `社区服务还差 ${left} 小时` : '社区服务全部做完了'}` };
 	}
-	log(state, `在${loc.name}${act.name}。`);
-	return { ok: true, state, msg: `${act.icon} ${act.name}完成。` };
+	log(state, `在${loc.name}${act.name}${pay.withheld ? `（工资 $${gross}，预扣税 $${pay.withheld}）` : ''}。`);
+	return { ok: true, state, msg: `${act.icon} ${act.name}完成。${pay.withheld ? `工资 $${gross}，预扣税 $${pay.withheld}，到手 $${pay.net}。` : ''}` };
 }
 
 // ---------- 真实定位打卡 ----------
@@ -892,7 +929,7 @@ export function npcsAt(state: PlayerState, region: Region): NpcAvailability[] {
 }
 
 /** 关系变化后，触发所有新达到门槛的剧情（可能一次跨过好几档）。原地修改 */
-function unlockStories(state: PlayerState, region: Region, npc: NpcDef, rel: Relation): string[] {
+export function unlockStories(state: PlayerState, region: Region, npc: NpcDef, rel: Relation): string[] {
 	const out: string[] = [];
 	for (const st of npc.stories) {
 		if (rel.score < st.at || rel.seen.includes(st.at)) continue;
@@ -1012,7 +1049,8 @@ export const matches = (w: Where, loc: GameLocation) => !!(w.kinds?.includes(loc
 
 /** 是否满足某个职业等级的要求；不满足时返回原因 */
 function unmet(state: PlayerState, lv: CareerLevel): string | undefined {
-	if (lv.req?.respect && state.respect < lv.req.respect) return `声望需达到 ${lv.req.respect}`;
+	// 推荐信（志愿者）在声望门槛上抵一部分：refRespect 见 core/respect.ts
+	if (lv.req?.respect && state.respect + refRespect(state) < lv.req.respect) return `声望需达到 ${lv.req.respect}`;
 	const miss = lv.req?.certs?.find((id) => !state.certs.includes(id));
 	if (miss) return `需要${credentialName(miss)}`;
 	for (const k of SKILL_KEYS) {
@@ -1073,6 +1111,19 @@ export function promotionStatus(state: PlayerState): { next: CareerLevel; shifts
 	return { next, shifts: job.shifts, good: job.good, blocked: unmet(state, next) };
 }
 
+function rememberCareer(state: PlayerState) {
+	const job = state.job;
+	if (job) state.careerLevels[job.career] = Math.max(state.careerLevels[job.career] ?? 0, job.level);
+}
+
+/** 雇主床位随本地职位走；辞职或换到别的职位时当场退床位。 */
+export function releaseEmployerHome(state: PlayerState): string {
+	if (!state.home || !getHome(state.home.type)?.employerCareer || !homeUnavailable(state)) return '';
+	const back: MoveOut = { bond: 0 };
+	const sold = vacate(state, 0, back);
+	return ` 公司床位已退回${sold ? `，家具折现 $${sold}` : ''}。`;
+}
+
 export function applyJob(prev: PlayerState, region: Region, careerId: string): ActionResult {
 	if (prev.pending) return fail(prev, '先处理眼前的事件。');
 	const offer = careersAt(prev, region).find((o) => o.career.id === careerId);
@@ -1080,13 +1131,16 @@ export function applyJob(prev: PlayerState, region: Region, careerId: string): A
 	if (offer.blocked) return fail(prev, offer.blocked);
 	const state = clone(prev);
 	const old = state.job ? getCareer(state.job.career) : null;
+	rememberCareer(state);
+	const remembered = state.careerLevels[careerId] ?? 0;
 	// 今天已经上过班的话，换了工作当天也不能再上一班
-	state.job = { career: careerId, loc: state.loc, level: 0, shifts: 0, good: 0, lastDay: state.workDay };
+	state.job = { career: careerId, loc: state.loc, level: remembered, shifts: 0, good: 0, lastDay: state.workDay };
+	const camp = releaseEmployerHome(state);
 	voidCareerCard(state); // 不管之前有没有工作：存档里可能留着对不上工作的职业卡
 	if (advance(state, 30, region)) return collapsedResult(state);
-	const title = offer.career.levels[0].title;
+	const title = offer.career.levels[remembered].title;
 	const place = getLocation(region, state.loc)!.name;
-	const msg = `${old ? `辞去了${old.name}的工作，` : ''}被${place}的${offer.career.name}录用为${title}。`;
+	const msg = `${old ? `辞去了${old.name}的工作，` : ''}被${place}的${offer.career.name}录用为${title}。${camp}`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
@@ -1104,10 +1158,12 @@ export function quitJob(prev: PlayerState): ActionResult {
 	if (!prev.job) return fail(prev, '你还没有工作。');
 	const state = clone(prev);
 	const c = getCareer(state.job!.career)!;
+	rememberCareer(state);
 	state.job = null;
+	const camp = releaseEmployerHome(state);
 	const voided = voidCareerCard(state);
-	log(state, `辞去了${c.name}的工作。`);
-	return { ok: true, state, msg: `已辞职。${voided}` };
+	log(state, `辞去了${c.name}的工作。${camp}`);
+	return { ok: true, state, msg: `已辞职。${voided}${camp}` };
 }
 
 /**
@@ -1124,12 +1180,15 @@ export function workShift(prev: PlayerState, region: Region): ActionResult {
 	const lv = c.levels[job.level];
 	const good = checkScore(state, c.skill).total + roll(state) * 60 >= SHIFT_DC[Math.min(job.level, SHIFT_DC.length - 1)];
 	const pay = Math.round(careerPay(state, job.career, job.level) * (good ? 1 + GOOD_BONUS : 1));
+	const w = wageSplit(state, pay);
 	job.lastDay = state.workDay = dayOf(state.clock);
-	if (applyEffect(state, bodyScaled(prev, { ...c.shift, minutes: c.minutes, cash: pay }), region)) return collapsedResult(state); // 没上完的班不发工资、不计班次
+	if (applyEffect(state, bodyScaled(prev, { ...c.shift, minutes: c.minutes, cash: w.net }), region)) return collapsedResult(state); // 没上完的班不发工资、不计班次
+	recordWage(state, pay, w.withheld);
 	logWork(state, c.minutes, prev.clock);
 	job.shifts++;
+	state.shiftDay = state.workDay; // 上完了才记（晕倒在上面已经返回）：新手指南和漏斗看这个
 	if (good) job.good++;
-	const msg = `${lv.title}上班 ${Math.round(c.minutes / 60)} 小时，收入 $${pay}${good ? '（表现出色，有奖金）' : ''}。` + tryPromote(state);
+	const msg = `${lv.title}上班 ${Math.round(c.minutes / 60)} 小时，收入 $${pay}${good ? '（表现出色，有奖金）' : ''}${w.withheld ? `，预扣税 $${w.withheld}，到手 $${w.net}` : ''}。` + tryPromote(state);
 	log(state, msg);
 	return { ok: true, state, msg };
 }
@@ -1144,6 +1203,7 @@ export function tryPromote(state: PlayerState): string {
 	job.level++;
 	job.shifts = 0;
 	job.good = 0;
+	rememberCareer(state);
 	state.respect += 3;
 	addMoodlet(state, 'promoted');
 	return ` 升职为${next.title}！`;
@@ -1165,7 +1225,7 @@ export function bondFor(home: HomeDef): number {
 }
 
 /** 搬走时押金结算的明细（vacate 填写） */
-interface MoveOut { bond: number; fee?: number; held?: number; notes?: string[] }
+interface MoveOut { bond: number; fee?: number; held?: number; notes?: string[]; ahead?: number }
 
 /**
  * 离开住处：家具半价折现，押金结算（arrears：先从押金里扣的欠租）。返回家具折现，退回的押金等写进 refund。
@@ -1175,11 +1235,13 @@ function vacate(state: PlayerState, arrears = 0, refund?: MoveOut, evicted = fal
 	const got = furnitureValue(state);
 	const day = dayOf(state.clock);
 	const split = moveOutSplit(state, day, arrears, evicted);
+	const ahead = paidAhead(state); // 签约时预收、还没抵扣的下周房租，搬走时退回
 	const ended = leaseMatches(state) ? endLease(state, day, split.refund + split.held, evicted) : { held: 0, notes: [] as string[] };
 	state.rental.lease = null;
-	state.cash = Math.max(0, state.cash + got + split.refund - split.extra);
-	if (refund) Object.assign(refund, { bond: split.refund, fee: split.fee, held: ended.held, notes: ended.notes });
+	state.cash = Math.max(0, state.cash + got + split.refund + ahead - split.extra);
+	if (refund) Object.assign(refund, { bond: split.refund, fee: split.fee, held: ended.held, notes: ended.notes, ...(ahead ? { ahead } : {}) });
 	state.home = null;
+	state.flatshare = emptyFlatshare(); // 室友留在原处（二房东的租约由室友接手），和你无关了
 	return got;
 }
 
@@ -1187,7 +1249,7 @@ function vacate(state: PlayerState, arrears = 0, refund?: MoveOut, evicted = fal
 /** 押金结算的说明，接在一句话后面；附注自带句号，去掉最后一个（调用方会再加「。」；合并 main 后复核：原来会出现「。。」） */
 const bondNote = (n: number | MoveOut) => {
 	const o = typeof n === 'number' ? { bond: n } : n;
-	return `${o.fee ? `，提前解约违约金 $${o.fee}` : ''}${o.bond ? `，押金退回 $${o.bond}` : ''}${o.notes?.length ? `。${o.notes.join('').replace(/。$/, '')}` : ''}`;
+	return `${o.fee ? `，提前解约违约金 $${o.fee}` : ''}${o.bond ? `，押金退回 $${o.bond}` : ''}${'ahead' in o && o.ahead ? `，预收的下周房租退回 $${o.ahead}` : ''}${o.notes?.length ? `。${o.notes.join('').replace(/。$/, '')}` : ''}`;
 };
 
 /**
@@ -1199,22 +1261,30 @@ function weeklyTick(state: PlayerState, region: Region) {
 	if (state.rental.lease && !leaseMatches(state)) state.rental.lease = null;
 	for (const line of rentalTick(state, dayOf(state.clock))) log(state, line);
 	while (dayOf(state.clock) >= state.nextWeek) {
+		const weekEnd = state.nextWeek;
 		state.nextWeek += 7;
-		const c0 = state.cash; // 生涯统计：周结算的钱按住房、车辆分开记，不算到触发它的动作头上
+		let c0 = state.cash; // 生涯统计：周结算的钱按住房、车辆分开记，不算到触发它的动作头上
 		if (state.home && !state.home.owned && !homeUsable(state)) {
 			const def = getHome(state.home.type)!;
 			const place = getLocation(region, state.home.loc)?.name ?? '';
+			const why = homeUnavailable(state) ?? '住处已经不能使用';
 			const back: MoveOut = { bond: 0 };
 			const got = vacate(state, 0, back);
-			log(state, `周结算：没有能睡人的车，退掉了${place}的${def.name}${got ? `，家具折现 $${got}` : ''}${bondNote(back)}。`);
+			log(state, `周结算：${why}，退掉了${place}的${def.name}${got ? `，家具折现 $${got}` : ''}${bondNote(back)}。`);
 		}
 		if (state.home && !state.home.owned) {
 			const def = getHome(state.home.type)!;
 			const place = getLocation(region, state.home.loc)?.name ?? '';
-			const rent = rentDue(state, def, state.nextWeek - 7); // 有租约按租约房租；没有按租金指数（世界事件），按正在结算的这个结算日算
+			const full = rentDue(state, def, state.nextWeek - 7); // 有租约按租约房租；没有按租金指数（世界事件），按正在结算的这个结算日算
+			const owed = flatRentDue(state, full, weekEnd); // 合租分摊、转租收入（按这周实际转租的天数折算，flatmates.md）
+			const ahead = paidAhead(state); // 签约时预收的这周房租：先抵扣，多退少补
+			if (ahead) state.rental.lease!.paidAhead = undefined;
+			const rent = Math.max(0, owed - ahead), credit = Math.max(0, ahead - owed);
 			if (state.cash >= rent) {
-				state.cash -= rent;
-				log(state, `周结算：支付${place}${def.name}房租 $${rent}。`);
+				state.cash += credit - rent;
+				log(state, ahead
+					? `周结算：${place}${def.name}这周房租 $${owed}${owed !== full ? '（合租分摊或转租后）' : ''}已在签约时预收${credit ? `，多收的 $${credit} 退回` : ''}${rent ? `，补交 $${rent}` : ''}。`
+					: `周结算：支付${place}${def.name}房租 $${rent}${rent !== full ? '（合租分摊或转租后）' : ''}。`);
 				for (const line of rentalWeek(state, dayOf(state.clock))) log(state, line);
 			} else {
 				// 押金先抵这周房租，剩下的退回
@@ -1225,7 +1295,14 @@ function weeklyTick(state: PlayerState, region: Region) {
 				log(state, `付不起${place}${def.name}的房租，房东收回了房子${kept ? `，押金扣了 $${kept} 抵房租` : ''}${got ? `，家具折现 $${got}` : ''}${bondNote(back)}。`);
 			}
 		}
-		settleProperties(state, region);
+		if (state.home && !state.home.owned && state.flatshare.sublet) state.flatshare.subFrom = weekEnd; // 下一周的转租从这个结算日算起
+		const cf = state.cash;
+		if (state.home) settleFlatWeek(state, weekEnd, { log: (t) => log(state, t), mood: (id) => addMoodlet(state, id) });
+		const flatCash = state.cash - cf;
+		tallyCash(state, 'social', flatCash); // 生涯统计：室友还的钱记「社交」，和借出去时一致（合并 main 时复核）
+		c0 += flatCash;
+		const before = state.properties.map((p) => ({ id: p.id, loan: p.loan }));
+		c0 += settleProperties(state, region); // 报修时从储蓄取的钱已在 drawSavings 里记成「其他」收入，这里不算进「住房」
 		tallyCash(state, 'housing', state.cash - c0);
 		const c1 = state.cash;
 		const v = getVehicle(state.vehicle);
@@ -1239,22 +1316,34 @@ function weeklyTick(state: PlayerState, region: Region) {
 			}
 		}
 		tallyCash(state, 'vehicle', state.cash - c1);
+		const cb = state.cash;
+		settleBankWeek(state, before);
+		tallyCash(state, 'other', state.cash - cb); // 生涯统计：银行自动扣的还款、罚金，收车拍卖（银行合并 main 后）
 		const c2 = state.cash;
 		for (const line of lawWeekly(state)) log(state, line);
 		tallyCash(state, 'other', state.cash - c2); // 生涯统计：自动扣的罚款（合并 main 后）
+		let c3 = state.cash;
+		for (const m of taxTick(state, (n) => { c3 += n; })) log(state, m);
+		tallyCash(state, 'other', state.cash - c3); // 生涯统计：自动扣的分期欠税（税务合并 main 后）
 	}
 }
 
 /** 车能不能睡人 */
 const canSleepIn = (vehicleId: string) => !!getVehicle(vehicleId)?.sleep;
 
-/** 住处还能不能住：房车营地要有能睡人的车 */
-function homeUsable(state: PlayerState): boolean {
-	return !state.home || !getHome(state.home.type)?.vehicleSleep || canSleepIn(state.vehicle);
+/** 住处不能使用的原因；公司营地随本地矿工职位走，房车营地要有能睡人的车。 */
+function homeUnavailable(state: PlayerState): string | undefined {
+	if (!state.home) return undefined;
+	const home = getHome(state.home.type);
+	if (home?.employerCareer && !(state.job?.career === home.employerCareer && state.job.loc === state.home.loc)) return `公司营地只给在本地上班的${getCareer(home.employerCareer)?.name ?? '对应'}员工住`;
+	if (home?.vehicleSleep && !canSleepIn(state.vehicle)) return '没有能睡人的车，营地住不了';
+	return undefined;
 }
 
+const homeUsable = (state: PlayerState) => !homeUnavailable(state);
+
 /** 住在房车营地时，换成或卖成不能睡人的车会没地方睡：先退营地。返回原因，没问题返回 undefined */
-function campBlocks(state: PlayerState, nextVehicle: string): string | undefined {
+export function campBlocks(state: PlayerState, nextVehicle: string): string | undefined {
 	return state.home && !state.home.owned && getHome(state.home.type)?.vehicleSleep && !canSleepIn(nextVehicle) ? '你住在房车营地，没了能睡人的车就没地方睡；先退掉营地' : undefined;
 }
 
@@ -1264,10 +1353,42 @@ export function firstRent(state: PlayerState, home: HomeDef): number {
 	return Math.round((rentOn(home.rentWeek, dayOf(state.clock)) * days) / 7);
 }
 
-/** 租下要先付的钱 = 首期租金 + 押金 − 旧住处马上能退回的押金（换房时旧押金在付款前退回；扣掉违约金和房东申请扣的部分，违约金超出押金的要另付） */
+/**
+ * 签约时预收的下一整周房租（第十轮平衡）：首期不满一周（不在结算日签约）时，第一个结算日几天后就到，
+ * 原来要再交一整周，刚搬进来的新人常因此被收房。西澳预付租金最多 2 周（rental.md [WA1]）：零头不满 1 周 + 1 周。
+ * 在结算日签约（包括开局第 0 天）首期已是整周，不预收；营地没有租约也不预收。
+ */
+export function rentAhead(state: PlayerState, home: HomeDef): number {
+	const days = Math.max(1, Math.min(7, state.nextWeek - dayOf(state.clock)));
+	return needsLease(home) && days < 7 ? rentOn(home.rentWeek, dayOf(state.clock)) : 0;
+}
+
+/** 租下要先付的钱 = 首期租金 + 预收下周房租 + 押金 − 旧住处马上能退回的押金和预收房租（换房时旧押金在付款前退回；扣掉违约金和房东申请扣的部分，违约金超出押金的要另付） */
 export function moveInCost(state: PlayerState, home: HomeDef): number {
 	const out = moveOutSplit(state, dayOf(state.clock));
-	return firstRent(state, home) + bondFor(home) - out.refund + out.extra;
+	return firstRent(state, home) + rentAhead(state, home) + bondFor(home) - out.refund - paidAhead(state) + out.extra;
+}
+
+/** 租房要先付的钱的说明：首期 $X + 预收下周房租 $Y + 押金 $Z */
+export function moveInNote(state: PlayerState, home: HomeDef): string {
+	const ahead = rentAhead(state, home), bond = bondFor(home);
+	return `首期租金 $${firstRent(state, home)}${ahead ? ` + 预收下周房租 $${ahead}` : ''}${bond ? ` + 押金 $${bond}` : ''}`;
+}
+
+/** 第十五轮：花完之后最好还留的应急钱；只用于提示，不拦操作 */
+export const CASH_CUSHION = 200;
+/** 签约后剩的钱不够两周房租时提醒；签得起又够时、或签不起（由 homesAt 的 blocked 说明）时返回 undefined */
+export function moveInWarn(state: PlayerState, home: HomeDef): string | undefined {
+	const cost = moveInCost(state, home);
+	if (state.cash < cost) return undefined;
+	const left = state.cash - cost, need = home.rentWeek * 2;
+	return left < need ? `⚠️ 签完只剩 $${Math.round(left)}，不够两周房租 $${need}；饭钱、车票、看病都从这里出。` : undefined;
+}
+/** 事件选项花完后剩的钱少于 $200 + 一周现行房租时提醒 */
+export function spendWarn(state: PlayerState, cost: number): string | undefined {
+	if (!cost || cost > state.cash) return undefined;
+	const left = state.cash - cost, rent = state.rental.lease?.rent ?? 0;
+	return left < CASH_CUSHION + rent ? `选完只剩 $${Math.round(left)}${rent ? `，下周房租 $${rent}` : ''}` : undefined;
 }
 
 export interface HomeOffer {
@@ -1280,10 +1401,11 @@ export function homesAt(state: PlayerState, region: Region): HomeOffer[] {
 	if (!loc) return [];
 	return HOMES.filter((h) => matches(h.where, loc)).map((home) => ({
 		home,
-		blocked: state.home?.type === home.id && state.home.loc === loc.id && !state.home.owned ? '你正住在这里'
+		blocked: home.employerCareer && !(state.job?.career === home.employerCareer && state.job.loc === loc.id) ? `只给在这里上班的${getCareer(home.employerCareer)?.name ?? '对应'}员工`
+			: state.home?.type === home.id && state.home.loc === loc.id && !state.home.owned ? '你正住在这里'
 			: home.vehicleSleep && !canSleepIn(state.vehicle) ? '要有能睡人的车（比如露营车）才能住营地'
 			: state.pet && !homeAllowsPet(home.id, state.pet.kind) ? `这里不许养${getPetKind(state.pet.kind)?.name ?? '宠物'}`
-			: state.cash < moveInCost(state, home) ? `首期租金 $${firstRent(state, home)}${bondFor(home) ? ` + 押金 $${bondFor(home)}` : ''}`
+			: state.cash < moveInCost(state, home) ? moveInNote(state, home)
 			: rejectedToday(state.rental, loc.id, home.id, dayOf(state.clock)) ? '今天这套房的申请被拒了，明天再试' : undefined,
 	}));
 }
@@ -1299,19 +1421,23 @@ export function rentHome(prev: PlayerState, region: Region, homeId: string, term
 	if (offer.blocked) return fail(prev, offer.blocked);
 	const state = clone(prev);
 	const due = firstRent(state, offer.home);
+	const ahead = rentAhead(state, offer.home);
 	const bond = bondFor(offer.home);
 	const back: MoveOut = { bond: 0 };
 	const sold = vacate(state, 0, back);
-	state.cash -= due + bond;
+	state.cash -= due + ahead + bond;
 	state.home = { type: homeId, loc: state.loc, furniture: {}, ...(bond ? { bond } : {}) };
-	const lease = needsLease(offer.home) ? startLease(state.seed, offer.home, state.loc, dayOf(state.clock), term) : null;
+	const lease = needsLease(offer.home) ? startLease(secretSeed(state), offer.home, state.loc, dayOf(state.clock), term) : null;
+	if (lease && ahead) lease.paidAhead = ahead;
 	state.rental.lease = lease;
 	state.rental.viewed = null;
-	addMoodlet(state, 'new-home');
+	state.flatshare.home = homeKey(state.home);
+	const mates = fillAutoMates(state, 'rent'); // 合租房间自带室友
+	addJoy(state, 'home', 'new-home');
 	if (advance(state, 60, region)) return collapsedResult(state);
 	const body = getAreaBody(prev.loc);
 	const leaseNote = lease ? `；${lease.end ? `固定期限 ${RENTAL.fixedDays} 天` : '周期租约'}，押金交给${body.bond}托管，${RENTAL.reportDays} 天内记得交回入住检查报告` : '';
-	const msg = `在${getLocation(region, prev.loc)!.name}租下了${offer.home.name}，首期 $${due}${bond ? `、押金 $${bond}（搬走时退）` : ''}，${lease ? `之后每周 $${lease.rent}（按签约时的行情定，租约里涨租另行通知）` : `眼下每周 $${rentOn(offer.home.rentWeek, dayOf(prev.clock))}（随租金行情变）`}${leaseNote}${sold ? `；旧家具折现 $${sold}` : ''}${back.bond ? `；旧住处押金退回 $${back.bond}` : ''}${back.fee ? `；旧租约违约金 $${back.fee}` : ''}${back.notes?.length ? `。${back.notes.join('')}` : '。'}`;
+	const msg = `在${getLocation(region, prev.loc)!.name}租下了${offer.home.name}，首期 $${due}（到结算日）${ahead ? `、预收下周房租 $${ahead}` : ''}${bond ? `、押金 $${bond}（搬走时退）` : ''}，${lease ? `之后每周 $${lease.rent}（按签约时的行情定，租约里涨租另行通知）` : `眼下每周 $${rentOn(offer.home.rentWeek, dayOf(prev.clock))}（随租金行情变）`}${leaseNote}${sold ? `；旧家具折现 $${sold}` : ''}${back.bond ? `；旧住处押金退回 $${back.bond}` : ''}${back.ahead ? `；旧住处预收的房租退回 $${back.ahead}` : ''}${back.fee ? `；旧租约违约金 $${back.fee}` : ''}${back.notes?.length ? `。${back.notes.join('')}` : '。'}${mates.length ? `室友：${mates.join('、')}。` : ''}`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
@@ -1354,7 +1480,7 @@ export function inspectHome(prev: PlayerState, region: Region, homeId: string): 
 	const state = clone(prev);
 	const day = dayOf(state.clock);
 	// 按存档里不会变的行情种子（marketSeed，只在服务端）定：同一天同一套房反复看，来的人数一样，不能靠做别的事推进随机种子重抽（合并 main 后复核）
-	const n = applicantsFor(state.marketSeed, areaOf(state.loc)?.id ?? 'wa', state.loc, homeId, day);
+	const n = applicantsFor(state.marketSeed, areaOf(state.loc)?.id ?? 'wa', state.loc, homeId, day, keyOf(state));
 	state.rental.viewed = { loc: state.loc, home: homeId, day, n };
 	if (advance(state, RENTAL.inspectMin, region)) return collapsedResult(state);
 	const msg = `看了${offer.home.name}：这次来了 ${n} 组人，你的申请${oddsLabel(applyOdds(oddsInput(state, offer.home)))}。${RENTAL.viewDays} 天内回这里递申请就行。`;
@@ -1377,8 +1503,7 @@ export function applyForHome(prev: PlayerState, region: Region, homeId: string, 
 		const r = rentHome(state, region, homeId, term);
 		return r.ok ? { ...r, msg: `申请通过！${r.msg}` } : r;
 	}
-	const rj = state.rental.rejected;
-	state.rental.rejected = rj && rj.loc === state.loc && rj.day === day ? { ...rj, homes: rj.homes.includes(homeId) ? rj.homes : [...rj.homes, homeId] } : { loc: state.loc, day, homes: [homeId] }; // 同一天被拒的每套都记下，换一套再试也挡不住重抽（合并 main 后复核）
+	state.rental.rejected = addRejected(state.rental.rejected, state.loc, homeId, day); // 同一天被拒的每套都记下，换一套、换个地方再回来都挡不住重抽（v117）
 	if (advance(state, RENTAL.applyMin, region)) return collapsedResult(state);
 	const msg = `${offer.home.name}的申请没通过：${rejectReason(input)}。别灰心，这在租房市场很常见：明天可以再试（看房记录 ${RENTAL.viewDays} 天内有效），或者换一套看看。`;
 	log(state, msg);
@@ -1475,19 +1600,60 @@ export function sleepHome(prev: PlayerState, region: Region): ActionResult {
 	if (!prev.home) return fail(prev, '你没有住处。');
 	if (prev.home.loc !== prev.loc) return fail(prev, '要回到住处才能睡。');
 	const def = getHome(prev.home.type)!;
-	if (!homeUsable(prev)) return fail(prev, '没有能睡人的车，营地住不了。');
+	const unusable = homeUnavailable(prev);
+	if (unusable) return fail(prev, `${unusable}。`);
+	if (prev.flatshare.sublet) return fail(prev, '房间转租出去了，先收回来才能住。');
 	const state = clone(prev);
 	// 睡这一觉用的是入睡时的住处：睡到一半跨过结算日，住处可能因为欠租或断供被收走（state.home 变成 null）
 	const furniture = Object.values(prev.home.furniture);
 	const cosy = homeComfort(prev) >= 3 || 'bed' in prev.home.furniture;
-	if (applyEffect(state, bodyScaled(prev, { minutes: 480, asleep: true, health: 15 + def.comfort, needs: { energy: 100, hygiene: 50 + def.comfort * 2, fun: 5 + def.comfort } }), region)) return collapsedResult(state);
+	const slept = sleepFor(state, region, { minutes: SLEEP.fullMinutes, health: 15 + def.comfort, needs: { energy: 100, hygiene: 50 + def.comfort * 2, fun: 5 + def.comfort } }, homeSpot(prev));
+	if (!slept) return collapsedResult(state);
 	for (const id of furniture) {
 		const extra = getFurniture(id)?.sleep;
 		if (extra && applyEffect(state, extra, region)) return collapsedResult(state);
 	}
-	if (cosy) addMoodlet(state, 'great-sleep');
-	log(state, `在${def.name}睡了一觉。`);
-	return { ok: true, state, msg: state.home ? '睡了个好觉。' : '睡了一觉，醒来时住处已经没了（详见日志）。' };
+	if (cosy && slept.q >= SLEEP.poorAt) addMoodlet(state, 'great-sleep');
+	// 室友：社交恢复、家里太乱、相处融洽、室友事件。睡到一半住处没了（state.home 为 null）就不算
+	if (state.home && activeMates(state).length) afterSleepFlat(state, { log: (t) => log(state, t), mood: (id) => addMoodlet(state, id) });
+	log(state, `在${def.name}睡了一觉，${sleepNote(slept)}。`);
+	return { ok: true, state, msg: state.home ? `睡了一觉，${sleepNote(slept)}。` : '睡了一觉，醒来时住处已经没了（详见日志）。' };
+}
+
+/** 住处的床（睡眠质量用）：舒适度含家具，有床位家具另加 */
+export function homeSpot(state: PlayerState): SleepSpot {
+	return { bed: 'home', comfort: homeComfort(state), bedFurniture: !!state.home && 'bed' in state.home.furniture };
+}
+
+/**
+ * 睡一觉（第 43 批）：恢复的精力和健康乘睡眠质量，醒来结算作息（睡眠债、醒了多久）和相应心情。原地修改。
+ * 途中晕倒返回 null（作息不结算：晕倒住院那条路自己会重置醒来时间）；否则返回这一觉的质量。
+ */
+function sleepFor(state: PlayerState, region: Region, fx: Effect, spot: SleepSpot, nap = false): SleepQuality | null {
+	const start = state.clock;
+	const sq = sleepQuality(state, region, spot, start);
+	// 合并 main 后：睡眠质量乘在「一觉」上，体质的恢复系数（bodyScaled）和睡着（asleep：精力不降、饱食减半）是 main 的两层，叠加；精力上限照旧
+	if (applyEffect(state, bodyScaled(state, { ...sleepFx(fx, sq.q), asleep: true }), region)) return null;
+	const r = settleSleep(restOf(state), start, state.clock, sq.q, nap);
+	state.rest = r.rest;
+	for (const id of r.moodlets) addMoodlet(state, id);
+	return sq;
+}
+
+/** 在家补个觉（第 43 批）：2 小时，回一点精力，按质量还一点睡眠债，把「醒了多久」往回拨 */
+export function napHome(prev: PlayerState, region: Region): ActionResult {
+	if (prev.pending) return fail(prev, '先处理眼前的事件。');
+	if (!prev.home) return fail(prev, '你没有住处。');
+	if (prev.home.loc !== prev.loc) return fail(prev, '要回到住处才能补觉。');
+	const unusable = homeUnavailable(prev);
+	if (unusable) return fail(prev, `${unusable}。`);
+	if (prev.flatshare.sublet) return fail(prev, '房间转租出去了，先收回来才能住。'); // 室友与合租：转租期间不能回去睡
+	const state = clone(prev);
+	const slept = sleepFor(state, region, { minutes: SLEEP.napMinutes, needs: { energy: SLEEP.napEnergy } }, homeSpot(prev), true);
+	if (!slept) return collapsedResult(state);
+	const msg = `补了 ${SLEEP.napMinutes / 60} 小时觉，${sleepNote(slept)}。`;
+	log(state, msg);
+	return { ok: true, state, msg };
 }
 
 // ---------- 交通工具 ----------
@@ -1611,9 +1777,10 @@ export function sleepInVehicle(prev: PlayerState, region: Region): ActionResult 
 	const v = getVehicle(prev.vehicle);
 	if (!v?.sleep) return fail(prev, '你的车不能睡人。');
 	const state = clone(prev);
-	if (applyEffect(state, bodyScaled(prev, { ...v.sleep, minutes: 480, asleep: true }), region)) return collapsedResult(state);
-	log(state, `在${v.name}里睡了一觉。`);
-	return { ok: true, state, msg: '在车里睡了一觉。' };
+	const slept = sleepFor(state, region, { ...v.sleep, minutes: SLEEP.fullMinutes }, { bed: 'vehicle' });
+	if (!slept) return collapsedResult(state);
+	log(state, `在${v.name}里睡了一觉，${sleepNote(slept)}。`);
+	return { ok: true, state, msg: `在车里睡了一觉，${sleepNote(slept)}。` };
 }
 
 // ---------- 课程 ----------
@@ -1729,7 +1896,7 @@ export function experiencesAt(state: PlayerState, region: Region): ExperienceOff
 	return EXPERIENCES.filter((e) => e.loc === state.loc && (!e.festival || festivalActive(e.festival, state.clock))).map((exp) => ({
 		exp,
 		first: !state.collected.includes(exp.id),
-		blocked: !isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : state.cash < exp.price ? `需要 $${exp.price}` : undefined,
+		blocked: !isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : exp.exposed === 'sea' && weatherAt(state).closesSea ? '今天有风暴，出海的项目取消了' : state.cash < exp.price ? `需要 $${exp.price}` : undefined,
 	}));
 }
 
@@ -1779,7 +1946,7 @@ export function doExperience(prev: PlayerState, region: Region, id: string): Act
 // ---------- 家具与在家活动 ----------
 export const getFurniture = (id: string): FurnitureDef | undefined => FURNITURE.find((f) => f.id === id);
 
-const atHome = (state: PlayerState) => !!state.home && state.home.loc === state.loc;
+export const atHome = (state: PlayerState) => !!state.home && state.home.loc === state.loc;
 const homeHas = (state: PlayerState, unlock: 'cook' | 'relax') =>
 	!!state.home && Object.values(state.home.furniture).some((id) => getFurniture(id)?.unlock === unlock);
 
@@ -1836,6 +2003,7 @@ export function sellFurniture(prev: PlayerState, slot: string): ActionResult {
 /** 传了 region 时，做饭还看住处今天是否停电（第 43 批） */
 export function homeActionBlocked(state: PlayerState, op: 'cook' | 'relax', region?: Region): string | undefined {
 	if (!atHome(state)) return '要在住处';
+	if (state.flatshare.sublet) return '房间转租中';
 	if (!homeHas(state, op)) return op === 'cook' ? '需要炊具' : '需要娱乐设备';
 	if (op === 'cook' && state.cash < HOME_COOK.cost) return `需要 $${HOME_COOK.cost}`;
 	const where = op === 'cook' && region ? getLocation(region, state.loc) : undefined;
@@ -1858,18 +2026,19 @@ export function relaxAtHome(prev: PlayerState, region: Region): ActionResult {
 export const getProperty = (id: string): PropertyDef | undefined => PROPERTIES.find((p) => p.id === id);
 export const ownedProperty = (state: PlayerState, id: string): OwnedProperty | undefined => state.properties.find((p) => p.id === id);
 
-/** 净资产 = 现金 + 车辆残值（按里程折旧）+ 住处家具折现 + 租房押金 + 各房产（按正常卖出到手价，已扣贷款）+ 金融资产（按今天价格卖出的到手价） */
+/** 净资产 = 现金 + 车辆残值（按里程折旧）+ 住处家具折现 + 租房押金 + 各房产（按正常卖出到手价，已扣贷款）+ 金融资产（按今天价格卖出的到手价）− 欠银行的钱（信用卡、贷款、先买后付）− 欠税和没交的罚款（v117：以前不扣，欠着税身家和榜单照算） */
 export function netWorth(state: PlayerState): number {
 	const estate = state.properties.reduce((sum, p) => {
 		const def = getProperty(p.id);
 		return sum + (def ? propertyEquity(def, p.loan) : 0);
 	}, 0);
-	return state.cash + resaleValue(state.vehicle, state.car.km) + furnitureValue(state) + (state.home?.bond ?? 0) + estate + holdingsValue(state);
+	return state.cash + resaleValue(state.vehicle, state.car.km) + furnitureValue(state) + (state.home?.bond ?? 0) + paidAhead(state) + estate + holdingsValue(state) - bankDebt(state.bank) - (state.tax?.debt ?? 0) - (state.law?.owed ?? 0);
 }
 
 /** 每周结算里的房产部分。顺序：租金收入 → 维修 → 物业费与还款 → 断供处理 */
-function settleProperties(state: PlayerState, region: Region) {
+function settleProperties(state: PlayerState, region: Region): number {
 	const day = state.nextWeek - 7; // 正在结算的这个结算日（weeklyTick 已经把 nextWeek 推到下一个）
+	let drawnSum = 0; // 这次结算从高息储蓄里取了多少（返回给调用方，记生涯统计用）
 	for (const p of [...state.properties]) {
 		const def = getProperty(p.id);
 		if (!def) continue;
@@ -1882,27 +2051,38 @@ function settleProperties(state: PlayerState, region: Region) {
 			else {
 				const income = rentOn(def.rentIncome, day); // 世界事件：租金指数
 				state.cash += income;
+				recordRent(state, income); // 税务：按实收的租金记账
 				log(state, `周结算：${def.name}租金收入 $${income}。`);
 			}
 			if (roll(state) < FINANCE.repairChance) {
 				const [lo, hi] = repairRange(def);
-				const cost = Math.min(state.cash, Math.round(lo + roll(state) * (hi - lo)));
+				// 现金不够先从高息储蓄补（不然把现金存进储蓄就躲得掉），再不够先付能付的
+				const want = Math.round(lo + roll(state) * (hi - lo));
+				const drawn = drawSavings(state, want);
+				drawnSum += drawn;
+				const cost = Math.min(state.cash, want);
 				state.cash -= cost;
-				log(state, `${def.name}的租客报修，花了 $${cost}。`);
+				recordRentCost(state, cost);
+				log(state, `${def.name}的租客报修，花了 $${cost}${drawn ? `（其中 $${drawn} 从高息储蓄里取）` : ''}。`);
 			}
 		}
 		const interest = weeklyInterest(p.loan, loanRateMult(day)); // 世界事件：利率
 		const principal = weeklyPrincipal(def, p.loan);
 		const due = def.weekly + (p.loan > 0 ? interest + principal : 0);
+		// 现金不够先从高息储蓄补（v117）：以前只看现金，没付的物业费不追缴，结算前把钱存进储蓄、隔两期付一期就能少交三分之二。
+		// 这一期不能只付一部分，所以加上储蓄也凑不够就不动储蓄（不然取空了照样记欠款）
+		const drawnDue = state.cash < due && state.cash + savingsAvailable(state) >= due ? drawSavings(state, due) : 0;
+		drawnSum += drawnDue;
 		if (state.cash >= due) {
 			state.cash -= due;
+			if (p.rented) recordRentCost(state, def.weekly + (p.loan > 0 ? interest : 0)); // 出租期间的物业费和利息可抵扣，本金不行
 			p.loan -= principal;
 			p.missed = 0;
-			log(state, `周结算：${def.name}物业费 $${def.weekly}${interest + principal ? `，还款 $${interest + principal}（剩余贷款 $${p.loan}）` : ''}。`);
+			log(state, `周结算：${def.name}物业费 $${def.weekly}${interest + principal ? `，还款 $${interest + principal}（剩余贷款 $${p.loan}）` : ''}${drawnDue ? `（其中 $${drawnDue} 从高息储蓄里取）` : ''}。`);
 			continue;
 		}
 		p.missed++;
-		p.loan = Math.min(def.price, p.loan + interest); // 没付的利息计入本金；不超过房价（存档校验的上限，正常买房到不了）
+		p.loan = Math.min(loanCap(def), p.loan + interest); // 没付的利息计入本金；不超过存档校验的上限（房价，降过价的按原价），正常买房到不了
 		if (p.missed <= FINANCE.graceWeeks) {
 			log(state, `付不起${def.name}这周的 $${due}（第 ${p.missed} 次欠款，超过 ${FINANCE.graceWeeks} 次将被强制卖房）。`);
 			continue;
@@ -1910,9 +2090,29 @@ function settleProperties(state: PlayerState, region: Region) {
 		const got = saleProceeds(def, p.loan, FINANCE.forecloseShare);
 		removeProperty(state, p.id);
 		state.cash += got;
-		log(state, `连续欠款，${def.name}被强制卖出，还清贷款后到手 $${got}。`);
+		log(state, `连续欠款，${def.name}被强制卖出，${saleNote(def, p.loan, FINANCE.forecloseShare)}。`);
 	}
 	void region;
+	return drawnSum;
+}
+
+/** 每周结算里的银行部分（信用卡、贷款、先买后付、房贷的信用记录、催收），规则在 credit.ts */
+function settleBankWeek(state: PlayerState, before: { id: string; loan: number }[]) {
+	state.cash = settleBank(state.bank, state.cash, {
+		day: dayOf(state.clock),
+		log: (text) => log(state, text),
+		before,
+		after: state.properties.map((p) => ({ id: p.id, loan: p.loan, missed: p.missed })),
+		propName: (id) => getProperty(id)?.name ?? '房产',
+		repossess: (vehicle) => {
+			if (state.vehicle !== vehicle) return 0; // 车已经不在了（不该发生：有车贷时不能卖车换车）
+			const got = Math.round(resaleValue(vehicle, state.car.km) * BANK.repossessShare); // 按里程折旧后的残值（合并 main 后）
+			state.vehicle = 'none';
+			state.car = { km: 0, since: 0 };
+			return got;
+		},
+	});
+	if (inDefault(state.bank)) addMoodlet(state, 'debt-collection');
 }
 
 /** 从名下移除一套房；如果正住在里面则搬出（家具折现） */
@@ -1954,8 +2154,15 @@ export function buyProperty(prev: PlayerState, region: Region, id: string, withL
 	const state = clone(prev);
 	const paid = withLoan ? offer.down : def.price;
 	state.cash -= paid;
-	state.properties.push({ id, loan: def.price - paid, rented: false, missed: 0 });
-	state.respect += 5;
+	// 买房声望每套房只给一次：卖房不花时间也不扣声望，不记的话可以买了卖、卖了买反复刷。
+	// 记在存档顶层而不是 OwnedProperty 上，因为卖房会把那条记录整个删掉
+	const deeds = state.deeds ?? [];
+	// 以前买过的房再买回来不算新家（v112）：卖房会删掉记录上的 lived，不带上的话「卖掉→买回→再搬入」每轮都能再领一次乔迁之喜
+	state.properties.push({ id, loan: def.price - paid, rented: false, missed: 0, ...(deeds.includes(id) ? { lived: true } : {}) });
+	if (!deeds.includes(id)) {
+		state.respect += 5;
+		state.deeds = [...deeds, id];
+	}
 	if (advance(state, 120, region)) return collapsedResult(state);
 	const msg = withLoan
 		? `付了 $${paid} 首付买下${def.name}，贷款 $${def.price - paid}，每周还款约 $${loanPayment(def, def.price - paid, loanRateMult(dayOf(prev.clock)))}。`
@@ -1974,7 +2181,7 @@ export function sellProperty(prev: PlayerState, id: string): ActionResult {
 	const got = saleProceeds(def, mine.loan);
 	removeProperty(state, id);
 	state.cash += got;
-	const msg = `卖掉了${def.name}，${mine.loan ? `还清贷款 $${mine.loan} 后` : ''}到手 $${got}。`;
+	const msg = `卖掉了${def.name}，${saleNote(def, mine.loan)}。`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
@@ -1993,9 +2200,13 @@ export function moveIntoProperty(prev: PlayerState, id: string): ActionResult {
 	Reflect.deleteProperty(mine, 'fresh');
 	state.home = { type: def.homeType, loc: def.loc, furniture: {}, owned: id };
 	// 「搬了新家」每套房只给一次：搬出再搬回不花钱也不花时间，不能拿来反复刷
-	if (!mine.lived) addMoodlet(state, 'new-home');
+	// 自己的房每套一次、不看冷却（买房不是能反复做的事），但记下日子：刚搬进自己的房，接着去租房不再给一次
+	if (!mine.lived) {
+		addMoodlet(state, 'new-home');
+		state.joyDay = { ...state.joyDay, home: dayOf(state.clock) };
+	}
 	mine.lived = true;
-	const msg = `搬进了自己的${def.name}，以后不用交房租了${sold ? `；旧家具折现 $${sold}` : ''}${back.bond ? `；租房押金退回 $${back.bond}` : ''}${back.fee ? `；提前解约违约金 $${back.fee}` : ''}${back.notes?.length ? `。${back.notes.join('')}` : '。'}`;
+	const msg = `搬进了自己的${def.name}，以后不用交房租了${sold ? `；旧家具折现 $${sold}` : ''}${back.bond ? `；租房押金退回 $${back.bond}` : ''}${back.ahead ? `；预收的下周房租退回 $${back.ahead}` : ''}${back.fee ? `；提前解约违约金 $${back.fee}` : ''}${back.notes?.length ? `。${back.notes.join('')}` : '。'}`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
@@ -2074,6 +2285,20 @@ export function addMoodlet(state: PlayerState, id: string) {
 	state.moodlets = state.moodlets.filter((m) => m.id !== id && m.until > state.clock && !def.relieves?.includes(m.id)); // relieves：顺带清掉它缓解的心事
 	state.moodlets.push({ id, until });
 	if (state.moodlets.length > MOODLET_MAX) state.moodlets.splice(0, state.moodlets.length - MOODLET_MAX);
+}
+
+/**
+ * 乔迁、领养的好心情（v115）：同一类两次之间要隔 JOY_COOLDOWN_DAYS 天，没隔够就不给（签约、领养本身照常）。
+ * 以前每次都给：房车营地没有押金和租约，隔几天换着签一次，或者领养了送回救助站再领，+10 心情可以一直挂着。
+ * 返回这次有没有给。原地修改
+ */
+export function addJoy(state: PlayerState, kind: 'home' | 'pet', id: string): boolean {
+	const day = dayOf(state.clock);
+	const last = state.joyDay?.[kind] ?? -1;
+	if (last >= 0 && day - last < JOY_COOLDOWN_DAYS) return false;
+	state.joyDay = { home: state.joyDay?.home ?? -1, pet: state.joyDay?.pet ?? -1, [kind]: day };
+	addMoodlet(state, id);
+	return true;
 }
 
 /** 清掉已过期的心情状态。原地修改 */
