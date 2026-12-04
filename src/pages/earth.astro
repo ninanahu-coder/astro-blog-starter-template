@@ -612,7 +612,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.receipt .rc-total { margin-top: 10px; font-size: 13px; color: var(--dim); }
 			.receipt .rc-total.on { color: inherit; font-weight: 700; text-align: right; }
 			.receipt .rc-log { margin-top: 6px; }
-			.receipt .rc-log > summary { min-height: 44px; display: flex; align-items: center; color: var(--dim); font-size: 14px; cursor: pointer; }
+			.receipt .rc-log > summary { min-height: 44px; display: flex; align-items: center; color: var(--dim); font-size: 14px; cursor: pointer; list-style: none; }
+			.receipt .rc-log > summary::-webkit-details-marker { display: none; }
+			/* summary 改成 flex 后浏览器不画三角：自己补一个（和证件夹的折叠同一画法） */
+			.receipt .rc-log > summary::after { content: ''; width: 7px; height: 7px; margin-left: 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+			.receipt .rc-log[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
 			.pref-row { margin-top: 10px; }
 			.pref-row > span { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
 			/* 新手引导（v36）：便签 = 登机牌撕线存根 + 卡纸正文；回流卡片 = 再盖一次入境章 */
@@ -2578,7 +2582,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (!prefs.recap || !y || store.get(RECAP_KEY) === String(y.day)) return '';
 				const title = y.days > 1 ? `过去 ${y.days} 天的成长单（第 ${y.day + 1}–${y.day + y.days} 天）` : `昨天的成长单（第 ${y.day + 1} 天）`;
 				// 两份快照都对得上这段日子才有明细（旧存档头一天只有现金、声望、地方三行）
-				const a = s.growPrev?.day === y.day ? s.growPrev : null;
+				// 起点那份是半路补记的（更新那天、快照坏过）也不出明细：现金和声望是整段的，明细只有后半段，摆在一起会对不上
+				const a = s.growPrev && s.growPrev.day === y.day && !s.growPrev.part ? s.growPrev : null;
 				const log = recapLog(s, y);
 				const lines = log.map((j) => `<li><span class="muted">${formatClock(j.t).split(' ')[1]}</span> ${esc(j.text)}</li>`).join('');
 				return `<div class="card recap receipt"><div class="guide-head"><h3>${title}</h3><button data-recap-close="${y.day}">知道了</button></div>
@@ -2590,7 +2595,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function todayReceipt(s: PlayerState) {
 				const m = s.dayMark;
 				const places = Math.max(0, Object.values(s.visited).filter((n) => n > 0).length - m.places);
-				const body = receiptBody(receiptLines(s.growMark, growOf(s), { cash: s.cash - m.cash, respect: s.respect - m.respect, places }, s.pet), true, esc);
+				// 今天的快照是半路补记的（更新那天）：现金、声望、地方也从那一刻算不了，所以三行照写整天的，明细后面说明从哪算起
+				const body = receiptBody(receiptLines(s.growMark, growOf(s), { cash: s.cash - m.cash, respect: s.respect - m.respect, places }, s.pet), true, esc, s.growMark.part ? '能力、宠物和台阶今天只从这次更新之后记起，明天起是整天的。' : '');
 				return `<div class="card receipt"><h3>今天到现在（第 ${dayOf(s.clock) + 1} 天）</h3>${body}<p class="muted">过了午夜，这一张会变成今天页上的「昨天的成长单」。</p></div>`;
 			}
 

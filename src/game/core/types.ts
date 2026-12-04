@@ -832,7 +832,8 @@ export interface GrowMark {
 	respect: number;
 	pet: { kind: string; since: number; bond: number } | null;
 	job: { career: string; level: number } | null;
-	certs: string[]; // 证书和学历 id
+	certs: string[]; // 证书和学历 id（含寄存的：这版代码不认识的也照抄，见 core/held.ts）
+	part?: true; // 这份不是那天开始时记的（旧存档、坏快照在读档时从半路补记）：用它当起点的那张成长单不出明细
 }
 
 export interface Pet {

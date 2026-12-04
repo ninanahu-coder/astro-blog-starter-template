@@ -178,7 +178,7 @@ export function createCharacter(opts: {
 		duos: [],
 		dayMark: { day: Math.floor(START_CLOCK / 1440), at: START_CLOCK - 1, cash: origin.cash, respect: 0, places: 1 }, // at 早一分钟：开局那条日志算在第 1 天
 		yday: null,
-		growMark: growOf({ dayMark: { day: Math.floor(START_CLOCK / 1440), at: START_CLOCK - 1, cash: origin.cash, respect: 0, places: 1 }, skills, respect: 0, pet: null, job: null, certs: [...(origin.certs ?? [])] }),
+		growMark: growOf({ dayMark: { day: Math.floor(START_CLOCK / 1440), at: START_CLOCK - 1, cash: origin.cash, respect: 0, places: 1 }, skills, respect: 0, pet: null, job: null, certs: [...(origin.certs ?? [])], held: {} }),
 		growPrev: null,
 		dexSets: [],
 		seen: [],
@@ -618,10 +618,10 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 				places: Math.floor(num(own(y, 'places'), 0, places, 0)),
 			};
 	}
-	// 成长单（v122）：两份快照跟着上面的记号走
-	Object.assign(out, cleanGrow(r.growMark, r.growPrev, out, CAPS.respect));
 	// 被数据表筛掉的成就、打卡、物品、工作等 id 寄存起来，不丢（core/held.ts）
 	out.held = stash(r, out, (id) => knownCareers.has(id));
+	// 成长单（v122）：两份快照跟着上面的记号走；放在寄存之后，补记的快照才带得上寄存的证书和工作
+	Object.assign(out, cleanGrow(r.growMark, r.growPrev, out, CAPS.respect));
 	return out;
 }
 
