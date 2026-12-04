@@ -1313,8 +1313,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { swapCard, wallConfirm } from '../game/ui/secondhand.ts';
 			import { buyCost, replacedFurniture, swapBoard } from '../game/core/secondhand.ts';
 			import type { SwapKind } from '../game/data/secondhand.ts';
-			import { sportsCard } from '../game/ui/sports-card.ts';
-			import { racesSoon } from '../game/core/sports.ts';
+			import { sportsCard, sportsSummary } from '../game/ui/sports-card.ts';
+			import { getClub } from '../game/core/sports.ts';
 			import { defaultAmount, investCard } from '../game/ui/invest.ts';
 			import { holdingsValue } from '../game/core/market.ts';
 			import { putTyped, restoreFocus, setHtml, snapFocus, typedValues } from '../game/ui/dom.ts';
@@ -3606,14 +3606,14 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const doHtml = `${vanHtml ? `<div class="list">${vanHtml}</div>` : ''}<div class="list"${vanHtml ? ' style="margin-top:8px"' : ''}>${openActs.map(actRow).join('') || '<p class="muted">现在这里没有能做的事。</p>'}</div>
 					${laterActs.length ? `<details class="later-acts"><summary>稍后开门或现在做不了 · ${laterActs.length} 项</summary><div class="list">${laterActs.map(actRow).join('')}</div></details>` : ''}`;
 				const favorHere = people.some((p) => p.favor);
-				const sportSoon = racesSoon(s, region).filter((o) => !o.done).length; // 运动和比赛（第 43 批）：抽屉摘要里写快到的比赛
+				const sportSoon = sportsSummary(s, region); // 运动和比赛：抽屉摘要写下一场比赛（v157 起写名字和哪天，不再只写场数）
 				const groups: [string, LucideName, string, string, string][] = [
 					['do', 'sparkles', '做事', doHtml, `现在能做 ${openActs.length + (vanHtml ? 1 : 0)} 项${laterActs.length ? ` · 稍后 ${laterActs.length} 项` : ''}`],
 					['shop', 'shopping-bag', '买东西', groceryHtml(s, region, esc) + shopHtml + (on('garage') ? swapCard(s, region) : ''), [groceriesAt(s, region).length ? '食材' : '', on('garage') && swapBoard(s, region) ? '换手墙' : '', shop.length ? `${shop.length} 件${shop.some((x) => x.markdown) ? ' · 有打折' : ''}` : ''].filter(Boolean).join(' · ')],
 					['work', 'briefcase-business', '工作', workHtml + careerRoutesHtml + bizCard(s, region, esc), [workHere ? `${esc(career!.name)} · ${shiftWhy ? '现在不能上班' : '可以上班'}` : offers.length ? `${offers.length} 个职位在招` : '', gigsAt(s, region).length ? `${gigsAt(s, region).length} 份副业` : '', esc(shopBrief(s))].filter(Boolean).join(' · ')],
 					['home', 'house', '住处', homeHtml + flatAwayHtml, [homeHere ? `你的${esc(homeHere.name)}` : rentals.length ? `${rentals.length} 处可租` : '', s.rental.claim ? `押金扣款待处理 $${s.rental.claim.amount}` : '', ...flatSummary(s).map(esc)].filter(Boolean).join(' · ')], // 室友：要你处理的排前面（v137）
 					['people', 'users', '这里的人', peopleHtml, people.length ? `${people.length} 位在这里${favorHere ? ' · 有人托你帮忙' : ''}` : '现在没人在'],
-					['fun', 'ticket', '体验和爱好', expHtml + volHtml + sportsCard(s, region, esc) + (on('hobby') ? photoQuestHtml + fishHtml + hobbyHtml + skyCard(s) : ''), [exps.length ? `${exps.length} 项体验` : '', volSummary(vols), sportSoon ? `${sportSoon} 场比赛快到了` : '', on('hobby') && pq ? '摄影任务' : '', on('hobby') && spot ? '能钓鱼' : '', on('hobby') && hobbyOpts.length ? `${hobbyOpts.length} 个爱好` : ''].filter(Boolean).join(' · ') || '看看星空'],
+					['fun', 'ticket', '体验和爱好', expHtml + volHtml + sportsCard(s, region, esc) + (on('hobby') ? photoQuestHtml + fishHtml + hobbyHtml + skyCard(s) : ''), [exps.length ? `${exps.length} 项体验` : '', volSummary(vols), esc(sportSoon), on('hobby') && pq ? '摄影任务' : '', on('hobby') && spot ? '能钓鱼' : '', on('hobby') && hobbyOpts.length ? `${hobbyOpts.length} 个爱好` : ''].filter(Boolean).join(' · ') || '看看星空'],
 					['study', 'graduation-cap', '学习', on('study') ? courseHtml + certHtml + studyHtml : '', [courses.length ? `${courses.length} 门课` : '', certs.length ? `${certs.length} 个证书` : '', programs.length ? `${programs.length} 个学历` : ''].filter(Boolean).join(' · ')],
 					['garage', 'car', '车和房产', (on('garage') ? dealerHtml + garageHtml : '') + (on('estate') ? propHtml : ''), [on('garage') && dealer.length ? '车行' : '', on('garage') && garage ? '修车厂' : '', on('estate') && props.some((x) => !x.owned) ? `${props.filter((x) => !x.owned).length} 套房出售` : '', on('estate') && props.some((x) => x.owned) ? '你的房产' : ''].filter(Boolean).join(' · ')],
 					['papers', 'circle-check', '落地清单', paperCard(s), (() => { const p = paperProgress(s); const nx = paperNext(s, region); return p.total ? `${p.done}/${p.total} 办好${nx ? ` · 下一件：${esc(nx.row.paper.name)}` : ''}` : ''; })()], // 证件和办事（合并 main 后放进「在这里」的抽屉，不占今天页的卡片）
@@ -4869,6 +4869,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}
 				else if (d.sport) {
 					if (d.sport === 'quit' && !confirm('确定退出俱乐部？会费不退。')) return;
+					const curClub = state.sport.club && getClub(state.sport.club.id);
+					if (d.sport === 'join' && curClub && curClub.id !== d.sportId && !confirm(`加入新俱乐部会退出${curClub.name}，原会费不退。确定换吗？`)) return;
 					const a: GameAction = d.sport === 'club' || d.sport === 'quit' ? { t: 'sport', op: d.sport } : { t: 'sport', op: d.sport as 'enter' | 'race' | 'join', id: d.sportId! };
 					act(a).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}

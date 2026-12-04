@@ -13,7 +13,8 @@ import { ACTIVITIES } from '../../src/game/data/activities.ts';
 import { CLUBS, RACES, SPORT_RULES as R, SPORTS, type RaceDef } from '../../src/game/data/sports.ts';
 import { VENUE_OPS } from '../../src/game/data/venues.ts';
 import { WORLD } from '../../src/game/data/wa.ts';
-import { sportsCard } from '../../src/game/ui/sports-card.ts';
+import { sportsCard, sportsSummary } from '../../src/game/ui/sports-card.ts';
+import { activitiesAt } from '../../src/game/core/engine.ts';
 import { cancelReason, clubSessionBlocked, liveEntries, raceCancelled } from '../../src/game/core/sports.ts';
 import { petTravelBlocked } from '../../src/game/core/pets.ts';
 import { activityClosed } from '../../src/game/core/disasters.ts';
@@ -311,6 +312,11 @@ test('海上比赛遇风暴取消：退原价报名费、去掉报名、不能�
 	assert.deepEqual(c.state.sport.entries, []);
 	assert.equal(c.state.sport.results.length, 0);
 	assert.equal(runRace(c.state, WORLD, r.id).ok, false, '取消后不能再退一次钱');
+	// 卡片（v157）：报了名又取消的，过了发令时段也不算「错过」，「参赛」按钮还在（点了退钱）
+	const lateStorm = at(s, d, r.start[1] + 2);
+	const lh = sportsCard(lateStorm, WORLD, esc);
+	assert.match(lh, new RegExp(`data-sport="race" data-sport-id="${r.id}"`));
+	assert.ok(!lh.includes('这一届错过了'));
 	const okY = yearWhere(r, false);
 	const d2 = raceDay(r, okY);
 	const s2 = enterRace(at(fresh('surfer', 7, 'glenelg'), d2 - 3, 12), WORLD, r.id).state;
@@ -435,7 +441,7 @@ test('页面卡片：有比赛时出现、按钮带 data-sport、文字经过 es
 	assert.match(html, /<details class="card" open>/, '比赛当天展开');
 	// esc 被调用：把 esc 换成加标记的版本，所有比赛名都带标记
 	const marked = sportsCard(s, WORLD, (v) => `«${esc(v)}»`);
-	for (const o of racesSoon(s, WORLD)) assert.ok(marked.includes(`«${o.race.name}» · `), o.race.id);
+	for (const o of racesSoon(s, WORLD)) assert.ok(marked.includes(`<b>«${o.race.name}»</b>`), o.race.id);
 	// 偏远地方、没比赛、没练过：不显示
 	const far = at(fresh('backpacker', 1, 'kununurra'), 2, 9, 'kununurra');
 	const farSoon = racesSoon(far, { ...WORLD, locations: WORLD.locations.filter((l) => l.id === 'kununurra') });
@@ -562,9 +568,82 @@ test('运动卡摘要只数还没比的（和地点抽屉的摘要一致）', ()
 	const s0 = at(strong(fresh()), day, 10, 'perth');
 	const key = nextSlot(p5, s0.clock).key;
 	const s = { ...s0, sport: { ...emptySport(), results: [{ race: p5.id, key, medal: 'gold' as const, place: 1, secs: 1200, day }] } };
-	const n = racesSoon(s, WORLD).filter((o) => !o.done).length;
 	const html = sportsCard(s, WORLD, esc);
-	if (n) assert.match(html, new RegExp(`>${n} 场比赛快到了<`));
-	else assert.doesNotMatch(html, /场比赛快到了/);
+	assert.doesNotMatch(sportsSummary(s, WORLD), new RegExp(`${p5.name} · 今天`), '比过的那一届不算下一场');
+	assert.ok(html.includes(`<span class="muted">${esc(sportsSummary(s, WORLD))}</span></summary>`), '卡片标题和抽屉摘要同一句');
 	assert.ok(racesSoon(s, WORLD).some((o) => o.done), '前提：今天这一届已经比过');
+});
+
+test('运动卡摘要 v157：今天比过的那届不算下一场；报过名的写「已报名」', () => {
+	const p5 = race('park-5k');
+	// 找一个只有 parkrun 的周六（别的比赛不在当天）
+	let day = 0;
+	const onlyP5 = (dd: number) => racesSoon(at(fresh(), dd, 7, 'perth'), WORLD).filter((o) => o.startsIn === 0).map((o) => o.race.id).join() === p5.id;
+	while (weekdayOf(day * 1440) !== p5.weekday || !onlyP5(day)) day++;
+	const s0 = at(strong(fresh()), day, 7, 'perth');
+	const slot = racesSoon(s0, WORLD)[0];
+	assert.equal(slot.race.id, p5.id, '前提：今天第一场是 parkrun');
+	assert.match(sportsSummary(s0, WORLD), new RegExp(`^下一场：${p5.name} · 今天$`));
+	const s = { ...s0, sport: { ...emptySport(), results: [{ race: p5.id, key: slot.key, medal: 'gold' as const, place: 1, secs: 1200, day }] } };
+	assert.doesNotMatch(sportsSummary(s, WORLD), /· 今天/, '比过的不算');
+	// 过了发令时段没去：错过了，不算下一场、卡片不自动展开，写明错过
+	const late = at(s0, day, p5.start[1] + 1);
+	assert.doesNotMatch(sportsSummary(late, WORLD), /· 今天/, '错过的不算');
+	const lh = sportsCard(late, WORLD, esc);
+	assert.match(lh, /<details class="card">/);
+	assert.ok(lh.includes('错过了'));
+	assert.doesNotMatch(lh, /data-sport="race" data-sport-id="park-5k"/);
+	// 报名：下一场是报过名的收费赛，摘要写「已报名」（前一天中午，当天的 parkrun 已经错过）
+	const r = race('city-coast-12k');
+	const d = raceDay(r);
+	const pre = at(strong(fresh()), d - 1, 12, 'perth');
+	pre.cash = 5000;
+	const entered = enterRace(pre, WORLD, r.id);
+	assert.ok(entered.ok, entered.msg);
+	assert.equal(sportsSummary(entered.state, WORLD), `下一场：${r.name} · 明天（已报名）`);
+	assert.equal(sportsSummary(pre, WORLD), `下一场：${r.name} · 明天`);
+	assert.ok(sportsCard(entered.state, WORLD, esc).includes(`<span class="muted">${esc(`下一场：${r.name} · 明天（已报名）`)}</span></summary>`), '卡片标题就是这句摘要');
+});
+
+test('运动卡 v157：不能参赛的原因写在按钮下面、不在举办地给「怎么去」、这里能练给「去练」', () => {
+	const r = race('city-coast-12k');
+	const d = raceDay(r);
+	// 比赛当天、人在别处：原因看得见，有「怎么去」
+	const away = at(fresh(), d, 7, 'fremantle');
+	assert.ok(!r.locs.includes('fremantle'), '前提：弗里曼特尔不是举办地');
+	const o = racesSoon(away, WORLD).find((x) => x.race.id === r.id)!;
+	assert.ok(o.raceBlocked, '前提：不能参赛');
+	const html = sportsCard(away, WORLD, esc);
+	assert.ok(html.includes(esc(`还不能参赛：${o.raceBlocked}。`)), '参赛原因写成看得见的一行');
+	assert.match(html, new RegExp(`<button data-loc="${r.locs[0]}">怎么去`));
+	// 这里能跑步、准备度低：有「去练」按钮（data-act 走活动的通用处理，带低余额确认）
+	const perth = at(fresh(), d - 5, 10, 'perth');
+	const ph = sportsCard(perth, WORLD, esc);
+	assert.ok(activitiesAt(perth, WORLD).some((x) => x.act.id === 'jog' && !x.blocked), '前提：珀斯上午能跑步');
+	const [formPart, ...racePart] = ph.split('class="sport-race"');
+	assert.ok(formPart.includes('data-act="jog"'), '准备度下面有「这里能练」的按钮');
+	const row = racePart.find((x) => x.includes(`<b>${esc(r.name)}</b>`))!;
+	assert.ok(row.includes('data-act="jog"'), '准备度低时比赛行里也有去练的按钮');
+	// 提前几天：现场报名更贵要说出来
+	const early = racesSoon(perth, WORLD).find((x) => x.race.id === r.id)!;
+	assert.ok(!early.enterBlocked && entryFee(r, 0) > r.fee, '前提：能报名、现场价更贵');
+	assert.ok(ph.includes(`比赛当天现场报名要 $${entryFee(r, 0)}`), '提醒提前报名省钱');
+	// 开发用语不给玩家看
+	assert.doesNotMatch(ph, /数值待平衡/);
+});
+
+test('运动卡 v157：换俱乐部按钮写「换到这家」、提示原会费不退；成绩只给最好那条标「个人最好」', () => {
+	const here = CLUBS.filter((c) => c.loc === 'perth');
+	assert.ok(here.length >= 2, '前提：珀斯至少两家俱乐部');
+	const [a, b] = here;
+	const s0 = at(fresh(), 3, 10, 'perth');
+	s0.cash = 5000;
+	const res = applyAction(s0, WORLD, { t: 'sport', op: 'join', id: a.id });
+	assert.ok(res.ok, res.msg);
+	const html = sportsCard(res.state, WORLD, esc);
+	assert.match(html, new RegExp(`data-sport="join" data-sport-id="${b.id}"[^>]*>换到这家<`));
+	assert.ok(html.includes(esc(`加入后会退出${a.name}，原会费不退。`)));
+	const p5 = race('park-5k');
+	const withRes = { ...res.state, sport: { ...res.state.sport, results: [{ race: p5.id, key: `${p5.id}:d1`, medal: 'silver' as const, place: 2, secs: 1300, day: 1 }, { race: p5.id, key: `${p5.id}:d0`, medal: 'finish' as const, place: 40, secs: 1500, day: 0 }], pb: { [p5.id]: 1300 } } };
+	assert.equal(sportsCard(withRes, WORLD, esc).split('个人最好').length - 1, 1);
 });
