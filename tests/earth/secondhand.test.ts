@@ -362,7 +362,7 @@ test('页面：换手墙卡在「买东西」抽屉里，点击名单有 data-wa
 	assert.match(page, /else if \(d\.swap && swapPick\) \{/, '面交换物的分支还在');
 	const html = swapCard({ ...createCharacter({ id: 'w', name: 'w', avatar: '🧑', origin: 'student', region: 'wa', spawn: 'perth', seed: 1 }), clock: 600 }, WA);
 	assert.ok(html.includes('data-wall="buy"') && !html.includes('data-swap'), '换手墙卡片用 data-wall');
-	// 同一个抽屉重画时：每条挂单的砍价勾选框、带 data-open-key 的折叠项按 key 放回（v123）
+	// 同一个抽屉重画时：每条挂单的砍价勾选框、带 data-open-key 的折叠项按 key 放回（v126）
 	assert.match(page, /for \(const id of haggleIds\) \{ const h = q\(`\[data-wall-haggle="\$\{CSS\.escape\(id\)\}"\]`\)/);
 	assert.match(page, /for \(const k of openKeys\) \{ const d = q\(`details\[data-open-key="\$\{CSS\.escape\(k\)\}"\]`\)/);
 	assert.match(page, /details:not\(\[data-open-key\]\)/, '按序号放回的折叠卡不含带 key 的');
@@ -383,7 +383,7 @@ function findDay<T>(base: PlayerState, pick: (s: PlayerState) => T | undefined):
 	throw new Error('400 天里没找到');
 }
 
-test('界面 v123：挂单折叠成一行、按分类分组；砍价跟着每条挂单；不用 emoji 小旗', () => {
+test('界面 v126：挂单折叠成一行、按分类分组；砍价跟着每条挂单；不用 emoji 小旗', () => {
 	// 两个以上可疑点的多是外地挂单（看不了货），所以同一天另找一条能上门看、能砍价的本地挂单
 	const { s, v: l } = findDay(mk(), (st) => {
 		const ls = swapBoard(st, WA)?.listings ?? [];
@@ -403,7 +403,7 @@ test('界面 v123：挂单折叠成一行、按分类分组；砍价跟着每条
 	assert.match(html, new RegExp(`<button data-wall="buy" data-wall-id="${l.id}"[^>]*data-wall-how="prepay">先转账 \\$`));
 });
 
-test('界面 v123：可疑点色块和「比新的便宜」', () => {
+test('界面 v126：可疑点色块和「比新的便宜」', () => {
 	assert.ok(riskChip(0).includes('wall-chip ok'));
 	assert.ok(riskChip(1).includes('wall-chip warn') && riskChip(1).includes('1 个可疑点'));
 	assert.ok(riskChip(2).includes('wall-chip bad') && riskChip(3).includes('wall-chip bad'));
@@ -413,7 +413,7 @@ test('界面 v123：可疑点色块和「比新的便宜」', () => {
 	assert.equal(offNew({ good, ask: np * 2 }), 0, '贵过新的也不写负数');
 });
 
-test('界面 v123：只有先转账、有可疑点的买家不等到账才再问一句，写明金额', () => {
+test('界面 v126：只有先转账、有可疑点的买家不等到账才再问一句，写明金额', () => {
 	const { s, v: l } = findDay(mk(), (st) => swapBoard(st, WA)?.listings.find((x) => !x.done && x.flags.length > 0));
 	assert.equal(wallConfirm(s, WA, { op: 'buy', id: l.id, ref: l.good.ref, how: 'pickup' }), null, '上门看货不问');
 	const msg = wallConfirm(s, WA, { op: 'buy', id: l.id, ref: l.good.ref, how: 'prepay' })!;
@@ -432,7 +432,7 @@ test('界面 v123：只有先转账、有可疑点的买家不等到账才再问
 	assert.equal(wallConfirm(s3, WA, { op: 'sell', kind: 'item', ref: 'surfboard', buyer: j, verify: false }), null, '没可疑点的买家一键成交');
 });
 
-test('界面 v123：卖东西时没可疑点的买家一个「当面成交」，有可疑点的默认等到账', () => {
+test('界面 v126：卖东西时没可疑点的买家一个「当面成交」，有可疑点的默认等到账', () => {
 	const base = mk({ inventory: { surfboard: 1 } });
 	const { s } = findDay(base, (st) => { const o = sellOffers(st, WA, 'item', 'surfboard')?.offers; return o && o.some((x) => x.flags.length) && o.some((x) => !x.flags.length) ? true : undefined; });
 	const html = swapCard(s, WA);
