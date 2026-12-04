@@ -21,7 +21,7 @@ test('复核修正：抽屉里的地点短片也接上播放；同一个抽屉�
 	assert.match(PAGE, /querySelectorAll<HTMLVideoElement>\('#panel video\.loc-clip, #modal \.drawer video\.loc-clip'\)/);
 	assert.match(PAGE, /if \(sh\) sh\.scrollTop = prevTop;/);
 	assert.match(PAGE, /if \(f && !f\.hasAttribute\('disabled'\)(?: && !f\.closest\('details:not\(\[open\]\)'\))?\) f\.focus\(\{ preventScroll: true \}\);/); // 合并运动分支后：焦点不落到合上的折叠卡里
-	assert.match(PAGE, /if \(openDetails\.length\) modal\.querySelectorAll<HTMLDetailsElement>\('\.drawer-body details(?::not\(\[data-open-key\]\))?'\)\.forEach\(\(d, i\) => \{ if \(openDetails\[i\]\) d\.open = true; \}\);/, '同一个抽屉重画时展开的折叠卡保持展开'); // v132：带 data-open-key 的（换手墙）按 key 放回，不算在序号里
+	assert.match(PAGE, /if \(openDetails\.length\) modal\.querySelectorAll<HTMLDetailsElement>\('\.drawer-body details(?::not\(\[data-open-key\]\))?'\)\.forEach\(\(d, i\) => \{ if \(openDetails\[i\]\) d\.open = true; \}\);/, '同一个抽屉重画时展开的折叠卡保持展开'); // v134：带 data-open-key 的（换手墙）按 key 放回，不算在序号里
 	assert.match(PAGE, /wireClips\(prevClip\);\n\t*return;\n\t*\}/, '抽屉画完接上短片');
 });
 
@@ -29,7 +29,7 @@ test('复核修正：减少动态效果时不显示飘字；事件结果页开�
 	assert.match(PAGE, /html\.calm \.ring-delta, html\.calm \.cash-delta \{ display: none; \}/);
 	assert.match(PAGE, /if \(drawer && (?:!lbAsk && )?!eventResult && !\(state && getPendingEvent\(state\)\)\) \{ closeDrawer\(\); return; \}/); // 合并排行榜后多了「上榜提示盖着时不关」
 	assert.match(PAGE, /if \(drawer && (?:!lbAsk && )?!eventResult && (?:!stampQueue\.length && )?e\.target === \$\('modal'\)/); // v116：结算卡盖着时也不关
-	assert.match(PAGE, /if \(stampQueue\.length && !eventResult\) \{ stampQueue\.shift\(\); render\(\); return; \}[^\n]*\n(?:\s*if \(csPreview [^\n]*\n)?\s*if \(drawer && /, 'Esc 先收结算卡，再轮到抽屉'); // v124 合并后：中间多了「分享图预览 Esc 关掉」一行
+	assert.match(PAGE, /if \(stampQueue\.length && !eventResult\) \{ stampQueue\.shift\(\); render\(\); return; \}[^\n]*\n(?:\s*if \(csPreview && !eventResult[^\n]*\n)?\s*if \(drawer && /, 'Esc 先收结算卡，再轮到抽屉（中间可以有 v124 分享图预览那一行）');
 });
 
 test('复核修正：「刚才」的环变化只给今天页用一次，换页、后台同步换存档时清掉', () => {
