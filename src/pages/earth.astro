@@ -1103,7 +1103,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { applyOdds, breakFee, moveOutSplit, needsLease, oddsLabel, paidAhead, rentDue, viewedOk } from '../game/core/rental.ts';
 			import { RENTAL, SCAM_TIP } from '../game/data/rental.ts';
 			import { SERVICE_KM } from '../game/data/vehicles.ts';
-			import { insuranceCard } from '../game/ui/insurance.ts';
+			import { insuranceCard, insuranceReminder, lossPills } from '../game/ui/insurance.ts';
 			import { AREAS, EXPERIENCES } from '../game/data/experiences.ts';
 			import { FURNITURE, FURNITURE_SLOTS } from '../game/data/furniture.ts';
 			import { groceryHtml, kitchenHtml } from '../game/ui/kitchen.ts';
@@ -1378,7 +1378,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let mixer: Mixer | null = null;
 			let beds: Beds | null = null;
 			let bedsLoading = false;
-			/** 有弹窗开着（事件、结果、盖章……）：环境音和音乐压低（v136） */
+			/** 有弹窗开着（事件、结果、盖章……）：环境音和音乐压低（v137） */
 			const modalOpen = () => { try { return !$('modal').classList.contains('hidden'); } catch { return false; } };
 			const chans = () => ({ sfx: prefs.sound, ambience: prefs.ambience && fx.beds, music: prefs.music && fx.beds, volume: prefs.volume, mute: prefs.mute, duck: modalOpen() });
 			/** 建好（或拿到）音频；只能在点击等用户操作里第一次调用 */
@@ -2330,7 +2330,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				cashFx = 0;
 				const cash = `<span class="chip cash${cf ? ' bump' : ''}">$${s.cash.toLocaleString()}${cf ? `<i class="cash-delta ${cf > 0 ? 'up' : 'down'}" aria-hidden="true">${cf > 0 ? '+' : '−'}$${Math.abs(cf).toLocaleString()}</i>` : ''}</span>`;
 				const moodBtn = `<button class="moodchip${moodCls(m)}" data-tab="me" title="看心情的来源"><span>心情 ${moodTier(m).name} ${m}</span></button>`;
-				// 一键静音（v136）：开着任何一种声音时，顶栏放一个喇叭，公交上、课堂上一下就能关；什么声音都没开时不占地方
+				// 一键静音（v137）：开着任何一种声音时，顶栏放一个喇叭，公交上、课堂上一下就能关；什么声音都没开时不占地方
 				const sndLabel = prefs.mute ? tx('hud.unmute') : tx('hud.mute');
 				// 喇叭图标：自己画的线条（喇叭 + 声波 / 叉），和 Lucide 图标同样的描边画法
 				const sndIco = `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z"/>${prefs.mute ? '<path d="M16 9l6 6M22 9l-6 6"/>' : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'}</svg>`;
@@ -3171,6 +3171,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					${wishCard()}
 					${quickHtml(s)}
 					${settleCard(s)}
+					${insuranceReminder(s, !!getVehicle(s.vehicle), esc)}
 					${queueCard()}
 					${recapCard(s)}
 					${guideCard(s)}
@@ -4080,7 +4081,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (eventResult) { eventResult = null; renderEvent(); }
 				else if (drawer) closeDrawer();
 			});
-			// 弹窗开关之后跟着调一次混音（v136：压低或恢复环境音、音乐）；renderModal 有好几个提前返回，统一在这里调
+			// 弹窗开关之后跟着调一次混音（v137：压低或恢复环境音、音乐）；renderModal 有好几个提前返回，统一在这里调
 			function renderEvent() {
 				renderModal();
 				syncBack();
@@ -4204,6 +4205,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 							c.cost ? `<span class="pill ${poor ? 'bad' : 'cost'}">${poor ? `需要 $${c.cost}，钱不够` : `$${c.cost}`}</span>` : '',
 							!poor && c.cost && spendWarn(s, c.cost) ? `<span class="pill bad">${esc(spendWarn(s, c.cost))}</span>` : '',
 							c.check ? `<span class="pill" title="你 ${checkScore(s, c.check.skill).total} + 随机 0–60，难度 ${c.check.dc}">${SKILL_META[c.check.skill].icon} ${SKILL_META[c.check.skill].name}检定 · 成功率约 ${odds(c.check.skill, c.check.dc)}%</span>` : '',
+							lossPills(s, c, esc), // 这一项可能出险：有没有保险兜着
 						].join('');
 						// 第一个能选的选项高亮（第一项钱不够或风暴下不了海时，顺延到下一个能选的）
 						const first = !poor && !stormBlocked && !lit;
