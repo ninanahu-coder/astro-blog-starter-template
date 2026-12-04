@@ -334,6 +334,13 @@ export function tendShop(prev: PlayerState, region: Region): ActionResult {
 	return { ok: true, state, msg };
 }
 
+/** 现在关店能拿回多少：押金 + 库存按进价五折清货 − 欠款（界面的确认框和 closeShop 用同一个算法） */
+export function closeRefund(shop: ShopState): { clearance: number; back: number } {
+	const type = getShopType(shop.type)!;
+	const clearance = Math.round(shop.stock * type.unitCost * 0.5);
+	return { clearance, back: shop.bond + clearance - shop.debt };
+}
+
 /** 关店：先结算到昨天；押金抵欠款，剩下的退回；库存按进价五折清货；装修不退 */
 export function closeShop(prev: PlayerState, region: Region): ActionResult {
 	if (prev.pending) return fail(prev, '先处理眼前的事件。');
@@ -344,8 +351,7 @@ export function closeShop(prev: PlayerState, region: Region): ActionResult {
 	const shop = state.biz.shop;
 	const type = getShopType(shop.type)!;
 	const site = getShopSite(shop.site)!;
-	const clearance = Math.round(shop.stock * type.unitCost * 0.5);
-	const back = shop.bond + clearance - shop.debt;
+	const { clearance, back } = closeRefund(shop);
 	state.cash = Math.max(0, state.cash + back);
 	state.biz.shop = null;
 	recordBiz(state, today(state), clearance, clearance);

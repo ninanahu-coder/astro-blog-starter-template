@@ -491,3 +491,67 @@ test('页面：生意卡在「工作」抽屉里，摘要算上副业和自己�
 	assert.match(page, /'工作', workHtml \+ bizCard\(s, region, esc\),/);
 	assert.match(page, /gigsAt\(s, region\)\.length \? `\$\{gigsAt\(s, region\)\.length\} 份副业`/);
 });
+
+// ---------- 界面第 2 版：下一步、先办证、原因直写、进货选项、带金额的确认 ----------
+test('界面：进货选项不超过空位和钱，补 3 天比补满少时才单独给', async () => {
+	const { restockChoices } = await import('../../src/game/ui/business.ts');
+	assert.deepEqual(restockChoices(0, 600, 2, 10_000, 50), [{ qty: 150, label: '补 3 天的量' }, { qty: 600, label: '补满' }]);
+	assert.deepEqual(restockChoices(500, 600, 2, 10_000, 50), [{ qty: 100, label: '补满' }], '补 3 天超过空位就只给补满');
+	assert.deepEqual(restockChoices(0, 600, 2, 101, 10), [{ qty: 30, label: '补 3 天的量' }, { qty: 50, label: '钱够的全进' }]);
+	assert.deepEqual(restockChoices(0, 150, 2, 10_000, 50), [{ qty: 150, label: '补满' }], '3 天的量正好补满时不重复给');
+	assert.deepEqual(restockChoices(600, 600, 2, 10_000, 50), [], '满了');
+	assert.deepEqual(restockChoices(0, 600, 2, 1, 50), [], '一单都买不起');
+});
+
+test('界面：缺证时先给最前面那张（商号缺 ABN 就先办 ABN）', async () => {
+	const { firstMissingLicense } = await import('../../src/game/ui/business.ts');
+	const s = make();
+	assert.equal(firstMissingLicense(s, ['abn', 'bizname', 'food-wa']), 'abn');
+	assert.equal(firstMissingLicense(s, ['bizname']), 'abn', '前置证没有时先办前置证');
+	assert.equal(firstMissingLicense(withLic(s, ['abn']), ['abn', 'bizname', 'food-wa']), 'bizname');
+	assert.equal(firstMissingLicense(withLic(s, ['abn', 'bizname', 'food-wa']), ['abn', 'bizname', 'food-wa']), undefined);
+});
+
+test('界面：没 ABN 时卡片顶上是「办 ABN」，开店行的按钮换成「先办」', async () => {
+	const { bizCard } = await import('../../src/game/ui/business.ts');
+	const esc = (x: unknown) => String(x).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+	const html = bizCard(make({ clock: at(10) }), R, esc);
+	assert.match(html, /第一步：网上免费办 ABN/);
+	assert.match(html, /data-biz="license" data-biz-id="abn"/);
+	assert.doesNotMatch(html, /data-biz="open"/, '缺证时不放灰的开店按钮，换成先办证');
+	const ready = bizCard(shopReady(), R, esc);
+	assert.doesNotMatch(ready, /第一步/);
+	assert.match(ready, /data-biz="open"[^>]*data-biz-confirm="[^"]*装修/, '开店要确认，确认文字带金额');
+	assert.match(ready, /现在就能开/);
+});
+
+test('界面：有店时写警示、不在店里给「去店里」、关店确认带拿回金额且和 closeShop 一致', async () => {
+	const { bizCard, shopAlerts, shopBrief } = await import('../../src/game/ui/business.ts');
+	const { closeRefund } = await import('../../src/game/core/business.ts');
+	const esc = (x: unknown) => String(x).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+	const site = SHOP_SITES.find((x) => x.loc === 'perth')!;
+	const type = SHOP_TYPES.find((t) => !t.food)!;
+	let s = withLic(make({ clock: at(10, 1) }), ['abn', 'bizname']);
+	s = applyAction(s, R, { t: 'biz', op: 'open', shop: type.id, site: site.id }).state;
+	assert.deepEqual(shopAlerts(s), ['今天没人看店，不开门', '没货了，开门也卖不出去']);
+	assert.match(shopBrief(s), /今天没人看店/);
+	const here = bizCard(s, R, esc);
+	assert.match(here, /data-biz="restock" data-biz-qty="\d+">补/);
+	assert.match(here, /data-biz="tend" class="primary"/, '没店员、今天能看店时看店是主按钮');
+	assert.doesNotMatch(here, /data-biz="fire"/, '没店员不显示辞退');
+	s = applyAction(s, R, { t: 'biz', op: 'restock', qty: 20 }).state;
+	const away = bizCard({ ...s, loc: 'fremantle' }, R, esc);
+	assert.match(away, new RegExp(`data-loc="${site.loc}">去店里`));
+	assert.doesNotMatch(away, /data-biz="restock"/);
+	const { back } = closeRefund(s.biz.shop!);
+	assert.match(away, new RegExp(`data-biz="close" data-biz-confirm="[^"]*拿回 \\$${back.toLocaleString('en-US')}`));
+	const closed = applyAction(s, R, { t: 'biz', op: 'close' });
+	assert.equal(closed.state.cash - s.cash, back, '确认框里的金额就是实际拿回的');
+});
+
+test('页面：确认框用 data-biz-confirm，抽屉摘要用 shopBrief', async () => {
+	const { readFileSync } = await import('node:fs');
+	const page = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	assert.match(page, /if \(d\.bizConfirm && !confirm\(d\.bizConfirm\)\) return;/);
+	assert.match(page, /esc\(shopBrief\(s\)\)\]\.filter\(Boolean\)/, "摘要文字过 esc");
+});
