@@ -8,7 +8,7 @@ test('没有设置时用默认值（体验改造 P2 起音效默认开、音量�
 	assert.equal(DEFAULT_PREFS.ambience, false, '环境音默认关（v37）');
 	assert.equal(DEFAULT_PREFS.music, false, '背景音乐默认关（v37）');
 	assert.equal(DEFAULT_PREFS.volume, 'low', '默认最轻一档');
-	assert.equal(DEFAULT_PREFS.mute, false, '默认不静音（v127）');
+	assert.equal(DEFAULT_PREFS.mute, false, '默认不静音（v131）');
 	assert.deepEqual(parsePrefs(null), DEFAULT_PREFS);
 	assert.equal(parsePrefs(null, { big: '1' }).font, 'l');
 	assert.equal(parsePrefs(null, { big: '0' }).font, 'm');

@@ -1495,7 +1495,31 @@ test('界面：没有存档时显示创建页，选完四步能创建角色并�
 		assert.equal(el('c-start').disabled, false, '选够两个特质可以开始');
 		assert.equal(el('c-start').textContent, '盖章入境 · 开始生活');
 		assert.equal(el('c-trait-n').textContent, '已勾 2 项');
+		// v126：勾满了其余性格不灰掉，卡上写明会换掉谁；点了就换掉最早那一项
+		assert.doesNotMatch(el('c-traits').innerHTML, /data-trait="[^"]+"[^>]*disabled/, '勾满后其余性格仍可点');
+		assert.match(el('c-traits').innerHTML, /会换掉「/);
+		const third = pickIn('c-traits', 'trait').find((t) => !el('c-traits').innerHTML.includes(`trait on" data-trait="${t}"`) && t !== 'loner' && t !== 'charming' && t !== 'lawful' && t !== 'daredevil')!;
+		await tap({ trait: third });
+		assert.match(el('c-traits').innerHTML, new RegExp(`trait on" data-trait="${third}"`), '第三个点了就勾上');
+		assert.equal(el('c-trait-n').textContent, '已勾 2 项', '仍是两项');
+		// 出身简介和一键推荐（矿区轮班工：矿工、农场；运动健将 + 皮糙肉厚）
+		assert.match(el('c-brief').innerHTML, /体力 · 高薪<\/span>开局就能应聘：矿业公司 · 农场/);
+		assert.match(el('c-brief').innerHTML, /推荐性格：运动健将 \+ 皮糙肉厚/);
+		await tap({ suggest: 'fifo' });
+		assert.match(el('c-traits').innerHTML, /trait on" data-trait="athletic"/);
+		assert.match(el('c-traits').innerHTML, /trait on" data-trait="tough"/);
+		assert.match(el('c-brief').innerHTML, /data-suggest="fifo" disabled>已用推荐性格/);
+		// 草稿：每次改动都存在本机
+		const draft = JSON.parse(store.get('earth.create.v1') ?? 'null');
+		assert.deepEqual([draft?.origin, draft?.traits], ['fifo', ['athletic', 'tough']]);
+		// 名字边打边查
+		el('c-name').value = 'abc.com';
+		el('c-name').ls.input({});
+		assert.ok(el('c-name-hint').classList.contains('bad'), '不合规的名字马上提示');
+		assert.equal(el('c-name').attrs['aria-invalid'], 'true');
 		el('c-name').value = '新来的';
+		el('c-name').ls.input({});
+		assert.equal(el('c-name-hint').classList.contains('bad'), false);
 		el('c-start').ls.click({});
 		await pause(80);
 		assert.equal(el('game').classList.contains('hidden'), false, '创建后进入游戏');
@@ -1503,7 +1527,8 @@ test('界面：没有存档时显示创建页，选完四步能创建角色并�
 		assert.ok(cred?.id && cred?.key, '凭证存到本机');
 		const rec = data.get('save:' + cred.id) as any;
 		assert.equal(rec.state.name, '新来的');
-		assert.equal(rec.state.traits.length, 2);
+		assert.deepEqual(rec.state.traits, ['athletic', 'tough']);
+		assert.equal(store.has('earth.create.v1'), false, '建好角色后草稿删掉');
 	} finally {
 		for (const id of timers) clearTimeout(id);
 		rmSync(dir, { recursive: true, force: true });
@@ -1599,7 +1624,7 @@ test('界面：声音（v37）——设置页有音效、环境音、背景音�
 	assert.deepEqual(a11yIssues(html), []);
 });
 
-test('界面：一键静音（v127）——开着声音时顶栏有喇叭；点一下总音量归零、开关都不变、说一声；再点恢复；静音时打开某项声音会顺手取消静音', async () => {
+test('界面：一键静音（v131）——开着声音时顶栏有喇叭；点一下总音量归零、开关都不变、说一声；再点恢复；静音时打开某项声音会顺手取消静音', async () => {
 	const { world } = makeWorld();
 	const a = await makeChar(world, 'audio-mute', '静音');
 	const { Ctx, log } = fakeWebAudio();
@@ -1653,7 +1678,7 @@ test('界面：一键静音（v127）——开着声音时顶栏有喇叭；点�
 	assert.deepEqual(a11yIssues(hud[0]), []);
 });
 
-test('界面：弹窗时压低背景声（v127）——事件弹窗开着时环境音、音乐压到 0.3，关掉后恢复；提示音不压', async () => {
+test('界面：弹窗时压低背景声（v131）——事件弹窗开着时环境音、音乐压到 0.3，关掉后恢复；提示音不压', async () => {
 	const { data, world } = makeWorld();
 	const a = await makeChar(world, 'audio-duck', '压低');
 	const rec = data.get('save:' + a.cred.id) as any;
@@ -2816,6 +2841,92 @@ test('页面模板（v121）：真实底图的标记带上路标——本区域�
 	assert.match(fn, /const flag = pinnedPlace\(s\);\n\t*const flagArea = flag && !area\.locations\.some\(\(l\) => l\.id === flag\.loc\.id\) \? areaOf\(flag\.loc\.id\)\?\.id : undefined;/);
 	assert.match(fn, /area\.locations\.map\(\(l\) => \(\{[^\n]*goal: flag\?\.loc\.id === l\.id \}\)\)/, '地点标记');
 	assert.match(fn, /exit: \{[^}]*\}, goal: !!flagArea && areaOf\(far\.id\)\?\.id === flagArea \};/, '出口标记');
+});
+
+test('界面：衔接顺手（v128）——系统返回先关抽屉；切标签回到离开时的位置；提交慢了才压暗；提示条能带「去设置」按钮', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'ux-flow-a', '衔接');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'perth';
+	rec.state.cash = 500;
+	data.set('save:' + a.cred.id, rec);
+	const g = globalThis as any;
+	const seen = { pushed: 0, backs: 0, scrolls: [] as number[], openAfterBack: true, openAfterBtn: true, reopened: false, fast: '', slow: '', done: '', ariaSlow: '' };
+	let delay = 0;
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		reply: async (body, res) => { if (body.action === 'act' && delay) await pause(delay); return res(); },
+		after: async ({ click, el, win }) => {
+			g.history.pushState = () => { seen.pushed++; };
+			g.history.back = () => { seen.backs++; setTimeout(() => win.popstate?.({}), 60); }; // 真浏览器的 back() 也是异步的：popstate 晚一点才到
+			g.window.scrollTo = (o: { top: number }) => seen.scrolls.push(o.top);
+			await click({ tab: 'place' });
+			// 系统返回：抽屉开着时压一层历史，返回就关抽屉
+			await click({ drawer: 'shop' });
+			assert.equal(seen.pushed, 1, '打开抽屉压一层历史');
+			win.popstate({});
+			await pause(20);
+			seen.openAfterBack = !el('modal').classList.contains('hidden');
+			assert.equal(seen.backs, 0, '系统返回关掉的不用再退一层');
+			// 用「关闭」按钮关：把压的那一层退掉；自己退的那次 popstate 不会误关下一个抽屉
+			await click({ drawer: 'shop' });
+			await click({ drawerClose: '' });
+			seen.openAfterBtn = !el('modal').classList.contains('hidden');
+			await click({ drawer: 'do' });
+			await pause(20);
+			seen.reopened = !el('modal').classList.contains('hidden');
+			assert.equal(seen.pushed, 3);
+			assert.equal(seen.backs, 1);
+			await click({ drawerClose: '' });
+			// 切标签：离开时的位置记下，切回来接着看；再点一下当前标签回到顶部
+			seen.scrolls.length = 0;
+			g.window.scrollY = 640;
+			await click({ tab: 'go' });
+			g.window.scrollY = 0;
+			await click({ tab: 'place' });
+			await click({ tab: 'place' });
+			// 提交：300ms 内回来的不压暗；慢了才压暗、顶上走进度线，读屏知道在忙
+			delay = 500;
+			await click({ act: 'eat' });
+			seen.fast = [...g.document.body.classList.set].join(' ');
+			await pause(380);
+			seen.slow = [...g.document.body.classList.set].join(' ');
+			seen.ariaSlow = el('panel').attrs['aria-busy'];
+			await pause(400);
+			seen.done = [...g.document.body.classList.set].join(' ');
+		},
+	});
+	assert.equal(seen.openAfterBack, false, '系统返回关掉抽屉，不离开游戏');
+	assert.equal(seen.openAfterBtn, false);
+	assert.ok(seen.reopened, '按钮关掉后退的那一层不会把新开的抽屉关掉');
+	assert.deepEqual(seen.scrolls, [0, 640, 0], '去出行回到顶部；切回今天页回到 640；再点今天页回到顶部');
+	assert.match(seen.fast, /\bbusy\b/);
+	assert.doesNotMatch(seen.fast, /busy-slow/, '刚点下去不压暗');
+	assert.match(seen.slow, /busy-slow/, '超过 300ms 才压暗');
+	assert.equal(seen.ariaSlow, 'true');
+	assert.doesNotMatch(seen.done, /busy/, '回来后全部撤掉');
+
+	// 同步码在别的设备换过：提示条带「去设置」，直接到「我 · 设置」
+	let toastHtml = '', meOn = false;
+	const b = await makeChar(world, 'ux-flow-b', '换码');
+	await openWithHash('', b, world, true, {
+		reply: async (body, res) => (body.action === 'act' ? new Response('{}', { status: 403 }) : res()),
+		after: async ({ click, el }) => {
+			await click({ act: 'eat' });
+			await pause(40);
+			toastHtml = el('toast').innerHTML;
+			await click({ tab: 'me', metabGo: 'sync' });
+			meOn = /data-metab="sync" class="on"/.test(el('panel').innerHTML);
+		},
+	});
+	assert.match(toastHtml, /<span>这台设备的同步码已失效[^<]*<\/span><button class="toast-go" data-tab="me" data-metab-go="sync">去设置<\/button>/);
+	assert.ok(meOn, '点「去设置」到「我 · 设置」');
+});
+
+test('界面：衔接顺手（v128）——成就提示条带「去领奖」；长提示按字数多停一会儿', () => {
+	const src = readFileSync(join(ROOT, 'src/pages/earth.astro'), 'utf8');
+	assert.match(src, /toast\(`🏅 达成成就：\$\{got\.map\(\(d\) => d\.name\)\.join\('、'\)\}`, false, \{ label: '去领奖', tab: 'grow' \}\)/);
+	assert.match(src, /return Math\.min\(7000, Math\.max\(2600, 1400 \+ \[\.\.\.msg\]\.length \* 90\)\) \+ \(go \? 2000 : 0\);/);
+	assert.match(src, /html\.calm \*, html\.calm \*::before, html\.calm \*::after \{ transition: none !important; animation: none !important;/, '进度线的动画跟着「减少动画」关掉');
 });
 
 test('界面：做不了的下一步（第 125 批）——工作抽屉里缺证的职位下面写在哪考、多少钱，点「去考证」直接换到学习抽屉', async () => {

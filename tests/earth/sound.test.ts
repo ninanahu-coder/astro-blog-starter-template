@@ -157,13 +157,13 @@ test('环境音和音乐跟着场景换：雨、风暴盖过地点；节日盖�
 test('页面模板（v37，合并 main 时这几处两边都改过）：动作后按结果挑一声、盖章响一声、渲染时换环境音并补交引导动作、NPC 语音照常播放', async () => {
 	const { readFileSync } = await import('node:fs');
 	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
-	assert.match(src, /toast\(`🏅 达成成就：\$\{got\.map\(\(d\) => d\.name\)\.join\('、'\)\}（去成长页领奖）`\), 1200\);\n\t*const cue = cueAfter\(\{[^\n]*\}\);\n\t*if \(cue\) sfx\(cue\);/, '成就提示带「去成长页领奖」，之后按结果挑一声');
+	assert.match(src, /toast\(`🏅 达成成就：\$\{got\.map\(\(d\) => d\.name\)\.join\('、'\)\}`, false, \{ label: '去领奖', tab: 'grow' \}\), 1200\);\n\t*const cue = cueAfter\(\{[^\n]*\}\);\n\t*if \(cue\) sfx\(cue\);/, '成就提示带「去领奖」按钮（v128），之后按结果挑一声');
 	assert.match(src, /\$\('c-card'\)\.classList\.add\('stamped'\);\n\t*sfx\('stamp'\);/, '入境章落下时响一声');
 	assert.match(src, /renderEvent\(\);\n\t*syncScene\(\);\n\t*if \(obPending\.length\) void flushOnboard\(\);/, '每次渲染：换环境音，再补交断网时没交上的引导动作');
 	assert.match(src, /voicePlayer = new Audio\(line\.src\);[\s\S]{0,120}voicePlayer\.play\(\)\.catch/, 'NPC 打招呼语音照常播放');
 });
 
-test('一键静音和弹窗压低（v127）：静音只把总线归零、各轨不动；压低只压环境音和音乐、关着的轨还是 0', async () => {
+test('一键静音和弹窗压低（v131）：静音只把总线归零、各轨不动；压低只压环境音和音乐、关着的轨还是 0', async () => {
 	const { DUCK } = await import('../../src/game/ui/sound.ts');
 	const base = { sfx: true, ambience: true, music: true, volume: 'mid' as const };
 	assert.deepEqual(channelGains({ ...base, mute: true }), { master: 0, sfx: 1, ambience: 1, music: 1 });
