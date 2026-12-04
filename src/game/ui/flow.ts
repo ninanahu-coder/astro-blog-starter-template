@@ -1,5 +1,5 @@
-// 交互顺手（v130）：页面上几处「说清楚现在怎么了、下一步怎么办」的判断，写成纯函数，页面和测试共用。
-// 设计和取舍见 docs/earth-game/ux-p4.md。不读 DOM、不读时钟。
+// 交互顺手（v144）：页面上几处「说清楚现在怎么了、下一步怎么办」的判断，写成纯函数，页面和测试共用。
+// 设计和取舍见 docs/earth-game/ux-p5.md。不读 DOM、不读时钟。
 
 /** 顶栏同步点的五种状态。以前用正则猜文字，服务器出错、同步码失效时会显示成绿色「已同步」 */
 export type SyncKind = 'pending' | 'ok' | 'offline' | 'error' | 'badkey';
@@ -63,21 +63,13 @@ export function parseAmount(raw: string | null, opt: { min?: number; max?: numbe
 	return { ok: true, n };
 }
 
-/** 定位失败的说法（GeolocationPositionError.code：1 没允许、2 拿不到位置、3 超时） */
-export function geoErrText(code: number | undefined): string {
-	if (code === 1) return '没有定位权限：在手机的系统设置里允许浏览器使用定位，再点一次';
-	if (code === 2) return '这会儿拿不到位置，走到开阔的地方或打开 Wi-Fi 再试';
-	if (code === 3) return '定位超时了，再点一次试试';
-	return '定位没成功，再点一次试试';
-}
-
 /** 动作提交等多久算慢：超过这个时间按断网处理，能排队的进排队（同一个动作编号，服务端不会结算两遍） */
 export const ACT_TIMEOUT_MS = 12_000;
 /** 提交多久还没回来时说一声「网络有点慢」 */
 export const SLOW_NOTE_MS = 5_000;
 
 /**
- * 一组按钮下面的一行原因（v130）：按钮禁用时原因以前只写在 title 里，手机上看不到。
+ * 一组按钮下面的一行原因（v144）：按钮禁用时原因以前只写在 title 里，手机上看不到。
  * 去重后用「；」连起来；都没有原因返回空串。插入前一律过 esc。
  */
 export function whyLine(reasons: readonly (string | undefined | null | false)[], esc: (s: unknown) => string): string {
@@ -86,7 +78,7 @@ export function whyLine(reasons: readonly (string | undefined | null | false)[],
 }
 
 /**
- * 提示条的等候队（v130）：已经排着同一句的不重复排；超过 cap 条先丢最早的普通提示（失败原因、带按钮的留着），
+ * 提示条的等候队（v144）：已经排着同一句的不重复排；超过 cap 条先丢最早的普通提示（失败原因、带按钮的留着），
  * 都是重要的才丢最早的那条。返回新数组，不改原数组。
  */
 export function waitPush<T extends { msg: string; bad: boolean; go?: unknown }>(list: readonly T[], item: T, cap: number): T[] {
@@ -100,7 +92,7 @@ export function waitPush<T extends { msg: string; bad: boolean; go?: unknown }>(
 }
 
 /**
- * 几个按钮各自的原因拼成一行（v130）：每条前面写按钮名（「做：缺 2 个鸡蛋」）；两个以上按钮原因都一样时只写一次、不加名字；
+ * 几个按钮各自的原因拼成一行（v144）：每条前面写按钮名（「做：缺 2 个鸡蛋」）；两个以上按钮原因都一样时只写一次、不加名字；
  * 和上面已经写过的总原因（shown）一样的不再重复。返回给 whyLine 的字符串列表。
  */
 export function labeledWhy(pairs: readonly (readonly [string, string | undefined | null | false])[], shown?: string | null): string[] {

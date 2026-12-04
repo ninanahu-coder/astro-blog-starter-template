@@ -162,3 +162,13 @@ test('页面模板（v37，合并 main 时这几处两边都改过）：动作�
 	assert.match(src, /renderEvent\(\);\n\t*syncScene\(\);\n\t*if \(obPending\.length\) void flushOnboard\(\);/, '每次渲染：换环境音，再补交断网时没交上的引导动作');
 	assert.match(src, /voicePlayer = new Audio\(line\.src\);[\s\S]{0,120}voicePlayer\.play\(\)\.catch/, 'NPC 打招呼语音照常播放');
 });
+
+test('一键静音和弹窗压低（v138）：静音只把总线归零、各轨不动；压低只压环境音和音乐、关着的轨还是 0', async () => {
+	const { DUCK } = await import('../../src/game/ui/sound.ts');
+	const base = { sfx: true, ambience: true, music: true, volume: 'mid' as const };
+	assert.deepEqual(channelGains({ ...base, mute: true }), { master: 0, sfx: 1, ambience: 1, music: 1 });
+	assert.deepEqual(channelGains({ ...base, duck: true }), { master: 1, sfx: 1, ambience: DUCK, music: DUCK });
+	assert.deepEqual(channelGains({ ...base, ambience: false, duck: true }).ambience, 0, '关着的轨压低后还是 0');
+	assert.ok(DUCK > 0 && DUCK < 0.5, '压低但听得见');
+	assert.deepEqual(channelGains(base), { master: 1, sfx: 1, ambience: 1, music: 1 }, '不写就不静音、不压低');
+});

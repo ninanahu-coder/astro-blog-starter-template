@@ -16,7 +16,7 @@ export function setHtml(el: HtmlTarget, html: string): boolean {
 	return true;
 }
 
-// 重画时留住焦点和正在打的字（v130）：面板整块重画会换掉输入框和按钮，焦点掉回 body、没发出去的字也没了。
+// 重画时留住焦点和正在打的字（v144）：面板整块重画会换掉输入框和按钮，焦点掉回 body、没发出去的字也没了。
 // 重画前记下焦点元素（有 id 用 id，没有就用它的 data-* 拼选择器）和输入框的内容、光标；重画后找回同一个元素放回去。
 export interface FocusLike {
 	id?: string;
@@ -68,7 +68,7 @@ export function restoreFocus(find: (sel: string) => FocusTarget | null, snap: Fo
 	return true;
 }
 
-/** root 里有 id、有字的文字输入框：[id, 字]（v130，重画前记下，点了「发送」焦点不在框里的也留住） */
+/** root 里有 id、有字的文字输入框：[id, 字]（v144，重画前记下，点了「发送」焦点不在框里的也留住） */
 export function typedValues(root: { querySelectorAll?: (sel: string) => ArrayLike<{ id: string; value: string; type?: string }> }): [string, string][] {
 	if (typeof root.querySelectorAll !== 'function') return [];
 	return Array.from(root.querySelectorAll('input[id], textarea[id]'))

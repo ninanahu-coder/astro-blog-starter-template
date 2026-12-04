@@ -1,8 +1,8 @@
-// 交互顺手（v130）：ui/flow.ts、ui/route-hop.ts、dom.ts 焦点留存的单测，和页面接线的静态核对。见 docs/earth-game/ux-p4.md。
+// 交互顺手（v144）：ui/flow.ts、ui/route-hop.ts、dom.ts 焦点留存的单测，和页面接线的静态核对。见 docs/earth-game/ux-p5.md。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ACT_TIMEOUT_MS, geoErrText, parseAmount, SLOW_NOTE_MS, syncChip, syncKindOf, toastDecision, waitPush, labeledWhy, whyLine } from '../../src/game/ui/flow.ts';
+import { ACT_TIMEOUT_MS, parseAmount, SLOW_NOTE_MS, syncChip, syncKindOf, toastDecision, waitPush, labeledWhy, whyLine } from '../../src/game/ui/flow.ts';
 import { hopsTo, nextHop } from '../../src/game/ui/route-hop.ts';
 import { focusSelector, putTyped, restoreFocus, snapFocus, typedValues } from '../../src/game/ui/dom.ts';
 import { SRV_ERR_MSG } from '../../src/game/ui/queue.ts';
@@ -84,13 +84,7 @@ test('数字输入：取消不提示；「1,000」「$500」能认；「两千�
 	assert.doesNotMatch(PAGE, /if \(!Number\.isInteger\(days\) \|\| days < 1 \|\| days > PET\.boardMaxDays\) return;/);
 });
 
-test('定位失败分三种说法；文案修整：失败兜底、同步失败空原因、限流', () => {
-	assert.match(geoErrText(1), /允许浏览器使用定位/);
-	assert.match(geoErrText(2), /拿不到位置/);
-	assert.match(geoErrText(3), /超时/);
-	assert.match(geoErrText(undefined), /没成功/);
-	assert.equal((PAGE.match(/toast\(geoErrText\(err\?\.code\), true\)/g) ?? []).length, 2);
-	assert.doesNotMatch(PAGE, /无法获取定位，请检查定位权限/);
+test('文案修整：失败兜底、同步失败空原因、限流（定位失败的说法 main 的 v132 已按原因分开，用那边的）', () => {
 	assert.doesNotMatch(PAGE, /'操作失败'/);
 	assert.match(PAGE, /'同步失败：这次没成功，稍后会自动再试'/);
 	const world = readFileSync(new URL('../../src/game/server/world.ts', import.meta.url), 'utf8');
@@ -101,8 +95,7 @@ test('定位失败分三种说法；文案修整：失败兜底、同步失败�
 test('禁用原因看得见：whyLine 去重、转义；厨房、我的店写在按钮下面，车贷、先买后付、挂单价写在按钮里', () => {
 	assert.equal(whyLine([undefined, '', false, null], esc), '');
 	assert.equal(whyLine(['需要 $40', '需要 $40', '<b>'], esc), '<small class="muted why">需要 $40；&#60;b&#62;</small>');
-	const kitchen = readFileSync(new URL('../../src/game/ui/kitchen.ts', import.meta.url), 'utf8');
-	assert.match(kitchen, /\$\{whyLine\(labeledWhy\(\[\['做', cookBlocked\(s, r\.id, region\)\], \['请客', hostBlocked\(s, r\.id, region\)\]\], quick\), esc\)\}/);
+	// 厨房每道菜的原因（带「请客：」前缀、和总原因去重）main 的 v130 厨房改版已经做了，这里不再加
 	const biz = readFileSync(new URL('../../src/game/ui/business.ts', import.meta.url), 'utf8');
 	assert.match(biz, /\['辞退', shop\.staff > 0 \? can\.fire : undefined\]/, '没有店员是常态，不当原因写');
 	// 每条原因标上是哪个按钮的；都一样（比如都要到店里）只写一次；上面已经写过的总原因不重复
@@ -111,8 +104,7 @@ test('禁用原因看得见：whyLine 去重、转义；厨房、我的店写在
 	assert.deepEqual(labeledWhy([['进货', '要到店里'], ['看店', '要到店里'], ['雇人', '要到店里']]), ['要到店里']);
 	assert.deepEqual(labeledWhy([['做', '要在住处'], ['请客', '要在住处']], '要在住处'), []);
 	assert.deepEqual(labeledWhy([['做', '要在住处'], ['请客', '今天请过了']], '要在住处'), ['请客：今天请过了']);
-	const bank = readFileSync(new URL('../../src/game/ui/bank.ts', import.meta.url), 'utf8');
-	assert.equal((bank.match(/\$\{why \? `<small class="why"> · \$\{esc\(why\)\}<\/small>` : ''\}/g) ?? []).length, 2);
+	// 车贷、先买后付的原因 main 已经写在按钮下面（btn-why），用那边的
 	const market = readFileSync(new URL('../../src/game/ui/market.ts', import.meta.url), 'utf8');
 	assert.match(market, /<small> \$\{why \? esc\(why\) : `挂单费 \$\$\{fee\}`\}<\/small>/);
 	assert.match(PAGE, /small\.muted\.why \{ display: block;/);
@@ -145,7 +137,8 @@ test('没有直达：按跳数找下一站，只在现在能走的邻站里挑�
 	assert.equal(nextHop(R, 'perth', 'karijini', pUse), 'exmouth', '前提：只看路线图会引去埃克斯茅斯');
 	assert.equal(nextHop(R.filter((r) => r.mode !== 'track'), 'perth', 'karijini', pUse), 'port-hedland');
 	const via = body('function viaHtml(', 'function panelGo()');
-	assert.match(via, /const routes = region\.routes\.filter\(\(r\) => \(r\.mode !== 'track' \|\| track\) && petOk\(r\)\);/);
+	assert.match(via, /const routes = all\.filter\(\(r\) => \(r\.mode !== 'track' \|\| track\) && petOk\(r\)\);/);
+	assert.match(via, /\.\.\.TRANSIT\.filter\(/, '公交、区域火车也算路');
 	assert.match(via, /const hop = nextHop\(routes, s\.loc, dest\.id, usable\);/);
 	assert.match(via, /const left = hopsTo\(routes, dest\.id\)\.get\(hop\)/);
 	assert.match(via, /先寄养/);
@@ -214,11 +207,9 @@ test('提交：动作请求 12 秒超时按断网处理、5 秒说一声慢、�
 	assert.match(PAGE, /else if \('queueClear' in d\) \{ if \(!confirm\(`取消排队的 \$\{queue\.length\} 个动作？[^\n]*flushStop = null; srvErr = SRV_ERR_NONE;/, '取消后清掉停下的原因，下次断网不会写成服务器忙');
 });
 
-test('流程：附近页触发的事件选完留在原页；页内选择层出现后滚过去；抽屉底部有「收起」、不带着背后页面滚', () => {
-	const choice = body('else if (d.choice) {', "else if ('resultClose' in d)");
-	assert.match(choice, /if \(tab === 'go'\) tab = 'place';/);
-	assert.doesNotMatch(choice, /\n\t*tab = 'place';\n/);
-	for (const sel of [`revealPick('[data-trade="pickcancel"]')`, `revealPick('[data-swap="cancel"]')`, `revealPick('[data-mkt="pickcancel"]')`, `revealPick('[data-report="cancel"]')`]) assert.ok(PAGE.includes(sel), sel);
+test('流程：交易所挂单的选择层出现后滚过去；抽屉底部有「收起」、不带着背后页面滚', () => {
+	// 事件选完回哪一页、送礼/举报/面交选择层滚过去，main 已经做了（eventReturn、bringUp）；这里只补交易所挂单的选择层
+	assert.ok(PAGE.includes(`revealPick('[data-mkt="pickcancel"]')`));
 	assert.match(PAGE, /<button class="drawer-foot" data-drawer-close="foot">收起<\/button>/);
 	assert.match(PAGE, /#modal, #modal \.sheet \{ overscroll-behavior: contain; \}/);
 	assert.match(body('function closeDrawer()', '$(\'modal\').addEventListener'), /back\.focus\?\.\(\{ preventScroll: true \}\)/);
