@@ -33,7 +33,6 @@ const UNHANDLED = new Set([
 	'要有能睡人的车（比如露营车）才能住营地',
 	'只给在这里上班的矿业公司员工',
 	'没有要做的社区服务',
-	'山火注意并行动，户外活动暂停',
 	'已经毕业',
 	'声望需达到 N',
 ]);
@@ -138,4 +137,33 @@ test('接线：页面在八处列表后面接了下一步，按钮在新手引�
 	assert.ok(page.includes('!featureShown(s, h.go.feature)'));
 	assert.ok(page.includes("closest<HTMLElement>('[data-tab]") && /\[data-goal-go\]/.test(page), '点击委托里有 data-goal-go');
 	assert.match(page, /\.fix-go \{[^}]*min-height: 44px/, '按钮点击区不小于 44px（ux-p1）');
+});
+
+test('灾害关了户外活动（v143）：指去最近、能直达、今天没有预警的地方；都有预警时说等恢复', async () => {
+	const { warningsOn, activityClosed, evacuationTarget } = await import('../../src/game/core/disasters.ts');
+	const { travelOptions } = await import('../../src/game/core/engine.ts');
+	let checked = 0;
+	for (let day = 0; day < 400 && checked < 40; day++) for (const l of WORLD.locations) {
+		const why = activityClosed(l, day, 'hike');
+		if (!why) continue;
+		for (const cash of [5000, 0]) {
+		const s = make({ loc: l.id, clock: at(day, 10), cash, vehicle: 'none' });
+		const h = handoffFor(why, s, WORLD);
+		assert.ok(h, `认得：${why}`);
+		const ok = new Set(travelOptions(s, WORLD).filter((o) => o.available).map((o) => o.to));
+		if (h!.go) {
+			assert.ok(h!.go.loc && ok.has(h!.go.loc), '只指能直达的地方');
+			assert.ok(!warningsOn(WORLD.locations.find((x) => x.id === h!.go!.loc)!, day).some((w) => w.level >= 2), '那边今天没有预警');
+			assert.equal(h!.go.feature, undefined, '出行页一直在，不受新手引导收着');
+			assert.match(handoffHtml(h, esc, 'do'), /data-goal-go="go" data-goal-loc="/);
+		} else {
+			assert.equal(evacuationTarget(WORLD, l, day, ok), null);
+			assert.match(h!.note, /等恢复/);
+		}
+		}
+		checked++;
+	}
+	assert.ok(checked > 0, '扫描范围内没遇到户外关闭');
+	const src = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	assert.match(src, /h\?\.go\?\.feature && !featureShown\(s, h\.go\.feature\)/, '没写 feature 的按钮照画');
 });

@@ -248,7 +248,8 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		assert.ok(panel().indexOf('<h3>状态</h3>') >= 0 && panel().indexOf('<h3>状态</h3>') < panel().indexOf('class="next"'), '需求环排在下一步前面');
 		assert.ok(panel().indexOf('class="next"') < panel().indexOf('<h3>今天的心愿 · 还剩 '), '心愿在下一步后面');
 		assert.ok(panel().indexOf('<h3>今天的心愿 · 还剩 ') < panel().indexOf('class="quick"'), '快捷动作在心愿后面');
-		assert.equal((panel().match(/<div class="wish">/g) ?? []).length, (data.get('save:' + cred.id) as any).state.wishes.length, '每个没做的心愿一张小卡');
+		assert.equal((panel().match(/<button class="wish" (data-drawer="[a-z]+" aria-haspopup="dialog"|data-tab="go")><span class="wico" aria-hidden="true">[^<]+<\/span><span>[^<]+<small>(在这里能做|去出行)<\/small><\/span><\/button>/g) ?? []).length, (data.get('save:' + cred.id) as any).state.wishes.length, '每个没做的心愿一个按钮：类型图标 + 去哪做');
+		for (const m of panel().matchAll(/<button class="wish" data-drawer="([a-z]+)"/g)) assert.ok(panel().includes(`class="row here-row" data-drawer="${m[1]}"`), `心愿指向的抽屉 ${m[1]} 在这里真的有`);
 		// 快捷动作：2–4 个，都是这里能做的互动，从最缺的需求起挑
 		const quick = panel().match(/<div class="quick"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
 		const qActs = [...quick.matchAll(/data-act="([^"]+)"/g)].map((m) => m[1]);
@@ -312,7 +313,9 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 				const PROFILE = ['任务', '每日奖励', '成就 ', '称号 '], SHELF = ['收藏 ', '爱好', '收集册', '收藏册 ', '天气相册 ', '野生动物图鉴 ', '鱼获 ', '见闻录 ', '足迹 '];
 				const segOf = (on: string) => new RegExp(`<div class="seg" role="tablist" aria-label="成长页的分页">${[['profile', '资料'], ['wallet', '证件'], ['shelf', '收藏']].map(([id, label]) => `<button role="tab" data-growtab="${id}" class="${id === on ? 'on' : ''}" aria-selected="${id === on}">${label}${id === 'profile' && on !== 'profile' && ready ? `<span class="new-tag">${ready}</span>` : ''}</button>`).join('')}</div>`);
 				// 可领的成就数：人在别的分页时标在「资料」那一格上；在资料页自己身上不标，别的格子从来不标
-				const ready = (panel().match(/data-claim="/g) ?? []).length;
+				// 只数成就卡里的领取按钮（任务卡、称号卡上也有领取的入口，v134）
+				const achCard = panel().slice(panel().indexOf('<h3>成就 '), panel().indexOf('<h3>称号 '));
+				const ready = (achCard.match(/data-claim="/g) ?? []).length;
 				assert.ok(ready > 0, '前提：这个角色有成就可领');
 				assert.match(panel(), segOf('profile'), '默认在资料页');
 				for (const h of PROFILE) assert.ok(panel().includes(`<h3>${h}`), `资料页缺 ${h}`);
@@ -566,6 +569,8 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		for (let i = 0; i < 100 && (JSON.parse(store.get('earth.queue.v1')!).items.length || (data.get('save:' + cred.id) as any).state.rev < revBefore + 2); i++) await pause(20);
 		assert.equal((data.get('save:' + cred.id) as any).state.rev, revBefore + 2, '两个排队的动作都交给了服务器');
 		assert.equal(JSON.parse(store.get('earth.queue.v1')!).items.length, 0);
+		// 上面点定位留下的失败原因（「这台设备不能定位」）还在屏上：补交的汇总排在它后面出（v144 提示条先后）
+		for (let i = 0; i < 40 && !/补交了 2 个排队的动作/.test(el('toast').textContent); i++) await pause(100);
 		assert.match(el('toast').textContent, /补交了 2 个排队的动作/);
 		assert.doesNotMatch(el('hud').innerHTML, /现在离线/);
 		assert.ok(!panel().includes('排队中'), '交完不再显示排队');
@@ -699,8 +704,10 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		// 成长页资料分页、任务卡下面：今天到现在（同一张收据，没有「知道了」）
 		await click({ tab: 'grow' });
 		assert.match(panel(), new RegExp(`<div class="card receipt"><h3>今天到现在（第 ${today + 1} 天）</h3><ul class="rc-list"><li class="rc-row flat"><span class="rc-k">现金</span><span class="rc-v">没变</span></li></ul><p class="rc-total">这段日子没有记到长进。</p><p class="muted">过了午夜`));
-		await click({ growtab: 'shelf' });
-		assert.ok(!panel().includes('今天到现在'), '只在资料分页');
+		for (const other of ['wallet', 'shelf']) {
+			await click({ growtab: other });
+			assert.ok(!panel().includes('今天到现在'), `只在资料分页（${other} 没有）`);
+		}
 		await click({ tab: 'place' });
 		/** 把服务端的存档改一下，等页面同步回来、面板里出现 want */
 		const resync = async (edit: (st: any) => void, want: RegExp, tabId = 'place') => {
@@ -873,8 +880,9 @@ type HashOpts = {
 async function withDrawers(click: (d: Record<string, string>) => Promise<void>, el: (id: string) => { innerHTML: string }) {
 	const panel = el('panel').innerHTML;
 	let all = panel;
-	for (const m of panel.matchAll(/data-drawer="([a-z]+)"/g)) {
-		await click({ drawer: m[1] });
+	// 心愿卡（v134）也带 data-drawer，同一个抽屉只开一次
+	for (const id of new Set([...panel.matchAll(/data-drawer="([a-z]+)"/g)].map((m) => m[1]))) {
+		await click({ drawer: id });
 		all += '\n' + el('modal').innerHTML;
 		await click({ drawerClose: '' });
 	}
@@ -1542,7 +1550,7 @@ test('界面：没有存档时显示创建页，选完四步能创建角色并�
 
 /** 假的 Web Audio（v37 声音系统）：记录建了几个 AudioContext、起了哪些噪声循环和振荡器、暂停/恢复了几次 */
 function fakeWebAudio() {
-	const log = { ctx: 0, srcStarted: 0, srcStopped: 0, filters: [] as string[], oscs: [] as number[], suspend: 0, resume: 0, gains: [] as number[][] };
+	const log = { ctx: 0, srcStarted: 0, srcStopped: 0, oneshots: 0, filters: [] as string[], oscs: [] as number[], suspend: 0, resume: 0, gains: [] as number[][] };
 	const param = () => ({ value: 0, setValueAtTime() {}, setTargetAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
 	class Ctx {
 		currentTime = 0; sampleRate = 8000; state = 'running'; destination = {};
@@ -1554,7 +1562,7 @@ function fakeWebAudio() {
 		createOscillator() { const o = { type: '', frequency: { value: 0 }, connect() {}, start() { log.oscs.push(o.frequency.value); }, stop() {} }; return o; }
 		createBuffer(_c: number, len: number) { const d = new Float32Array(len); return { getChannelData: () => d }; }
 		// 只数循环播放的声源（环境音）；提示音（P2 起也用缓冲声源）放完就结束，不算
-		createBufferSource() { const o = { buffer: null, loop: false, connect() {}, start() { if (o.loop) log.srcStarted++; }, stop() { if (o.loop) log.srcStopped++; } }; return o; }
+		createBufferSource() { const o = { buffer: null, loop: false, connect() {}, start() { if (o.loop) log.srcStarted++; else log.oneshots++; }, stop() { if (o.loop) log.srcStopped++; } }; return o; }
 		createBiquadFilter() { const f = { type: '', frequency: param(), Q: { value: 0 }, connect() { log.filters.push(f.type); } }; return f; }
 	}
 	return { Ctx, log };
@@ -1623,6 +1631,91 @@ test('界面：声音（v37）——设置页有音效、环境音、背景音�
 	assert.match(html, /data-pref="volume" data-val="low" class="on" aria-pressed="true"/, '默认最轻一档（P2）');
 	assert.match(html, /不开声音不会错过/);
 	assert.deepEqual(a11yIssues(html), []);
+});
+
+test('界面：一键静音（v138）——开着声音时顶栏有喇叭；点一下总音量归零、开关都不变、说一声；再点恢复；静音时打开某项声音会顺手取消静音', async () => {
+	const { world } = makeWorld();
+	const a = await makeChar(world, 'audio-mute', '静音');
+	const { Ctx, log } = fakeWebAudio();
+	const hud: string[] = [];
+	const toasts: string[] = [];
+	const r = await openWithHash('', a, world, true, {
+		audio: Ctx,
+		extra: { 'earth.prefs.v1': JSON.stringify({ sound: true, ambience: true, music: false, volume: 'low' }) },
+		after: async ({ click, el }) => {
+			hud.push(el('hud').innerHTML);
+			await click({ tab: 'place' });
+			for (let i = 0; i < 20 && log.srcStarted === 0; i++) await pause(10);
+			assert.equal(log.gains[0].at(-1), 0.5, '总线是「轻」档');
+			await click({ pref: 'mute' });
+			toasts.push(el('toast').textContent);
+			hud.push(el('hud').innerHTML);
+			assert.equal(log.gains[0].at(-1), 0, '静音：总线归零');
+			assert.equal(log.gains[2].at(-1), 1, '环境音分轨本身不动');
+			// 静音时点按钮不合成提示音（不白耗电）
+			const before = log.oneshots + log.oscs.length;
+			await click({ tab: 'go' });
+			await click({ tab: 'place' });
+			assert.equal(log.oneshots + log.oscs.length, before, '静音时不放提示音');
+			await click({ pref: 'mute' });
+			toasts.push(el('toast').textContent);
+			assert.equal(log.gains[0].at(-1), 0.5, '取消静音：回到原来的音量');
+			const heard = log.oneshots + log.oscs.length;
+			await click({ tab: 'go' });
+			await click({ tab: 'place' });
+			assert.ok(log.oneshots + log.oscs.length > heard, '不静音时切标签有提示音（上面那条断言不是空测）');
+			// 静音时去设置里打开音乐：是想听，顺手取消静音
+			await click({ pref: 'mute' });
+			await click({ pref: 'music' });
+			hud.push(el('hud').innerHTML);
+			assert.equal(log.gains[0].at(-1), 0.5, '打开音乐后不再静音');
+			// 关掉所有声音：喇叭不再占地方
+			await click({ pref: 'sound' });
+			await click({ pref: 'ambience' });
+			await click({ pref: 'music' });
+			hud.push(el('hud').innerHTML);
+		},
+	});
+	assert.match(hud[0], /<button class="chip snd" data-pref="mute" aria-pressed="false" aria-label="静音"/, '开着声音时顶栏有喇叭');
+	assert.match(hud[1], /<button class="chip snd off" data-pref="mute" aria-pressed="true" aria-label="取消静音"/);
+	assert.match(toasts[0], /已静音/);
+	assert.match(toasts[1], /声音已恢复/);
+	assert.match(hud[2], /aria-pressed="false" aria-label="静音"/);
+	assert.doesNotMatch(hud[3], /data-pref="mute"/, '什么声音都没开时没有喇叭');
+	const saved = JSON.parse(r.store.get('earth.prefs.v1')!);
+	assert.equal(saved.mute, false);
+	assert.deepEqual(a11yIssues(hud[0]), []);
+});
+
+test('界面：弹窗时压低背景声（v138）——事件弹窗开着时环境音、音乐压到 0.3，关掉后恢复；提示音不压', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'audio-duck', '压低');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'exmouth';
+	rec.state.cash = 5000;
+	rec.state.pending = { eventId: 'whale-shark' };
+	data.set('save:' + a.cred.id, rec);
+	const { Ctx, log } = fakeWebAudio();
+	const seen: number[][] = [];
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		audio: Ctx,
+		extra: { 'earth.prefs.v1': JSON.stringify({ sound: true, ambience: true, music: true }) },
+		after: async ({ click, el }) => {
+			// 弹窗开着时点一下（解锁音频）：分轨按压低的值建
+			await click({ tab: 'place' });
+			assert.equal(el('modal').classList.contains('hidden'), false, '事件弹窗开着');
+			seen.push([log.gains[1].at(-1)!, log.gains[2].at(-1)!, log.gains[3].at(-1)!]);
+			// 选一项，结果页也是弹窗；点「继续」关掉
+			await click({ choice: '0' });
+			for (let i = 0; i < 50 && !el('modal').innerHTML.includes('data-result-close'); i++) await pause(20);
+			await click({ resultClose: '' });
+			for (let i = 0; i < 50 && !el('modal').classList.contains('hidden'); i++) await pause(20);
+			assert.equal(el('modal').classList.contains('hidden'), true, '弹窗关了');
+			seen.push([log.gains[1].at(-1)!, log.gains[2].at(-1)!, log.gains[3].at(-1)!]);
+		},
+	});
+	assert.deepEqual(seen[0], [1, 0.3, 0.3], '弹窗开着：提示音照常，环境音和音乐压低');
+	assert.deepEqual(seen[1], [1, 1, 1], '弹窗关掉：恢复');
 });
 
 test('界面：新手引导（v36）——新角色先藏钓鱼等卡片并写明何时出现；出行页第一次有便签，关掉后马上消失并记进云端存档；全部显示', async () => {
@@ -1999,7 +2092,8 @@ test('界面：落地清单（合并 main 后在「在这里」的抽屉里）�
 		},
 	});
 	assert.match(place, /data-drawer="papers"[^>]*>[\s\S]*?落地清单[\s\S]*?\d+\/\d+ 办好/, '抽屉摘要写进度');
-	assert.match(before, /🛂 落地清单<\/h3> <span class="muted">\d+\/\d+<\/span>/);
+	assert.match(before, /<div class="card"><p class="paper-prog"><b>\d+\/\d+<\/b> 办好<span class="bar" aria-hidden="true"><i style="width:\d+%"><\/i><\/span><\/p>/, '抽屉里直接展开，不再折叠一层；进度条');
+	assert.ok(!before.includes('🛂 落地清单</h3>'), '抽屉头已经写了名字，里面不重复');
 	assert.match(before, /以官方为准：<a href="https:\/\/www\.acma\.gov\.au\/id-checks-prepaid-mobiles" target="_blank" rel="noopener">/);
 	assert.match(before, /data-paper="phone" >办理/);
 	assert.match(before, /data-paper="bank" >办理/, '开户不再要先办手机卡（main 的银行在手机上就能开）');
@@ -2039,7 +2133,9 @@ test('界面：跨州旅行和回国探亲（第 43 批）——珀斯机场列�
 	assert.match(list, /工作保留，不带薪（今年还剩 9 天，这趟用 [0-9]+ 天）/);
 	assert.match(list, /可保留工作的请假共 9 天，离开期间不发工资/);
 	assert.match(list, /别忘了：.*护照/);
-	assert.match(list, /🚗 三天自驾游建议/);
+	// 没车（或驾照暂停）时公路那几段是长途巴士：标题写「坐车游」（v134）
+	assert.match(list, saved.vehicle === 'none' ? /🚌 三天坐车游建议[\s\S]*坐车约 \d+ 小时/ : /🚗 三天自驾游建议[\s\S]*开车约 \d+ 小时/);
+	assert.match(list, /飞行约 7 小时 50 分钟/, '时长统一写「分钟」');
 	assert.equal(saved.clock, clock0 + 3 * 1440);
 	assert.equal(saved.inventory['souvenir-syd'], 1);
 	assert.equal(saved.loc, 'perth');
@@ -2759,6 +2855,92 @@ test('页面模板（v121）：真实底图的标记带上路标——本区域�
 	assert.match(fn, /exit: \{[^}]*\}, goal: !!flagArea && areaOf\(far\.id\)\?\.id === flagArea \};/, '出口标记');
 });
 
+test('界面：衔接顺手（v128）——系统返回先关抽屉；切标签回到离开时的位置；提交慢了才压暗；提示条能带「去设置」按钮', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'ux-flow-a', '衔接');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'perth';
+	rec.state.cash = 500;
+	data.set('save:' + a.cred.id, rec);
+	const g = globalThis as any;
+	const seen = { pushed: 0, backs: 0, scrolls: [] as number[], openAfterBack: true, openAfterBtn: true, reopened: false, fast: '', slow: '', done: '', ariaSlow: '' };
+	let delay = 0;
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		reply: async (body, res) => { if (body.action === 'act' && delay) await pause(delay); return res(); },
+		after: async ({ click, el, win }) => {
+			g.history.pushState = () => { seen.pushed++; };
+			g.history.back = () => { seen.backs++; setTimeout(() => win.popstate?.({}), 60); }; // 真浏览器的 back() 也是异步的：popstate 晚一点才到
+			g.window.scrollTo = (o: { top: number }) => seen.scrolls.push(o.top);
+			await click({ tab: 'place' });
+			// 系统返回：抽屉开着时压一层历史，返回就关抽屉
+			await click({ drawer: 'shop' });
+			assert.equal(seen.pushed, 1, '打开抽屉压一层历史');
+			win.popstate({});
+			await pause(20);
+			seen.openAfterBack = !el('modal').classList.contains('hidden');
+			assert.equal(seen.backs, 0, '系统返回关掉的不用再退一层');
+			// 用「关闭」按钮关：把压的那一层退掉；自己退的那次 popstate 不会误关下一个抽屉
+			await click({ drawer: 'shop' });
+			await click({ drawerClose: '' });
+			seen.openAfterBtn = !el('modal').classList.contains('hidden');
+			await click({ drawer: 'do' });
+			await pause(20);
+			seen.reopened = !el('modal').classList.contains('hidden');
+			assert.equal(seen.pushed, 3);
+			assert.equal(seen.backs, 1);
+			await click({ drawerClose: '' });
+			// 切标签：离开时的位置记下，切回来接着看；再点一下当前标签回到顶部
+			seen.scrolls.length = 0;
+			g.window.scrollY = 640;
+			await click({ tab: 'go' });
+			g.window.scrollY = 0;
+			await click({ tab: 'place' });
+			await click({ tab: 'place' });
+			// 提交：300ms 内回来的不压暗；慢了才压暗、顶上走进度线，读屏知道在忙
+			delay = 500;
+			await click({ act: 'eat' });
+			seen.fast = [...g.document.body.classList.set].join(' ');
+			await pause(380);
+			seen.slow = [...g.document.body.classList.set].join(' ');
+			seen.ariaSlow = el('panel').attrs['aria-busy'];
+			await pause(400);
+			seen.done = [...g.document.body.classList.set].join(' ');
+		},
+	});
+	assert.equal(seen.openAfterBack, false, '系统返回关掉抽屉，不离开游戏');
+	assert.equal(seen.openAfterBtn, false);
+	assert.ok(seen.reopened, '按钮关掉后退的那一层不会把新开的抽屉关掉');
+	assert.deepEqual(seen.scrolls, [0, 640, 0], '去出行回到顶部；切回今天页回到 640；再点今天页回到顶部');
+	assert.match(seen.fast, /\bbusy\b/);
+	assert.doesNotMatch(seen.fast, /busy-slow/, '刚点下去不压暗');
+	assert.match(seen.slow, /busy-slow/, '超过 300ms 才压暗');
+	assert.equal(seen.ariaSlow, 'true');
+	assert.doesNotMatch(seen.done, /busy/, '回来后全部撤掉');
+
+	// 同步码在别的设备换过：提示条带「去设置」，直接到「我 · 设置」
+	let toastHtml = '', meOn = false;
+	const b = await makeChar(world, 'ux-flow-b', '换码');
+	await openWithHash('', b, world, true, {
+		reply: async (body, res) => (body.action === 'act' ? new Response('{}', { status: 403 }) : res()),
+		after: async ({ click, el }) => {
+			await click({ act: 'eat' });
+			await pause(40);
+			toastHtml = el('toast').innerHTML;
+			await click({ tab: 'me', metabGo: 'sync' });
+			meOn = /data-metab="sync" class="on"/.test(el('panel').innerHTML);
+		},
+	});
+	assert.match(toastHtml, /<span>这台设备的同步码已失效[^<]*<\/span><button class="toast-go" data-tab="me" data-metab-go="sync">去设置<\/button>/);
+	assert.ok(meOn, '点「去设置」到「我 · 设置」');
+});
+
+test('界面：衔接顺手（v128）——成就提示条带「去领奖」；长提示按字数多停一会儿', () => {
+	const src = readFileSync(join(ROOT, 'src/pages/earth.astro'), 'utf8');
+	assert.match(src, /toast\(`🏅 达成成就：\$\{got\.map\(\(d\) => d\.name\)\.join\('、'\)\}`, false, \{ label: '去领奖', tab: 'grow' \}\)/);
+	assert.match(src, /return Math\.min\(7000, Math\.max\(2600, 1400 \+ \[\.\.\.msg\]\.length \* 90\)\) \+ \(go \? 2000 : 0\);/);
+	assert.match(src, /html\.calm \*, html\.calm \*::before, html\.calm \*::after \{ transition: none !important; animation: none !important;/, '进度线的动画跟着「减少动画」关掉');
+});
+
 test('界面：做不了的下一步（第 125 批）——工作抽屉里缺证的职位下面写在哪考、多少钱，点「去考证」直接换到学习抽屉', async () => {
 	const { data, world } = makeWorld();
 	const a = asVeteran(data, await makeChar(world, 'handoff-ui', '下一步'));
@@ -2784,6 +2966,61 @@ test('界面：做不了的下一步（第 125 批）——工作抽屉里缺证
 	assert.match(study, /<h2 id="drawer-title">.*学习<\/h2>/);
 	assert.match(study, /data-cert="first-aid"/);
 	assert.doesNotMatch(study, /data-goal-drawer="study"/, '已经在学习抽屉里，不再画去学习的按钮');
+});
+
+test('交互顺手（v144）：服务器出错时同步点说「服务器忙」；提交中再点有回应；留言没贴上字留在框里；没直达给出中转站的出发按钮', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'ux-v144-a', '顺手');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'perth';
+	rec.state.cash = 3000;
+	data.set('save:' + a.cred.id, rec);
+	const seen = { hudErr: '', busyToast: '', keptBad: '', keptOk: '', via: '', viaBtn: false };
+	let mode: '' | 'boom' | 'slow' | 'noteFail' = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		reply: async (body, res) => {
+			if (body.action === 'act' && mode === 'boom') return new Response('<html>bad gateway</html>', { status: 502 });
+			if (body.action === 'act' && mode === 'slow') { await pause(300); return res(); }
+			if (body.action === 'notes' && body.op === 'post' && mode === 'noteFail') return new Response(JSON.stringify({ ok: false, msg: '今天已经在这里留过言了，明天再来。', notes: [] }), { status: 429 });
+			return res();
+		},
+		after: async ({ click, el, doc }) => {
+			await click({ tab: 'place' });
+			// 提交中又点了一下：说一声，不默默吞掉
+			mode = 'slow';
+			const first = click({ act: 'eat' });
+			await click({ act: 'eat' });
+			seen.busyToast = el('toast').textContent;
+			await first;
+			await pause(400);
+			// 服务器出错（5xx 不是 JSON）：顶栏不再是绿色「已同步」
+			mode = 'boom';
+			await click({ act: 'eat' });
+			seen.hudErr = el('hud').innerHTML;
+			// 留言：服务器没接下，框里的字留着；接下了才清空
+			mode = 'noteFail';
+			el('note-input').value = '珀斯的落日真好看';
+			doc.submit({ target: { id: 'note-form' }, preventDefault() {} });
+			await pause(60);
+			seen.keptBad = el('note-input').value;
+			mode = '';
+			doc.submit({ target: { id: 'note-form' }, preventDefault() {} });
+			await pause(60);
+			seen.keptOk = el('note-input').value;
+			// 没有直达：珀斯去玛格丽特河，先去哪一站、那一段的出发按钮
+			await click({ tab: 'go' });
+			await click({ loc: 'margaret-river' });
+			seen.via = el('panel').innerHTML;
+		},
+	});
+	assert.match(seen.hudErr, /class="sync-dot tone-mid"[^>]*>服务器忙</);
+	assert.doesNotMatch(seen.hudErr, />已同步</);
+	assert.match(seen.busyToast, /上一件事还在提交，稍等一下/);
+	assert.equal(seen.keptBad, '珀斯的落日真好看', '没贴上：字还在');
+	assert.equal(seen.keptOk, '', '贴上了：清空');
+	assert.match(seen.via, /从珀斯没有直达玛格丽特河的路线：先去<b>[^<]+<\/b>/);
+	assert.match(seen.via, /data-go="[a-z-]+" data-mode="[a-z]+">出发去/);
+	assert.doesNotMatch(seen.via, /需要先到别处中转/);
 });
 
 test('界面：世界经济第 2 期——今天页一行摘要写对你的影响和新新闻；点开是抽屉，看过后「新」消失；和你有关的新闻弹一次提示', async () => {

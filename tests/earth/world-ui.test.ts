@@ -1,4 +1,6 @@
 // 世界经济第 2 期界面：对你的影响、已读记录、行情提示、卡片结构（docs/earth-game/world-events.md §12）。
+import { EN } from '../../src/game/i18n/strings/en.ts';
+import { ZH_HANS } from '../../src/game/i18n/strings/zh-Hans.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCharacter } from '../../src/game/core/character.ts';
@@ -187,7 +189,9 @@ test('卡片：影响文字也转义', () => {
 
 test('行情提示开关：默认开，设置页有这一项，关掉能存住', () => {
 	assert.equal(parsePrefs(null).worldToast, true);
-	assert.ok(TIP_OPTIONS.some(([k, name]) => k === 'worldToast' && name === '行情提示'));
+	assert.ok(TIP_OPTIONS.some(([k, name, hint]) => k === 'worldToast' && name === 'pref.tip.world-toast' && hint === 'pref.tip.world-toast.hint'));
+	assert.equal(ZH_HANS['pref.tip.world-toast'], '行情提示');
+	assert.equal(EN['pref.tip.world-toast'], 'Market news pop-up');
 	assert.equal(parsePrefs(JSON.stringify({ worldToast: false })).worldToast, false);
 	assert.equal(parsePrefs(JSON.stringify({ worldToast: 'no' })).worldToast, true, '坏值退回默认');
 });
