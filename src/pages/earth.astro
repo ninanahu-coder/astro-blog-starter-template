@@ -661,6 +661,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.quick b { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 			.quick small { font-size: 12px; color: var(--dim); }
 			/* 需求环 */
+			.body-hint { margin-top: 6px; font-size: 13px; }
 			.rings { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
 			.ring { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--text2); text-align: center; }
 			.ring svg { width: 100%; max-width: 54px; aspect-ratio: 1; display: block; }
@@ -1403,6 +1404,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { WEATHERS } from '../game/data/weather.ts';
 			import { derivedStats } from '../game/core/formulas.ts';
 			import { energyCap, stress } from '../game/core/vitals.ts';
+			import { actBodyWarn, bodyForecast, ringExtra } from '../game/ui/body.ts';
 			import { clockStale, getVenueOp, getVenueType, opOutcome, venuesNear } from '../game/core/venues.ts';
 			import { activeSponsors } from '../game/core/sponsor.ts';
 			import { SPONSORS } from '../game/data/sponsors.ts';
@@ -2978,9 +2980,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 需求环（虚拟人生风格）：六个圆环一排，数字在环中间；最低一项低于 60 时名字下标「最缺」
 				const fx = ringFx;
 				ringFx = {};
-				return `<div class="card"><h3>状态</h3><div class="rings">${list.map((n) => { const d = Math.round(fx[n.key] ?? 0); return `<div class="ring ${barCls(n.v)}${d ? ' bump' : ''}" role="img" aria-label="${n.name} ${n.v}${d ? `，刚才${d > 0 ? '加' : '减'}了 ${Math.abs(d)}` : ''}${n.v === min && min < 60 ? '，最缺' : ''}">
+				return `<div class="card"><h3>状态</h3><div class="rings">${list.map((n) => { const d = Math.round(fx[n.key] ?? 0); return `<div class="ring ${barCls(n.v)}${d ? ' bump' : ''}" role="img" aria-label="${n.name} ${n.v}${ringExtra(s, n.key)}${d ? `，刚才${d > 0 ? '加' : '减'}了 ${Math.abs(d)}` : ''}${n.v === min && min < 60 ? '，最缺' : ''}">
 					<svg viewBox="0 0 50 50" aria-hidden="true" focusable="false"><circle cx="25" cy="25" r="21" class="track"/><circle cx="25" cy="25" r="21" class="arc" stroke-dasharray="${ringDash(n.v)}" transform="rotate(-90 25 25)"/></svg>
-					${d ? `<i class="ring-delta ${d > 0 ? 'up' : 'down'}" aria-hidden="true">${d > 0 ? '+' : '−'}${Math.abs(d)}</i>` : ''}<b${d ? ` data-from="${n.v - d}"` : ''}>${n.v}</b><span><span aria-hidden="true">${n.icon}</span> ${n.name}</span>${n.v === min && min < 60 ? '<em class="lack">最缺</em>' : ''}</div>`; }).join('')}</div></div>`;
+					${d ? `<i class="ring-delta ${d > 0 ? 'up' : 'down'}" aria-hidden="true">${d > 0 ? '+' : '−'}${Math.abs(d)}</i>` : ''}<b${d ? ` data-from="${n.v - d}"` : ''}>${n.v}</b><span><span aria-hidden="true">${n.icon}</span> ${n.name}</span>${n.v === min && min < 60 ? '<em class="lack">最缺</em>' : ''}</div>`; }).join('')}</div>${bodyForecast(s).map((x) => `<p class="muted body-hint">${esc(x)}</p>`).join('')}</div>`;
 			}
 			/** 健康卡（v123 改版，src/game/ui/health-card.ts）：推荐下一步、看医生 → 取药 → 休养的流程条、病程进度、每种就医的「标价 − 报销 = 自付」和能早几小时好；这里看不了病时给最近能看病的地方 */
 			function healthCard(s: PlayerState) {
@@ -3402,7 +3404,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const actRow = ({ act, blocked }: ReturnType<typeof activitiesAt>[number]) => `
 					<button class="row" data-act="${act.id}" ${blocked ? 'disabled' : ''}>
 						<span class="ico">${act.icon}</span>
-						<span class="body">${esc(act.name)}<small>${esc(blocked ?? act.desc)}${blocked ? '' : act.bed ? ` · ${esc(sleepHint(s, { bed: act.bed }, act.minutes))}` : (() => { const w = timeConflict(s, act.minutes); return w ? ` · ⚠ ${esc(w)}` : ''; })()}</small></span>
+						<span class="body">${esc(act.name)}<small>${esc(blocked ?? act.desc)}${blocked ? '' : act.bed ? ` · ${esc(sleepHint(s, { bed: act.bed }, act.minutes))}` : (() => { const w = timeConflict(s, act.minutes); return w ? ` · ⚠ ${esc(w)}` : ''; })()}${blocked ? '' : (() => { const b = actBodyWarn(s, act.fx, act.minutes); return b ? ` · ⚠ ${esc(b)}` : ''; })()}</small></span>
 						<span class="meta"><b>${act.fx.cash ? (act.fx.cash > 0 ? '+' : '−') + '$' + Math.abs(act.fx.cash) : '免费'}</b>${minutesLabel(act.minutes)}</span>
 					</button>${fx(blocked, 'do')}`;
 				// 现在能做的和做不了的（没开门、钱不够……）分开：做不了的收进「稍后」，不和能做的混在一起
