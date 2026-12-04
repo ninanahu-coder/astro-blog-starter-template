@@ -106,8 +106,20 @@ const reaches = (w: Warning, at: WarnLevel | undefined) => at !== undefined && w
 export const warnTitle = (w: Warning) => `${HAZARDS[w.hazard].icon} ${HAZARDS[w.hazard].name} · ${WARN_LEVELS[w.level].name}`;
 
 // ---------- 玩家应对：封路、户外关闭、停工、停电 ----------
-/** 这趟路线今天走不走得了；走不了返回原因。from 端的「只封进来方向」的灾害不拦（留着撤离的路） */
+/** 往后看几天给「按预报哪天恢复」（v143，体验）。灾害由地点和游戏日决定，所以这个预报在游戏里是准的 */
+export const OUTLOOK_DAYS = 3;
+/** 关着的东西按预报哪天恢复：stillClosed(某天) 为假的第一天。只在已经关着时调用，平时不多算 */
+export function reopenNote(stillClosed: (day: number) => boolean, day: number): string {
+	for (let k = 1; k <= OUTLOOK_DAYS; k++) if (!stillClosed(day + k)) return k === 1 ? '按预报明天恢复' : `按预报 ${k} 天后恢复`;
+	return `按预报 ${OUTLOOK_DAYS} 天内不会恢复`;
+}
+const withNote = (why: string | undefined, stillClosed: (day: number) => boolean, day: number) => (why ? `${why}；${reopenNote(stillClosed, day)}` : undefined);
+
+/** 这趟路线今天走不走得了；走不了返回原因（带「按预报哪天恢复」）。from 端的「只封进来方向」的灾害不拦（留着撤离的路） */
 export function routeClosed(from: GameLocation, to: GameLocation, mode: string, day: number): string | undefined {
+	return withNote(routeClosedOn(from, to, mode, day), (d) => !!routeClosedOn(from, to, mode, d), day);
+}
+function routeClosedOn(from: GameLocation, to: GameLocation, mode: string, day: number): string | undefined {
 	if (mode === 'ferry') return undefined; // 渡轮看风暴（data/weather.ts），这里不重复
 	const key = mode === 'air' ? 'closeAir' : mode === 'track' ? 'closeTrack' : 'closeRoad';
 	for (const [end, loc] of [['to', to], ['from', from]] as const) {
@@ -125,6 +137,9 @@ export function routeClosed(from: GameLocation, to: GameLocation, mode: string, 
 
 /** 某个活动今天在这里是不是因为灾害关闭 */
 export function activityClosed(loc: GameLocation, day: number, actId: string): string | undefined {
+	return withNote(activityClosedOn(loc, day, actId), (d) => !!activityClosedOn(loc, d, actId), day);
+}
+function activityClosedOn(loc: GameLocation, day: number, actId: string): string | undefined {
 	for (const w of warningsOn(loc, day)) {
 		const h = HAZARDS[w.hazard];
 		if (reaches(w, h.closeOutdoor) && h.outdoor?.includes(actId)) return `${h.name}${WARN_LEVELS[w.level].name}，户外活动暂停`;
@@ -134,6 +149,9 @@ export function activityClosed(loc: GameLocation, day: number, actId: string): s
 
 /** 这里今天是否停工 */
 export function workStopped(loc: GameLocation, day: number): string | undefined {
+	return withNote(workStoppedOn(loc, day), (d) => !!workStoppedOn(loc, d), day);
+}
+function workStoppedOn(loc: GameLocation, day: number): string | undefined {
 	for (const w of warningsOn(loc, day)) {
 		const h = HAZARDS[w.hazard];
 		if (reaches(w, h.stopWork)) return `${h.name}${WARN_LEVELS[w.level].name}，今天停工`;
@@ -144,7 +162,8 @@ export function workStopped(loc: GameLocation, day: number): string | undefined 
 /** 停电时在家做不了饭，除非带着应急包（里面有不用电的炉头） */
 export function outageBlocksCook(state: PlayerState, loc: GameLocation, day: number): string | undefined {
 	if (!warningsOn(loc, day).some((w) => w.hazard === 'outage')) return undefined;
-	return (state.inventory[KIT_ITEM] ?? 0) > 0 ? undefined : '停电了，电炉用不了（应急包里有炉头）';
+	if ((state.inventory[KIT_ITEM] ?? 0) > 0) return undefined;
+	return `停电了，电炉用不了（应急包里有炉头）；${reopenNote((d) => warningsOn(loc, d).some((w) => w.hazard === 'outage'), day)}`;
 }
 
 /**
@@ -160,7 +179,7 @@ export function evacuationTarget(region: Region, loc: GameLocation, day: number,
 				.filter((r) => r.a === loc.id || r.b === loc.id)
 				.filter((r) => {
 					const to = region.locations.find((l) => l.id === (r.a === loc.id ? r.b : r.a));
-					return !!to && !routeClosed(loc, to, r.mode, day);
+					return !!to && !routeClosedOn(loc, to, r.mode, day);
 				})
 				.map((r) => (r.a === loc.id ? r.b : r.a));
 	for (const toId of ids) {
@@ -212,4 +231,13 @@ export function incidentsFor(state: PlayerState, region: Region, fromDay: number
 		}
 	}
 	return out.sort((a, b) => a.day - b.day || a.loc.localeCompare(b.loc) || a.hazard.localeCompare(b.hazard));
+}
+
+/**
+ * 明天要注意的预警（v143，体验）：明天新出现的、或比今天升级的，只取「注意并行动」及以上。
+ * 让玩家今天就能准备（买应急包、换地方、把要做的户外活动挪到今天）
+ */
+export function tomorrowWarnings(loc: GameLocation, day: number): Warning[] {
+	const today = new Map(warningsOn(loc, day).map((w) => [w.hazard, w.level]));
+	return warningsOn(loc, day + 1).filter((w) => w.level >= 2 && w.level > (today.get(w.hazard) ?? 0));
 }
