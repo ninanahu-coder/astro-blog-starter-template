@@ -3,7 +3,7 @@
 import {
 	travelOptions, applyJob, seekCare, buyProperty, moveIntoProperty, repayLoan, sellProperty, toggleRentOut, buyFurniture, relaxAtHome, napHome, sellFurniture, buyItem, sellItem, buyVehicle, doExperience, sellVehicle, sleepInVehicle, serviceVehicle, takeCert, takeQuestPhoto, takeCourse, gpsCheckIn, interactNpc, leaveHome, performActivity, quitJob, applyForHome, inspectHome, leaseAction, settleBondClaim, handleScam, resolveEvent, sleepHome, travel, useItem, workShift,
 } from './engine.ts';
-import { buyGroceries, cookRecipe, hostDinner, orderDelivery } from './cooking.ts';
+import { buyForRecipe, buyGroceries, cookRecipe, cookWithShopping, hostDinner, orderDelivery } from './cooking.ts';
 import { GROCER_BATCH_MAX } from '../data/cooking.ts';
 import { refreshWishes, settleWishes } from './wishes.ts';
 import { doHobby, goFishing } from './hobbies.ts';
@@ -68,9 +68,10 @@ export type GameAction =
 	| { t: 'job'; op: 'work' | 'quit' }
 	| { t: 'home'; op: 'rent'; home: string; term?: 'fixed' | 'periodic' } // 递申请（营地直接租）；term 不写为固定期限
 	| { t: 'home'; op: 'sleep' | 'nap' | 'leave' | 'relax' | 'delivery' } // nap：在家补觉（时间和睡眠）
-	| { t: 'home'; op: 'cook'; recipe?: string } // 不带 recipe：随手做一顿（旧客户端）
-	| { t: 'home'; op: 'host'; recipe: string }
+	| { t: 'home'; op: 'cook'; recipe?: string; buy?: true } // 不带 recipe：随手做一顿（旧客户端）；buy：缺的食材先一趟买齐再做
+	| { t: 'home'; op: 'host'; recipe: string; buy?: true }
 	| { t: 'grocery'; id: string; n: number }
+	| { t: 'grocery'; recipe: string; host?: true } // 按菜一趟买齐缺的食材（host：按请客一桌的量）
 	| { t: 'rental'; op: 'inspect'; home: string } // 租房市场：看房
 	| { t: 'rental'; op: RentalOp }
 	| { t: 'flat'; op: 'chore' | 'sublet' | 'unsublet' }
@@ -174,10 +175,19 @@ export function parseAction(raw: unknown): GameAction | null {
 				if (!str(a.home) || (a.term !== undefined && a.term !== 'fixed' && a.term !== 'periodic')) return null;
 				return a.term ? { t: 'home', op: 'rent', home: a.home, term: a.term } : { t: 'home', op: 'rent', home: a.home };
 			}
-			if (a.op === 'cook') return a.recipe === undefined ? { t: 'home', op: 'cook' } : str(a.recipe) ? { t: 'home', op: 'cook', recipe: a.recipe } : null;
-			if (a.op === 'host') return str(a.recipe) ? { t: 'home', op: 'host', recipe: a.recipe } : null;
+			if (a.buy !== undefined && a.buy !== true) return null;
+			if (a.op === 'cook') {
+				if (a.recipe === undefined) return a.buy ? null : { t: 'home', op: 'cook' };
+				if (!str(a.recipe)) return null;
+				return a.buy ? { t: 'home', op: 'cook', recipe: a.recipe, buy: true } : { t: 'home', op: 'cook', recipe: a.recipe };
+			}
+			if (a.op === 'host') return !str(a.recipe) ? null : a.buy ? { t: 'home', op: 'host', recipe: a.recipe, buy: true } : { t: 'home', op: 'host', recipe: a.recipe };
 			return a.op === 'sleep' || a.op === 'nap' || a.op === 'leave' || a.op === 'relax' || a.op === 'delivery' ? { t: 'home', op: a.op } : null;
 		case 'grocery':
+			if (a.recipe !== undefined) {
+				if (!str(a.recipe) || a.id !== undefined || (a.host !== undefined && a.host !== true)) return null;
+				return a.host ? { t: 'grocery', recipe: a.recipe, host: true } : { t: 'grocery', recipe: a.recipe };
+			}
 			return str(a.id) && Number.isInteger(a.n) && (a.n as number) >= 1 && (a.n as number) <= GROCER_BATCH_MAX ? { t: 'grocery', id: a.id, n: a.n as number } : null;
 		case 'rental':
 			if (a.op === 'inspect') return str(a.home) ? { t: 'rental', op: 'inspect', home: a.home } : null;
@@ -299,13 +309,13 @@ export function applyAction(state: PlayerState, region: Region, a: GameAction, n
 			r = a.op === 'rent' ? applyForHome(state, region, a.home, a.term)
 				: a.op === 'sleep' ? sleepHome(state, region)
 				: a.op === 'nap' ? napHome(state, region)
-				: a.op === 'cook' ? cookRecipe(state, region, a.recipe)
-				: a.op === 'host' ? hostDinner(state, region, a.recipe)
+				: a.op === 'cook' ? (a.buy && a.recipe ? cookWithShopping(state, region, a.recipe) : cookRecipe(state, region, a.recipe))
+				: a.op === 'host' ? (a.buy ? cookWithShopping(state, region, a.recipe, true) : hostDinner(state, region, a.recipe))
 				: a.op === 'delivery' ? orderDelivery(state, region)
 				: a.op === 'relax' ? relaxAtHome(state, region)
 				: leaveHome(state);
 			break;
-		case 'grocery': r = buyGroceries(state, region, a.id, a.n); break;
+		case 'grocery': r = 'recipe' in a ? buyForRecipe(state, region, a.recipe, a.host) : buyGroceries(state, region, a.id, a.n); break;
 		case 'rental':
 			r = a.op === 'inspect' ? inspectHome(state, region, a.home)
 				: a.op === 'accept' || a.op === 'dispute' ? settleBondClaim(state, region, a.op === 'dispute')
