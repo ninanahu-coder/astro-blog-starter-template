@@ -52,6 +52,8 @@ export const EN: Record<StrKey, string> = {
 	'pref.tip.recap.hint': 'After a day passes, Today shows what you grew the day before',
 	'pref.tip.ach-toast': 'Achievement pop-up',
 	'pref.tip.ach-toast.hint': 'A line at the bottom of the screen when you earn an achievement',
+	'pref.tip.world-toast': 'Market news pop-up',
+	'pref.tip.world-toast.hint': 'A line at the bottom of the screen when a rate rise, fuel price or rent change affects you; each item only once',
 	'pref.sound': 'Sound',
 	'pref.sound.hint': 'Soft cues when you do things, arrive, get an event, level up or earn an achievement. Off by default.',
 	'pref.ambience': 'Ambience',

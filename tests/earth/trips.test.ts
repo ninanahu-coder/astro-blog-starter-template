@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { applyAction, parseAction } from '../../src/game/core/actions.ts';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import { resolveEvent, shopAt } from '../../src/game/core/engine.ts';
-import { awayPreview, fareDemand, packingCost, packingList, planRoadTrip, takeTrip, tripDaysBlocked, tripFare, tripOptions } from '../../src/game/core/trips.ts';
+import { awayPreview, cheaperLater, fareDemand, packingCost, packingList, planRoadTrip, takeTrip, tripDaysBlocked, tripFare, tripOptions } from '../../src/game/core/trips.ts';
 import { actionCats } from '../../src/game/core/tally.ts';
 import { bankWeekly } from '../../src/game/core/credit.ts';
 import { weeklyCosts } from '../../src/game/core/attributes.ts';
@@ -361,3 +361,40 @@ test('复核：存档清洗保留合法的请假记录，坏值丢掉', () => {
 	assert.deepEqual(sanitizeState(raw)!.job!.leave, { y: 2, d: 365 });
 });
 
+
+test('体验优化：旺季提示几天后便宜多少；淡季、已到最低不提示', () => {
+	// 圣诞暑假第 3 天：跨州推到上限；两段重叠时取高的，第 19 天出了圣诞段才便宜
+	const peak = mk({ clock: at('summer', 3) });
+	const f = fareOf('melbourne', 'perth');
+	const later = cheaperLater(peak, f, 'interstate');
+	assert.ok(later, '旺季要有提示');
+	assert.equal(later!.inDays, 19 - 3, '圣诞暑假段到第 18 天为止，第 19 天起只剩春节段（跨州 0.3）');
+	assert.ok(later!.price < tripFare(peak, f, 'interstate'));
+	assert.equal(later!.price, tripFare({ ...peak, clock: peak.clock + later!.inDays * TRIP_DAY_MIN }, f, 'interstate'));
+	assert.equal(cheaperLater(mk({ clock: OFF }), f, 'interstate'), null, '淡季已是下限');
+	assert.equal(cheaperLater(peak, f, 'interstate', 5), null, '看的天数不够时不提示');
+	assert.equal(cheaperLater(peak, f, 'interstate', 16)?.inDays, 16, '正好看到第 16 天也算');
+	assert.equal(cheaperLater(peak, f, 'interstate', 15), null);
+	const frugal = mk({ clock: at('summer', 3), traits: ['frugal'] });
+	assert.equal(cheaperLater(frugal, f, 'interstate')!.price, tripFare({ ...frugal, clock: frugal.clock + 16 * TRIP_DAY_MIN }, f, 'interstate'), '特质折扣也算进去');
+});
+
+test('体验优化：回来的提示写明去了哪、几次周结算、带回什么、工作还剩几天假', () => {
+	const job = { career: 'barista', loc: 'perth', level: 1, shifts: 3, good: 2, lastDay: 1 };
+	const s = mk({ clock: OFF, job, vehicle: 'none', inventory: {}, home: { type: 'room', loc: 'perth', furniture: {} }, nextWeek: Math.floor(OFF / 1440) + 2 });
+	const pv = awayPreview(s, 5, 0);
+	const r = takeTrip(s, W, 'sydney', 5);
+	assert.ok(r.ok, r.msg);
+	assert.match(r.msg, /^在悉尼待了 5 天，回到珀斯。/);
+	assert.ok(pv.settlements > 0);
+	assert.match(r.msg, new RegExp(`离开期间过了 ${pv.settlements} 次周结算。`));
+	assert.match(r.msg, /带回了.*悉尼港明信片。/);
+	assert.match(r.msg, new RegExp(`工作还在，今年可保留工作的请假还剩 ${JOB_LEAVE_DAYS - 5} 天。`));
+	// 请假正好用完（还剩 0 天）也照写
+	const y = Math.floor(Math.floor(OFF / 1440) / YEAR_DAYS);
+	const used = takeTrip(mk({ clock: OFF, job: { ...job, leave: { y, d: JOB_LEAVE_DAYS - 3 } }, vehicle: 'none' } as never), W, 'sydney', 3);
+	assert.ok(used.ok, used.msg);
+	assert.match(used.msg, /工作还在，今年可保留工作的请假还剩 0 天。/);
+	const none = takeTrip(mk({ clock: OFF, vehicle: 'none', nextWeek: 999 }), W, 'sydney', 3);
+	assert.doesNotMatch(none.msg, /周结算|工作/, '没结算、没工作就不写');
+});

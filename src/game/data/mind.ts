@@ -81,12 +81,16 @@ export const MIND_TIPS: Record<MindKey, string> = {
 export interface HelpLine {
 	name: string;
 	contact: string;
+	/** 能直接点着打的号码（界面做成 tel: 链接） */
+	tel?: string[];
+	/** 能直接发短信的号码（sms: 链接） */
+	sms?: string;
 	desc: string;
 	url: string;
 }
 export const HELP_LINES: HelpLine[] = [
-	{ name: 'Lifeline', contact: '电话 13 11 14 · 短信 0477 13 11 14', desc: '24 小时危机支持，也可以在官网文字聊天。', url: 'https://www.lifeline.org.au/get-help/national-services/lifeline-crisis-support' },
-	{ name: 'Beyond Blue', contact: '电话 1300 22 4636', desc: '焦虑、抑郁的倾诉和建议，24 小时，免费、保密。', url: 'https://www.beyondblue.org.au/about/contact-us' },
-	{ name: 'TIS 口译服务', contact: '电话 131 450', desc: '需要中文口译时先打这个号，再请对方转接上面的服务。', url: 'https://www.tisnational.gov.au/contact-us' },
-	{ name: '紧急情况', contact: '000', desc: '有生命危险时直接拨打。', url: 'https://www.triplezero.gov.au/triple-zero/How-to-Call-000' },
+	{ name: 'Lifeline', contact: '电话 13 11 14 · 短信 0477 13 11 14', tel: ['13 11 14'], sms: '0477 13 11 14', desc: '24 小时危机支持，也可以在官网文字聊天。', url: 'https://www.lifeline.org.au/get-help/national-services/lifeline-crisis-support' },
+	{ name: 'Beyond Blue', contact: '电话 1300 22 4636', tel: ['1300 22 4636'], desc: '焦虑、抑郁的倾诉和建议，24 小时，免费、保密。', url: 'https://www.beyondblue.org.au/about/contact-us' },
+	{ name: 'TIS 口译服务', contact: '电话 131 450', tel: ['131 450'], desc: '需要中文口译时先打这个号，再请对方转接上面的服务。', url: 'https://www.tisnational.gov.au/contact-us' },
+	{ name: '紧急情况', contact: '000', tel: ['000'], desc: '有生命危险时直接拨打。', url: 'https://www.triplezero.gov.au/triple-zero/How-to-Call-000' },
 ];
