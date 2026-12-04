@@ -1,6 +1,6 @@
 // 二手市场「邻里换手墙」卡片：只拼 HTML 字符串，所有来自数据和存档的文字都过 esc()。
 // 点击由 earth.astro 的 [data-wall] 处理（不用 data-swap：那是 main 面交换物的选择器在用），发 { t: 'swap', ... } 给服务端结算。
-import { buyBlocked, buyCost, goodName, haggleChance, sellOffers, swapBoard, swapOwned, type SwapListing } from '../core/secondhand.ts';
+import { buyBlocked, buyCost, goodName, haggleChance, replacedFurniture, sellOffers, swapBoard, swapOwned, type SwapListing } from '../core/secondhand.ts';
 import type { PlayerState, Region } from '../core/types.ts';
 import { BUYER_FLAGS, LISTING_FLAGS, SWAP, SWAP_NAME } from '../data/secondhand.ts';
 
@@ -18,7 +18,8 @@ function listingRow(s: PlayerState, l: SwapListing): string {
 	const where = l.remote ? `${esc(l.locName)}（外地）` : esc(l.locName);
 	const km = l.good.kind === 'vehicle' ? ` · ${l.km.toLocaleString()} 公里` : '';
 	const why = l.done ? '今天已经处理过' : pick && pre ? pre : pick ?? '';
-	return `<div class="row" style="margin-top:8px"><span class="ico">${esc(l.icon)}</span><span class="body">${esc(l.name)} · ${money(l.ask)}<small>${esc(l.good.cat)} · ${where}${km}${carry ? ` · 没车自提要加搬运 $${carry}` : ''}${flagLine(l.flags, LISTING_FLAGS)}${why ? `<br>${esc(why)}` : ''}</small></span></div>
+	const swapOut = replacedFurniture(s, l);
+	return `<div class="row" style="margin-top:8px"><span class="ico">${esc(l.icon)}</span><span class="body">${esc(l.name)} · ${money(l.ask)}<small>${esc(l.good.cat)} · ${where}${km}${carry ? ` · 没车自提要加搬运 $${carry}` : ''}${swapOut ? ` · 会替换你现在的${esc(swapOut.name)}（折现 $${swapOut.back}）` : ''}${flagLine(l.flags, LISTING_FLAGS)}${why ? `<br>${esc(why)}` : ''}</small></span></div>
 		${l.done ? '' : `<div class="inline" style="margin-top:4px"><button data-wall="buy" data-wall-id="${esc(l.id)}" data-wall-ref="${esc(l.good.ref)}" data-wall-how="pickup" ${pick ? 'disabled' : ''}>上门看货自提</button><button data-wall="buy" data-wall-id="${esc(l.id)}" data-wall-ref="${esc(l.good.ref)}" data-wall-how="prepay" ${pre ? 'disabled' : ''}>先转账送货（运费 $${fee}）</button></div>`}`;
 }
 

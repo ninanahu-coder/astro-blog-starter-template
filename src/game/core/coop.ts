@@ -49,7 +49,7 @@ export function coopBlocked(state: PlayerState, region: Region, def: CoopDef): s
 	const loc = getLocation(region, state.loc);
 	if (!loc || !coopAvailableAt(def, loc)) return '这里做不了这件事。';
 	if (def.weather && !def.weather.includes(weatherAt(state).id)) return '今天的天气做不了这件事。';
-	if (!isOpen(def.hours, state.clock)) return `时间 ${hoursLabel(def.hours!)}`;
+	if (!isOpen(def.hours, state.clock)) return `现在不在开放时间（${hoursLabel(def.hours!)}），到时间再来。`;
 	return undefined;
 }
 
