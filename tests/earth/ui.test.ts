@@ -1495,7 +1495,31 @@ test('界面：没有存档时显示创建页，选完四步能创建角色并�
 		assert.equal(el('c-start').disabled, false, '选够两个特质可以开始');
 		assert.equal(el('c-start').textContent, '盖章入境 · 开始生活');
 		assert.equal(el('c-trait-n').textContent, '已勾 2 项');
+		// v126：勾满了其余性格不灰掉，卡上写明会换掉谁；点了就换掉最早那一项
+		assert.doesNotMatch(el('c-traits').innerHTML, /data-trait="[^"]+"[^>]*disabled/, '勾满后其余性格仍可点');
+		assert.match(el('c-traits').innerHTML, /会换掉「/);
+		const third = pickIn('c-traits', 'trait').find((t) => !el('c-traits').innerHTML.includes(`trait on" data-trait="${t}"`) && t !== 'loner' && t !== 'charming' && t !== 'lawful' && t !== 'daredevil')!;
+		await tap({ trait: third });
+		assert.match(el('c-traits').innerHTML, new RegExp(`trait on" data-trait="${third}"`), '第三个点了就勾上');
+		assert.equal(el('c-trait-n').textContent, '已勾 2 项', '仍是两项');
+		// 出身简介和一键推荐（矿区轮班工：矿工、农场；运动健将 + 皮糙肉厚）
+		assert.match(el('c-brief').innerHTML, /体力 · 高薪<\/span>开局就能应聘：矿业公司 · 农场/);
+		assert.match(el('c-brief').innerHTML, /推荐性格：运动健将 \+ 皮糙肉厚/);
+		await tap({ suggest: 'fifo' });
+		assert.match(el('c-traits').innerHTML, /trait on" data-trait="athletic"/);
+		assert.match(el('c-traits').innerHTML, /trait on" data-trait="tough"/);
+		assert.match(el('c-brief').innerHTML, /data-suggest="fifo" disabled>已用推荐性格/);
+		// 草稿：每次改动都存在本机
+		const draft = JSON.parse(store.get('earth.create.v1') ?? 'null');
+		assert.deepEqual([draft?.origin, draft?.traits], ['fifo', ['athletic', 'tough']]);
+		// 名字边打边查
+		el('c-name').value = 'abc.com';
+		el('c-name').ls.input({});
+		assert.ok(el('c-name-hint').classList.contains('bad'), '不合规的名字马上提示');
+		assert.equal(el('c-name').attrs['aria-invalid'], 'true');
 		el('c-name').value = '新来的';
+		el('c-name').ls.input({});
+		assert.equal(el('c-name-hint').classList.contains('bad'), false);
 		el('c-start').ls.click({});
 		await pause(80);
 		assert.equal(el('game').classList.contains('hidden'), false, '创建后进入游戏');
@@ -1503,7 +1527,8 @@ test('界面：没有存档时显示创建页，选完四步能创建角色并�
 		assert.ok(cred?.id && cred?.key, '凭证存到本机');
 		const rec = data.get('save:' + cred.id) as any;
 		assert.equal(rec.state.name, '新来的');
-		assert.equal(rec.state.traits.length, 2);
+		assert.deepEqual(rec.state.traits, ['athletic', 'tough']);
+		assert.equal(store.has('earth.create.v1'), false, '建好角色后草稿删掉');
 	} finally {
 		for (const id of timers) clearTimeout(id);
 		rmSync(dir, { recursive: true, force: true });
@@ -2733,7 +2758,7 @@ test('页面模板（v121）：真实底图的标记带上路标——本区域�
 	assert.match(fn, /exit: \{[^}]*\}, goal: !!flagArea && areaOf\(far\.id\)\?\.id === flagArea \};/, '出口标记');
 });
 
-test('界面：衔接顺手（v125）——系统返回先关抽屉；切标签回到离开时的位置；提交慢了才压暗；提示条能带「去设置」按钮', async () => {
+test('界面：衔接顺手（v127）——系统返回先关抽屉；切标签回到离开时的位置；提交慢了才压暗；提示条能带「去设置」按钮', async () => {
 	const { data, world } = makeWorld();
 	const a = await makeChar(world, 'ux-flow-a', '衔接');
 	const rec = data.get('save:' + a.cred.id) as any;
@@ -2812,9 +2837,36 @@ test('界面：衔接顺手（v125）——系统返回先关抽屉；切标签�
 	assert.ok(meOn, '点「去设置」到「我 · 设置」');
 });
 
-test('界面：衔接顺手（v125）——成就提示条带「去领奖」；长提示按字数多停一会儿', () => {
+test('界面：衔接顺手（v127）——成就提示条带「去领奖」；长提示按字数多停一会儿', () => {
 	const src = readFileSync(join(ROOT, 'src/pages/earth.astro'), 'utf8');
 	assert.match(src, /toast\(`🏅 达成成就：\$\{got\.map\(\(d\) => d\.name\)\.join\('、'\)\}`, false, \{ label: '去领奖', tab: 'grow' \}\)/);
 	assert.match(src, /return Math\.min\(7000, Math\.max\(2600, 1400 \+ \[\.\.\.msg\]\.length \* 90\)\) \+ \(go \? 2000 : 0\);/);
 	assert.match(src, /html\.calm \*, html\.calm \*::before, html\.calm \*::after \{ transition: none !important; animation: none !important;/, '进度线的动画跟着「减少动画」关掉');
+});
+
+test('界面：做不了的下一步（第 125 批）——工作抽屉里缺证的职位下面写在哪考、多少钱，点「去考证」直接换到学习抽屉', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'handoff-ui', '下一步'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	Object.assign(rec.state, { loc: 'perth', cash: 800, clock: 5 * 1440 + 10 * 60, nextWeek: 99, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 60, social: 90 } });
+	data.set('save:' + a.cred.id, rec);
+	let work = '', study = '', open = false;
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'place' });
+			await click({ dailyOk: '1' });
+			await click({ drawer: 'work' });
+			work = el('modal').innerHTML;
+			await click({ goalGo: 'place', goalDrawer: 'study' });
+			study = el('modal').innerHTML;
+			open = !el('modal').classList.contains('hidden');
+		},
+	});
+	assert.match(work, /<small>需要急救证（HLTAID011）<\/small><\/span><button data-job="apply" data-career="carer" disabled>/, '前提：护理职位缺急救证');
+	assert.match(work, /<div class="fix"><span>这里就能考（\$145，一次考完）<\/span><button class="fix-go" data-goal-go="place" data-goal-drawer="study">去考证<\/button><\/div>/);
+	assert.deepEqual(a11yIssues(work), []);
+	assert.ok(open, '换抽屉后弹层还开着');
+	assert.match(study, /<h2 id="drawer-title">.*学习<\/h2>/);
+	assert.match(study, /data-cert="first-aid"/);
+	assert.doesNotMatch(study, /data-goal-drawer="study"/, '已经在学习抽屉里，不再画去学习的按钮');
 });

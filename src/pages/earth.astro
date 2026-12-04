@@ -73,7 +73,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					</div>
 					<div class="ac-field">
 						<label class="ac-label" for="c-name">姓名<span lang="en">NAME</span></label>
-						<input id="c-name" maxlength="12" placeholder="给自己起个名字" autocomplete="off" />
+						<input id="c-name" maxlength="12" placeholder="给自己起个名字" autocomplete="off" enterkeyhint="next" aria-describedby="c-name-hint" />
+						<p id="c-name-hint" class="ac-hint" aria-live="polite">可以不填，用默认名「旅人」</p>
 					</div>
 					<div class="ac-field">
 						<div class="ac-label" id="c-photo-l">照片<span lang="en">PHOTO</span></div>
@@ -86,6 +87,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						<div class="ac-label" id="c-origin-l">身份<span lang="en">ARRIVING AS</span></div>
 						<div id="c-origins" class="ac-origins" role="group" aria-labelledby="c-origin-l"></div>
 						<ul id="c-gauges" class="ac-gauges" aria-label="起步能力（满分 100）"></ul>
+						<div id="c-brief" class="ac-brief"></div>
 					</div>
 					<div class="ac-field">
 						<div class="ac-label" id="c-trait-l">性格<span lang="en">CHARACTER</span><em id="c-trait-n"></em></div>
@@ -156,7 +158,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			html.fs-xl #app, html.fs-xl #modal .sheet, html.fs-xl #toast { zoom: 1.25; }
 			/* 减少动画（设置页「减少」，或「跟随系统」且系统要求减少动态效果）：关掉所有过渡和动画 */
 			html.calm *, html.calm *::before, html.calm *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-			/* 提交动作时（v125）：马上禁点，但 300ms 内回来的不压暗，免得每点一下画面闪一次；慢了才压暗，标签栏上沿的打孔线上走一段圆珠笔蓝 */
+			/* 提交动作时（v127）：马上禁点，但 300ms 内回来的不压暗，免得每点一下画面闪一次；慢了才压暗，标签栏上沿的打孔线上走一段圆珠笔蓝 */
 			body.busy #panel, body.busy #modal { pointer-events: none; }
 			body.busy-slow #panel, body.busy-slow #modal { opacity: 0.6; transition: opacity 160ms ease-out; }
 			body.busy-slow #tabs { background-image: linear-gradient(90deg, transparent, var(--accent), transparent); background-repeat: no-repeat; background-size: 40% 3px; background-position: -60% 0; animation: busy-bar 1.1s linear infinite; }
@@ -252,6 +254,14 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.ac-opt.on .ac-box { border-color: var(--pen); }
 			.ac-opt.on .ac-box::after { content: ''; position: absolute; left: 6px; top: 1px; width: 5px; height: 11px; border: solid var(--pen); border-width: 0 2.5px 2.5px 0; transform: rotate(40deg); }
 			.ac-opt:disabled { opacity: 0.45; cursor: not-allowed; }
+			/* v126：名字的即时提示、出身简介、「会换掉」小字 */
+			.ac-hint { margin: 6px 0 0; font-size: 12px; color: var(--ink-p2); }
+			.ac-hint.bad { color: #a3261b; font-weight: 700; }
+			.ac-brief { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--rule-2); border-radius: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-p); }
+			.ac-brief .ac-role { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 999px; background: var(--pen-bg); color: var(--pen); font-weight: 800; }
+			.ac-brief button { margin-top: 8px; min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1.5px solid var(--pen); background: #fff; color: var(--pen); font-weight: 800; cursor: pointer; }
+			.ac-brief button:disabled { border-color: var(--rule-2); color: var(--ink-p2); cursor: default; }
+			.ac-opt .ac-swap { color: var(--pen); font-weight: 700; }
 			.ac-fx { text-align: right; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 			.ac-fx small { font-weight: 600; }
 			.ac-opt.on .ac-fx { color: var(--pen); }
@@ -421,6 +431,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.row .ico { font-size: 22px; width: 40px; height: 40px; border-radius: 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; flex: none; }
 			.row .body { flex: 1; min-width: 0; font-weight: 600; }
 			.row .body small { display: block; color: var(--dim); font-size: 12px; font-weight: 400; }
+			/* 做不了的下一步（第 125 批）：跟在灰掉的那一行下面，说还差什么、去哪补 */
+			.fix { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; padding: 2px 0 2px 12px; color: var(--dim); font-size: 13px; line-height: 1.45; }
+			.fix span { flex: 1; min-width: 0; }
+			.fix-go { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--rule); background: transparent; color: var(--pen); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+			.fix-go:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
 			.row .meta { font-size: 12px; color: var(--dim); text-align: right; white-space: nowrap; flex: none; }
 			.row .meta b { display: block; font-size: 15px; color: var(--text); }
 			.row.sel { box-shadow: inset 0 0 0 2px var(--warm); }
@@ -940,7 +955,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			@keyframes delta-up { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
 			/* 没做成：提示条变成警示色并轻摇一下 */
 			#toast.bad { background: var(--tint-red); color: var(--tint-red-ink); }
-			/* 提示条里的下一步（v125）：「去领奖」「去设置」，点了直接到那一页 */
+			/* 提示条里的下一步（v127）：「去领奖」「去设置」，点了直接到那一页 */
 			#toast.has-go { display: flex; align-items: center; gap: 12px; text-align: left; padding: 6px 6px 6px 16px; }
 			#toast .toast-go { flex: none; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 0; background: var(--gold); color: var(--pass); font-weight: 700; }
 			#toast.shake { animation: toast-shake 360ms ease-in-out; }
@@ -972,6 +987,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { receiptBody, receiptLines } from '../game/ui/receipt.ts';
 			import { fmtHalf } from '../game/ui/numfmt.ts';
 			import { careerGuideHtml } from '../game/ui/career-guide.ts';
+			import { handoffFor, handoffHtml } from '../game/ui/handoff.ts';
 			import { lowCashConfirm } from '../game/ui/cash-confirm.ts';
 			import { flatHtml } from '../game/ui/flatmates.ts';
 			import { activeMates, getFlatEvent } from '../game/core/flatmates.ts';
@@ -999,6 +1015,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { ambienceFor, createMixer, cueAfter, musicFor, playCue, type AudioLike, type Cue, type Mixer } from '../game/ui/sound.ts';
 			import type { Beds, BedCtx } from '../game/ui/ambient.ts';
 			import { photoHtml } from '../game/ui/char.ts';
+			import { CREATE_DRAFT_KEY, originBrief, parseDraft, toggleTrait, traitSwapNote } from '../game/ui/create.ts';
 			import { parseStatsPref, STATS_PREF_KEY, Telemetry, type NavPrivacy } from '../game/ui/telemetry.ts';
 			import { isLocale, LOCALE_ORDER, LOCALES, t, type Params, type StrKey } from '../game/i18n/index.ts';
 			import { pageStale, staleHtml } from '../game/ui/stale.ts';
@@ -1027,7 +1044,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { homeSpot } from '../game/core/engine.ts';
 			import { SLEEP } from '../game/data/sleep.ts';
 			import { ITEM_CATS, itemCat, sellItemBlocked, sellPrice, storesOf } from '../game/core/shop.ts';
-			import { checkScore, furnitureSets, moodBreakdown, homeComfort, weeklyCosts, getItem, getTrait, level, mood, moodTier, validTraits, wantedStars, settleDay } from '../game/core/attributes.ts';
+			import { checkScore, furnitureSets, moodBreakdown, homeComfort, weeklyCosts, getItem, getTrait, level, mood, moodTier, wantedStars, settleDay } from '../game/core/attributes.ts';
 			import { drankAt, lawSummary } from '../game/core/law.ts';
 			import { MAX_TRAITS, TRAITS } from '../game/data/traits.ts';
 			import { HELP_LINES, lowSpell, MIND_ACTS, mindMoodlet, moodletName, mindSignals, pressureSources } from '../game/core/mind.ts';
@@ -1139,7 +1156,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			// 「我」页的分栏
 			const ME_TABS: [string, StrKey][] = [['overview', 'me.overview'], ['career', 'me.career'], ['assets', 'me.assets'], ['people', 'me.people'], ['log', 'me.log'], ['news', 'me.news'], ['sync', 'me.sync']];
 			let meTab = 'overview';
-			/** 每个标签离开时滚到哪（v125）：切回来接着看；换了地点或子栏就不算，回到顶部 */
+			/** 每个标签离开时滚到哪（v127）：切回来接着看；换了地点或子栏就不算，回到顶部 */
 			const tabScroll: Record<string, { y: number; loc: string; sub: string }> = {};
 			function subTabOf(t: string) { return t === 'me' ? meTab : t === 'grow' ? growTab : ''; }
 			// 成长页的分页（v121）：资料 / 证件 / 收藏。只在本机内存里；从别处点「去成长页」的（目标、领奖提示）回到资料页
@@ -1356,7 +1373,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function paint(el: HTMLElement, html: string) {
 				if (setHtml(el, html)) emo?.emojify(el);
 			}
-			/** 提示条后面可以带一个按钮，直接去相关的那一页（v125） */
+			/** 提示条后面可以带一个按钮，直接去相关的那一页（v127） */
 			type ToastGo = { label: string; tab: string; metab?: string };
 			function toast(msg: string, bad = false, go?: ToastGo) {
 				const el = $('toast');
@@ -2797,12 +2814,19 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function panelPlace() {
 				const s = state!;
 				const loc = getLocation(region, s.loc)!;
+				// 做不了的行后面补一句「还差多少 / 多久以后 / 去哪补」和直达按钮（第 125 批，ui/handoff.ts）；group 是这一行所在的抽屉
+				const fx = (why: string | undefined, group: string) => {
+					const h = handoffFor(why, s, region);
+					// 要去用的功能还被新手引导收着（比如「学习」）时不画按钮，只留说明：点了打不开、到了地方也找不到，反而更困惑
+					return handoffHtml(h?.go && !featureShown(s, h.go.feature) ? { note: h.note } : h, esc, group);
+				};
+				const fxNote = (why: string | undefined) => { const h = handoffFor(why, s, region); return h ? ` · ${esc(h.note)}` : ''; };
 				const actRow = ({ act, blocked }: ReturnType<typeof activitiesAt>[number]) => `
 					<button class="row" data-act="${act.id}" ${blocked ? 'disabled' : ''}>
 						<span class="ico">${act.icon}</span>
 						<span class="body">${esc(act.name)}<small>${esc(blocked ?? act.desc)}${blocked ? '' : act.bed ? ` · ${esc(sleepHint(s, { bed: act.bed }, act.minutes))}` : (() => { const w = timeConflict(s, act.minutes); return w ? ` · ⚠ ${esc(w)}` : ''; })()}</small></span>
 						<span class="meta"><b>${act.fx.cash ? (act.fx.cash > 0 ? '+' : '−') + '$' + Math.abs(act.fx.cash) : '免费'}</b>${minutesLabel(act.minutes)}</span>
-					</button>`;
+					</button>${fx(blocked, 'do')}`;
 				// 现在能做的和做不了的（没开门、钱不够……）分开：做不了的收进「稍后」，不和能做的混在一起
 				const allActs = activitiesAt(s, region);
 				const openActs = allActs.filter((x) => !x.blocked);
@@ -2843,7 +2867,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const visaHtml = visaLeft === null ? '' : `<p class="muted" style="margin-top:4px">🎓 学生签证学期内：这两周还能打工 ${Math.round(visaLeft / 6) / 10} / ${VISA.capHours} 小时</p>`;
 				const workHtml = workHere || offers.length ? `<div class="card"><h3>工作</h3>${visaHtml}
 					${workHere ? `<div class="row" style="margin-top:8px">${thumb('career:' + career!.id)}<span class="body">${esc(career!.name)} · ${esc(career!.levels[job!.level].title)}<small>每班 $${careerPay(s, job!.career, job!.level)}${certBonus(s, job!.career) ? `（含证书 +${Math.round(certBonus(s, job!.career) * 100)}%）` : ''} · ${Math.round(career!.minutes / 60)} 小时 · ${hoursLabel(career!.start)} 开工</small></span><button class="primary" data-job="work" ${shiftWhy ? 'disabled' : ''}>上班</button></div>${shiftWhy ? `<p style="margin-top:4px">${esc(shiftWhy)}</p>` : ''}` : ''}
-					${offers.map(({ career: c, blocked }) => `<div class="row" style="margin-top:8px">${thumb('career:' + c.id)}<span class="body">${esc(c.name)} · 招${esc(c.levels[0].title)}<small>${esc(blocked ?? `每班 $${careerPay(s, c.id, 0)}，最高可升到${c.levels[c.levels.length - 1].title}`)}</small></span><button data-job="apply" data-career="${c.id}" ${blocked ? 'disabled' : ''}>${job ? '跳槽' : '应聘'}</button></div>`).join('')}</div>` : '';
+					${offers.map(({ career: c, blocked }) => `<div class="row" style="margin-top:8px">${thumb('career:' + c.id)}<span class="body">${esc(c.name)} · 招${esc(c.levels[0].title)}<small>${esc(blocked ?? `每班 $${careerPay(s, c.id, 0)}，最高可升到${c.levels[c.levels.length - 1].title}`)}</small></span><button data-job="apply" data-career="${c.id}" ${blocked ? 'disabled' : ''}>${job ? '跳槽' : '应聘'}</button></div>${fx(blocked, 'work')}`).join('')}</div>` : '';
 				const careerRoutesHtml = careerGuideHtml(s, region, esc);
 				const homeHere = s.home && s.home.loc === loc.id ? getHome(s.home.type) : undefined;
 				const rentals = homesAt(s, region);
@@ -2867,7 +2891,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						: `<button data-home="rent" data-home-id="${home.id}" data-term="fixed" ${blocked ? 'disabled' : ''}>申请 · 固定 ${RENTAL.fixedDays} 天</button><button data-home="rent" data-home-id="${home.id}" data-term="periodic" ${blocked ? 'disabled' : ''}>申请 · 周期</button>`;
 					// 两个申请按钮放到下一行（v114）：和说明文字挤在同一行时，窄屏上正文会被压成一列字
 					const below = needsLease(home) && viewed;
-					return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, dayOf(s.clock))}/周<small>${esc(info)}</small></span>${below ? '' : btns}</div>${below ? `<div class="inline" style="margin-top:6px">${btns}</div>` : ''}`;
+					return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, dayOf(s.clock))}/周<small>${esc(info)}</small></span>${below ? '' : btns}</div>${below ? `<div class="inline" style="margin-top:6px">${btns}</div>` : ''}${fx(blocked, 'home')}`;
 				};
 				const homeHtml = homeHere || rentals.length || claim ? `<div class="card"><h3>住处</h3>
 					${homeHere ? `<div class="row" style="margin-top:8px">${thumb('home:' + homeHere.id)}<span class="body">你的${esc(homeHere.name)}<small>${s.home!.owned ? '自有房产，不交房租' : `每周 $${rentDue(s, homeHere, settleDay(s))}${s.home!.bond ? `，押金 $${s.home!.bond}` : ''}`} · ${Math.max(0, s.nextWeek - dayOf(s.clock))} 天后结算 · 心情 +${homeComfort(s)} · ${esc(sleepHint(s, homeSpot(s), SLEEP.fullMinutes))}</small></span><button class="primary" data-home="sleep" ${s.flatshare.sublet ? 'disabled title="房间转租中"' : ''}>回家睡觉</button></div>${leaseHtml}
@@ -2886,16 +2910,16 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const myVeh = getVehicle(s.vehicle);
 				const exps = experiencesAt(s, region);
 				const expHtml = exps.length ? `<div class="card"><h3>体验</h3>${exps.map(({ exp, first, blocked }) => `
-					<div class="row" style="margin-top:8px">${thumb('exp:' + exp.id)}<span class="body">${first ? '✨ ' : '✅ '}${esc(exp.name)} · $${exp.price}<small>${esc(blocked ?? (first ? `${exp.desc} 首次：声望 +${exp.respect}，进收藏册` : '已收藏，再来一次只加心情'))}</small></span><button data-exp="${exp.id}" ${blocked ? 'disabled' : ''}>去</button></div>`).join('')}</div>` : '';
+					<div class="row" style="margin-top:8px">${thumb('exp:' + exp.id)}<span class="body">${first ? '✨ ' : '✅ '}${esc(exp.name)} · $${exp.price}<small>${esc(blocked ?? (first ? `${exp.desc} 首次：声望 +${exp.respect}，进收藏册` : '已收藏，再来一次只加心情'))}</small></span><button data-exp="${exp.id}" ${blocked ? 'disabled' : ''}>去</button></div>${fx(blocked, 'fun')}`).join('')}</div>` : '';
 				const vols = volunteerAt(s, region, srvNow()); // 现实日上限按服务端校正过的时间算，和服务端的判断一致（合并 main 后复核）
 				const volHtml = vols.length ? volCard(s, vols) : '';
 				const certs = certsAt(s, region);
 				const certHtml = certs.length ? `<div class="card"><h3>职业证书</h3><p>考到证后，对应职业每个班的工资上涨；证书跟人走，换工作不丢。</p>${certs.map(({ cert, blocked: b0 }) => ({ cert, blocked: b0 ?? paperGate(s, { t: 'cert', id: cert.id }) })).map(({ cert, blocked }) => `
-					<div class="row" style="margin-top:8px">${thumb('cert:' + cert.id)}<span class="body">${s.certs.includes(cert.id) ? '✅ ' : ''}${esc(cert.name)} · $${cert.price}<small>${esc(blocked ?? `${getCareer(cert.career)?.name ?? ''}工资 +${Math.round(cert.payBonus * 100)}% · ${Math.round(cert.minutes / 60 * 10) / 10} 小时 · ${cert.desc}`)}</small></span><button data-cert="${cert.id}" ${blocked ? 'disabled' : ''}>报名</button></div>`).join('')}</div>` : '';
+					<div class="row" style="margin-top:8px">${thumb('cert:' + cert.id)}<span class="body">${s.certs.includes(cert.id) ? '✅ ' : ''}${esc(cert.name)} · $${cert.price}<small>${esc(blocked ?? `${getCareer(cert.career)?.name ?? ''}工资 +${Math.round(cert.payBonus * 100)}% · ${Math.round(cert.minutes / 60 * 10) / 10} 小时 · ${cert.desc}`)}</small></span><button data-cert="${cert.id}" ${blocked ? 'disabled' : ''}>报名</button></div>${fx(blocked, 'study')}`).join('')}</div>` : '';
 				const programs = programsAt(s, region);
 				const KIND_LABEL = { language: '语言班', tafe: 'TAFE', uni: '大学' } as const;
 				const studyHtml = programs.length ? `<div class="card"><h3>${lu('graduation-cap')}学历课程</h3><p>分多次上完，每天每门一次；毕业拿学历和声望。</p>${programs.map(({ program: p, done, blocked }) => `
-					<div class="row" style="margin-top:8px"><span class="body">${s.certs.includes(p.award) ? '✅ ' : ''}${esc(p.name)} · $${p.fee}/次<small>${esc(KIND_LABEL[p.kind])} · 进度 ${done}/${p.sessions} · ${esc(blocked ?? `每次 ${Math.round(p.minutes / 60 * 10) / 10} 小时 · 毕业声望 +${p.respect} · ${p.desc}`)}</small>${done > 0 && !s.certs.includes(p.award) ? progressRow(`上了 ${done}/${p.sessions} 次`, done, p.sessions, esc) : ''}</span><button data-study="${esc(p.id)}" ${blocked ? 'disabled' : ''}>${done ? '上课' : '报名'}</button></div>`).join('')}</div>` : '';
+					<div class="row" style="margin-top:8px"><span class="body">${s.certs.includes(p.award) ? '✅ ' : ''}${esc(p.name)} · $${p.fee}/次<small>${esc(KIND_LABEL[p.kind])} · 进度 ${done}/${p.sessions} · ${esc(blocked ?? `每次 ${Math.round(p.minutes / 60 * 10) / 10} 小时 · 毕业声望 +${p.respect} · ${p.desc}`)}</small>${done > 0 && !s.certs.includes(p.award) ? progressRow(`上了 ${done}/${p.sessions} 次`, done, p.sessions, esc) : ''}</span><button data-study="${esc(p.id)}" ${blocked ? 'disabled' : ''}>${done ? '上课' : '报名'}</button></div>${fx(blocked, 'study')}`).join('')}</div>` : '';
 				const facts = placeFacts(s, loc.id);
 				const factHtml = facts.length ? `<details class="card"><summary><b>📖 ${esc(loc.name)}小知识 ${facts.filter((f) => f.unlocked).length}/${facts.length}</b></summary>${facts.map(({ fact, unlocked }, i) => unlocked
 					? `<p style="margin-top:8px">${esc(fact.text)} <a class="muted" href="${esc(fact.source)}" target="_blank" rel="noopener">来源</a></p>`
@@ -2933,7 +2957,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					<details style="margin-top:8px"><summary class="muted">宠物须知</summary>${PET_RULES.map((r) => `<p style="margin-top:6px">${esc(r.text)} <a class="muted" href="${esc(r.source)}" target="_blank" rel="noopener">来源</a></p>`).join('')}</details></details>` : '';
 				const courses = coursesAt(s, region);
 				const courseHtml = courses.length ? `<div class="card"><h3>课程</h3>${courses.map(({ course, price, blocked }) => `
-					<div class="row" style="margin-top:8px">${thumb('course:' + course.id)}<span class="body">${esc(course.name)} · $${price}<small>${esc(blocked ?? `${SKILL_META[course.skill].name}（现在 ${Math.floor(s.skills[course.skill])}）· ${Math.round(course.minutes / 60 * 10) / 10} 小时 · ${course.desc}`)}</small></span><button data-course="${course.id}" ${blocked ? 'disabled' : ''}>上课</button></div>`).join('')}</div>` : '';
+					<div class="row" style="margin-top:8px">${thumb('course:' + course.id)}<span class="body">${esc(course.name)} · $${price}<small>${esc(blocked ?? `${SKILL_META[course.skill].name}（现在 ${Math.floor(s.skills[course.skill])}）· ${Math.round(course.minutes / 60 * 10) / 10} 小时 · ${course.desc}`)}</small></span><button data-course="${course.id}" ${blocked ? 'disabled' : ''}>上课</button></div>${fx(blocked, 'study')}`).join('')}</div>` : '';
 				const carHeld = carLoanBlocks(s); // 车是车贷的抵押物：换车、卖车都要先还清（服务端同样拦）
 				const dealer = dealerAt(s, region).map((o) => (carHeld && o.blocked === undefined ? { ...o, blocked: carHeld } : o));
 				const props = propertiesAt(s, region);
@@ -2950,7 +2974,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const shop = shopAt(s, region);
 				const shopHtml = shop.length ? `<div class="card"><h3>商店</h3><div class="list" style="margin-top:8px">${shop.map(({ item, price, markdown, blocked }) => `
 					<button class="row" data-buy="${item.id}" ${blocked ? 'disabled' : ''}><span class="ico">${item.icon}</span>
-					<span class="body">${esc(item.name)}${s.inventory[item.id] ? ` ×${s.inventory[item.id]}` : ''}<small>${esc(ITEM_CATS[itemCat(item)])}${storesOf(item).length ? ` · ${esc(storesOf(item).map((x) => x.name).join('、'))}有卖` : ''} · ${esc(blocked ?? item.desc)}</small></span><span class="meta">${markdown ? `🏷️ <s>$${Math.round(item.price)}</s> ` : ''}$${price}</span></button>`).join('')}</div></div>` : '';
+					<span class="body">${esc(item.name)}${s.inventory[item.id] ? ` ×${s.inventory[item.id]}` : ''}<small>${esc(ITEM_CATS[itemCat(item)])}${storesOf(item).length ? ` · ${esc(storesOf(item).map((x) => x.name).join('、'))}有卖` : ''} · ${esc(blocked ?? item.desc)}${fxNote(blocked)}</small></span><span class="meta">${markdown ? `🏷️ <s>$${Math.round(item.price)}</s> ` : ''}$${price}</span></button>`).join('')}</div></div>` : '';
 				// 风暴天这里的海上活动做不了：和海上活动有关的心愿给个提示（去别处海边还能完成）
 				const seaClosed = weatherAt(s).closesSea;
 				const seaWish = (id: string) => { const w = getWish(id); return !!w && w.done.t === 'activity' && w.done.ids.some((a) => ACTIVITIES.find((x) => x.id === a)?.exposed === 'sea'); };
@@ -3839,7 +3863,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let stalePage = false;
 			let staleBlocked = false;
 			let staleSnooze = false;
-			// 系统返回（安卓返回键、iPhone 边缘右滑，v125）：抽屉、事件结果页开着时，先关掉它，不直接离开游戏。
+			// 系统返回（安卓返回键、iPhone 边缘右滑，v127）：抽屉、事件结果页开着时，先关掉它，不直接离开游戏。
 			// 打开时往历史里压一层；用按钮关掉时把这一层退掉（自己退的那次 popstate 不处理）
 			let backLayer = false;
 			let backSkip = false;
@@ -4090,7 +4114,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 从别的页进成长页：回到资料页（领奖提示、等级牌都指的是它）；已经在成长页再点一下也回资料页
 					if (tab === 'grow') growTab = 'profile';
 					renderPanel();
-					// 切回刚才看过的页：回到离开时的位置（同一个地点、同一个子栏才算）；再点一下当前标签回到顶部（v125）
+					// 切回刚才看过的页：回到离开时的位置（同一个地点、同一个子栏才算）；再点一下当前标签回到顶部（v127）
 					const back = tab !== from ? tabScroll[tab] : undefined;
 					window.scrollTo({ top: back && back.loc === state.loc && back.sub === subTabOf(tab) ? back.y : 0 });
 					// 键盘和读屏用户：焦点移到新页面的内容上
@@ -4723,7 +4747,28 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let pickAvatar = AVATARS[0];
 			let pickOrigin = ORIGINS[0].id;
 			let pickTraits: string[] = [];
+			/** 本机草稿（v126）：填到一半刷新、切走再回来不丢；建好角色后删掉 */
+			function saveDraft() { store.set(CREATE_DRAFT_KEY, JSON.stringify({ name: ($('c-name') as HTMLInputElement).value, avatar: pickAvatar, origin: pickOrigin, traits: pickTraits })); }
+			function loadDraft() {
+				const d = parseDraft(store.get(CREATE_DRAFT_KEY));
+				if (!d) return;
+				pickAvatar = d.avatar; pickOrigin = d.origin; pickTraits = d.traits;
+				($('c-name') as HTMLInputElement).value = d.name;
+			}
+			/** 名字边打边查（v126）：不合规马上在输入框下面说，不用等到盖章才弹提示 */
+			function renderNameHint() {
+				const raw = ($('c-name') as HTMLInputElement).value;
+				const bad = nameProblem(raw);
+				const el = $('c-name-hint');
+				el.textContent = bad || (raw.trim() ? '同地点的玩家会看到这个名字' : '可以不填，用默认名「旅人」');
+				el.classList.toggle('bad', !!bad);
+				$('c-name').setAttribute('aria-invalid', bad ? 'true' : 'false');
+			}
 			function renderCreate() {
+				// 整块重画会丢焦点：记下刚才按的是哪一项，画完放回去（键盘、读屏用户不用从头找）
+				const ae = typeof document.activeElement === 'object' ? (document.activeElement as HTMLElement | null) : null;
+				const keep = ae?.dataset ? (['avatar', 'origin', 'trait', 'suggest'] as const).find((k) => ae.dataset[k] !== undefined) : undefined;
+				const keepVal = keep ? ae!.dataset[keep] : undefined;
 				$('c-avatars').innerHTML = AVATARS.map((a) => `<button class="ac-ava${a === pickAvatar ? ' on' : ''}" data-avatar="${a}" aria-pressed="${a === pickAvatar}" aria-label="照片 ${a}">${a}</button>`).join('');
 				$('c-photo').innerHTML = photoHtml(pickOrigin, pickAvatar);
 				$('c-origins').innerHTML = ORIGINS.map((o) => `<button class="ac-opt${o.id === pickOrigin ? ' on' : ''}" data-origin="${o.id}" aria-pressed="${o.id === pickOrigin}"><span class="ac-box" aria-hidden="true"></span><span><b>${o.icon} ${esc(o.name)}</b><small>${esc(o.desc)}</small></span><span class="ac-fx">$${o.cash}${o.vehicle !== 'none' ? '<small><br>有车</small>' : ''}</span></button>`).join('');
@@ -4741,10 +4786,16 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const b = li.querySelector('b');
 					if (b) b.textContent = String(v);
 				}
+				// 出身简介（v126）：定位、开局就能做的工作、推荐性格，一键填上推荐
+				const brief = originBrief(og);
+				const same = brief.suggestIds.length > 0 && brief.suggestIds.every((id) => pickTraits.includes(id)) && pickTraits.length === brief.suggestIds.length;
+				$('c-brief').innerHTML = `<span class="ac-role">${esc(brief.role)}</span>${brief.jobs ? `开局就能应聘：${esc(brief.jobs)}` : ''}`
+					+ (brief.suggest ? `<br>推荐性格：${esc(brief.suggest)}<br><button data-suggest="${esc(og.id)}"${same ? ' disabled' : ''}>${same ? '已用推荐性格' : '用推荐性格'}</button>` : '');
+				// 性格不再整排灰掉（v126）：勾满了再点别的就换掉最早那一项，点相反的就换掉相反那一项，卡上先写明会换掉谁
 				$('c-traits').innerHTML = TRAITS.map((t) => {
 					const on = pickTraits.includes(t.id);
-					const ok = on || validTraits([...pickTraits, t.id], MAX_TRAITS);
-					return `<button class="ac-opt trait${on ? ' on' : ''}" data-trait="${t.id}" aria-pressed="${on}" ${ok ? '' : 'disabled'}><span class="ac-box" aria-hidden="true"></span><span><b>${esc(t.name)}</b><small>${esc(t.desc)}</small></span></button>`;
+					const swap = on ? '' : traitSwapNote(pickTraits, t.id, MAX_TRAITS);
+					return `<button class="ac-opt trait${on ? ' on' : ''}" data-trait="${t.id}" aria-pressed="${on}"><span class="ac-box" aria-hidden="true"></span><span><b>${esc(t.name)}</b><small>${esc(t.desc)}${swap ? `<br><span class="ac-swap">${esc(swap)}</span>` : ''}</small></span></button>`;
 				}).join('');
 				const left = MAX_TRAITS - pickTraits.length;
 				$('c-trait-n').textContent = left ? `勾选 ${MAX_TRAITS} 项 · 已勾 ${pickTraits.length}` : `已勾 ${MAX_TRAITS} 项`;
@@ -4756,6 +4807,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 				$('c-stamp-city').textContent = spawn ? spawn.en.toUpperCase() : '';
 				const d = new Date();
 				$('c-stamp-date').textContent = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+				if (keep && keepVal !== undefined) {
+					const again = ($('create') as HTMLElement).querySelector?.<HTMLElement>(`[data-${keep}="${keepVal}"]`);
+					if (again && !(again as HTMLButtonElement).disabled) again.focus?.({ preventScroll: true });
+					else if (keep === 'suggest') ($('c-start') as HTMLElement).focus?.({ preventScroll: true });
+				}
 			}
 			// 登机牌「填写入境卡」：滚到入境卡，焦点放在卡上（不直接弹键盘）
 			$('c-go').addEventListener('click', (e) => {
@@ -4773,13 +4829,27 @@ const cardLines = guilloche(400, 260, 14, 9);
 				return calm ? Promise.resolve() : new Promise((r) => setTimeout(r, 700));
 			}
 			$('create').addEventListener('click', (e) => {
-				const t = (e.target as Element).closest<HTMLElement>('[data-avatar],[data-origin],[data-trait]');
+				const t = (e.target as Element).closest<HTMLElement>('[data-avatar],[data-origin],[data-trait],[data-suggest]');
 				if (!t || (t as HTMLButtonElement).disabled) return;
 				if (t.dataset.avatar) pickAvatar = t.dataset.avatar;
 				if (t.dataset.origin) pickOrigin = t.dataset.origin;
 				const tr = t.dataset.trait;
-				if (tr) pickTraits = pickTraits.includes(tr) ? pickTraits.filter((x) => x !== tr) : [...pickTraits, tr];
+				if (tr) pickTraits = toggleTrait(pickTraits, tr, MAX_TRAITS);
+				if (t.dataset.suggest) {
+					const og = ORIGINS.find((o) => o.id === t.dataset.suggest);
+					if (og) pickTraits = originBrief(og).suggestIds.slice();
+				}
 				renderCreate();
+				saveDraft();
+			});
+			$('c-name').addEventListener('input', () => { renderNameHint(); saveDraft(); });
+			// 名字栏按回车（手机键盘上的「下一项」）：收起键盘，滚到照片那一栏
+			$('c-name').addEventListener('keydown', (e) => {
+				if ((e as KeyboardEvent).key !== 'Enter') return;
+				e.preventDefault?.();
+				($('c-name') as HTMLInputElement).blur?.();
+				const first = ($('c-avatars') as HTMLElement).querySelector?.<HTMLElement>('[data-avatar]');
+				first?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
 			});
 			function begin() { loadQueue(); render(); connect(); }
 			/** 起名检查（角色、宠物共用，和服务端同一套规则）：没填返回空串（用默认名），填了但不能用返回提示 */
@@ -4793,7 +4863,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const btn = $('c-start') as HTMLButtonElement;
 				// 名字不合规先提示，放在下面的确认框之前：不然玩家先确认了「替换旧角色」才被拦
 				const nameBad = nameProblem(($('c-name') as HTMLInputElement).value);
-				if (nameBad) return toast(nameBad);
+				if (nameBad) { renderNameHint(); ($('c-name') as HTMLElement).focus?.(); return toast(nameBad); }
 				// 本机还存着一个角色的同步码（缓存坏了还没从云端恢复）：新建会替换它，先问一句
 				if (parseCred(readJson(CRED_KEY)) && !confirm('这台设备上还保存着一个角色的同步码（本机缓存坏了，还没能从云端恢复）。新建角色会替换它，旧角色只能靠你记下的同步码找回。继续新建？')) return;
 				const c = { id: 'p' + randId(15), key: randId(24) };
@@ -4804,6 +4874,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (!data.ok) return toast(data.msg || '创建失败');
 					cred = c;
 					store.set(CRED_KEY, JSON.stringify(cred));
+					store.del(CREATE_DRAFT_KEY);
 					if (adopt(data.state)) { await stampDown(); begin(); }
 				} catch {
 					toast('需要联网才能创建角色');
@@ -4822,6 +4893,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					cred = c;
 					store.set(CRED_KEY, JSON.stringify(cred));
 					recoverCred = null;
+					store.del(CREATE_DRAFT_KEY); // 用同步码找回了角色：没填完的入境卡用不上了
 					adopt(data.state, why); // 传原始存档（上面已核对过）：adopt 要拿它判断页面是不是旧了
 					render();
 					begin();
@@ -4881,7 +4953,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			const renderStatsNote = () => { $('c-stats-text').textContent = STATS_NOTE; $('c-stats').textContent = statsOn ? '关闭统计' : '统计已关闭，点此开启'; };
 			$('c-stats').addEventListener('click', () => { setStats(!statsOn); renderStatsNote(); });
 			renderStatsNote();
+			if (!state) loadDraft();
 			renderCreate();
+			renderNameHint();
 			render();
 			fetch('/earth/media/manifest.json').then((r) => (r.ok ? r.json() : {})).then((m: unknown) => { media = parseMedia(m); if (state) renderPanel(); }).catch(() => {});
 			fetch('/earth/cgi/manifest.json').then((r) => (r.ok ? r.json() : {})).then((m: any) => { cgiRaw = m.images && typeof m.images === 'object' ? m.images : {}; cgi = cgiForPreset(cgiRaw, fx.hiDpi); if (state) { renderPanel(); renderEvent(); } }).catch(() => {});
