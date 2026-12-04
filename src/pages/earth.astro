@@ -163,6 +163,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			body.busy-slow #panel, body.busy-slow #modal { opacity: 0.6; transition: opacity 160ms ease-out; }
 			body.busy-slow #tabs { background-image: linear-gradient(90deg, transparent, var(--accent), transparent); background-repeat: no-repeat; background-size: 40% 3px; background-position: -60% 0; animation: busy-bar 1.1s linear infinite; }
 			@keyframes busy-bar { from { background-position: -60% 0; } to { background-position: 160% 0; } }
+			.lb-stale { opacity: 0.5; transition: opacity 0.15s; }
+			.row.lb-me { background: var(--card2); border-radius: 12px; outline: 1px solid var(--accent); }
+			@media (prefers-reduced-motion: reduce) { .lb-stale { transition: none; } }
 			button { font: inherit; color: var(--text); background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
 			button:disabled { opacity: 0.5; cursor: not-allowed; }
 			button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
@@ -457,6 +460,12 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.coop-item p { margin: 0; }
 			.coop-item .inline button { min-height: 44px; }
 			.inline button { flex: none; }
+			/* v123 定位与路线的衔接：导航链接做成和按钮一样大的点按区；定位失败的说明；下一站的方向 */
+			a.navlink { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--text); text-decoration: none; }
+			.loc-err { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--tint-amber); }
+			.loc-err p { margin: 4px 0 0; }
+			.trail-next { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--tint-blue); display: flex; flex-direction: column; gap: 2px; }
+			.trail-next small { color: var(--dim); }
 			.qr-box { margin-top: 10px; }
 			.qr-box .qr { display: block; width: min(240px, 70vw); height: auto; margin: 0 auto 8px; border-radius: 8px; }
 			.code { font-family: ui-monospace, monospace; font-size: 12px; word-break: break-all; background: var(--soft); padding: 10px; border-radius: 10px; margin: 8px 0; user-select: all; }
@@ -1005,7 +1014,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { bankDebt } from '../game/core/credit.ts';
 			import { bizCard } from '../game/ui/business.ts';
 			import { gigsAt } from '../game/core/business.ts';
-			import { lbAskHtml, lbAskPref, lbCardHtml, parseLbPref, type LbData, type LbDimId } from '../game/ui/board.ts';
+			import { lbAskHtml, lbAskPref, lbCardHtml, lbKey, parseLbPref, parseLbUi, type LbData, type LbDimId } from '../game/ui/board.ts';
 			import { worldCard } from '../game/ui/world.ts';
 			import { loanRateMult, rentOn } from '../game/core/world.ts';
 			import { lu } from '../game/ui/lu.ts';
@@ -1092,12 +1101,13 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { WEATHERS } from '../game/data/weather.ts';
 			import { derivedStats } from '../game/core/formulas.ts';
 			import { energyCap, stress } from '../game/core/vitals.ts';
-			import { clockStale, getVenueType, opOutcome, venuesNear } from '../game/core/venues.ts';
+			import { clockStale, getVenueOp, getVenueType, opOutcome, venuesNear } from '../game/core/venues.ts';
 			import { activeSponsors } from '../game/core/sponsor.ts';
 			import { SPONSORS } from '../game/data/sponsors.ts';
 			import { parseRedeemView, pinInputId, redeemCardHtml, sponsorOfferHtml, sponsorTagHtml, type RedeemView } from '../game/ui/sponsor.ts';
 			import { distM, trailsIn } from '../game/core/trails.ts';
 			import { getTrail } from '../game/data/trails.ts';
+			import { bearingLabel, locErrKind, locErrView, mapsUrl, resumeLive, walkLabel, type LocErr, type Resume } from '../game/ui/trail-view.ts';
 			import { FIX_RULES } from '../game/data/venues.ts';
 			import type { VenueOp } from '../game/core/types.ts';
 			import { DAILY, dailyReward } from '../game/core/daily.ts';
@@ -1242,6 +1252,13 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let emotes: string[] = [];
 			let syncStatus = '未同步';
 			let nearFix: { lat: number; lon: number; acc: number; at: number } | null = null; // 只留在本机内存，不存盘
+			// v123 定位与路线的衔接（都只在内存里）：定位中防连点；定位失败的原因留在「附近」页顶上；
+			// 抵达城市时先遇到事件，原来要做的事记下来，处理完回到「附近」一键接着做；每条路线最近一次没成功的原因显示在路线卡里
+			let locating = false;
+			let locErr: { kind: LocErr; acc?: number } | null = null;
+			let resume: Resume | null = null;
+			let eventReturn: string | null = null;
+			const trailNote = new Map<string, string>();
 			// 珀斯一带地点密集，标签手动错开：[dx, dy, anchor]
 			// 挤在一起的地点手动摆标签：西澳珀斯一带；南澳阿德莱德一带（第 42 轮）
 			const LABEL: Record<string, [number, number, string]> = { perth: [8, -3, 'start'], fremantle: [-8, 9, 'end'], rottnest: [-9, -1, 'end'], adelaide: [8, -4, 'start'], glenelg: [-8, 0, 'end'], hahndorf: [8, 8, 'start'], barossa: [8, -2, 'start'], 'mclaren-vale': [-8, 8, 'end'], 'victor-harbor': [8, 10, 'start'], 'kangaroo-island': [-8, 10, 'end'], 'cape-jervis': [0, -8, 'middle'] };
@@ -1422,9 +1439,12 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let board: LbData | null = null;
 			let lbAsk = false; // 要不要弹上榜提示（服务端说这个角色还没有上榜设置）
 			let lbAskDone = false; // 这次打开已经回答过：回答还在路上时，后台同步带回的 lbAsk 不再弹
-			const lbUi: { dim: LbDimId; scope: 'all' | 'season'; board: 'global' | 'region' | 'friends' } = { dim: 'worth', scope: 'season', board: 'global' };
+			const LB_UI_KEY = 'earth-lb-ui'; // 上次看的是哪个榜（只存本机）
+			const lbUi = parseLbUi(store.get(LB_UI_KEY));
+			const boardCache = new Map<string, { d: LbData; at: number }>(); // 每个榜各自缓存一分钟：切回刚看过的榜立刻显示
 			let boardAt = 0;
 			let boardLoading = false;
+			let boardSaving = false; // 上榜设置正在保存：按钮先禁用，免得连点发两次
 			let boardError = '';
 			let boardAgain = false; // 请求还在路上时又要强制刷新（切了榜、改了上榜设置）：这次回来后再拉一次
 			async function loadBoard(force = false) {
@@ -1438,7 +1458,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 回来时玩家已经切到别的榜：这份结果作废，按现在的条件再拉（合并 main 后复核）
 					if (q.dim !== lbUi.dim || q.scope !== lbUi.scope || q.board !== lbUi.board) boardAgain = true;
 					else {
-						if (data?.ok && Array.isArray(data.top) && data.q && data.mine && data.season && data.pref) { board = data as LbData; boardError = ''; }
+						if (data?.ok && Array.isArray(data.top) && data.q && data.mine && data.season && data.pref) { board = data as LbData; boardError = ''; boardCache.set(lbKey(q), { d: board, at: Date.now() }); }
 						else boardError = data?.msg || '排行榜暂时拿不到';
 						boardAt = Date.now();
 					}
@@ -1450,15 +1470,21 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (boardAgain) { boardAgain = false; return loadBoard(true); }
 				if (tab === 'social') renderPanel();
 			}
-			async function setBoardPref(pref: Record<string, boolean>) {
-				if (!cred || credBad) return;
+			async function setBoardPref(pref: Record<string, boolean>, done?: (msg: string) => string) {
+				if (!cred || credBad || boardSaving) return;
+				boardSaving = true;
+				if (tab === 'social') renderPanel();
 				try {
 					const { data } = await api({ action: 'boardpref', id: cred.id, key: cred.key, pref });
-					toast(data?.msg || '设置没保存上');
+					if (data?.ok) toast(done ? done(data.msg) : data.msg);
+					else toast(data?.msg || '设置没保存上，再点一次试试', true);
 				} catch {
-					toast('需要联网');
+					toast('设置需要联网才能保存', true);
 				}
+				boardSaving = false;
+				boardCache.clear(); // 上榜设置会影响每个榜
 				loadBoard(true);
+				if (tab === 'social') renderPanel();
 			}
 			// 共同事件：同一地点的大厅列表（服务端为准）；打开社交页和收到在线频道的提醒时拉取
 			type CoopLobby = { id: string; coop: string; loc?: string; host: boolean; mine: boolean; away?: boolean; starting?: boolean; members: { name: string; avatar: string; role: number; me: boolean }[] };
@@ -3528,7 +3554,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 
 			function boardCard() {
 				loadBoard();
-				return lbCardHtml(board, { loading: boardLoading, error: boardError, ...lbUi }, esc);
+				return lbCardHtml(board, { loading: boardLoading, error: boardError, saving: boardSaving, ...lbUi }, esc);
 			}
 
 			// 手机上打字麻烦：本地频道的快捷短语，点一下直接发
@@ -3587,27 +3613,49 @@ const cardLines = guilloche(400, 260, 14, 9);
 				return `<div class="card"><h3>人生日志</h3><p>最近 ${state!.journal.length} 条</p>${rows}</div>`;
 			}
 
-			/** 主要路线（v22）：跟着主线本人走一遍真实街区。站名、简介都来自数据，一律经过 esc() */
+			/** 主要路线（v22；v123 加下一站的方向、步行时间、导航入口和没成功的原因）。站名、简介都来自数据，一律经过 esc() */
 			function trailCards(s: PlayerState) {
 				const views = trailsIn(s, curArea());
 				if (!views.length) return '';
 				const rows = views.map(({ trail, open, done, at, next }) => {
 					const live = open && !done;
 					const city = getLocation(region, trail.loc)?.name ?? trail.loc;
-					const away = live && next && nearFix ? ` · 离下一站约 ${distM(next, nearFix.lat, nearFix.lon)} 米` : '';
-					const status = done ? '已走完' : !open ? `主线第 ${trail.chapter + 1} 章开放` : `${at}/${trail.stops.length} 站${away}`;
+					const status = done ? '已走完' : !open ? `主线第 ${trail.chapter + 1} 章开放` : `${at}/${trail.stops.length} 站`;
 					const stops = trail.stops.map((st, i) => `<li>${i < at ? '✅' : live && i === at ? '➡️' : '⬜'} ${esc(st.name)}</li>`).join('');
-					const btn = live ? `<div class="inline" style="margin-top:8px"><button data-trail="${esc(trail.id)}">📍 我到了 / 沿途看看</button></div>` : '';
-					return `<details class="card"${live ? ' open' : ''}><summary><b>🚶 ${esc(trail.title)}</b> <span class="muted">${esc(city)} · ${esc(status)}</span></summary>${live ? `<p>${esc(trail.intro)}</p>` : ''}<ul class="story-steps">${stops}</ul>${btn}</details>`;
+					let guide = '';
+					if (live && next) {
+						// 有这次定位就从人在的地方算，没有就从上一站算（第一站没有上一站，只给导航）
+						const prev = at > 0 ? trail.stops[at - 1] : null;
+						const from = nearFix ?? prev;
+						const where = from ? `${nearFix ? '离你' : `从${prev!.name}过去`}${walkLabel(distM(next, from.lat, from.lon))}，往${bearingLabel(from, next)}走` : '';
+						const away = s.loc !== trail.loc ? `游戏里你还不在${city}：点「我到了」时会先用真实定位抵达${city}。` : '';
+						guide = `<div class="trail-next"><b>下一站：${esc(next.name)}</b>${where ? `<small>${esc(where)}</small>` : ''}${away ? `<small>${esc(away)}</small>` : ''}</div>`;
+					}
+					const note = live && trailNote.has(trail.id) ? `<p class="muted" role="status" style="margin-top:6px">${esc(trailNote.get(trail.id)!)}</p>` : '';
+					const btns = live && next ? `<div class="inline" style="margin-top:8px"><button class="primary" data-trail="${esc(trail.id)}" ${locating ? 'disabled aria-busy="true"' : ''}>${locating ? '📍 定位中…' : '📍 我到了 / 沿途看看'}</button><a class="navlink" href="${esc(mapsUrl(next))}" target="_blank" rel="noopener noreferrer">🧭 导航过去</a></div>` : '';
+					return `<details class="card"${live ? ' open' : ''}><summary><b>🚶 ${esc(trail.title)}</b> <span class="muted">${esc(city)} · ${esc(status)}</span></summary>${live ? `<p>${esc(trail.intro)}</p>` : ''}${guide}<ul class="story-steps">${stops}</ul>${note}${btns}${done ? `<p style="margin-top:6px">${esc(trail.outro)}</p>` : ''}</details>`;
 				}).join('');
 				return `<div class="card"><h3>主要路线</h3><p>跟着主线，本人把真实街区走一遍：按顺序到站，路上也可能遇到事。只在你点按钮时定位一次，存档只记走到第几站，不记轨迹；不开定位也不影响主线。</p></div>${rows}`;
+			}
+
+			/** 被事件打断的那件事：处理完事件回到「附近」时放在最上面，一键接着做（会重新定位） */
+			function resumeCard(s: PlayerState) {
+				if (s.pending || !resumeLive(resume, Date.now())) return '';
+				const r = resume;
+				const what = r.kind === 'trail' ? `在「${getTrail(r.id)?.title ?? '主要路线'}」的下一站打卡`
+					: `在${region.venues.find((v) => v.id === r.venue)?.name ?? '那家店'}${getVenueOp(r.op)?.name ?? '做事'}`;
+				return `<div class="next"><span class="lbl">接着刚才的事</span><h2>${esc(what)}</h2><p>刚才先抵达了这座城市，路上的事已经处理完。人还在那里的话，点「继续」接着做（会重新定位一次）。</p><div class="inline"><button class="primary" data-resume ${locating ? 'disabled' : ''}>继续</button><button data-resume-drop>不用了</button></div></div>`;
 			}
 
 			function panelNear() {
 				needVenues();
 				const s = state!;
-				const intro = `<div class="card"><h3>附近能做的事</h3><p>人在真实的餐馆、健身房、公园、图书馆、超市……打开定位，就能在游戏里吃饭、训练、打卡上班。服务端会检查定位精度、距离和移动速度。</p>
-					${nearFix ? '<div class="inline" style="margin-top:8px"><button data-locate>📍 重新定位</button></div>' : '<button class="primary wide" data-locate>📍 打开定位，看看附近</button><p style="margin-top:6px">点店里的动作时，定位会发给服务器核对你是不是在店里；存档只记最近一次的大致位置（约 100 米），用来检查移动速度。</p>'}
+				// 定位按钮：定位中显示「定位中…」并禁用；失败时把原因和怎么办写在卡片里（v123）
+				const locBtn = (label: string, primary = false) => `<button ${primary ? 'class="primary wide" ' : ''}data-locate ${locating ? 'disabled aria-busy="true"' : ''}>${locating ? '📍 定位中…' : label}</button>`;
+				const le = locErr ? locErrView(locErr.kind, locErr.acc, FIX_RULES.maxAccuracyM) : null;
+				const errHtml = le ? `<div class="loc-err" role="status"><b>📍 ${esc(le.title)}</b><p>${esc(le.text)}</p></div>${le.retry ? `<div class="inline" style="margin-top:8px">${locBtn('📍 再试一次')}</div>` : ''}` : '';
+				const intro = resumeCard(s) + `<div class="card"><h3>附近能做的事</h3><p>人在真实的餐馆、健身房、公园、图书馆、超市……打开定位，就能在游戏里吃饭、训练、打卡上班。服务端会检查定位精度、距离和移动速度。</p>
+					${errHtml || (nearFix ? `<div class="inline" style="margin-top:8px">${locBtn('📍 重新定位')}</div>` : `${locBtn('📍 打开定位，看看附近', true)}<p style="margin-top:6px">点店里的动作时，定位会发给服务器核对你是不是在店里；存档只记最近一次的大致位置（约 100 米），用来检查移动速度。</p>`)}
 					${nearFix ? `<p style="margin-top:6px" class="muted">定位误差约 ${Math.round(nearFix.acc)} 米 · ${Math.max(0, Math.round((Date.now() - nearFix.at) / 60000))} 分钟前</p>` : ''}</div>` + trailCards(s);
 				const ci = s.clockIn;
 				const ciVenue = ci ? region.venues.find((v) => v.id === ci.venue) : undefined;
@@ -4097,7 +4145,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			});
 			document.addEventListener('click', (e) => {
 				gestured = true;
-				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-growtab],[data-rename],[data-cs-card],[data-cs-share],[data-cs-save],[data-cs-close],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-grocery-recipe],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go]');
+				const t = (e.target as Element).closest<HTMLElement>('[data-tab],[data-metab],[data-growtab],[data-rename],[data-cs-card],[data-cs-share],[data-cs-save],[data-cs-close],[data-guide-close],[data-recap-close],[data-share],[data-pref],[data-result-close],[data-stale-reload],[data-stale-later],[data-quick],[data-act],[data-care],[data-go],[data-loc],[data-choice],[data-gps],[data-locate],[data-venue],[data-emote],[data-copy],[data-qr],[data-queue-clear],[data-venues-retry],[data-pull],[data-board],[data-lbq],[data-lbpref],[data-lbask],[data-reset],[data-rekey],[data-export],[data-delacct],[data-recode],[data-buy],[data-use],[data-sell],[data-npc],[data-job],[data-home],[data-veh],[data-course],[data-cert],[data-study],[data-fish],[data-photo],[data-exp],[data-furn],[data-cook],[data-host],[data-grocery],[data-grocery-recipe],[data-insure],[data-sport],[data-hobby],[data-mind],[data-rental],[data-wall],[data-biz],[data-tax],[data-paper],[data-trip],[data-flat],[data-bank],[data-vol],[data-prop],[data-dmode],[data-coop],[data-giftpick],[data-trade],[data-week],[data-note],[data-asset],[data-pet],[data-safety],[data-report-pick],[data-report],[data-live],[data-trail],[data-resume],[data-resume-drop],[data-claim],[data-wear],[data-ob-tip],[data-ob-back],[data-ob-all],[data-ob-guide],[data-redeem],[data-redeem-confirm],[data-drawer],[data-drawer-close],[data-swappick],[data-swap],[data-mkt],[data-visa],[data-visa-ielts],[data-cash-cost],[data-claim-all],[data-stamp-ok],[data-daily-ok],[data-goal-pin],[data-goal-go]');
 				// 打开了环境音或音乐、但还没出过声：第一次点页面任何地方时解锁音频（浏览器的自动播放限制）
 				if (!audio && (prefs.ambience || prefs.music)) { try { ensureAudio(); } catch {} syncScene(); }
 				if (!t || !state || (t as HTMLButtonElement).disabled) return;
@@ -4524,7 +4572,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 						if (r) {
 							lastOutcome = r.msg;
 							if (ev) eventResult = { title: ev.title, icon: ev.icon, text: r.msg, delta: lastDelta, ach: lastAch };
-							tab = 'place';
+							// 从「附近」发起的（到站、店里做事、抵达城市）处理完回「附近」；接连又出了事件就等最后一个处理完
+							const back = eventReturn;
+							if (!state?.pending) eventReturn = null;
+							tab = back ?? 'place';
 							render();
 						}
 					});
@@ -4536,6 +4587,14 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if ('locate' in d) locate().then((f) => { if (f) renderPanel(); });
 				else if (d.venue && d.venueOp) venueDo(d.venue, d.venueOp as VenueOp);
 				else if (d.trail) trailDo(d.trail);
+				else if ('resumeDrop' in d) { resume = null; renderPanel(); }
+				else if ('resume' in d) {
+					const r = resume;
+					resume = null;
+					if (r?.kind === 'trail') trailDo(r.id);
+					else if (r) venueDo(r.venue, r.op as VenueOp);
+					else renderPanel();
+				}
 				else if (d.redeem) void redeemDo(d.redeem);
 				else if (d.redeemConfirm) void redeemConfirm(d.redeemConfirm);
 				else if (d.rename) {
@@ -4573,18 +4632,27 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (k === 'dim' && ['worth', 'places', 'dex', 'respect', 'contest'].includes(v)) lbUi.dim = v as LbDimId;
 					else if (k === 'scope' && (v === 'all' || v === 'season')) lbUi.scope = v;
 					else if (k === 'board' && (v === 'global' || v === 'region' || v === 'friends')) lbUi.board = v;
-					board = null;
-					renderPanel();
-					loadBoard(true);
+					if (lbUi.dim === 'contest') lbUi.scope = 'season';
+					store.set(LB_UI_KEY, JSON.stringify(lbUi));
+					// 刚看过的榜直接拿缓存；没有就先留着旧榜（变淡），新榜到了再换，页面不会突然塌下去
+					const hit = boardCache.get(lbKey(lbUi));
+					if (hit && Date.now() - hit.at < 60_000) { board = hit.d; boardError = ''; renderPanel(); }
+					else { renderPanel(); loadBoard(true); }
 				}
-				else if (d.lbpref) { const p = parseLbPref(d.lbpref); if (p) setBoardPref(p); }
+				else if (d.lbpref) {
+					const p = parseLbPref(d.lbpref);
+					if (!p) return;
+					if (p.on === false && !confirm('退出排行榜？你的名字会从所有榜上拿掉，赛季奖励也不再发。以后随时可以重新上榜。')) return;
+					setBoardPref(p);
+				}
 				else if (d.lbask) {
 					const p = lbAskPref(d.lbask);
 					if (!p) return;
 					lbAsk = false;
 					lbAskDone = true;
 					renderEvent();
-					setBoardPref(p);
+					// 回答完告诉玩家去哪里改，而不是只说「已退出排行榜」（他本来就没在榜上）
+					setBoardPref(p, (msg) => p.on ? `${msg}。在「社交」页的排行榜里随时能改` : '好的，先不上榜。想上榜时去「社交」页的排行榜');
 				}
 				else if (d.giftpick !== undefined) { giftTo = d.giftpick ? { hash: d.giftpick, name: d.giftName ?? '' } : null; sellPick = false; swapPick = null; renderPanel(); }
 				else if (d.swappick !== undefined) { swapPick = d.swappick ? { to: d.swappick, name: d.giftName ?? '' } : null; giftTo = null; sellPick = false; renderPanel(); }
@@ -4677,13 +4745,26 @@ const cardLines = guilloche(400, 260, 14, 9);
 				input.value = '';
 			});
 
-			/** 取一次高精度定位，存在本机内存里（不写 localStorage） */
+			/** 取一次高精度定位，存在本机内存里（不写 localStorage）。定位中再点不会重复发起；失败时记下原因，「附近」页顶上说明怎么办 */
 			function locate(): Promise<typeof nearFix> {
-				if (!navigator.geolocation) { toast('这台设备不支持定位'); return Promise.resolve(null); }
+				if (locating) return Promise.resolve(null);
+				const redraw = () => { if (tab === 'near') renderPanel(); };
+				if (!navigator.geolocation) { locErr = { kind: 'unsupported' }; toast(locErrView('unsupported').title, true); redraw(); return Promise.resolve(null); }
+				locating = true;
 				toast('正在定位…');
+				redraw();
 				return new Promise((done) => navigator.geolocation.getCurrentPosition(
-					(pos) => { nearFix = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy, at: Date.now() }; done(nearFix); },
-					() => { toast('无法获取定位，请检查定位权限'); done(null); },
+					(pos) => {
+						locating = false;
+						const acc = pos.coords.accuracy;
+						nearFix = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc, at: Date.now() };
+						// 误差太大服务器不会受理：先在这里拦下，告诉玩家怎么办（附近的列表照常按这次位置显示）
+						locErr = acc > FIX_RULES.maxAccuracyM ? { kind: 'inaccurate', acc } : null;
+						if (locErr) toast(locErrView('inaccurate', acc, FIX_RULES.maxAccuracyM).title, true);
+						redraw();
+						done(locErr ? null : nearFix);
+					},
+					(err) => { locating = false; locErr = { kind: locErrKind(err.code) }; toast(locErrView(locErr.kind).title, true); redraw(); done(null); },
 					{ enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
 				));
 			}
@@ -4695,14 +4776,18 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (!v || !type || !state) return;
 				const preview = opOutcome(state, op, type, v);
 				if (preview?.cost && !confirmLowCash(`在${v.name}${preview.notes[0] ?? '消费'}`, preview.cost)) return;
+				resume = null;
 				const f = await locate();
 				if (!f || !state) return;
 				if (state.loc !== v.loc) {
 					const g = await act({ t: 'gps', lat: f.lat, lon: f.lon, acc: f.acc });
+					// 抵达城市时先遇到了事件：记下这件事，处理完回「附近」接着做
+					if (g?.ok && state.pending) { resume = { kind: 'venue', venue: venueId, op, at: Date.now() }; eventReturn = 'near'; }
 					if (!g || state.pending) { render(); return; }
 				}
 				const r = await act({ t: 'venue', venue: venueId, op, lat: f.lat, lon: f.lon, acc: f.acc });
 				if (r) { lastOutcome = r.msg; toast(r.msg); }
+				if (state.pending) eventReturn = 'near';
 				render();
 			}
 
@@ -4710,14 +4795,23 @@ const cardLines = guilloche(400, 260, 14, 9);
 			async function trailDo(id: string) {
 				const t = getTrail(id);
 				if (!t || !state) return;
+				resume = null;
 				const f = await locate();
 				if (!f || !state) return;
 				if (state.loc !== t.loc) {
 					const g = await act({ t: 'gps', lat: f.lat, lon: f.lon, acc: f.acc }); // 定位精度必须带上，否则 GPS 防作弊按旧页面拒绝
+					// 抵达城市时先遇到了事件：记下这一站，处理完回「附近」接着打卡
+					if (g?.ok && state.pending) { resume = { kind: 'trail', id, at: Date.now() }; eventReturn = 'near'; }
 					if (!g || state.pending) { render(); return; }
 				}
 				const r = await act({ t: 'trail', lat: f.lat, lon: f.lon, acc: f.acc });
-				if (r) { lastOutcome = r.msg; toast(r.msg); }
+				if (r) {
+					lastOutcome = r.msg;
+					toast(r.msg);
+					// 没成功的原因（还差多少米、走得太快……）留在路线卡里，不只闪一下
+					if (r.ok) trailNote.delete(id); else trailNote.set(id, r.msg);
+				}
+				if (state.pending) eventReturn = 'near';
 				render();
 			}
 
@@ -4755,17 +4849,12 @@ const cardLines = guilloche(400, 260, 14, 9);
 				render();
 			}
 
+			/** 真实定位打卡（城市一级）：和「附近」共用定位，失败原因一样会说清楚 */
 			function checkIn() {
-				if (!navigator.geolocation) return toast('这台设备不支持定位');
-				toast('正在定位…');
-				navigator.geolocation.getCurrentPosition(
-					(pos) => {
-						if (!state) return;
-						act({ t: 'gps', lat: pos.coords.latitude, lon: pos.coords.longitude, acc: pos.coords.accuracy }).then((r) => { if (r) { if (!state!.pending) toast(r.msg); render(); } });
-					},
-					() => toast('无法获取定位，请检查定位权限'),
-					{ enableHighAccuracy: true, timeout: 10000 },
-				);
+				locate().then((f) => {
+					if (!f || !state) return;
+					act({ t: 'gps', lat: f.lat, lon: f.lon, acc: f.acc }).then((r) => { if (r) { if (!state!.pending) toast(r.msg); render(); } });
+				});
 			}
 
 			// ---------- 创建角色 ----------
