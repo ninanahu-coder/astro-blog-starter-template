@@ -1,4 +1,4 @@
-// 今日日程的界面判断（v123）：折叠时的一句话摘要、每行能直接点的下一步、什么时候自动展开、会错过上班时的二次确认、顶栏的熬夜提示。
+// 今日日程的界面判断（v125）：折叠时的一句话摘要、每行能直接点的下一步、什么时候自动展开、会错过上班时的二次确认、顶栏的熬夜提示。
 // 纯 UI 判断：不执行动作，也不替代服务端结算（上班窗口、住处、车能不能睡，最终仍由引擎把关）。设计见 docs/earth-game/time-sleep.md §3.2.1。
 import { getVehicle } from '../core/engine.ts';
 import { shiftConflict, shiftStatus, type AgendaItem } from '../core/schedule.ts';
