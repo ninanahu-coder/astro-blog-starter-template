@@ -530,7 +530,7 @@ test('及格线和 186 年龄上限（v114 补）：打分 60 被拒、65 通过
 	assert.match(routeUnmet(pts(Y), WA, 'state')!, new RegExp(`打分 60，要 ${R.points.pass} 分`));
 	assert.equal(visaPoints(pts(3 * Y), 'state').total, 65);
 	assert.equal(routeUnmet(pts(3 * Y), WA, 'state'), undefined, '刚好及格');
-	const ens = (age: number) => make({ clock: at(10, 95) }, { kind: 'sponsored', until: 9999, ielts: 8, sponsor: { career: 'barista', days: R.ens.sponsorYears * Y }, age0: age - Math.floor(95 / Y) });
+	const ens = (age: number) => make({ clock: at(10, 95), job: { loc: 'perth', career: 'barista', level: 1 } as never }, { kind: 'sponsored', until: 9999, ielts: 8, sponsor: { career: 'barista', days: R.ens.sponsorYears * Y }, age0: age - Math.floor(95 / Y) });
 	assert.equal(visaKindNow(ens(44)), 'sponsored');
 	assert.equal(visaAge(ens(44)), 44);
 	assert.equal(routeUnmet(ens(44), WA, 'ens'), undefined, '44 岁还行');

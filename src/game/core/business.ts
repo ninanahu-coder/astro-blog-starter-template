@@ -12,7 +12,7 @@ import { areaOf } from '../data/areas-base.ts';
 import { applyEffect, clone, collapsedResult, fail, getLocation, log, roll } from './engine.ts';
 import { dateOf, dayOf, hoursLabel, isOpen, weekdayOf } from './time.ts';
 import { weatherAt } from './weather.ts';
-import { logWork, visaBlocked } from './visa.ts';
+import { canWork, logWork, visaBlocked } from './visa.ts';
 import { illnessBlock } from './health.ts';
 import { copyTally, tallyCash } from './tally.ts';
 import { recordBiz as taxBiz, tfnState } from './tax.ts';
@@ -263,9 +263,11 @@ export function shopActions(state: PlayerState, region?: Region): { restock?: st
 	}
 	const here = shopHere(state);
 	const type = getShopType(shop.type)!;
+	// 第二十六轮 A3：签证过期不能工作，也不能再进货、雇人（以前只拦看店，雇了人的店照常进货开张）；辞退照常可以
+	const visa = canWork(state) ? undefined : '签证已过期，不能进货、雇人。去「我」页重新申请签证。';
 	return {
-		restock: here ?? (shop.stock >= type.maxStock ? '库存已满' : state.cash < type.unitCost ? '钱不够进货' : undefined),
-		hire: here ?? (shop.staff >= SHOP_RULES.maxStaff ? `最多雇 ${SHOP_RULES.maxStaff} 个人` : undefined),
+		restock: here ?? visa ?? (shop.stock >= type.maxStock ? '库存已满' : state.cash < type.unitCost ? '钱不够进货' : undefined),
+		hire: here ?? visa ?? (shop.staff >= SHOP_RULES.maxStaff ? `最多雇 ${SHOP_RULES.maxStaff} 个人` : undefined),
 		fire: here ?? (shop.staff <= 0 ? '没有店员' : undefined),
 		tend: here ?? (shop.tend === today(state) ? '今天已经看过店了'
 			: !isOpen(SHOP_RULES.tendHours, state.clock) ? `${hoursLabel(SHOP_RULES.tendHours)} 开门时才能看店`

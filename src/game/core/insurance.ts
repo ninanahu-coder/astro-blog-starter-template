@@ -2,6 +2,7 @@
 // 改状态的只有 settleLoss（改调用方已经 clone 过的 state，和引擎里的结算函数一样）。
 import { CLAIM_LOADING, CLAIM_WINDOW, CLAIMS_MAX, COVER_AHEAD_MAX, getPolicy, LOSS_LABEL, POLICIES, type PolicyDef } from '../data/insurance.ts';
 import { VEHICLES } from '../data/vehicles.ts';
+import { drawSavings } from './market.ts';
 import type { Cover, Loss, PlayerState } from './types.ts';
 
 /** 这张保单今天管不管用：已过等待期、没到期 */
@@ -65,13 +66,17 @@ export function assessClaim(cover: Record<string, Cover>, day: number, loss: Los
 }
 
 /**
- * 结算一笔损失（改传进来的 state）：自己付的部分从现金扣，扣到 0 为止；保险赔了钱就记一次理赔（影响续保保费）。
- * 返回核算结果和一句日志。
+ * 结算一笔损失（改传进来的 state）：自己付的部分先从现金扣，现金不够从高息储蓄补（第二十六轮 A2：以前扣到现金 0 为止，
+ * 把钱存进储蓄、身上不放现金就能躲掉损失，保险也就没用了），两样加起来还不够才付不出；保险赔了钱就记一次理赔（影响续保保费）。
+ * 返回核算结果和一句日志（按实际扣到的钱写）。
  */
 export function settleLoss(state: PlayerState, loss: Loss, day: number, carValue: number): ClaimResult & { text: string } {
 	const r = assessClaim(state.cover, day, loss, carValue);
+	const drawn = r.youPay > 0 ? drawSavings(state, r.youPay) : 0;
+	const unpaid = Math.max(0, Math.round(r.youPay - state.cash));
 	state.cash = Math.max(0, Math.round(state.cash - r.youPay));
 	const what = LOSS_LABEL[loss.kind];
+	const how = (drawn ? `其中 $${drawn} 从高息储蓄里取。` : '') + (unpaid ? `现金和储蓄都不够，还有 $${unpaid} 付不出。` : '');
 	let text: string;
 	if (r.policy && r.insurerPays > 0) {
 		const c = state.cover[r.policy.id];
@@ -92,7 +97,7 @@ export function settleLoss(state: PlayerState, loss: Loss, day: number, carValue
 	} else {
 		text = `${what} $${r.youPay}：没有对口的保险，全部自己付。`;
 	}
-	return { ...r, text };
+	return { ...r, text: text + how };
 }
 
 /**
