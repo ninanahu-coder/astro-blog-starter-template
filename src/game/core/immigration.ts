@@ -144,7 +144,8 @@ export function routeUnmet(s: PlayerState, region: Region, id: VisaRoute): strin
 		case 'student':
 			return courseLeft(s) > 0 ? `现在的课程还没读完：${courseLeftText(s)}` : degreeOf(s) === 'none' ? '本科毕业后才能报硕士' : undefined;
 		case 'studentWhm':
-			return !whmLapseOk(s) ? `只有打工度假签证持有人（或它过期不到 ${WHM_RULES.lapseDays} 天）能这样申请` : undefined;
+			// 已有硕士时没有更高的课程可报：以前照样批硕士课程，课次按已有学历算 0、当场「毕业」，等于白拿一张学生签证再接 485
+			return !whmLapseOk(s) ? `只有打工度假签证持有人（或它过期不到 ${WHM_RULES.lapseDays} 天）能这样申请` : degreeOf(s) === 'master' ? '已经有硕士学历，没有更高的课程可以报' : undefined;
 		case 'studentExt':
 			return courseLeft(s) === 0 ? '没有没上完的签证课程' : !inExtendWindow(s) ? `签证到期前 ${R.extend.windowDays} 天内才能申请延期（还有 ${daysLeft(s)} 天）` : undefined;
 		case 'graduate':
@@ -195,7 +196,8 @@ export function visaOptions(s: PlayerState, region: Region): RouteOffer[] {
 	if (now === 'none' || now === 'pr') return [];
 	// 打工度假续签只给拿过打工度假签证的人看（留学生签证过期时不列这一行）
 	// 读本科的 500 也只给拿过打工度假签证的人看；482 / 491 从过期申请的那一行只给刚过期的打工度假签证持有人看
-	return VISA_ROUTES.filter((r) => r.from.includes(now) && ((r.id !== 'whm' && r.id !== 'studentWhm') || (s.whm?.year ?? 0) > 0) && (!lapseNeeded(s, r.id) || (s.whm?.year ?? 0) > 0)).map((route) => {
+	// 用 whmOpen 而不是「拿过」：背包客转 482 后 whm.end = −1，482 过期时不该再看到这几行（审查 2aca01ae）
+	return VISA_ROUTES.filter((r) => r.from.includes(now) && (r.id !== 'whm' || (s.whm?.year ?? 0) > 0) && (r.id !== 'studentWhm' || whmOpen(s)) && (!lapseNeeded(s, r.id) || whmOpen(s))).map((route) => {
 		const blocked = routeUnmet(s, region, route.id) ?? (s.cash < route.fee ? `需要 $${route.fee}` : undefined);
 		const scored = route.id === 'skilled' || route.id === 'state' || route.id === 'regional' ? bestOccupation(s, route.id) : undefined;
 		const points = route.id === 'skilled' ? visaPoints(s, undefined, scored?.days ?? 0).total
@@ -250,7 +252,7 @@ export function routeChecklist(s: PlayerState, _region: Region, id: VisaRoute): 
 				{ label: '本科毕业', ok: degreeOf(s) !== 'none', hint: '先读完本科' },
 			];
 		case 'studentWhm':
-			return [lapseItem(s)];
+			return [lapseItem(s), { label: '还没有硕士学历（没本科报本科，有本科报硕士）', ok: degreeOf(s) !== 'master' }];
 		case 'studentExt':
 			return [
 				{ label: '有没上完的签证课程', ok: courseLeft(s) > 0, now: courseLeft(s) > 0 ? courseLeftText(s) : undefined },

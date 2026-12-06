@@ -1,6 +1,6 @@
 // 「我」页的签证卡片（第 43 批；v135 重排成「状态 → 路线进度 → 下一步 → 全部路线」）：纯函数，返回 HTML 字符串，所有插值都过 esc()。页面和测试共用。
 import { visaCourse } from '../core/visa.ts';
-import { daysLeft, degreeOf, ieltsAt, getVisaKind, routeChecklist, whmAreasAt, whmCounts, whmNeed, whmOf, whmOpen, visaAge, visaExperienceDays, visaGrantPreview, visaKindNow, visaOptions, visaPoints, years, type CheckItem, type RouteOffer } from '../core/immigration.ts';
+import { daysLeft, degreeOf, ieltsAt, getVisaKind, routeChecklist, whmAreasAt, whmCounts, whmNeed, whmOf, whmOpen, whmLapseOk, visaAge, visaExperienceDays, visaGrantPreview, visaKindNow, visaOptions, visaPoints, years, type CheckItem, type RouteOffer } from '../core/immigration.ts';
 import { dayOf } from '../core/time.ts';
 import { getCareer } from '../core/engine.ts';
 import { OCCUPATIONS, SELF_EMPLOY_NOTE, VISA_DISCLAIMER, VISA_RULES, VISA_SOURCE, WHM_AREA_LABEL, WHM_RULES, WHM_WORK_AREAS, WHM_WORK_LABEL, type VisaKind, type VisaRoute, type WhmWork } from '../data/visas.ts';
@@ -107,12 +107,14 @@ export function visaNextStep(s: PlayerState, region: Region): NextStep {
 		? (w.days >= whmNeed(w.year) ? '指定工作天数够了，可以续签打工度假签证。' : `续签打工度假签证还差 ${whmNeed(w.year) - w.days} 天指定工作（偏远地区的农场、工地等），也可以找雇主担保（482）。`)
 		: '趁现在申请下一步。';
 	const lapse = whmOpen(s) ? WHM_RULES.lapseDays - (dayOf(s.clock) - w.end) : -1;
-	const urgent = kind === 'expired' ? `签证已过期，不能上班和打零工。${lapse >= 0 ? `打工度假签证过期 ${WHM_RULES.lapseDays} 天内还能直接申请雇主担保（482）、偏远地区（491）或读书的学生签证（500），还剩 ${lapse} 天。` : '下面列出还能申请的签证；条件都不满足时，只能等以后满足了再申请。'}`
+	const urgent = kind === 'expired' ? `签证已过期，不能上班和打零工。${lapse >= 0 ? `打工度假签证过期 ${WHM_RULES.lapseDays} 天内还能直接申请雇主担保（482）、偏远地区（491）或读书的学生签证（500），${lapse === 0 ? '今天是最后一天' : `还剩 ${lapse} 天`}。` : '下面列出还能申请的签证；条件都不满足时，只能等以后满足了再申请。'}`
 		: hurry ? `签证 ${left === 0 ? '今天' : `${left} 天后`}到期，到期后不能工作。${kind === 'whm' ? whmTip : (visaCourse(s)?.left ?? 0) > 0 ? '课还没上完的话，可以申请延期接着读。' : '趁现在申请下一步，实在来不及可以续读硕士（本科毕业后才能报）。'}` : undefined;
 	const rank = (id: VisaRoute) => ROUTE_PRIORITY.indexOf(id);
 	const offers = visaOptions(s, region)
 		.filter((o) => o.route.id !== 'skilled' || OCCUPATIONS.some((x) => x.skilled)) // 没有职业能走 189 时不推荐它（卡片末尾另有说明）
 		.filter((o) => (o.route.id !== 'student' && o.route.id !== 'studentExt' && o.route.id !== 'studentWhm') || hurry) // 续读硕士、延期只在要到期或过期时推荐，平时不把人往回读书引
+		// 打工度假签证过期超过宽限的人补不回「过期不到 N 天」这一条：不把他们引到 482 / 491 / 读本科的 500（审查 2aca01ae）
+		.filter((o) => whmLapseOk(s) || !(o.route.id === 'studentWhm' || (kind === 'expired' && (o.route.id === 'sponsored' || o.route.id === 'regional'))))
 		.sort((a, b) => rank(a.route.id) - rank(b.route.id));
 	const go = offers.find((o) => !o.blocked);
 	if (go) return { kind: 'go', route: go, urgent };

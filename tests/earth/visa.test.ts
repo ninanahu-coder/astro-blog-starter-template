@@ -633,10 +633,14 @@ function visaStates(): PlayerState[] {
 		const base = make({ origin: 'backpacker', loc: ['perth', 'margaret-river', 'broome'][rnd2(3)], clock: at(10, day), cash: [0, 500, 20000][rnd2(3)] });
 		// 年龄压在 30 岁边界附近：visaAge = age0 + floor(day / Y)
 		const age0 = 29 + rnd2(3) - Math.floor(day / Y);
+		const barista = i % 3 === 0;
+		// 学历按 i 轮换（不多耗 rnd2，上面的状态不变）：studentWhm 的「已有硕士」两边都要有
 		out.push({
 			...base,
-			visa: { ...base.visa, kind, until, since: Math.max(0, day - 30), age0, ielts: [4.5, 5, 6][rnd2(3)], degree: 'none', course: null, exp: 0, occ: null, sponsor: kind === 'sponsored' ? { career: 'barista', days: 0 } : null, had: ['whm'] },
+			visa: { ...base.visa, kind, until, since: Math.max(0, day - 30), age0, ielts: [4.5, 5, 6][rnd2(3)], degree: (['none', 'none', 'bachelor', 'master'] as const)[i % 4], course: null, exp: barista ? Y : 0, occ: barista ? 'barista' : null, sponsor: kind === 'sponsored' ? { career: 'barista', days: 0 } : null, had: ['whm'] },
 			whm: { year, days: year ? [0, 14, 15, 29, 30, 31][rnd2(6)] : 0, last: -1, end: year ? end : -1 },
+			// 一部分有一份够级别的担保职业（咖啡师 2 级、1 年经验）：过期宽限内的 482 才有能批的一边
+			...(barista ? { job: { career: 'barista', loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: -1 }, visaExp: { barista: Y } } : {}),
 		});
 	}
 	return out;
@@ -645,6 +649,7 @@ function visaStates(): PlayerState[] {
 test('条件清单（v135）：和 routeUnmet 一一对应——全部打勾 ⇔ 没有不满足的原因（1500 个状态 × 全部路线）', () => {
 	let open = 0, closed = 0;
 	const whm = [0, 0];
+	const lapse: Record<string, [number, number]> = { studentWhm: [0, 0], sponsored: [0, 0], regional: [0, 0] }; // 审查 2aca01ae：新分支两边都要覆盖到
 	for (const s of visaStates()) {
 		const now = visaKindNow(s);
 		for (const r of VISA_ROUTES) {
@@ -655,8 +660,10 @@ test('条件清单（v135）：和 routeUnmet 一一对应——全部打勾 ⇔
 			assert.equal(items.every((c) => c.ok), unmet === undefined, `${r.id}：清单 ${JSON.stringify(items.filter((c) => !c.ok).map((c) => c.label))}，routeUnmet「${unmet}」`);
 			if (unmet === undefined) open++; else closed++;
 			if (r.id === 'whm') whm[unmet === undefined ? 0 : 1]++;
+			if (r.id === 'studentWhm' || (now === 'expired' && (r.id === 'sponsored' || r.id === 'regional'))) lapse[r.id][unmet === undefined ? 0 : 1]++;
 		}
 	}
+	for (const [id, [yes, no]] of Object.entries(lapse)) assert.ok(no > 10 && (id === 'regional' || yes > 10), `${id} 出路两边都要覆盖到（能 ${yes}，不能 ${no}）`);
 	assert.ok(open > 20 && closed > 100, `两边都要覆盖到（能申请 ${open}，不能 ${closed}）`);
 	assert.ok(whm[0] > 10 && whm[1] > 50, `打工度假续签两边都要覆盖到（能 ${whm[0]}，不能 ${whm[1]}）`);
 });

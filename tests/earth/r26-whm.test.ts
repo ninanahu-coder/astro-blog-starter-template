@@ -294,3 +294,34 @@ test('出路：打工度假签证过期 28 天内能申请 482 / 491 / 读本科
 	assert.match(visaNextStep(stu, WA).urgent!, /还剩 18 天/);
 	assert.doesNotMatch(visaNextStep(lapsed(60), WA).urgent!, /都能恢复/);
 });
+
+test('出路复核（审查 2aca01ae）：转过 482 的背包客过期看不到出路行；已有硕士不能白拿学生签；下一步不引到补不回的路线', () => {
+	const s0 = make();
+	const end = s0.whm.end;
+	// 背包客转 482 后 482 过期：whm.end = −1，不再列 482 / 491 / studentWhm
+	const ex482 = make({ clock: at(10, 400) }, { kind: 'expired', until: -1, had: ['whm', 'sponsored'] }, { year: 1, end: -1 });
+	assert.equal(visaKindNow(ex482), 'expired');
+	assert.ok(!visaOptions(ex482, WA).some((o) => ['sponsored', 'regional', 'studentWhm'].includes(o.route.id)), '转过 482 的人过期不列出路');
+	// 有本科：报硕士，课程绑定 master；读完能接 485
+	const ba = make({ clock: at(10, 30), certs: ['bachelor'] });
+	const rBa = applyVisa(ba, WA, 'studentWhm');
+	assert.ok(rBa.ok, rBa.msg);
+	assert.equal(rBa.state.visa.course?.award, 'master');
+	assert.equal(rBa.state.visa.until, 30 + VISA_RULES.masterCourseDays + VISA_RULES.courseTailDays);
+	// 已有硕士：不能这样申请（以前批一门课次为 0 的硕士课程，当场毕业）；清单同一条打叉
+	const ma = make({ clock: at(10, 30), certs: ['bachelor', 'master'] });
+	assert.match(routeUnmet(ma, WA, 'studentWhm')!, /已经有硕士/);
+	assert.ok(!applyVisa(ma, WA, 'studentWhm').ok);
+	assert.ok(routeChecklist(ma, WA, 'studentWhm').some((c) => !c.ok && /硕士/.test(c.label)));
+	// 过了宽限：第三年续不了、没工作，「下一步」不推荐 482 / 491 / studentWhm（缺的那条补不回来）
+	// 别的条件都够（担保职业、经验、雅思），只差「过期不到 28 天」：以前按缺项最少会推荐 482
+	const late = make({ clock: at(10, end + WHM_RULES.lapseDays + 5), job: job('barista', 2, 'perth'), visaExp: { barista: Y } } as Partial<PlayerState>, { exp: Y, occ: 'barista', ielts: 5 }, { year: 3, days: 0 });
+	assert.deepEqual(routeChecklist(late, WA, 'sponsored').filter((c) => !c.ok).length, 1);
+	assert.equal(visaKindNow(late), 'expired');
+	const next = visaNextStep(late, WA);
+	assert.ok(!next.route || !['sponsored', 'regional', 'studentWhm'].includes(next.route.route.id), `推荐了 ${next.route?.route.id}`);
+	// 宽限最后一天：说「今天是最后一天」，不说「还剩 0 天」
+	const last = make({ clock: at(10, end + WHM_RULES.lapseDays) }, {}, { days: 0 });
+	assert.match(visaNextStep(last, WA).urgent!, /今天是最后一天/);
+	assert.equal(visaNextStep(last, WA).route?.route.id, 'studentWhm', '宽限内还能报本科');
+});
