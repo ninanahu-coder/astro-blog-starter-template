@@ -179,3 +179,24 @@ export function drawSavings(state: PlayerState, need: number): number {
 	tallyCash(state, 'other', got);
 	return got;
 }
+
+/**
+ * 从高息储蓄里取出最多 want 元，返回实取多少（整数），加进现金（第二十六轮 U4：违约满几周后银行强制扣还用）。
+ * 和 drawSavings 同一口径：不花时间、不写日志，只动没有手续费的储蓄；取出的钱在生涯统计里记成「其他」收入，调用方随后把它当支出扣掉。
+ */
+export function takeSavings(state: PlayerState, want: number): number {
+	const n = Math.floor(want);
+	if (!(n > 0)) return 0;
+	const def = getAsset('savings');
+	const h = state.holdings?.savings;
+	if (!def || def.fee !== 0 || !h || !(h.units > 0)) return 0;
+	const price = assetPrice(state, def);
+	const total = sellValue(def, h.units, price);
+	if (!(total > 0)) return 0;
+	const all = n >= total;
+	const got = all ? total : n;
+	cutHolding(state, 'savings', got / price, all);
+	state.cash += got;
+	tallyCash(state, 'other', got);
+	return got;
+}

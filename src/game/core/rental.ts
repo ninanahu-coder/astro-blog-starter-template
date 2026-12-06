@@ -8,7 +8,16 @@ import { unit } from './weather.ts';
 import { prf32, PRF_CROWD, secretSeed } from './prf.ts';
 import { rentOn } from './world.ts';
 
-export const emptyRental = (): RentalState => ({ lease: null, refs: 0, marks: 0, viewed: null, rejected: null, claim: null, scam: -1 });
+export const emptyRental = (): RentalState => ({ lease: null, refs: 0, marks: 0, markDays: [], viewed: null, rejected: null, claim: null, scam: -1 });
+
+/** 还在有效期里的被收房记录条数（第二十六轮 U5）：只算 RENTAL.markDays 天内的，过期的不再影响租房申请 */
+export const activeMarks = (r: Pick<RentalState, 'markDays'>, day: number) => r.markDays.filter((d) => d <= day && day - d < RENTAL.markDays).length;
+
+/** 最早一条还有效的被收房记录哪天过期（不再影响申请）；没有有效记录返回 −1 */
+export function marksClearDay(r: Pick<RentalState, 'markDays'>, day: number): number {
+	const live = r.markDays.filter((d) => d <= day && day - d < RENTAL.markDays);
+	return live.length ? Math.min(...live) + RENTAL.markDays : -1;
+}
 
 /** 这种房型签不签租约：房车营地不是住宅租约，照旧直接租 */
 export const needsLease = (home: HomeDef) => !home.vehicleSleep && !home.employerCareer;
@@ -94,7 +103,7 @@ export function startLease(seed: number, home: HomeDef, loc: string, day: number
 		home: home.id, loc, start: day, end: term === 'fixed' ? day + RENTAL.fixedDays : 0,
 		rent: rentOn(home.rentWeek, day), lastRise: day, rise: null, report: 0, // 签约那天的行情价（世界事件的租金指数，合并 main 后）
 		prior: Math.floor(unit(`prior|${seed}|${loc}|${home.id}|${day}`) * (RENTAL.priorMax + 1)),
-		wear: 0, fault: null,
+		wear: 0, dmg: 0, fault: null,
 	};
 }
 
@@ -180,7 +189,9 @@ export function rentalWeek(state: PlayerState, day: number): string[] {
 	const out: string[] = [];
 	if (!l) return out;
 	const key = `${secretSeed(state)}|${l.loc}|${l.home}|${day}`;
-	l.wear = Math.min(100, l.wear + RENTAL.wearWeek + (l.fault && l.fault.asked < 0 ? RENTAL.wearUnreported : 0));
+	const unreported = !!l.fault && l.fault.asked < 0;
+	l.wear = Math.min(100, l.wear + RENTAL.wearWeek + (unreported ? RENTAL.wearUnreported : 0)); // 旧字段，旧代码还按它扣押金
+	l.dmg = Math.min(100, (l.dmg ?? 0) + (unreported ? RENTAL.wearUnreported : 0)); // U6：只有不报修才算你的损坏
 	if (!l.fault && unit(`fault|${key}`) < RENTAL.faultChance) {
 		const urgent = unit(`urgent|${key}`) < RENTAL.urgentShare;
 		const list = urgent ? FAULTS.urgent : FAULTS.minor;
@@ -199,10 +210,13 @@ export function rentalWeek(state: PlayerState, day: number): string[] {
 
 // ---------- 退房与押金 ----------
 
-/** 房东按损坏申请扣的押金：租住损坏 + 没有检查报告佐证的原有损坏 */
+/**
+ * 房东按损坏申请扣的押金：不报修造成的损坏 dmg + 房子原有的损坏 prior（有入住检查报告的，申诉能要回这部分）。
+ * 第二十六轮 U6：正常居住的损耗（fair wear and tear）依法不能扣 [WA8]，不再算进来
+ */
 export function damageClaim(l: Lease | null, bondLeft: number): { amount: number; prior: number } {
 	if (!l || bondLeft <= 0) return { amount: 0, prior: 0 };
-	const amount = Math.min(bondLeft, Math.round((bondLeft * Math.min(100, l.wear + l.prior)) / 100));
+	const amount = Math.min(bondLeft, Math.round((bondLeft * Math.min(100, (l.dmg ?? 0) + l.prior)) / 100));
 	const priorPart = Math.min(amount, Math.round((bondLeft * l.prior) / 100));
 	return { amount, prior: priorPart };
 }
@@ -217,12 +231,16 @@ export function endLease(state: PlayerState, day: number, bondLeft: number, evic
 	const l = r.lease;
 	const notes: string[] = [];
 	if (!l) return { held: 0, notes };
-	if (evicted) r.marks = Math.min(RENTAL.recordMax, r.marks + 1);
-	else if (day - l.start >= RENTAL.cleanDays) r.refs = Math.min(RENTAL.recordMax, r.refs + 1);
+	if (evicted) {
+		r.marks = Math.min(RENTAL.recordMax, r.marks + 1);
+		r.markDays = [...r.markDays, day].slice(-RENTAL.recordMax); // U5：记下日子，过了 RENTAL.markDays 天不再影响申请
+	}
+	// U5 复核：欠着房租搬走不算干净退房，不记推荐人（以前欠租走人反而能攒好记录）
+	else if (!(l.arrears?.owe ?? 0) && day - l.start >= RENTAL.cleanDays) r.refs = Math.min(RENTAL.recordMax, r.refs + 1);
 	const c = damageClaim(l, bondLeft);
 	if (c.amount > 0) {
 		if (r.claim) notes.push(`上一笔 $${r.claim.amount} 押金扣款没处理，按接受算。`);
-		// 申诉能要回的只有原有损坏那部分，而且要有入住检查报告作证
+		// 申诉能要回的只有原有损坏那部分，而且要有入住检查报告作证；不报修造成的损坏要不回（正常损耗本来就不扣，U6）
 		r.claim = { amount: c.amount, prior: l.report === 1 ? c.prior : 0, day };
 		notes.push(`房东申请从押金里扣 $${c.amount} 修损坏，这部分先留在托管机构，等你接受或申诉。`);
 	}
@@ -241,13 +259,18 @@ export function paidAhead(state: PlayerState): number {
 	return leaseMatches(state) ? state.rental.lease!.paidAhead ?? 0 : 0;
 }
 
+/** 现租约欠着的房租（第二十六轮 U5）；没有对得上的租约或没欠返回 0 */
+export function leaseOwed(state: PlayerState): number {
+	return leaseMatches(state) ? state.rental.lease!.arrears?.owe ?? 0 : 0;
+}
+
 /**
- * 现在搬走，押金怎么分（判断换房钱够不够、实际退房结算共用）。arrears 是先扣的欠租。
+ * 现在搬走，押金怎么分（判断换房钱够不够、实际退房结算共用）。arrears 是先扣的欠租（另加租约上记着的欠租 leaseOwed，U5）。
  * 违约金先从押金扣，不够的从现金扣（extra）；剩下的押金里，房东按损坏申请扣的 held 留在托管机构，其余 refund 马上退。
  */
 export function moveOutSplit(state: PlayerState, day: number, arrears = 0, evicted = false): { fee: number; extra: number; held: number; refund: number } {
 	const bond0 = state.home && !state.home.owned ? (state.home.bond ?? 0) : 0;
-	const afterRent = Math.max(0, bond0 - arrears);
+	const afterRent = Math.max(0, bond0 - arrears - leaseOwed(state));
 	const fee = evicted || !leaseMatches(state) ? 0 : breakFee(state, day);
 	const left = Math.max(0, afterRent - fee);
 	const held = leaseMatches(state) ? damageClaim(state.rental.lease, left).amount : 0;
@@ -289,7 +312,7 @@ const FAULT_NAMES = new Set<string>([...FAULTS.urgent, ...FAULTS.minor]);
 
 /** 旧存档在租房、没有租约：补一个周期租约，房租按当天行情（租金指数），报告算已交（不追溯惩罚） */
 const legacyLease = (def: HomeDef, loc: string, today: number): Lease => ({
-	home: def.id, loc, start: today, end: 0, rent: rentOn(def.rentWeek, today), lastRise: today, rise: null, report: 1, prior: 0, wear: 0, fault: null,
+	home: def.id, loc, start: today, end: 0, rent: rentOn(def.rentWeek, today), lastRise: today, rise: null, report: 1, prior: 0, wear: 0, dmg: 0, fault: null,
 });
 
 function cleanLease(raw: unknown, home: { type: string; loc: string; owned?: string } | null, today: number, lastDue = today - 7): Lease | null {
@@ -308,17 +331,35 @@ function cleanLease(raw: unknown, home: { type: string; loc: string; owned?: str
 	const since = int(own(f, 'since'), 0, today, -1);
 	const report = own(raw, 'report');
 	const ahead = start > lastDue ? int(own(raw, 'paidAhead'), 0, rent * 2, 0) : 0; // 只在签约后第一个结算日前有效：签约之后还没结算过（lastDue 是上一个结算日）
+	const wear = int(own(raw, 'wear'), 0, 100, 0);
+	// U6：旧存档没有 dmg：wear 里每住一周有 RENTAL.wearWeek 是正常损耗，减掉剩下的算不报修造成的（估算，偏向玩家）
+	const dmg = int(own(raw, 'dmg'), 0, 100, Math.max(0, wear - Math.ceil((today - start) / 7) * RENTAL.wearWeek));
+	const ar = own(raw, 'arrears');
+	const owe = int(own(ar, 'owe'), 0, rent * (RENTAL.arrearsGrace + 1), 0);
+	const missed = int(own(ar, 'missed'), 1, RENTAL.arrearsGrace, RENTAL.arrearsGrace); // 缺次数按宽限已用完（最保守；只有坏存档会缺）
 	return {
 		home: def.id, loc: home.loc, start, end: endRaw > start ? endRaw : 0, rent, lastRise,
 		rise: at >= 0 && to > rent ? { at, to } : null, // 不涨的通知没有意义，作废
 		report: report === -1 || report === 0 || report === 1 ? report : 1,
 		prior: int(own(raw, 'prior'), 0, 100, 0),
-		wear: int(own(raw, 'wear'), 0, 100, 0),
+		wear,
+		dmg,
 		fault: typeof name === 'string' && FAULT_NAMES.has(name) && since >= 0
 			? { urgent: own(f, 'urgent') === true, name, since, asked: int(own(f, 'asked'), -1, today, -1) < since ? -1 : int(own(f, 'asked'), -1, today, -1) }
 			: null,
 		...(ahead ? { paidAhead: ahead } : {}),
+		...(owe > 0 ? { arrears: { owe, missed } } : {}),
 	};
+}
+
+/**
+ * 被收房记录的日子（U5）：只留 [0, today] 的整数，升序，条数和 marks 对齐。
+ * 旧存档没有这个字段（或旧代码期间又被收房、只加了 marks）：缺的几条按今天补，从读档起算有效期，不追溯；多出来的去掉最早的
+ */
+function cleanMarkDays(raw: unknown, marks: number, today: number): number[] {
+	const list = Array.isArray(raw) ? raw.filter((d): d is number => typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= today).sort((a, b) => a - b) : [];
+	const kept = list.slice(Math.max(0, list.length - marks));
+	return [...kept, ...Array(marks - kept.length).fill(today)];
 }
 
 /**
@@ -331,6 +372,7 @@ export function cleanRental(raw: unknown, home: { type: string; loc: string; own
 	if (!isObj(raw)) return out;
 	out.refs = int(own(raw, 'refs'), 0, RENTAL.recordMax, 0);
 	out.marks = int(own(raw, 'marks'), 0, RENTAL.recordMax, 0);
+	out.markDays = cleanMarkDays(own(raw, 'markDays'), out.marks, today);
 	const v = own(raw, 'viewed');
 	// 只留还在有效期里的看房记录；过期或未来的直接丢掉（合并 main 后复核：原来钳进有效期，过期的看房读档后又能用）
 	const rd = own(v, 'day');
@@ -361,7 +403,7 @@ export function cleanRental(raw: unknown, home: { type: string; loc: string; own
 
 /** 租约待办：住处卡片按这个顺序列出「接下来该做什么」，op 是可以直接点的操作 */
 export interface LeaseTodo {
-	key: 'fault' | 'report' | 'fixing' | 'rise' | 'renew' | 'term';
+	key: 'arrears' | 'fault' | 'report' | 'fixing' | 'rise' | 'renew' | 'term';
 	text: string;
 	urgent: boolean; // 拖了会吃亏（心情、押金、到期）
 	op?: 'report' | 'repair' | 'renew';
@@ -373,9 +415,11 @@ export function leaseTodos(state: PlayerState, day: number): LeaseTodo[] {
 	if (!l) return [];
 	const out: LeaseTodo[] = [];
 	const fixDays = (urgent: boolean) => (urgent ? RENTAL.urgentFixDays : RENTAL.minorFixDays);
+	const ar = arrearsInfo(state, day);
+	if (ar) out.push({ key: 'arrears', urgent: true, text: ar.text });
 	if (l.fault && l.fault.asked < 0) {
 		const why = l.fault.urgent ? '紧急故障拖着心情会差；' : '';
-		out.push({ key: 'fault', op: 'repair', urgent: true, text: `${l.fault.name}：书面报修后房东 ${fixDays(l.fault.urgent)} 天内修好。${why}不报修损坏越积越多，退房时从押金扣` });
+		out.push({ key: 'fault', op: 'repair', urgent: true, text: `${l.fault.name}：书面报修后房东 ${fixDays(l.fault.urgent)} 天内修好。${why}正常住着的磨损不扣押金，但不报修让它越坏越大，退房时这部分从押金扣` });
 	}
 	if (l.report === 0) {
 		const left = l.start + RENTAL.reportDays - day;
@@ -422,3 +466,24 @@ export function applyStage(r: RentalState, loc: string, home: string, day: numbe
 
 /** 看房记录还能用几天（今天看的 = viewDays，过期 = 0） */
 export const viewDaysLeft = (r: RentalState, day: number) => (r.viewed ? Math.max(0, r.viewed.day + RENTAL.viewDays - day) : 0);
+
+/**
+ * 欠租的说明（第二十六轮 U5，今天页提醒和住处卡用）：欠多少、下个结算日要交多少、还能宽限几次、到期会怎样。
+ * 没欠租返回 null。只读状态。
+ */
+export function arrearsInfo(state: PlayerState, day: number): { owe: number; missed: number; graceLeft: number; due: number; days: number; text: string } | null {
+	const l = leaseMatches(state) ? state.rental.lease! : null;
+	const a = l?.arrears;
+	if (!l || !a || a.owe <= 0) return null;
+	const def = HOMES.find((h) => h.id === l.home);
+	const week = def ? rentDue(state, def, Math.max(day, state.nextWeek)) : l.rent;
+	const due = a.owe + week;
+	const days = Math.max(0, state.nextWeek - day);
+	const graceLeft = Math.max(0, RENTAL.arrearsGrace - a.missed);
+	const when = days ? `${days} 天后` : '今天';
+	const then = graceLeft
+		? `交不上就再记一次欠租，还能宽限 ${graceLeft} 次结算`
+		: '这是最后一次宽限，再交不上房东就收房';
+	const text = `欠房租 $${a.owe}（已经 ${a.missed} 次结算没交清）。${when}结算要交欠租加这周房租共 $${due}，现金加高息储蓄够就自动补清、租约照常；${then}。被收房时押金先抵欠租，并留一条被收房记录，${Math.round(RENTAL.markDays / 112)} 年（游戏里 ${RENTAL.markDays} 天）内影响租房申请。`;
+	return { owe: a.owe, missed: a.missed, graceLeft, due, days, text };
+}

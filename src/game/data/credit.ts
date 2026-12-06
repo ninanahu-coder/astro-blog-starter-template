@@ -37,6 +37,10 @@ export const BANK = {
 	repossessShare: 0.85, // 收车后拍卖到手的比例（待平衡）；不足的部分照样要还
 	lateFee: 5, // 贷款和信用卡每次欠款的罚金（待平衡）
 	collectorCallsPerWeek: 3, // 来源：Moneysmart「Dealing with debt collectors」——电话每周不超过 3 次。游戏里每周结算只记一条催收
+	// 第二十六轮 U4（按 A）：违约满几周后，每周结算从高息储蓄里强制扣还。现实里债主要先拿到法院判决，才能按期从工资或银行账户扣
+	// （Moneysmart「Dealing with debt collectors」），游戏省掉打官司这一步，只等这么多周（待平衡（交 Codex））
+	collectAfterWeeks: 4,
+	collectDues: 4, // 每笔违约的欠款每周最多强制扣几期的量（信用卡按最低还款、贷款按每周还款、先买后付按每期金额）（待平衡（交 Codex））
 
 	// ---------- 还款能力（负责任放贷） ----------
 	shiftsPerWeek: 5, // 按每周上 5 班估收入（待平衡）
