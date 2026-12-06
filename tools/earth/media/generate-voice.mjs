@@ -13,10 +13,10 @@ const OUT = join(ROOT, 'public/earth/media/voice');
 const MANIFEST = join(ROOT, 'public/earth/media/manifest.json');
 const API = 'https://api.minimax.io';
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
-const { lines, scenes = [] } = JSON.parse(readFileSync(new URL('voices.json', import.meta.url), 'utf8'));
+const { lines, scenes = [], moods = [] } = JSON.parse(readFileSync(new URL('voices.json', import.meta.url), 'utf8'));
 const only = args.only ? new Set(String(args.only).split(',')) : null;
-// 打招呼用 NPC id 当键（mia.mp3）；剧情和知己近况用 key（mia-s30.mp3、mia-c0.mp3）。--only 可以写 NPC id（这位的全部）或单条 key
-const jobs = [...lines.map((l) => ({ ...l, key: l.npc })), ...scenes].filter((l) => !only || only.has(l.npc) || only.has(l.key));
+// 打招呼用 NPC id 当键（mia.mp3）；剧情和知己近况用 key（mia-s30.mp3、mia-c0.mp3）；心情招呼用 mood-lines.ts 算好的 key（mia-m1x2y3z.mp3）。--only 可以写 NPC id（这位的全部）或单条 key
+const jobs = [...lines.map((l) => ({ ...l, key: l.npc })), ...scenes, ...moods].filter((l) => !only || only.has(l.npc) || only.has(l.key));
 const key = process.env.MINIMAX_API_KEY;
 
 function loadManifest() {

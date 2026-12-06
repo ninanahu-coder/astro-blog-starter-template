@@ -6,12 +6,13 @@ import { test } from 'node:test';
 import { AREAS } from '../../src/game/data/areas-base.ts';
 import { NPCS } from '../../src/game/data/npcs.ts';
 import { CONFIDE_LINES } from '../../src/game/data/npc-confidants.ts';
-import { CLIP_MAX_BYTES, greetHtml, heroHtml, parseMedia, sayHtml, VOICE_MAX_BYTES } from '../../src/game/ui/media.ts';
+import { CLIP_MAX_BYTES, greetHtml, heroHtml, moodVoiceBtn, moodVoiceKey, parseMedia, sayHtml, VOICE_MAX_BYTES } from '../../src/game/ui/media.ts';
+import { execFileSync } from 'node:child_process';
 
 const pub = new URL('../../public/', import.meta.url);
 const raw = JSON.parse(readFileSync(new URL('earth/media/manifest.json', pub), 'utf8'));
 const media = parseMedia(raw);
-const voices = JSON.parse(readFileSync(new URL('../../tools/earth/media/voices.json', import.meta.url), 'utf8')) as { lines: { npc: string; voice: string; text: string }[]; scenes: { key: string; npc: string; voice: string; text: string; emotion: string }[] };
+const voices = JSON.parse(readFileSync(new URL('../../tools/earth/media/voices.json', import.meta.url), 'utf8')) as { lines: { npc: string; voice: string; text: string }[]; scenes: { key: string; npc: string; voice: string; text: string; emotion: string }[]; moods: { key: string; npc: string; voice: string; text: string; emotion: string }[] };
 const file = (url: string) => new URL(url.replace(/^\//, ''), pub);
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -76,7 +77,7 @@ test('地点短片验收记录：清单每一段都有测量且过线（tools/ea
 });
 
 test('NPC 语音：键是常驻 NPC 或剧情 / 近况 key，文件在、不超过 100KB，文字和台词表一致', () => {
-	const byNpc = new Map<string, { text: string }>([...voices.lines.map((l) => [l.npc, l] as const), ...voices.scenes.map((l) => [l.key, l] as const)]);
+	const byNpc = new Map<string, { text: string }>([...voices.lines.map((l) => [l.npc, l] as const), ...voices.scenes.map((l) => [l.key, l] as const), ...voices.moods.map((l) => [l.key, l] as const)]);
 	for (const [k, v] of Object.entries(media.voice)) {
 		assert.ok(byNpc.has(k), `${k} 不在台词表里`);
 		assert.ok(existsSync(file(v.src)), `${k} 的语音不存在`);
@@ -108,6 +109,30 @@ test('剧情 / 知己近况台词表（v166）：每位 NPC 每段剧情、每�
 	}
 	// 上线时要全部生成：清单里每条剧情 / 近况都有语音
 	for (const k of want) assert.ok(media.voice[k], `${k} 还没有语音`);
+});
+
+test('心情招呼台词表（v167）：和 NPC_LINES 展开结果一致、key 不重复、音色同打招呼，全部有语音', () => {
+	const out = execFileSync(process.execPath, [new URL('../../tools/earth/media/mood-lines.ts', import.meta.url).pathname, '--check'], { encoding: 'utf8' });
+	assert.match(out, /moods 一致/);
+	assert.equal(new Set(voices.moods.map((m) => m.key)).size, voices.moods.length);
+	const greet = new Map(voices.lines.map((l) => [l.npc, l.voice]));
+	for (const m of voices.moods) {
+		assert.equal(m.voice, greet.get(m.npc), `${m.key} 音色不对`);
+		assert.doesNotMatch(m.text, /[{}「」]/, `${m.key} 有占位符或引号`);
+		assert.ok(['happy', 'calm', 'sad', 'angry'].includes(m.emotion), `${m.key} 语气不对`);
+		assert.ok(media.voice[m.key], `${m.key} 还没有语音`);
+	}
+});
+
+test('moodVoiceKey：同一句同一人 key 固定，不同人、不同句不同；按钮转义、没语音不加', () => {
+	assert.equal(moodVoiceKey('mia', '「你好呀。」'), moodVoiceKey('mia', '「你好呀。」'));
+	assert.notEqual(moodVoiceKey('mia', '「你好呀。」'), moodVoiceKey('jack', '「你好呀。」'));
+	assert.notEqual(moodVoiceKey('mia', '「你好呀。」'), moodVoiceKey('mia', '「又见面了。」'));
+	assert.match(moodVoiceKey('mia', '「这种晴天，干什么都顺。」'), /^mia-m[0-9a-z]+$/);
+	const b = moodVoiceBtn(esc, 'mia-mabc', '<米娅>', { src: '/earth/media/voice/mia-mabc.mp3', text: '你好呀。' });
+	assert.match(b, /data-voice="mia-mabc"/);
+	assert.match(b, /aria-label="听&lt;米娅&gt;说这句（AI 语音示意）"/);
+	assert.equal(moodVoiceBtn(esc, 'mia-mabc', '米娅', undefined), '');
 });
 
 test('sayHtml：文字转义、按钮点了才播；没有语音就什么都不加', () => {

@@ -62,3 +62,19 @@ export function sayHtml(esc: Esc, key: string, npcName: string, line: VoiceLine 
 	if (!line) return '';
 	return `<p class="greet say"><span>「${esc(line.text)}」</span><button type="button" data-voice="${esc(key)}" aria-label="听${esc(npcName)}说（AI 语音示意）">🔊 听</button></p>`;
 }
+
+/** NPC 心情招呼的语音 key（v167）：同一句话（替换好天气、节日名之后的原文）在同一位 NPC 身上永远是同一个 key。<npc>-m<FNV-1a 32 位，36 进制> */
+export function moodVoiceKey(npcId: string, line: string): string {
+	let h = 0x811c9dc5;
+	for (const ch of line) {
+		h ^= ch.codePointAt(0)!;
+		h = Math.imul(h, 0x01000193) >>> 0;
+	}
+	return `${npcId}-m${h.toString(36)}`;
+}
+
+/** 心情招呼旁的「听」按钮：只有按钮（文字已经在气泡里），没有语音就什么都不加 */
+export function moodVoiceBtn(esc: Esc, key: string, npcName: string, line: VoiceLine | undefined): string {
+	if (!line) return '';
+	return ` <button type="button" class="mood-say" data-voice="${esc(key)}" aria-label="听${esc(npcName)}说这句（AI 语音示意）">🔊</button>`;
+}
