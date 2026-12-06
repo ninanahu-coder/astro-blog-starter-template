@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCharacter } from '../../src/game/core/character.ts';
 import { doExperience, experiencesAt, oddsInput, shopAt } from '../../src/game/core/engine.ts';
-import { level, levelInfo } from '../../src/game/core/attributes.ts';
-import { expLevelBlocked, isRegularAt, levelPerks, nextPerkStep, perkLines, perksAtLevel, regularDiscount, tierAt } from '../../src/game/core/perks.ts';
+import { costMult, level, levelInfo } from '../../src/game/core/attributes.ts';
+import { expLevelBlocked, expLevelTag, isRegularAt, levelPerks, nextPerkStep, perkLines, perksAtLevel, regularDiscount, tierAt } from '../../src/game/core/perks.ts';
 import { applyOdds, oddsFactors, type OddsInput } from '../../src/game/core/rental.ts';
 import { buyPrice } from '../../src/game/core/shop.ts';
 import { groceryPrice } from '../../src/game/core/cooking.ts';
@@ -95,6 +95,9 @@ test('熟客折扣：要等级够、又是常去的地方；商店和超市的�
 	assert.ok(shopReg.length > 0 && shopReg.some((e, i) => e.price < shopNew[i].price), '商店列表的价钱也打了折');
 	const ing = INGREDIENTS.reduce((a, b) => (b.price > a.price ? b : a));
 	assert.ok(groceryPrice(regular, ing) <= groceryPrice(newcomer, ing));
+	// 超市食材真的打了折（单价小的四舍五入后可能看不出，找一份打折后有差别的）
+	assert.ok(INGREDIENTS.some((x) => groceryPrice(regular, x) < groceryPrice(newcomer, x)), '超市食材也打了熟客折扣');
+	assert.equal(groceryPrice(regular, ing), Math.max(1, Math.round(ing.price * costMult(regular) * (1 - perksAtLevel(7).regular))), '按标价 × 特质 × 熟客折扣');
 	for (const it of ITEMS) assert.ok(buyPrice(regular, it) >= 1, '至少 $1');
 });
 
@@ -153,4 +156,19 @@ test('做不了的下一步：认得等级门槛，说还差多少声望', () =>
 	const s = make({ respect: rep(4) - 7.5 });
 	assert.equal(handoffFor(expLevelBlocked(s, dinner), s, WA)?.note, '声望还差 7.5；成长页能看到各级的优待');
 	assert.equal(handoffFor(expLevelBlocked(s, dinner), { ...s, respect: rep(4) }, WA), null, '已经够了不补话');
+});
+
+// ---------- 对抗审查补的 ----------
+test('租房：standing 是坏值（NaN）时按 0 算，成功率不变成 NaN，也不列「小有名气」', () => {
+	const base: OddsInput = { rent: 160, income: 1000, cash: 0, refs: 0, marks: 0, applicants: ODDS.crowdFree };
+	assert.equal(applyOdds({ ...base, standing: Number.NaN }), applyOdds(base));
+	assert.ok(!oddsFactors({ ...base, standing: Number.NaN }).good.some((x) => x.includes('声望')));
+});
+
+test('收藏册标签：没体验过、等级不够的限等级项目写「（LvN 起）」；够了或没门槛不写', () => {
+	const flight = EXPERIENCES.find((e) => e.id === 'bungle-flight')!;
+	const cruise = EXPERIENCES.find((e) => e.id === 'swan-cruise')!;
+	assert.equal(expLevelTag(make({ respect: rep(5) - 0.5 }), flight), '（Lv5 起）');
+	assert.equal(expLevelTag(make({ respect: rep(5) }), flight), '');
+	assert.equal(expLevelTag(make({ respect: 0 }), cruise), '');
 });

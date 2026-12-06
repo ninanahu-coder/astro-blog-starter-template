@@ -25,7 +25,7 @@
 - `OddsInput` 加可选的 `standing`（不写按 0，旧调用不变）；`applyOdds()` 把它加进成功率，照样钳在 0.05–0.95。
 - 引擎的 `oddsInput()` 填 `levelPerks(state).rentOdds`。看房时的档位、递申请的掷点、页面上的「希望很大/有希望…」都走同一个数。
 - `oddsFactors()` 在加分因素里列「在本地小有名气（声望等级）」。
-- 现实对应（游戏抽象，不是法定加分项）：南澳 Form A1 申请表允许申请人交「适合入住」（suitability）类材料，每类最多 2 份，也可以主动多交 —— https://www.sa.gov.au/topics/housing/renting-and-letting/renting-privately/start-of-tenancy/Choosing-a-tenant 、https://www.cbs.sa.gov.au/campaigns/rental-reforms （查证 2026-12-06）。游戏把「在本地有人认识你、能给你作保」抽象成声望等级的一个小加分。西澳的对应规定**未核实**（commerce.wa.gov.au 没有找到申请材料的官方页），按最保守口径实现：加分小（最多 +10%），不改任何法定流程（押金上限、预付上限照旧）。南澳不能问押金历史、搬家原因等，游戏也不看这些。
+- 现实对应（游戏抽象，不是法定加分项）：南澳 Form A1 申请表允许申请人交「适合入住」（suitability）类材料，每类最多 2 份，也可以主动多交 —— https://www.sa.gov.au/topics/housing/renting-and-letting/renting-privately/start-of-tenancy/Choosing-a-tenant 、https://www.cbs.sa.gov.au/campaigns/rental-reforms （查证 2026-12-06）。游戏把「在本地有人认识你、能给你作保」抽象成声望等级的一个小加分。西澳：Consumer Protection 说房东可以让申请人填标准申请表（Form 18），用申请表评估选谁，并且必须平等、公正对待所有申请人 —— https://www.consumerprotection.wa.gov.au/consumer-protection/rent-bidding-applications-and-option-fees （查证 2026-12-06）。该页没有提到个人推荐人；Form 18 表内各栏（PDF 无法提取文字）**未核实**。所以西澳没有「声望/本地人脉」这一法定加分项，按最保守口径实现：加分小（最多 +10%），不改任何法定流程（押金上限、预付上限照旧）。南澳不能问押金历史、搬家原因等，游戏也不看这些。
 
 ### 2.2 熟客折扣
 
@@ -40,6 +40,7 @@
 - `ExperienceDef` 加可选的 `minLevel`。现在只有两项：酒庄晚宴 Lv4、邦格尔邦格尔观光飞行 Lv5（待平衡）。
 - `experiencesAt()` 的 `blocked` 先看等级（`expLevelBlocked()`，写「位子先留给熟人：声望到 LvN「称号」才接待」），再看营业时间、风暴、钱。`doExperience()` 走同一个 `blocked`，所以服务端也挡。
 - 这是游戏设定，不对应现实规则（现实里这两项付钱就能订）。挑这两项的理由：价格高、在偏远或高端地点，放在中后期当目标不挡新手。没选与鲸鲨同游等出海项目，免得和风暴取消的规则叠在一起。
+- 收藏册里还没体验、等级又不够的项目后面标「（LvN 起）」（`expLevelTag()`），免得大老远开到库努纳拉才发现不接待。
 - 「做不了的下一步」（`ui/handoff.ts`）认这条原因，补一句「声望还差 N；成长页能看到各级的优待」。
 - 片区称号（集齐某片区所有体验）因此要等级够才能拿全：西南海岸要 Lv4，西北与金伯利要 Lv5。
 

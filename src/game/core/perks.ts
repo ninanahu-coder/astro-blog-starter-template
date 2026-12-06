@@ -53,6 +53,11 @@ export function expLevelBlocked(state: PlayerState, exp: ExperienceDef): string 
 	return `位子先留给熟人：声望到 Lv${need}「${levelInfo(need)?.title ?? ''}」才接待`;
 }
 
+/** 收藏册里给还没体验、等级又不够的项目标一句「（Lv4 起）」，免得大老远跑过去才发现不接待；够了或没门槛返回空串 */
+export function expLevelTag(state: PlayerState, exp: ExperienceDef): string {
+	return expLevelBlocked(state, exp) ? `（Lv${exp.minLevel} 起）` : '';
+}
+
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 /** 这一级的加成，写成给玩家看的几行（没有加成时返回空数组） */

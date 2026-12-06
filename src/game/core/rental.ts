@@ -53,7 +53,7 @@ export function applyOdds(o: OddsInput): number {
 	p += Math.min(ODDS.refMax, Math.max(0, o.refs) * ODDS.refEach);
 	p += Math.max(0, o.marks) * ODDS.markEach;
 	p += Math.max(0, o.applicants - ODDS.crowdFree) * ODDS.crowdEach;
-	p += Math.max(0, o.standing ?? 0);
+	p += Number.isFinite(o.standing) ? Math.max(0, o.standing!) : 0; // 坏值（NaN、缺省）按 0，免得成功率变成 NaN
 	return Math.min(ODDS.max, Math.max(ODDS.min, p));
 }
 
@@ -412,7 +412,7 @@ export function oddsFactors(o: OddsInput): { good: string[]; bad: string[] } {
 	if (o.cash >= o.rent * ODDS.savingsWeeks) good.push(`存款够 ${ODDS.savingsWeeks} 周房租`);
 	else bad.push(`存款不到 ${ODDS.savingsWeeks} 周房租`);
 	if (o.refs > 0) good.push(`${o.refs} 份好的退租记录`);
-	if ((o.standing ?? 0) > 0) good.push('在本地小有名气（声望等级）');
+	if (Number.isFinite(o.standing) && o.standing! > 0) good.push('在本地小有名气（声望等级）');
 	if (o.applicants > ODDS.crowdFree) bad.push(`${o.applicants} 组人在抢`);
 	return { good, bad };
 }
