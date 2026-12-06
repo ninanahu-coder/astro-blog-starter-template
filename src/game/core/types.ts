@@ -952,6 +952,8 @@ export interface PlayerState {
 	visa: VisaState; // 签证路线（第 43 批，docs/earth-game/visa.md）；非留学生出身 kind 为 'none'
 	/** 各清单职业分别累计的工作日；visa.exp 仍是全部清单职业的总数。 */
 	visaExp: Record<string, number>;
+	/** 打工度假签证（第二十六轮 U8，背包客）：见 WhmState、docs/earth-game/visa.md §3.11 */
+	whm: WhmState;
 	visaCourseEnd: number; // 第二十六轮 U2：签证课程绑定到学历课程时记下的结课日（= visa.course.end），没有签证课程为 −1。清洗时对不上（旧存档、旧代码开的新课程）就按已过时间折算课次迁移一次，见 visa-save.ts bindVisaCourse
 	/** 作息（第 43 批）：wake = 最近一次醒来的游戏时钟（分钟，≤ clock）；debt = 睡眠债（小时，0–24，一位小数）。见 docs/earth-game/time-sleep.md */
 	rest: { wake: number; debt: number };
@@ -1032,6 +1034,14 @@ export interface VisaState {
 	expAt: number; // 当前签证批下来时的 exp（191 看持 491 期间上了几天清单职业的班）
 	had: VisaKind[]; // 拿过的签证（第二次 485 之类只能一次）
 	warned: boolean; // 这张签证到期前提醒过没有
+}
+
+/** 打工度假签证的进度（第二十六轮 U8）。没拿过打工度假签证：year 0、days 0、last −1、end −1 */
+export interface WhmState {
+	year: number; // 最近一张打工度假签证是第几年（0–3）
+	days: number; // 这张打工度假签证期间做了几天指定工作（每个游戏日最多 1 天，0–999）
+	last: number; // 最近一次记指定工作的游戏日，−1 表示没记过（同一天上班加打零工只记一天）
+	end: number; // 这张打工度假签证的到期日（= 批下来时的 visa.until）；换成别的签证后为 −1。过期后还 ≥ 0，表示可以续签
 }
 
 export interface ActionResult {

@@ -63,14 +63,18 @@ test('地区类别：表里的地点都存在、邮编都在第二类范围；�
 	assert.equal(regionalCategory(make({ loc: 'broome' })), 3);
 });
 
-test('开局：留学生持学生签、在读本科，签证比课程晚到期；其他出身不走签证路线', () => {
+test('开局：留学生持学生签、在读本科，签证比课程晚到期；背包客持打工度假签证（第二十六轮 U8）；其他出身不走签证路线', () => {
 	const s = make();
 	assert.equal(s.visa.kind, 'student');
 	assert.equal(s.visa.course!.award, 'bachelor');
 	assert.equal(s.visa.course!.end, R.startCourseDays);
 	assert.equal(s.visa.until, R.startCourseDays + R.courseTailDays);
 	assert.equal(visaAge(s), R.startAge);
-	for (const o of ['backpacker', 'fifo', 'surfer']) {
+	const bp = createCharacter({ id: 'visa-bp', name: 'x', avatar: '🧑', origin: 'backpacker', region: 'wa', spawn: WA.spawn, seed: 1 });
+	assert.equal(bp.visa.kind, 'whm');
+	assert.equal(bp.whm.year, 1);
+	assert.ok(canWork(bp));
+	for (const o of ['fifo', 'surfer']) {
 		const c = createCharacter({ id: 'visa-other', name: 'x', avatar: '🧑', origin: o, region: 'wa', spawn: WA.spawn, seed: 1 });
 		assert.equal(c.visa.kind, 'none', o);
 		assert.equal(visaOptions(c, WA).length, 0);

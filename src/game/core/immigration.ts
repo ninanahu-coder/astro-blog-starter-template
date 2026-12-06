@@ -1,7 +1,7 @@
 // 签证路线（第 43 批）：学生签 500 → 毕业生签 485 → 技术移民 / 雇主担保 → PR。
 // 纯函数：查询函数只读；动作函数不改入参，返回新存档；settleVisa 原地修改 applyAction 新建的存档。
 // 单向依赖 engine.ts（engine 不引用本文件）。设计和现实出处见 docs/earth-game/visa.md。以官方为准、游戏简化。
-import { CATEGORY2_POSTCODES, OCCUPATIONS, POINTS, VISA_GIGS, VISA_KINDS, VISA_ROUTES, VISA_RULES, type OccupationDef, type VisaKind, type VisaRoute, type VisaRouteDef } from '../data/visas.ts';
+import { CATEGORY2_POSTCODES, OCCUPATIONS, POINTS, VISA_GIGS, VISA_KINDS, VISA_ROUTES, VISA_RULES, WHM_ACTIVITY_WORK, WHM_AREA_POSTCODES, WHM_CAREER_WORK, WHM_POSTCODES, WHM_RULES, WHM_WORK_AREAS, type OccupationDef, type VisaKind, type VisaRoute, type VisaRouteDef, type WhmArea, type WhmWork } from '../data/visas.ts';
 import { applyEffect, clone, collapsedResult, fail, getCareer, getLocation, log, roll } from './engine.ts';
 import { dayOf } from './time.ts';
 import { canWork, daysLeft, isTemporary, VISA_EXPIRED_MSG, visaCourse, visaKindNow } from './visa.ts';
@@ -30,6 +30,27 @@ export const years = (days: number) => Math.floor((days / R.daysPerYear) * 10) /
 export function regionalCategory(s: PlayerState, _region?: Region): 2 | 3 {
 	return Object.hasOwn(CATEGORY2_POSTCODES, s.loc) ? 2 : 3;
 }
+
+// ---------- 打工度假签证（第二十六轮 U8，visa.md §3.11） ----------
+/** 一个地点按邮编落在哪些指定工作地区（LIN 22/013 附表 1）；没有邮编的地点为空 */
+export function whmAreasAt(loc: string): WhmArea[] {
+	const pc = Object.hasOwn(WHM_POSTCODES, loc) ? WHM_POSTCODES[loc] : undefined;
+	if (pc === undefined) return [];
+	return (Object.keys(WHM_AREA_POSTCODES) as WhmArea[]).filter((a) => WHM_AREA_POSTCODES[a].some(([lo, hi]) => pc >= lo && pc <= hi));
+}
+
+/** 在 loc 做 work 这种工作算不算指定工作 */
+export const whmCounts = (work: WhmWork | undefined, loc: string) => !!work && whmAreasAt(loc).some((a) => WHM_WORK_AREAS[work].includes(a));
+
+const NO_WHM: PlayerState['whm'] = { year: 0, days: 0, last: -1, end: -1 };
+/** 打工度假进度（直接构造、没过 sanitizeState 的旧状态没有这个字段时按没拿过） */
+export const whmOf = (s: PlayerState): PlayerState['whm'] => s.whm ?? NO_WHM;
+
+/** 最近一张签证是打工度假签证（持有中，或者过期了还没换别的签证）：可以续签 */
+export const whmOpen = (s: PlayerState) => whmOf(s).year > 0 && whmOf(s).end >= 0;
+
+/** 续下一年要做满几天指定工作（year 是现在第几年；第三年以后不能再续，按最后一档显示） */
+export const whmNeed = (year: number) => WHM_RULES.need[Math.max(0, Math.min(year, WHM_RULES.need.length) - 1)];
 
 /** 某份工作在某个等级算不算「清单职业」经验；不算返回 undefined */
 export function occupationFor(career: string, level: number): OccupationDef | undefined {
@@ -101,6 +122,14 @@ export function routeUnmet(s: PlayerState, region: Region, id: VisaRoute): strin
 	const ielts = (min: number) => (v.ielts < min ? `雅思要 ${min} 分（现在 ${v.ielts || '未考'}）` : undefined);
 	const exp = (y: number, days = v.exp) => (days < y * R.daysPerYear ? `清单职业经验要 ${y} 年（现在 ${years(days)} 年）` : undefined);
 	switch (id) {
+		case 'whm': {
+			if (!whmOpen(s)) return '只有打工度假签证（或它刚过期）才能续签';
+			const y = whmOf(s).year;
+			if (y >= WHM_RULES.maxYears) return `打工度假签证最多 ${WHM_RULES.maxYears} 年`;
+			if (age > WHM_RULES.maxAge) return `年龄要在 ${WHM_RULES.maxAge} 岁以下`;
+			const need = whmNeed(y);
+			return whmOf(s).days < need ? `这张签证期间要在偏远地区做满 ${need} 天指定工作（现在 ${whmOf(s).days} 天）` : undefined;
+		}
 		case 'student':
 			return courseLeft(s) > 0 ? `现在的课程还没读完：${courseLeftText(s)}` : degreeOf(s) === 'none' ? '本科毕业后才能报硕士' : undefined;
 		case 'studentExt':
@@ -151,7 +180,8 @@ export function routeUnmet(s: PlayerState, region: Region, id: VisaRoute): strin
 export function visaOptions(s: PlayerState, region: Region): RouteOffer[] {
 	const now = visaKindNow(s);
 	if (now === 'none' || now === 'pr') return [];
-	return VISA_ROUTES.filter((r) => r.from.includes(now)).map((route) => {
+	// 打工度假续签只给拿过打工度假签证的人看（留学生签证过期时不列这一行）
+	return VISA_ROUTES.filter((r) => r.from.includes(now) && (r.id !== 'whm' || (s.whm?.year ?? 0) > 0)).map((route) => {
 		const blocked = routeUnmet(s, region, route.id) ?? (s.cash < route.fee ? `需要 $${route.fee}` : undefined);
 		const scored = route.id === 'skilled' || route.id === 'state' || route.id === 'regional' ? bestOccupation(s, route.id) : undefined;
 		const points = route.id === 'skilled' ? visaPoints(s, undefined, scored?.days ?? 0).total
@@ -184,6 +214,16 @@ export function routeChecklist(s: PlayerState, _region: Region, id: VisaRoute): 
 	const expItem = (y: number, days: number, what: string): CheckItem => ({ label: `${what}经验 ≥ ${y} 年`, ok: days >= y * R.daysPerYear, now: `现在 ${years(days)} 年`, hint: '做清单职业、到够级别后，每上一天班记一天' });
 	const ageItem = (max: number, inclusive: boolean): CheckItem => ({ label: inclusive ? `年龄 ≤ ${max} 岁` : `年龄 < ${max} 岁`, ok: inclusive ? age <= max : age < max, now: `现在 ${age} 岁` });
 	switch (id) {
+		case 'whm': {
+			const w = whmOf(s);
+			const need = whmNeed(w.year);
+			return [
+				{ label: '最近一张签证是打工度假签证', ok: whmOpen(s) },
+				{ label: `打工度假签证不满 ${WHM_RULES.maxYears} 年`, ok: w.year < WHM_RULES.maxYears, now: w.year ? `现在第 ${w.year} 年` : undefined },
+				ageItem(WHM_RULES.maxAge, true),
+				{ label: `这张签证期间做满 ${need} 天指定工作`, ok: w.days >= need, now: `现在 ${w.days} 天`, hint: '在偏远地区的农场、工地，或北部、偏僻地区的餐馆旅店上班' },
+			];
+		}
 		case 'student':
 			return [
 				{ label: '现在的课程读完', ok: courseLeft(s) === 0, now: courseLeft(s) > 0 ? courseLeftText(s) : undefined, hint: '去城市上课，每天最多一次' },
@@ -268,6 +308,7 @@ function grantedUntil(s: PlayerState, region: Region, id: VisaRoute, today: numb
 	switch (id) {
 		case 'student': return today + R.masterCourseDays + R.courseTailDays;
 		case 'studentExt': return extendedEnd(s, today) + R.courseTailDays;
+		case 'whm': return Math.max(today, s.visa.until) + d; // 签证还没到期就续：新的一年接在旧签证后面（游戏简化，不让早申请的人吃亏）
 		case 'graduate2': return Math.max(today, s.visa.until) + (regionalCategory(s, region) === 2 ? R.graduate2.cat2Years : R.graduate2.cat3Years) * d;
 		default: {
 			const years = getVisaKind(getRoute(id)!.to).years;
@@ -298,6 +339,9 @@ export function applyVisa(prev: PlayerState, region: Region, id: string): Action
 		: route.id === 'studentExt' && prev.visa.course ? { end: extendedEnd(prev, today), award: prev.visa.course.award } : null;
 	s.visaCourseEnd = v.course ? v.course.end : -1;
 	v.sponsor = route.id === 'sponsored' && s.job ? { career: s.job.career, days: 0 } : null;
+	// 第二十六轮 U8：续打工度假签证记下一年、指定工作天数从零算；换成别的签证后不能再续（end = −1）
+	const w0 = whmOf(prev);
+	s.whm = route.id === 'whm' ? { year: w0.year + 1, days: 0, last: w0.last, end: v.until } : w0.year ? { ...w0, end: -1 } : w0;
 	const kind = getVisaKind(route.to);
 	const msg = route.to === 'pr'
 		? `🎉 ${route.name}（${route.sub}）批下来了，你成为澳大利亚永久居民！`
@@ -351,10 +395,25 @@ export function visaWorkBlocked(s: PlayerState, a: { t: string; op?: string; id?
  * worked 为 false 表示这次动作途中晕倒、班没上完：不记经验和担保天数（workShift 在晕倒前就写了 workDay，光看 workDay 分不出来）；
  * 毕业、到期提醒、过期照常结算（晕倒住院会跨时间，可能正好跨过毕业日或到期日）。
  */
-export function settleVisa(before: PlayerState, after: PlayerState, worked = true): string {
+export function settleVisa(before: PlayerState, after: PlayerState, worked = true, a?: { t: string; id?: string }): string {
 	const v = after.visa;
 	if (v.kind === 'none' || v.kind === 'pr') return '';
 	const notes: string[] = [];
+	// 第二十六轮 U8：持打工度假签证时，在指定地区做了指定工作（职业上班、农场采摘之类的零工）记一天；同一天只记一次
+	if (worked && v.kind === 'whm' && before.visa.kind === 'whm') {
+		const shift = !!after.job && after.workDay > before.workDay ? WHM_CAREER_WORK[after.job.career] : undefined;
+		const gig = a?.t === 'activity' && a.id && after.clock > before.clock ? WHM_ACTIVITY_WORK[a.id] : undefined;
+		const day = dayOf(before.clock);
+		const w = whmOf(after);
+		if ((whmCounts(shift, before.loc) || whmCounts(gig, before.loc)) && w.last !== day && w.year > 0) {
+			after.whm = { ...w, days: Math.min(999, w.days + 1), last: day };
+			const need = whmNeed(w.year);
+			if (w.year < WHM_RULES.maxYears && after.whm.days === need) {
+				notes.push(`🎒 指定工作满 ${need} 天，可以续签打工度假签证了`);
+				log(after, `打工度假签证的指定工作做满 ${need} 天了，可以在「我」页申请续签第 ${w.year + 1} 年。`);
+			}
+		}
+	}
 	if (worked && after.job && after.workDay > before.workDay) {
 		const o = occupationFor(after.job.career, after.job.level);
 		if (o) {

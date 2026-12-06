@@ -7,7 +7,7 @@ import type { PlayerState, ProgramDef } from './types.ts';
 // ---------- 签证状态（签证路线，第 43 批，合并 main 时从 core/immigration.ts 挪过来：engine 的上班、零工判断也要用） ----------
 type VisaKindLike = NonNullable<PlayerState['visa']>['kind'];
 /** 会到期的临时签证 */
-export const isTemporary = (k: VisaKindLike) => k === 'student' || k === 'graduate' || k === 'graduate2' || k === 'sponsored' || k === 'regional';
+export const isTemporary = (k: VisaKindLike) => k === 'whm' || k === 'student' || k === 'graduate' || k === 'graduate2' || k === 'sponsored' || k === 'regional';
 
 /** 还剩几天到期（到期日当天算 0）；不会到期、或老存档没有签证记录时返回 null */
 export function daysLeft(s: PlayerState): number | null {

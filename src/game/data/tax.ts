@@ -68,11 +68,12 @@ export const MEDICARE = { rate: 0.02, lower: 28011, upper: 35013, phaseIn: 0.1 }
 export const NO_TFN_RATE: Record<Residency, number> = { resident: 0.47, whm: 0.45, foreign: 0.45 };
 
 /**
- * 出身 → 税务身份（游戏简化：出身决定，开局后不变）。
+ * 出身 → 税务身份（游戏简化）。第二十六轮 U8 起居民身份先看签证：持打工度假签证按 WHM、持别的签证或永居按居民，
+ * 没有签证记录或签证过期时才按这张表（core/tax.ts 的 taxStatusOf）。
  * - 留学生：ATO 规定在澳读超过 6 个月课程的海外学生一般是税务居民；多数留学生不享受 Medicare，可申请免 Medicare 税。
  *   来源：ATO「Studying in Australia」https://www.ato.gov.au/individuals-and-families/coming-to-australia-or-going-overseas/coming-to-australia/studying-in-australia
  *   与「Work out your residency status for tax purposes」https://www.ato.gov.au/calculators-and-tools/tax-return-work-out-your-tax-residency
- * - 背包客：按打工度假签证算（WHM 税率，不交 Medicare 税）。
+ * - 背包客：持打工度假签证（462，第二十六轮 U8 起真的发这张签证），WHM 税率，不交 Medicare 税。
  * - 矿区轮班工、冲浪手：澳洲本地税务居民。
  * 没列出的出身按税务居民处理。
  */

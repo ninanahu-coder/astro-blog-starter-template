@@ -210,7 +210,8 @@ test('U9：持临时签证的人在副业与生意卡片、开店确认、签证
 	const card = bizCard(s, WA, esc);
 	assert.ok(card.includes(selfEmployHtml(s, esc)), '副业卡片里有（单独一行，不只在开店确认框里）');
 	assert.ok(card.includes(`data-biz="open"`) ? card.split(esc(SELF_EMPLOY_NOTE)).length > 2 : true, '开店确认框里也有');
-	assert.equal(selfEmployHtml(make({}, {}, 'backpacker'), esc), '', '本地人（不走签证）不显示');
+	assert.equal(selfEmployHtml(make({}, {}, 'fifo'), esc), '', '本地人（不走签证）不显示');
+	assert.ok(selfEmployHtml(make({}, {}, 'backpacker'), esc), '背包客持打工度假签证（第二十六轮 U8）也显示');
 	assert.equal(selfEmployHtml(make({}, { kind: 'pr', until: -1 }), esc), '', '永居不显示');
 	assert.ok(selfEmployHtml(make({ clock: at(10, 500) }), esc), '过期也显示');
 	assert.ok(visaCardHtml(s, WA, esc).includes(esc(SELF_EMPLOY_NOTE)), '签证卡上有');

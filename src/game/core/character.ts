@@ -5,7 +5,7 @@ import { cleanCooking, newCooking } from './cooking-save.ts';
 import { MIGRATIONS, migrateSave, SAVE_VERSION } from './save.ts';
 import { cleanBiz, emptyBiz } from './business-save.ts';
 import { cleanTally, newTally } from './tally.ts';
-import { bindVisaCourse, cleanVisa, cleanVisaExp, newVisa } from './visa-save.ts';
+import { bindVisaCourse, bindWhm, cleanVisa, cleanVisaExp, newVisa, newWhm, noWhm } from './visa-save.ts';
 import { NEED_KEYS, SKILL_KEYS } from './types.ts';
 import type { HobbyState, Home, Job, OwnedProperty, Needs, Pet, PlayerState, Relation, Skills, Vehicle } from './types.ts';
 import { getPetKind, PET } from '../data/pets.ts';
@@ -242,6 +242,7 @@ export function createCharacter(opts: {
 		illness: null,
 		visa: newVisa(origin.id, Math.floor(START_CLOCK / 1440)),
 		visaExp: {},
+		whm: newWhm(newVisa(origin.id, Math.floor(START_CLOCK / 1440))), // 背包客开局持打工度假签证第一年（第二十六轮 U8）
 		visaCourseEnd: newVisa(origin.id, Math.floor(START_CLOCK / 1440)).course?.end ?? -1, // 新角色的签证课程一开始就绑定好（第二十六轮 U2）
 		rest: { wake: START_CLOCK - 60, debt: 0 }, // 第 1 天 07:00 醒来
 		journal: [{ t: START_CLOCK, text: `以「${origin.name}」的身份开始了新生活。` }],
@@ -416,6 +417,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		illness: cleanIllness(r.illness, num(r.clock, 0, CAPS.clock, START_CLOCK)),
 		visa,
 		visaExp: cleanVisaExp(r.visaExp, visa, knownCareers),
+		whm: noWhm(), // 下面 bindWhm 清洗并迁移（第二十六轮 U8）
 		visaCourseEnd: -1, // 下面 bindVisaCourse 按 visa.course 重算（第二十六轮 U2）
 		...cleanEstate(r, knownLocs),
 		deeds: cleanDeeds(r.deeds, r.properties),
@@ -621,6 +623,8 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 			};
 	}
 	// 签证课程绑定学历课程（第二十六轮 U2）：旧存档按已过时间折算课次迁移一次；要在寄存和成长单之前，补记的学历才算得上
+	// 打工度假签证（第二十六轮 U8）：背包客老存档迁移成持第一年，剩余期限按已过的天数折算、至少留 WHM_RULES.migrateMinDays 天
+	Object.assign(out, bindWhm(r.whm, out, today));
 	Object.assign(out, bindVisaCourse(r.visaCourseEnd, out, today));
 	// 被数据表筛掉的成就、打卡、物品、工作等 id 寄存起来，不丢（core/held.ts）
 	out.held = stash(r, out, (id) => knownCareers.has(id));

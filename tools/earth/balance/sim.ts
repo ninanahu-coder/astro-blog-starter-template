@@ -62,9 +62,9 @@ import { buyBlocked, newPrice, swapBoard } from '../../../src/game/core/secondha
 import { clubSessionBlocked, formOf, getClub, racesSoon } from '../../../src/game/core/sports.ts';
 import { lbEntry, type LbEntry, type LbStatKey } from '../../../src/game/core/leaderboard.ts';
 import { LB_ANOMALY } from '../../../src/game/data/leaderboard.ts';
-import { canWork, ieltsAt, visaKindNow, visaOptions } from '../../../src/game/core/immigration.ts';
+import { canWork, ieltsAt, visaKindNow, visaOptions, whmCounts, whmNeed, whmOf, whmOpen } from '../../../src/game/core/immigration.ts';
 import { programFee, visaCourse } from '../../../src/game/core/visa.ts';
-import { VISA_ROUTES, VISA_RULES } from '../../../src/game/data/visas.ts';
+import { VISA_ROUTES, VISA_RULES, WHM_ACTIVITY_WORK, WHM_CAREER_WORK, WHM_RULES } from '../../../src/game/data/visas.ts';
 import { birdingAt, gardenStatus, songsKnown, timesToday } from '../../../src/game/core/hobbies.ts';
 import { BIRDS, CRAFTS, INSTRUMENT, PHOTO_WORK, PLANTS, SONGS } from '../../../src/game/data/hobbies.ts';
 import { FISH } from '../../../src/game/data/fish.ts';
@@ -1386,9 +1386,9 @@ function shopForDish(b: Bot): boolean {
  * 毕业生签证只差雅思时在城市里考雅思，钱留够申请费 + $300。
  */
 // v111 起没有职业在 189 清单上，'skilled' 目前空转；留着是为了以后加了在列职业时机器人会自动走 189
-const VISA_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'graduate2', 'graduate', 'studentExt', 'student'];
+const VISA_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'whm', 'graduate2', 'graduate', 'studentExt', 'student'];
 /** --visa 使用最快拿 PR 的顺序：直接 PR 优先；同样满足 1 年经验时，482→186 比 491→191 少 60 个担保工作日且少 $350。 */
-const VISA_FOCUS_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'sponsored', 'regional', 'graduate2', 'graduate', 'studentExt', 'student'];
+const VISA_FOCUS_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'sponsored', 'regional', 'whm', 'graduate2', 'graduate', 'studentExt', 'student'];
 function stepVisa(b: Bot): boolean {
 	const s = b.s;
 	const now = visaKindNow(s);
@@ -1403,6 +1403,17 @@ function stepVisa(b: Bot): boolean {
 		const o = opts.find((x) => x.route.id === id && !x.blocked);
 		if (o && tryAct(b, { t: 'visa', op: 'apply', route: id })) return true;
 	}
+	// 第二十六轮 U8：持打工度假签证、指定工作天数还不够续签时，在当地能做指定零工（农场采摘、偏僻地区咖啡店）就做一次，每天最多一次；
+	// 不专门搬去偏远地区（机器人只在自己本来在的地方顺手做），这样能看出「留在城市的背包客一年后会断签」
+	// 本职就算指定工作（偏远地区的农场工等）不另做；本职不算的，先上班、下班后还有精力再做，离到期近了（剩下的天数不到还差天数的两倍 + 5）才不等上班
+	const w = whmOf(s);
+	const today = dayOf(s.clock);
+	const jobCounts = !!s.job && whmCounts(WHM_CAREER_WORK[s.job.career], s.job.loc);
+	const urgentWhm = s.visa.until - today <= (whmNeed(w.year) - w.days) * 2 + 5;
+	if (now === 'whm' && whmOpen(s) && !jobCounts && ((!s.job && !b.plan.job) || s.workDay === today || urgentWhm) && w.year < WHM_RULES.maxYears && w.days < whmNeed(w.year) && w.last !== today && s.needs.energy > 50 && s.needs.hunger > 40) {
+		const gig = activitiesAt(s, regionOf(b)).find((o) => !o.blocked && whmCounts(WHM_ACTIVITY_WORK[o.act.id], s.loc));
+		if (gig && tryAct(b, { t: 'activity', id: gig.act.id })) return true;
+	}
 	// 第二十六轮 U2：签证课程要上满课次才毕业。人在开课的城市、课没上完、精力够就上一次（学费申请签证时交过）
 	const vc = visaCourse(s);
 	if (vc && vc.left > 0 && s.needs.energy > 40) {
@@ -1410,7 +1421,9 @@ function stepVisa(b: Bot): boolean {
 		if (offer && !offer.blocked && tryAct(b, { t: 'study', id: vc.program.id })) return true;
 	}
 	const grad = opts.find((x) => x.route.id === 'graduate');
-	const wantIelts = s.visa.ielts < VISA_RULES.graduate.minIelts && (grad?.blocked?.includes('雅思') || (s.visa.course && s.visa.course.end - dayOf(s.clock) < 30));
+	// 第二十六轮 U8：背包客开局雅思 4.5，482 要 5 分：在城市里顺路考（不专门跑去城市）
+	const sponsorIelts = now === 'whm' && !!opts.find((x) => x.route.id === 'sponsored')?.blocked?.includes('雅思');
+	const wantIelts = sponsorIelts || (s.visa.ielts < VISA_RULES.graduate.minIelts && (grad?.blocked?.includes('雅思') || (s.visa.course && s.visa.course.end - dayOf(s.clock) < 30)));
 	const t = wantIelts ? ieltsAt(s, regionOf(b)) : null;
 	if (t && !t.blocked && s.cash > t.fee + (VISA_ROUTES.find((r) => r.id === 'graduate')?.fee ?? 0) + 300 && s.needs.energy > 40 && tryAct(b, { t: 'visa', op: 'ielts' })) {
 		b.stats.ielts++;
