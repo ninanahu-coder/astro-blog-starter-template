@@ -14,6 +14,8 @@ export type FoodWay =
 	| { kind: 'wait'; act: Activity; opens: number };
 
 const hungerOf = (fx: { needs?: { hunger?: number } } | undefined) => fx?.needs?.hunger ?? 0;
+/** 包里的、商店的东西至少补这么多饱食才算「吃的」：饮用水（+4）、电解质冲剂（+3）是喝的，不拿来当饭（第二十六轮复核） */
+export const MIN_SNACK_HUNGER = 10;
 
 /** 现在就能做的、能补饱食的活动，补得最多的在前 */
 export function foodActsNow(state: PlayerState, region: Region): Activity[] {
@@ -30,11 +32,11 @@ export function foodNow(state: PlayerState, region: Region): FoodWay | null {
 	if (act) return { kind: 'activity', act };
 	const have = Object.keys(state.inventory)
 		.map((id) => getItem(id))
-		.filter((it): it is ItemDef => !!it && hungerOf(it.use) > 0 && (state.inventory[it.id] ?? 0) > 0)
+		.filter((it): it is ItemDef => !!it && hungerOf(it.use) >= MIN_SNACK_HUNGER && (state.inventory[it.id] ?? 0) > 0)
 		.sort((a, b) => hungerOf(b.use) - hungerOf(a.use))[0];
 	if (have) return { kind: 'use', item: have };
 	const buy = shopAt(state, region)
-		.filter((e) => !e.blocked && hungerOf(e.item.use) > 0)
+		.filter((e) => !e.blocked && hungerOf(e.item.use) >= MIN_SNACK_HUNGER)
 		.sort((a, b) => hungerOf(b.item.use) / b.price - hungerOf(a.item.use) / a.price)[0];
 	if (buy) return { kind: 'buy', item: buy.item, price: buy.price };
 	// 有吃饭的地方，只是时段不对：报最近的开门时间

@@ -1665,6 +1665,8 @@ function step(b: Bot) {
 		if (s.inventory.snack && tryAct(b, { t: 'use', item: 'snack' })) return;
 		if (s.inventory.water && tryAct(b, { t: 'use', item: 'water' })) return;
 		if (act(b, 'forage')) return;
+		// 第二十六轮 U13 复核：矿区、岛上没有慈善餐也不能野外找吃的，身无分文时捡空瓶凑够买能量棒的钱（不然会在卡尔古利一直歇着饿晕）
+		if (s.cash < 18 && act(b, 'recycle')) return;
 	}
 	// 夜里精力不满才睡（刚睡醒的半夜不会再睡一觉，否则会睡过上班时间）
 	const night = (h >= 22 || h < 5) && s.needs.energy < 70;

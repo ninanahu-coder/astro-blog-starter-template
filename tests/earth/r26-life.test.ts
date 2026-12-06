@@ -169,6 +169,14 @@ test('U13 不卡死：每个地点、每个钟点，身上有 $50 都能马上�
 	assert.ok(activitiesAt(broke, WA).some((x) => x.act.id === 'recycle' && !x.blocked));
 });
 
+test('U13 复核：夜里饭馆关门时不把饮用水、电解质冲剂当饭推荐', () => {
+	const late = make({ clock: at(23, 10), cash: 50, inventory: { water: 3, electrolyte: 2 } });
+	const way = foodNow(late, WA);
+	assert.equal(way?.kind, 'buy', '包里只有喝的：去便利店买能量棒');
+	assert.equal(way?.kind === 'buy' && way.item.id, 'snack');
+	assert.equal(foodNow({ ...late, cash: 0 }, WA)?.kind, 'wait', '没钱又只有水：等饭馆开门，不推荐喝水充饥');
+});
+
 test('U13 不卡死：在每个地点从晚上 10 点起只靠就地的吃饭和过夜办法过三天，不会饿晕', () => {
 	for (const loc of WORLD.locations) {
 		let s = make({ loc: loc.id, cash: 300, inventory: {}, clock: at(22, 10), needs: { hunger: 40, energy: 40, hygiene: 60, fun: 60, social: 60 } });
