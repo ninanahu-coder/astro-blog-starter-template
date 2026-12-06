@@ -14,6 +14,7 @@ import { BANK } from '../../src/game/data/credit.ts';
 import { HOMES } from '../../src/game/data/housing.ts';
 import { RENTAL } from '../../src/game/data/rental.ts';
 import { WA, WORLD } from '../../src/game/data/wa.ts';
+import { awayPreview } from '../../src/game/core/trips.ts';
 
 const at = (hour: number, day = 0) => day * 1440 + hour * 60;
 const locs = new Set(WORLD.locations.map((l) => l.id));
@@ -284,4 +285,34 @@ test('U6：旧存档没有 dmg：从 wear 里减掉住了几周的正常损耗�
 	assert.equal(cleanRental({ ...s.rental, lease: { ...lease, dmg: 7 } }, h, 70, locs).lease!.dmg, 7);
 	const c = cleanRental({ ...s.rental, lease }, h, 70, locs);
 	assert.deepEqual(cleanRental(c, h, 70, locs), c, '幂等');
+});
+
+// ---------- 对抗审查补的用例 ----------
+test('U5 复核：欠着租搬走不记推荐人；出行预估算上欠租；没欠租住满照常记推荐人', () => {
+	const s = { ...housed(), cash: 0 };
+	const w1 = sleepTo(s, 7).state; // 欠 $120
+	const day15 = { ...w1, clock: at(9, RENTAL.cleanDays + 1), cash: 0 };
+	const owing = leaveHome(day15);
+	assert.ok(owing.ok, owing.msg);
+	assert.equal(owing.state.rental.refs, 0, '欠租走人不算干净退房');
+	const clean = structuredClone(day15);
+	Reflect.deleteProperty(clean.rental.lease!, 'arrears');
+	const ok = leaveHome(clean);
+	assert.ok(ok.ok, ok.msg);
+	assert.equal(ok.state.rental.refs, 1, '没欠租照常记一条');
+	// 出行预估：第一次结算要连欠租一起交
+	const a = awayPreview(w1, 8, 0), b = awayPreview({ ...clean, clock: w1.clock }, 8, 0);
+	assert.ok(a.settlements >= 1);
+	assert.equal(a.weeklyDue - b.weeklyDue, 120);
+	const none = awayPreview({ ...w1, nextWeek: 1000 }, 3, 0);
+	assert.equal(none.settlements, 0);
+	assert.equal(none.weeklyDue, 0, '离开期间没有结算就不算欠租');
+});
+
+test('U6 复核：旧存档 dmg 估算按住过的周数向上取整（偏向玩家）', () => {
+	const s = housed();
+	const lease = { ...s.rental.lease!, start: 0, wear: 25 };
+	Reflect.deleteProperty(lease, 'dmg');
+	// 第 64 天：已过 9 个整周加 1 天，可能已经结算过 10 次，按 10 周正常损耗减
+	assert.equal(cleanRental({ ...s.rental, lease }, { type: 'room', loc: 'perth' }, 64, locs).lease!.dmg, 25 - 10 * RENTAL.wearWeek);
 });

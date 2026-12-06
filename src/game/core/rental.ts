@@ -235,7 +235,8 @@ export function endLease(state: PlayerState, day: number, bondLeft: number, evic
 		r.marks = Math.min(RENTAL.recordMax, r.marks + 1);
 		r.markDays = [...r.markDays, day].slice(-RENTAL.recordMax); // U5：记下日子，过了 RENTAL.markDays 天不再影响申请
 	}
-	else if (day - l.start >= RENTAL.cleanDays) r.refs = Math.min(RENTAL.recordMax, r.refs + 1);
+	// U5 复核：欠着房租搬走不算干净退房，不记推荐人（以前欠租走人反而能攒好记录）
+	else if (!(l.arrears?.owe ?? 0) && day - l.start >= RENTAL.cleanDays) r.refs = Math.min(RENTAL.recordMax, r.refs + 1);
 	const c = damageClaim(l, bondLeft);
 	if (c.amount > 0) {
 		if (r.claim) notes.push(`上一笔 $${r.claim.amount} 押金扣款没处理，按接受算。`);
@@ -329,13 +330,13 @@ function cleanLease(raw: unknown, home: { type: string; loc: string; owned?: str
 	const name = own(f, 'name');
 	const since = int(own(f, 'since'), 0, today, -1);
 	const report = own(raw, 'report');
-	const ahead = start > lastDue ? int(own(raw, 'paidAhead'), 0, rent * 2, 0) : 0;
+	const ahead = start > lastDue ? int(own(raw, 'paidAhead'), 0, rent * 2, 0) : 0; // 只在签约后第一个结算日前有效：签约之后还没结算过（lastDue 是上一个结算日）
 	const wear = int(own(raw, 'wear'), 0, 100, 0);
 	// U6：旧存档没有 dmg：wear 里每住一周有 RENTAL.wearWeek 是正常损耗，减掉剩下的算不报修造成的（估算，偏向玩家）
-	const dmg = int(own(raw, 'dmg'), 0, 100, Math.max(0, wear - Math.floor((today - start) / 7) * RENTAL.wearWeek));
+	const dmg = int(own(raw, 'dmg'), 0, 100, Math.max(0, wear - Math.ceil((today - start) / 7) * RENTAL.wearWeek));
 	const ar = own(raw, 'arrears');
 	const owe = int(own(ar, 'owe'), 0, rent * (RENTAL.arrearsGrace + 1), 0);
-	const missed = int(own(ar, 'missed'), 1, RENTAL.arrearsGrace, RENTAL.arrearsGrace); // 只在签约后第一个结算日前有效：签约之后还没结算过（lastDue 是上一个结算日）
+	const missed = int(own(ar, 'missed'), 1, RENTAL.arrearsGrace, RENTAL.arrearsGrace); // 缺次数按宽限已用完（最保守；只有坏存档会缺）
 	return {
 		home: def.id, loc: home.loc, start, end: endRaw > start ? endRaw : 0, rent, lastRise,
 		rise: at >= 0 && to > rent ? { at, to } : null, // 不涨的通知没有意义，作废
