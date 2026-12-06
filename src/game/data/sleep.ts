@@ -41,8 +41,9 @@ export const BED = {
 	vehicle: 0.85, // 露营车 / 房车
 	motel: 0.95,
 	camp: 0.8, // 帐篷：露营另有「星空下醒来」的心情，不重复奖励
+	shelter: 0.78, // 救助中心大通铺（第二十六轮 U13），待平衡（交 Codex）：比帐篷略差，城里另有噪音
 } as const;
-export type BedKind = 'home' | 'vehicle' | 'motel' | 'camp';
+export type BedKind = 'home' | 'vehicle' | 'motel' | 'camp' | 'shelter';
 
 /** 地点类型的夜间噪音，从质量里扣【新，待平衡】。城市夜生活和车流最吵，矿区有 24 小时作业，野外安静 */
 export const NOISE: Partial<Record<LocationKind, number>> = {

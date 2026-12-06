@@ -460,12 +460,15 @@
 - **U12「找人聊聊」**（D27）
   - A（推荐）：加每天一次冷却，没有熟人时只缓解压力。
   - B：保持现设计，只调数值。
+  - 已按 A 实现（分支 claude/earth-u12-life）：存档新字段 talkDay 记每天一次；熟人 = 好感 ≥30 的 NPC 或关系 ≥30 的室友，有熟人给 talked-it-out，没有给 vented（只缓解压力）；心情卡按钮写明每天一次和效果。详见 mood.md §6。
 - **U13 吃饭和露营的地点限制**（D30）
   - A（推荐）：「吃顿饭」限城镇和营业时段，偏远地方另设更贵的公路餐馆；露营限 park、outback、coast。
   - B：保持任意地点。
+  - 已按 A 实现（分支 claude/earth-u12-life）：eat 限城镇类地点 6–22 点；park、outback 新增 eat-roadhouse（$28）；露营限 park、outback、coast，城里新增免费的「救助中心过夜」兜底；core/food.ts 的 foodNow() 给下一步和模拟机器人找夜里的替代；测试遍历所有地点和钟点确认吃得上饭。详见 cooking.md、time-sleep.md 末节。
 - **U14 宠物照顾**（D34）
   - A（推荐）：保持不惩罚、不死亡，陪玩效果随好感和是否喂食缩放，高好感给独居的人减孤独。
   - B：保持纯心情来源。
+  - 已按 A 实现（分支 claude/earth-u12-life）：陪玩倍率 0.5–1 按好感、没喂 ×0.6 且不给心情；好感 ≥60 且独居时孤单分数 −0.15；pet-cuddle 改为只缓解压力。详见 pets-wildlife.md §2.3。
 
 ---
 

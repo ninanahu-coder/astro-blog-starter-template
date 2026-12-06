@@ -90,11 +90,11 @@ test('租房：首周租金、按周扣租、付不起被收回', () => {
 	assert.equal(r.state.cash, 880 - 240, '首周 $120 + 押金 2 周 $240（第 26 批；第十一轮合租 $120）');
 	assert.equal(r.state.nextWeek, 7);
 	// 第 8 天睡一觉：自动扣第二周
-	const later = performActivity({ ...r.state, clock: at(20, 6) }, WA, 'sleep-camp').state;
+	const later = performActivity({ ...r.state, clock: at(20, 6) }, WA, 'sleep-shelter').state;
 	assert.equal(later.nextWeek, 14);
 	assert.equal(later.cash, 640 - 120 - 25, '房租 + 轿车保险');
 	// 没钱：被收回
-	const broke = performActivity({ ...r.state, cash: 10, clock: at(20, 6) }, WA, 'sleep-camp').state;
+	const broke = performActivity({ ...r.state, cash: 10, clock: at(20, 6) }, WA, 'sleep-shelter').state;
 	assert.equal(broke.home, null);
 	assert.ok(broke.journal.some((j) => j.text.includes('收回')));
 });

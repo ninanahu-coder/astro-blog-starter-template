@@ -188,7 +188,7 @@ test('租客报修：现金不够先从高息储蓄取，不能靠把现金存�
 			needs: { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 },
 			properties: [{ id: flat.id, loan: 0, rented: true, missed: 0 }],
 		});
-		const r = applyAction(s, WA, { t: 'activity', id: 'sleep-camp' });
+		const r = applyAction(s, WA, { t: 'activity', id: 'sleep-shelter' });
 		assert.ok(r.ok, r.msg);
 		const line = r.state.journal.map((j) => j.text).find((x) => x.includes('租客报修'));
 		return { s, state: r.state, line, cost: line ? Number(/花了 \$(\d+)/.exec(line)![1]) : 0 };

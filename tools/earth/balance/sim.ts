@@ -45,6 +45,7 @@ import { choreDone, dutyFor, flatChoiceBlocked, getFlatEvent } from '../../../sr
 import { choreBlocked } from '../../../src/game/core/flat-actions.ts';
 import { currentIllness, illnessBlock, loadOfEffect } from '../../../src/game/core/health.ts';
 import { debtNow } from '../../../src/game/core/sleep.ts';
+import { foodNow } from '../../../src/game/core/food.ts';
 import { workStopped } from '../../../src/game/core/disasters.ts';
 import { GOOD_BONUS } from '../../../src/game/data/careers.ts';
 import { SKILL_KEYS } from '../../../src/game/core/types.ts';
@@ -1113,7 +1114,19 @@ function careStep(b: Bot): boolean {
 }
 
 const can = (b: Bot, id: string) => activitiesAt(b.s, regionOf(b)).some((x) => x.act.id === id && !x.blocked);
-const act = (b: Bot, id: string) => can(b, id) && tryAct(b, { t: 'activity', id });
+/**
+ * 第二十六轮 U13：「吃顿饭」只在城镇类地点的营业时段，露营只在国家公园、内陆、海岸。机器人的策略里写的「吃饭」「露营」按这里换成当地可行的替代：
+ * 吃饭 → 公路餐馆 → 饭馆关门时先吃包里的、再去商店买能量棒马上吃（foodNow）；露营 → 城里去救助中心过夜。
+ */
+const ACT_FALLBACK: Record<string, string[]> = { eat: ['eat', 'eat-roadhouse'], 'sleep-camp': ['sleep-camp', 'sleep-shelter'] };
+function act(b: Bot, id: string): boolean {
+	if ((ACT_FALLBACK[id] ?? [id]).some((x) => can(b, x) && tryAct(b, { t: 'activity', id: x }))) return true;
+	if (id !== 'eat') return false;
+	const food = foodNow(b.s, regionOf(b));
+	if (food?.kind === 'use') return tryAct(b, { t: 'use', item: food.item.id });
+	if (food?.kind !== 'buy') return false;
+	return tryAct(b, { t: 'buy', item: food.item.id }) && tryAct(b, { t: 'use', item: food.item.id });
+}
 
 /** 从 from 到 dest 按路线跳数最少的下一站（广度优先；没有路返回 undefined） */
 function nextHop(region: Region, from: string, dest: string): string | undefined {

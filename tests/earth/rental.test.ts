@@ -151,7 +151,7 @@ test('签约：周期租约没有到期日；房租按租约扣（涨租后不�
 	assert.ok(l.prior >= 0 && l.prior <= RENTAL.priorMax);
 	const raised = structuredClone(s);
 	raised.rental.lease!.rent = 200;
-	const after = applyAction({ ...raised, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const after = applyAction({ ...raised, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.ok(after.journal.some((j) => j.text.includes('房租 $200')), '按租约房租扣');
 	assert.equal(housed({ vehicle: 'campervan' }, 'room').rental.lease !== null, true);
 	const camp = WA.locations.find((l) => homesAt(make({ loc: l.id }), WA).some((o) => o.home.id === 'campground'))!.id;
@@ -358,13 +358,13 @@ test('退租记录：住满 14 天干净退房记一条推荐人；被收房记�
 	assert.equal(leaveHome(s).state.rental.refs, 0, '住不满 14 天不算');
 	const long = { ...s, clock: at(9, RENTAL.cleanDays), nextWeek: RENTAL.cleanDays + 7 };
 	assert.equal(leaveHome(long).state.rental.refs, 1);
-	const broke = applyAction({ ...s, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const broke = applyAction({ ...s, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(broke.home, null);
 	assert.equal(broke.rental.marks, 1);
 	assert.equal(broke.rental.refs, 0);
 	// 固定期内被收房：只扣欠租，不另收违约金
 	const fixed = housed({}, 'flat', 'fixed');
-	const evicted = applyAction({ ...fixed, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const evicted = applyAction({ ...fixed, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(evicted.home, null);
 	assert.equal(evicted.cash, 10 + 640 - 320 - 25, '押金抵一周房租后退回 $320；留学生的二手车照扣保险 $25');
 	const capped = { ...long, rental: { ...long.rental, refs: RENTAL.recordMax } };
@@ -484,7 +484,7 @@ test('一路走完：看房 → 申请 → 交报告 → 坏东西报修 → 涨
 	let notices = 0;
 	for (let d = 0; d < 600 && s.home; d++) {
 		s = { ...s, cash: 20000, needs: { ...s.needs, hunger: 100, energy: 100, hygiene: 100, fun: 100, social: 100 }, health: 100 };
-		const camp = applyAction(s, WA, { t: 'activity', id: 'sleep-camp' });
+		const camp = applyAction(s, WA, { t: 'activity', id: 'sleep-shelter' });
 		// 合并 main 后：热浪等灾害预警会关掉露营（core/disasters.ts），那天改回家睡，时间照样往前走
 		s = camp.ok ? camp.state : applyAction(s, WA, { t: 'home', op: 'sleep' }).state;
 		if (s.pending) s = applyAction(s, WA, { t: 'event', choice: 0 }).state;

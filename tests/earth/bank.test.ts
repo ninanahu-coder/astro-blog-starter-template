@@ -46,7 +46,7 @@ const hooks = (day: number, over: Partial<SettleHooks> = {}): SettleHooks & { lo
 	return { day, log: (t) => logs.push(t), repossess: () => 0, before: [], after: [], propName: () => '房', logs, ...over };
 };
 /** 走到第 day 天晚上（中途的周结算都会执行） */
-const passTo = (s: PlayerState, day: number) => applyAction({ ...s, clock: at(20, day) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+const passTo = (s: PlayerState, day: number) => applyAction({ ...s, clock: at(20, day) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 
 // ---------- 数据 ----------
 test('数据：分档从高到低、最后一档是 0；利率顺序 车贷 < 个人贷款 < 信用卡；风险提示三条', () => {

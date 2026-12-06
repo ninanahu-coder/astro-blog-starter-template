@@ -67,6 +67,19 @@ export const PET = {
 	vetEvery: 112,
 	/** 体检过期时陪伴涨的好感度减半 */
 	overdueBondMult: 0.5,
+	/**
+	 * 陪玩效果随好感度和今天喂没喂缩放（第二十六轮 U14，loop-audit-r26.md D34）。全部待平衡（交 Codex）：
+	 * 娱乐、社交的加成 × (playFloor + (1 − playFloor) × 好感 / 100)，好感 0 拿一半、100 拿满；
+	 * 今天还没喂再 × unfedPlay，而且不给「陪宠物玩了一会儿」的心情（它饿着，玩得不起劲）。不扣任何东西，宠物也不会因此离开
+	 */
+	playFloor: 0.5,
+	unfedPlay: 0.6,
+	/**
+	 * 陪伴（第二十六轮 U14）：好感 ≥ companyBond、宠物在身边（没寄养）、自己一个人住（有住处、没有室友）时，
+	 * 孤单分数减 companyRelief（和一位朋友的 MIND.friendRelief 一样大）。待平衡（交 Codex）
+	 */
+	companyBond: 60,
+	companyRelief: 0.15,
 	/** 遛狗 */
 	walk: { minutes: 45, needs: { fun: 10, social: 8, energy: -6 }, skills: { stamina: 0.6 }, moodlet: 'dog-walk' } as Effect,
 	/** 领养、买、送回救助站要花的时间（分钟） */

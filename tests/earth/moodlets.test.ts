@@ -61,7 +61,8 @@ test('数据里的活动会留下状态：外出吃饭、住旅馆、露营', ()
 	const s = make({ clock: at(12), cash: 500, needs: { hunger: 30, energy: 20, hygiene: 60, fun: 60, social: 60 } });
 	assert.deepEqual(ids(applyAction(s, WA, { t: 'activity', id: 'eat' }).state), ['well-fed']);
 	assert.ok(ids(applyAction(s, WA, { t: 'activity', id: 'sleep-motel' }).state).includes('great-sleep'));
-	assert.ok(ids(applyAction(s, WA, { t: 'activity', id: 'sleep-camp' }).state).includes('camp-calm'));
+	// 第二十六轮 U13：城里不能露营，到能露营的海岸（奥尔巴尼）
+	assert.ok(ids(applyAction({ ...s, loc: 'albany' }, WA, { t: 'activity', id: 'sleep-camp' }).state).includes('camp-calm'));
 });
 
 test('引擎时刻：新地方、乔迁、受伤、晕倒', () => {
@@ -72,8 +73,8 @@ test('引擎时刻：新地方、乔迁、受伤、晕倒', () => {
 	assert.ok(ids(rented).includes('new-home'));
 	const slept = sleepHome({ ...rented, needs: { ...rented.needs, energy: 5 } }, WA).state;
 	assert.ok(!ids(slept).includes('great-sleep'), '光板合租房间睡不出好觉');
-	const collapsed = applyAction({ ...s, health: 3, needs: { hunger: 0, energy: 0, hygiene: 50, fun: 50, social: 50 } }, WA, { t: 'activity', id: 'sleep-camp' }).state;
-	assert.equal(collapsed.loc, WA.hospital);
+	const collapsed = applyAction({ ...s, loc: 'albany', health: 3, needs: { hunger: 0, energy: 0, hygiene: 50, fun: 50, social: 50 } }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	assert.equal(collapsed.loc, 'albany', '在有医院的奥尔巴尼露营晕倒，就近送进当地医院');
 	assert.ok(ids(collapsed).includes('collapsed'), '晕倒');
 	const left = collapsed.moodlets.find((m) => m.id === 'collapsed')!.until - collapsed.clock;
 	assert.equal(left, 48 * 60, '出院时「刚从医院出来」还剩满 48 小时');

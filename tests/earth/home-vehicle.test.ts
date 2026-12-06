@@ -155,7 +155,7 @@ test('钱够首期不够押金：租不了；换房时旧押金先退回再算',
 
 test('付不起房租被收房：押金先抵一周房租，剩下的退回', () => {
 	const s = rentHome(make({ cash: 1000, clock: at(9) }), WA, 'flat').state; // 押金 640
-	const evicted = applyAction({ ...s, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const evicted = applyAction({ ...s, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(evicted.home, null);
 	assert.equal(evicted.cash, 10 + 640 - 320);
 	assert.ok(evicted.journal.some((j) => j.text.includes('押金扣了 $320')));

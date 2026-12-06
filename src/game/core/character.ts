@@ -204,6 +204,7 @@ export function createCharacter(opts: {
 		cover: {}, // 保单（第 43 批）：开局没有；看病的保障跟签证走（core/health.ts coverOf）
 		moodlets: [],
 		mind: { day: Math.floor(START_CLOCK / 1440), low: 0 },
+		talkDay: -1,
 		wishes: [],
 		wishDay: -1,
 		daily: { day: 0, streak: 0 },
@@ -463,6 +464,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 			return out.slice(-MOODLET_MAX);
 		})(),
 		mind: cleanMind(r.mind, num(r.clock, 0, CAPS.clock, START_CLOCK)),
+		talkDay: cleanTalkDay(r.talkDay, num(r.clock, 0, CAPS.clock, START_CLOCK), r.moodlets),
 		wishes: [...new Set(strList(r.wishes, 10))].filter((id) => WISHES.some((w) => w.id === id)),
 		wishDay: Math.floor(num(r.wishDay, -1, 1e7, -1)),
 		daily: cleanDaily(r, opts.now),
@@ -702,6 +704,27 @@ export function cleanMind(raw: unknown, clock: number): PlayerState['mind'] {
 	return { day: Math.floor(num(r.day, 0, today, today)), low: Math.floor(num(r.low, 0, MIND.lowCap, 0)) };
 }
 
+/**
+ * 最近一次「找人聊聊」的游戏日（第二十六轮 U12）：整数，−1 到今天；写成将来的按今天算（只会让自己等得更久）。
+ * 旧存档没有这个字段：身上挂着今天才得到的「说出来好多了」/「倾诉了一下」的，按今天聊过算（否则升级后当天可以再聊一次）；其余按没聊过
+ */
+export function cleanTalkDay(raw: unknown, clock: number, moodlets: unknown): number {
+	const today = Math.floor(clock / 1440);
+	const saved = typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? Math.min(today, Math.floor(raw)) : -1;
+	let seen = -1;
+	if (Array.isArray(moodlets)) {
+		for (const m of moodlets) {
+			if (!m || typeof m !== 'object') continue;
+			const id = (m as { id?: unknown }).id;
+			const def = MOODLETS.find((d) => d.id === id && (id === 'talked-it-out' || id === 'vented'));
+			const until = (m as { until?: unknown }).until;
+			if (!def || typeof until !== 'number' || !Number.isFinite(until) || until <= clock) continue;
+			if (Math.floor((until - def.hours * 60) / 1440) >= today) seen = today;
+		}
+	}
+	return Math.max(saved, seen);
+}
+
 /** 支线进度（第 28 批，规范见 save-sync.md §5）：只留还存在的支线，进度钳到目标次数；任何输入都不抛 */
 function cleanSide(raw: any): PlayerState['side'] {
 	const done = [...new Set(strList(raw?.done, 200))].filter((id) => SIDE_QUESTS.some((q) => q.id === id));
@@ -732,7 +755,7 @@ function cleanDaily(r: any, now?: number): PlayerState['daily'] {
  * 不含补觉（v114）：补觉只把醒来时间往后拨一段（sleep.ts settleSleep），不是从头算；有补觉动作的代码一定自己维护 rest，
  * 把补觉日志也算进来的话，每次清洗都会把「醒了多久」清零，补 2 小时觉就等于睡了整觉
  */
-const SLEEP_LOG = /睡了一觉|睡了个好觉|住旅馆|露营过夜|医院醒来/;
+const SLEEP_LOG = /睡了一觉|睡了个好觉|住旅馆|露营过夜|救助中心过夜|医院醒来/;
 
 /** 作息（第 43 批）：醒来时间是游戏时钟，不晚于存档的 clock；旧存档没有就按「刚醒、不欠债」 */
 function cleanRest(v: any, clock: number, journal?: unknown): PlayerState['rest'] {

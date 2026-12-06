@@ -58,7 +58,7 @@ export const SIDE_QUESTS: SideQuest[] = [
 		outro: '地图印出来了，角落里写着你的名字。',
 		unlock: [{ t: 'npc', npc: 'mia', score: 30 }],
 		steps: [
-			{ id: 'meals', text: '在外面吃 3 顿饭', act: { t: 'activity', ids: ['eat', 'market'] }, venue: ['meal'], n: 3 },
+			{ id: 'meals', text: '在外面吃 3 顿饭', act: { t: 'activity', ids: ['eat', 'eat-roadhouse', 'market'] }, venue: ['meal'], n: 3 },
 			{ id: 'snap', text: '拍一张没拍过的照片', act: { t: 'photo' } },
 			{ id: 'chat-mia', text: '回去和米娅聊聊', act: { t: 'npc', acts: ['chat'], npc: 'mia' } },
 		],

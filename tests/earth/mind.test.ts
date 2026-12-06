@@ -148,7 +148,8 @@ test('动作：打视频、找人聊聊花时间不花钱；校验网络输入�
 	assert.equal(r.state.clock, s.clock + MIND_ACTS.call.minutes);
 	assert.equal(r.state.cash, s.cash);
 	assert.deepEqual(ids(r.state), ['called-home', 'lonely']);
-	const t = applyAction(r.state, WA, { t: 'mind', op: 'talk' });
+	// 有熟人（好感 ≥ friendScore 的 NPC）时「找人聊聊」三种心事都化解（第二十六轮 U12：没熟人只缓解压力，见 r26-life.test.ts）
+	const t = applyAction({ ...r.state, relations: { mia: friend(MIND.friendScore) } }, WA, { t: 'mind', op: 'talk' });
 	assert.equal(t.state.clock, r.state.clock + MIND_ACTS.talk.minutes);
 	assert.deepEqual(ids(t.state), ['called-home', 'talked-it-out']);
 	assert.equal(applyAction({ ...s, pending: { eventId: 'x' } }, WA, { t: 'mind', op: 'talk' }).ok, false);
@@ -186,7 +187,8 @@ test('存档：新角色有初始值；旧存档缺字段从今天起算；坏�
 test('main 新加的好心情按 mood.md 的建议化解心事：知己、说心里话、家乡的味道、请客、宠物、运动、爱好（合并 main 后）', () => {
 	const want: Record<string, string[]> = {
 		confidant: ['lonely', 'homesick'], 'heart-to-heart': ['lonely', 'homesick'], 'taste-of-home': ['homesick'], hosted: ['lonely'],
-		'pet-cuddle': ['lonely', 'stressed'], 'dog-walk': ['stressed'], 'new-pet': ['lonely'], 'race-podium': ['stressed'], 'race-finish': ['stressed'], 'hobby-flow': ['stressed'],
+		'pet-cuddle': ['stressed'], // 第二十六轮 U14：孤单改由「好感高 + 独居」减分数
+		 'dog-walk': ['stressed'], 'new-pet': ['lonely'], 'race-podium': ['stressed'], 'race-finish': ['stressed'], 'hobby-flow': ['stressed'],
 	};
 	for (const [id, rel] of Object.entries(want)) assert.deepEqual(MOODLETS.find((m) => m.id === id)?.relieves, rel, id);
 	// 拿到「家乡的味道」时顺带清掉想家

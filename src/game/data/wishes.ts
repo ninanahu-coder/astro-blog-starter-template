@@ -7,7 +7,7 @@ export const WISHES_PER_DAY = 3;
 export const WISH_REWARD = { fun: 12, respect: 0.5 }; // 声望给 1 时模拟里升职和买房都明显过快
 
 export const WISHES: WishDef[] = [
-	{ id: 'eat-out', text: '想在外面吃顿好的', done: { t: 'activity', ids: ['eat', 'market'] }, venue: ['meal'] },
+	{ id: 'eat-out', text: '想在外面吃顿好的', done: { t: 'activity', ids: ['eat', 'eat-roadhouse', 'market'] }, venue: ['meal'] },
 	{ id: 'swim', text: '想下海游一圈', done: { t: 'activity', ids: ['swim', 'surf', 'snorkel'] }, venue: ['swim'] },
 	{ id: 'drink', text: '想去酒吧坐坐', done: { t: 'activity', ids: ['pub', 'wine'] }, venue: ['drink'] },
 	{ id: 'walk', text: '想出去走走', done: { t: 'activity', ids: ['hike'] }, venue: ['run'] },

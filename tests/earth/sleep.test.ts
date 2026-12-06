@@ -28,7 +28,7 @@ const moods = (s: PlayerState) => s.moodlets.map((m) => m.id);
 test('数据表自洽：出身都有时区、睡觉活动标了床、心情存在、数值在合理范围', () => {
 	for (const o of ORIGINS) assert.ok(Object.hasOwn(ORIGIN_TZ, o.id), `${o.id} 要写明时区（本地人写 null）`);
 	const beds = ACTIVITIES.filter((a) => a.bed);
-	assert.deepEqual(beds.map((a) => a.id).sort(), ['sleep-camp', 'sleep-motel']);
+	assert.deepEqual(beds.map((a) => a.id).sort(), ['sleep-camp', 'sleep-motel', 'sleep-shelter']);
 	for (const a of beds) assert.ok(Object.hasOwn(BED, a.bed!));
 	for (const id of ['sleep-debt', 'rough-night', SLEEP.goodMoodlet]) assert.ok(MOODLETS.some((m) => m.id === id), id);
 	assert.ok(SLEEP.qualityMin > 0 && SLEEP.qualityMin < SLEEP.poorAt && SLEEP.poorAt < 1 && SLEEP.qualityMax >= 1);
@@ -180,7 +180,8 @@ test('经引擎：住旅馆、露营、睡车都走睡眠规则', () => {
 	assert.ok(dayMotel.state.health < motel.state.health, '白天住旅馆回的健康少（合并 main 后：精力有上限（约 81–84），住旅馆、回家睡夜里和白天都能睡到上限，睡眠质量的差别体现在健康恢复、心情和睡眠债上）');
 	assert.ok(dayMotel.state.needs.energy <= energyCap(dayMotel.state));
 	// 露营的床差：恢复的精力乘质量后低于上限，看得出睡眠质量
-	const camp = performActivity(s, WA, 'sleep-camp');
+	const camp = performActivity({ ...s, loc: 'albany' }, WA, 'sleep-camp'); // 第二十六轮 U13：城里不能露营
+	assert.ok(camp.ok, camp.msg);
 	assert.ok(camp.state.needs.energy < energyCap(camp.state));
 	// 不是睡觉的活动不碰作息
 	const ate = performActivity({ ...s, needs: { ...s.needs, hunger: 20 } }, WA, 'eat');
@@ -286,7 +287,7 @@ test('复核：存档里醒来时间早于日志里最近一次睡醒，按那�
 
 test('合并 main：一觉的恢复先乘睡眠质量，再乘体质的恢复系数；睡着时精力不往下掉', () => {
 	// 露营的床差，恢复到不了精力上限，看得出两层叠加
-	const s = make({ clock: at(22), needs: { hunger: 90, energy: 5, hygiene: 50, fun: 50, social: 50 } }, 'backpacker');
+	const s = make({ loc: 'albany', clock: at(22), needs: { hunger: 90, energy: 5, hygiene: 50, fun: 50, social: 50 } }, 'backpacker'); // 第二十六轮 U13：城里不能露营
 	const q = sleepQuality(s, WA, { bed: 'camp' }).q;
 	const rec = derivedStats(s).recovery;
 	assert.ok(rec > 1, '背包客体质好，恢复系数大于 1');
