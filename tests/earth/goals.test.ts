@@ -9,6 +9,7 @@ import { storyProgress } from '../../src/game/core/story.ts';
 import { SKILL_KEYS } from '../../src/game/core/types.ts';
 import { PROMOTE_GOOD, PROMOTE_SHIFTS } from '../../src/game/data/careers.ts';
 import { STORY } from '../../src/game/data/story.ts';
+import { SIDE_QUESTS } from '../../src/game/data/quests.ts';
 import { WORLD } from '../../src/game/data/wa.ts';
 import { goalById, goalCandidates, GOALS_SHOWN, goalsCard, goalState, nextGoals, pinOf, pinValue, trackStrip, type Goal } from '../../src/game/ui/goals.ts';
 import { nextSkillMark, skillMarks } from '../../src/game/ui/growth.ts';
@@ -126,7 +127,9 @@ test('挑三个：钉住的排第一，主线一定在，其余按完成度从�
 	assert.deepEqual(nextGoals(s, WORLD, 'no-such-goal').map((g) => g.id), top.map((g) => g.id));
 	assert.deepEqual(nextGoals(s, WORLD, 'skill:nonsense:5').map((g) => g.id), top.map((g) => g.id));
 	// 候选不足三个：有几个出几个
-	const few = nextGoals(make({ respect: 9999, story: { ch: STORY.length, done: {} } as never, ...settled() }), WORLD);
+	// 长线目标（第二十六轮 U1）也都做完了：有房、开过店、支线全部做完（背包客不走签证）
+	const done = make();
+	const few = nextGoals(make({ respect: 9999, story: { ch: STORY.length, done: {} } as never, ...settled(), properties: [{ id: 'perth-apartment', loan: 0, rented: false, missed: 0 }], biz: { ...done.biz, opened: true }, side: { done: SIDE_QUESTS.map((q) => q.id), cur: {} } }), WORLD);
 	assert.ok(few.length < GOALS_SHOWN);
 });
 

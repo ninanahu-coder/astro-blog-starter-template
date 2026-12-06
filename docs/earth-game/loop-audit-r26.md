@@ -427,6 +427,7 @@
 - **U1 主线第三章做不做**（D6）
   - A（推荐）：做第三、四章，目标全部写成状态条件，把签证/PR、买房、开店、学历串起来（新增 t:'visa'、'property'、'cert'、'shop'、'side-n' 判定）。
   - B：不写章节，只靠在最近的目标里补签证、住房、支线这些长线类。
+  - 已按 A 实现（分支 claude/earth-u1-story）：data/story.ts 新增第三章 roots、第四章 home-ground，目标全是状态条件；core/steps.ts 新增 visa / property / cert / shop / side-n / career / paper 判定，不走签证的出身第三章改办 TFN、第四章永居自动完成；旧存档 ch=2 直接进第三章、已满足的下次结算打勾；ui/goals.ts 加身份、买房、开店、支线四类目标；测试 tests/earth/r26-story.test.ts。
 - **U2 签证课程和学历课程怎么接**（D5，在第 43 批已定规则的基础上重新拍板）
   - A（推荐）：签证课程绑定 PROGRAMS，要上满课次才毕业，在读期间算学期内、受工时上限。
   - B：保留计时器，但不再往 certs 写本科，只留给移民打分用，课程期内也算学期内。
