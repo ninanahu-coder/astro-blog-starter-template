@@ -336,7 +336,13 @@ export function bankCardHtml(s: PlayerState, esc: Esc, form: BankForm | null = n
 	const cap = bankCapacity(s);
 	const rows: string[] = [];
 	const panel = (op: BankOp, kind?: DebtKind) => (isOpen(form, op, kind) ? bankFormHtml(s, form!, esc, rent) : '');
-	const warn = (x: { missed: number; def?: true }) => (x.def ? ' · ⚠️ 违约，催收中' : x.missed ? ` · ⚠️ 已欠款 ${x.missed} 次` : '');
+	// 第二十六轮 U4：违约满 BANK.collectAfterWeeks 周起，每周结算从高息储蓄强制扣还；写清还有几天开始
+	const collectNote = (at: number | undefined) => {
+		if (at === undefined) return '';
+		const left = at + BANK.collectAfterWeeks * 7 - day;
+		return left > 0 ? `，${left} 天后起每周从高息储蓄强制扣还` : '，每周结算从高息储蓄强制扣还';
+	};
+	const warn = (x: { missed: number; def?: true; defAt?: number }) => (x.def ? ` · ⚠️ 违约，催收中${collectNote(x.defAt)}` : x.missed ? ` · ⚠️ 已欠款 ${x.missed} 次` : '');
 	if (b.card) {
 		const c = b.card;
 		const top = maxDraw(s);
@@ -361,7 +367,7 @@ export function bankCardHtml(s: PlayerState, esc: Esc, form: BankForm | null = n
 	}
 	const debt = bankDebt(b);
 	return `<div class="card"><h3>🏦 银行</h3>${scoreLine(s, esc)}<p>借记卡 ✅ · 欠银行合计 ${money(debt)}${debt ? ` · 每周约还 ${money(bankWeekly(b))}` : ''}</p>${dueLine(s)}${rows.join('')}
-		<p style="margin-top:8px"><small>每周结算自动扣款，现金不够就算欠款：拖欠满 14 天记逾期；拖欠 60 天以上、$${BANK.defaultMin} 以上记违约（转催收）；车贷连续欠款 ${BANK.repossessMissed} 周会收车。</small></p>${foot}</div>`;
+		<p style="margin-top:8px"><small>每周结算自动扣款，现金不够就算欠款：拖欠满 14 天记逾期；拖欠 60 天以上、$${BANK.defaultMin} 以上记违约（转催收）；车贷连续欠款 ${BANK.repossessMissed} 周会收车；违约满 ${BANK.collectAfterWeeks} 周起，每周结算从高息储蓄里强制扣还（每笔最多 ${BANK.collectDues} 期的量），直到还清。</small></p>${foot}</div>`;
 }
 
 /** 房产卡片上「贷款买」的审批说明；能批返回说明文字，批不了返回原因（都是纯文本，调用方 esc） */
