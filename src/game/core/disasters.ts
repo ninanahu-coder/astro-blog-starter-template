@@ -245,6 +245,18 @@ export function emergencyStarts(loc: GameLocation, day: number): HazardId[] {
 }
 
 /**
+ * 这天正在进行的这场紧急警告是哪天开始的（emergencyStarts 给它的那天）；这天不是紧急警告返回 undefined。
+ * 界面按开始那天判断保险管不管（和结算一致：灾害进行中才买的，这一场不赔）。最多往回找 60 天
+ */
+export function emergencySince(loc: GameLocation, day: number, hazard: HazardId): number | undefined {
+	const lv3 = (d: number) => warningsOn(loc, d).some((w) => w.level === 3 && w.hazard === hazard);
+	if (!lv3(day)) return undefined;
+	let d = day;
+	while (d > day - 60 && lv3(d - 1)) d--;
+	return d;
+}
+
+/**
  * 明天要注意的预警（v143，体验）：明天新出现的、或比今天升级的，只取「注意并行动」及以上。
  * 让玩家今天就能准备（买应急包、换地方、把要做的户外活动挪到今天）
  */

@@ -3,11 +3,11 @@
 // 「不是真实预警」的说明合成卡片里的一行，不在每条预警里重复；明天要升级的预警提前一天说；
 // 停电或灾害天没有应急包时说一句哪里买；顶栏标签能点，点了滚到「今天的天」。
 // 只拼 HTML，不碰 DOM；所有插值都过调用方传进来的 esc()（和页面同一个）。
-import { CLAIMABLE, evacuationTarget, warningsOn, warnTitle, type Warning } from '../core/disasters.ts';
+import { CLAIMABLE, emergencySince, evacuationTarget, warningsOn, warnTitle, type Warning } from '../core/disasters.ts';
 import { DISASTER_TAG } from '../core/disaster-loss.ts';
 import { coversDisaster, disasterCoverFrom } from '../core/insurance.ts';
 import { dayOf } from '../core/time.ts';
-import { POLICIES } from '../data/insurance.ts';
+import { POLICIES, type PolicyDef } from '../data/insurance.ts';
 import { VEHICLES } from '../data/vehicles.ts';
 import type { LossKind, PlayerState } from '../core/types.ts';
 import { HAZARDS, WARN_AGENCY, WARN_LEVELS, type HazardId } from '../data/disasters.ts';
@@ -87,6 +87,8 @@ export interface HazardCover {
 	excess?: number;
 	/** waiting：从第几个游戏日起开始的灾害才赔 */
 	from?: number;
+	/** none：能保这样财产的保单（文案里说买哪种、新买要等几天，数字取数据表） */
+	offer?: PolicyDef;
 }
 
 /** 一样财产对「since 那天开始的灾害」有没有保险（规则和 core/disaster-loss.ts 结算时一致：走 coversDisaster） */
@@ -98,7 +100,7 @@ export function hazardCover(s: PlayerState, asset: 'home' | 'vehicle', since: nu
 	// 有保单、到那天还没到期，只是没生效或还在灾害等待期
 	const wait = ps.find((p) => Object.hasOwn(s.cover, p.id) && s.cover[p.id].until > since);
 	if (wait) return { asset, kind: 'waiting', policy: wait.name, from: disasterCoverFrom(s.cover[wait.id], wait) };
-	return { asset, kind: 'none' };
+	return { asset, kind: 'none', offer: ps.find((p) => !p.compulsory) };
 }
 
 const ASSET_NAME = { home: '住处的东西', vehicle: '你的车' } as const;
@@ -120,8 +122,8 @@ export function hazardCoverRows(s: PlayerState, region: Region, esc: Esc): strin
 		const next = warningsOn(loc, day + 1).filter((w) => CLAIMABLE.includes(w.hazard) && w.level >= 2);
 		const top = now[0] ?? next[0];
 		if (!top) continue;
-		// 今天已经是紧急警告：按今天算；否则按明天可能开始算
-		const since = now.some((w) => w.level === 3) ? day : day + 1;
+		// 今天已经是紧急警告：按这场开始那天算（和结算一致：灾害进行中才买的这一场不赔；预警按级别排，紧急警告在最前）；否则按明天可能开始算
+		const since = top.level === 3 && now[0] === top ? (emergencySince(loc, day, top.hazard) ?? day) : day + 1;
 		const away = locId !== s.loc;
 		const where = away ? `你住处所在的${loc.name}${now[0] ? '' : '明天'}有${warnTitle(top)}` : `${now[0] ? '这里' : '这里明天'}的${HAZARDS[top.hazard].name}预警`;
 		for (const asset of assets) {
@@ -130,7 +132,7 @@ export function hazardCoverRows(s: PlayerState, region: Region, esc: Esc): strin
 				? `🛡 ${ASSET_NAME[asset]}有${c.policy}，受损只付免赔额 $${c.excess}${asset === 'vehicle' ? '（最多赔到车值）' : ''}`
 				: c.kind === 'waiting'
 					? `⏳ ${ASSET_NAME[asset]}的${c.policy}还在等待期：${c.from! - day <= 0 ? '今天' : `${c.from! - day} 天后`}起开始的自然灾害才赔，这场受损要全额自付`
-					: `⚠ ${ASSET_NAME[asset]}没有对口的保险，受损要全额自付（${asset === 'vehicle' ? '车辆全险' : '租客财产险'}能保，但新买头 3 天开始的灾害不赔）`;
+					: `⚠ ${ASSET_NAME[asset]}没有对口的保险，受损要全额自付${c.offer ? `（${c.offer.name}能保${c.offer.disasterWait ? `，但新买头 ${c.offer.disasterWait} 天开始的灾害不赔` : ''}）` : ''}`;
 			rows.push(`<div class="row warn-cover"><span class="ico" aria-hidden="true">${asset === 'home' ? '🏠' : '🚗'}</span><span class="body">${esc(where)}<small>${esc(tip)}</small></span></div>`);
 		}
 	}

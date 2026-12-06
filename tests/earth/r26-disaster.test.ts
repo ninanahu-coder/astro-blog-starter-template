@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
-import { CLAIMABLE, emergencyStarts, warningsOn } from '../../src/game/core/disasters.ts';
+import { CLAIMABLE, emergencySince, emergencyStarts, warningsOn } from '../../src/game/core/disasters.ts';
 import { cleanDisasterDay, DISASTER_CATCHUP_MAX, DISASTER_TAG, settleDisasters } from '../../src/game/core/disaster-loss.ts';
 import { awayTime } from '../../src/game/core/engine.ts';
 import { coversDisaster, disasterCoverFrom, extendCover } from '../../src/game/core/insurance.ts';
@@ -178,4 +178,47 @@ test('界面：预警卡写清有没有对口保险、是不是还在等待期�
 	// 保险卡：没买时说新买几天内开始的灾害不赔；买了还在等待期时说几天后才赔
 	assert.match(insuranceCard(none, false, esc), /新买 3 天内开始的自然灾害不赔/);
 	assert.match(insuranceCard(waiting, false, esc), /天后才赔自然灾害/);
+});
+
+test('审查补充：灾害损失记进生涯统计（住处记「住房」、车记「车」），从储蓄取的钱不重复记', () => {
+	const s = make({ day: first.day, last: first.day - 1, home: home(HEDLAND), loc: HEDLAND, vehicle: 'car', cash: 100 });
+	s.holdings = { ...s.holdings, savings: { units: 100_000, cost: 100_000 } };
+	const out0 = { ...s.tally!.out };
+	const in0 = { ...s.tally!.in };
+	const cash0 = s.cash;
+	const hits = settleDisasters(s, WA, 3000, always);
+	assert.deepEqual(hits.map((h) => h.asset).sort(), ['home', 'vehicle']);
+	const lostHome = DISASTER_LOSS[first.hazard].contents;
+	const lostCar = Math.round(3000 * DISASTER_LOSS[first.hazard].carShare);
+	assert.equal((s.tally!.out.housing ?? 0) - (out0.housing ?? 0), lostHome);
+	assert.equal((s.tally!.out.vehicle ?? 0) - (out0.vehicle ?? 0), lostCar);
+	// 统计的净额等于现金的实际变化（储蓄取款记「其他」收入）
+	const net = (o: Record<string, number | undefined>) => Object.values(o).reduce<number>((a, b) => a + (b ?? 0), 0);
+	const delta = net(s.tally!.in) - net(in0) - (net(s.tally!.out) - net(out0));
+	assert.equal(delta, s.cash - cash0);
+});
+
+test('审查补充：紧急警告进行中的提示按这场开始那天判断保险（进行中才过等待期的，这场照样不赔）', () => {
+	// 找一场连着至少两天的紧急警告
+	let at: { id: string; start: number; hazard: 'cyclone' | 'bushfire' | 'flood' } | null = null;
+	for (const l of WA.locations) {
+		for (let d = 1; d < 400 && !at; d++) for (const h of emergencyStarts(l, d)) {
+			if (!at && warningsOn(l, d + 1).some((w) => w.level === 3 && w.hazard === h)) at = { id: l.id, start: d, hazard: h as 'cyclone' | 'bushfire' | 'flood' };
+		}
+		if (at) break;
+	}
+	assert.ok(at, '要有一场连着两天的紧急警告');
+	assert.equal(emergencySince(loc(at.id), at.start + 1, at.hazard), at.start);
+	assert.equal(emergencySince(loc(at.id), at.start, at.hazard), at.start);
+	const p = getPolicy('contents')!;
+	// 开始那天还在灾害等待期，第二天已过：这场不赔，提示要说在等待期
+	const bought = at.start - p.disasterWait! + 1;
+	const s = make({ day: at.start + 1, last: at.start + 1, home: home(at.id), loc: 'perth', vehicle: 'none', cover: { contents: extendCover(undefined, p, bought) } });
+	assert.ok(coversDisaster(s.cover, p, at.start + 1) && !coversDisaster(s.cover, p, at.start));
+	const rows = hazardCoverRows(s, WA, esc).join('');
+	assert.match(rows, /还在等待期/);
+	assert.doesNotMatch(rows, /受损只付免赔额/);
+	// 没有保险时，说哪种能保、新买要等几天（数字取数据表）
+	const none = make({ day: at.start + 1, last: at.start + 1, home: home(at.id), loc: 'perth', vehicle: 'none' });
+	assert.match(hazardCoverRows(none, WA, esc).join(''), new RegExp(`租客财产险能保，但新买头 ${p.disasterWait} 天开始的灾害不赔`));
 });
