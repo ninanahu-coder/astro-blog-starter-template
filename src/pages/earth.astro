@@ -1351,8 +1351,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { programsAt } from '../game/core/education.ts';
 			import { workMinutesLeft } from '../game/core/visa.ts';
 			import { courseLossNote, visaCardHtml, visaConfirmText } from '../game/ui/visa-card.ts';
-			import { applyOdds, applyStage, breakFee, leaseTodos, moveOutSplit, needsLease, oddsFactors, oddsLabel, paidAhead, rentDue, viewDaysLeft } from '../game/core/rental.ts';
+			import { applyOdds, applyStage, arrearsInfo, breakFee, leaseTodos, moveOutSplit, needsLease, oddsFactors, oddsLabel, paidAhead, rentDue, viewDaysLeft } from '../game/core/rental.ts';
 			import { RENTAL, SCAM_TIP } from '../game/data/rental.ts';
+			import { BANK } from '../game/data/credit.ts';
 			import { SERVICE_KM } from '../game/data/vehicles.ts';
 			import { insuranceCard, insuranceReminder, lossPills } from '../game/ui/insurance.ts';
 			import { AREAS, EXPERIENCES } from '../game/data/experiences.ts';
@@ -3230,15 +3231,23 @@ const cardLines = guilloche(400, 260, 14, 9);
 			}
 
 			/** 周结算预警：两天内要结算、现金不够付这周的固定开销时提醒（出租收入不计入，按最坏情况算） */
+			/** 欠租提醒（第二十六轮 U5）：欠多少、还剩几次宽限、到期会怎样；没欠租不显示 */
+			function arrearsCard(s: PlayerState) {
+				const a = arrearsInfo(s, dayOf(s.clock));
+				if (!a) return '';
+				return `<div class="card warn" role="status"><h3>欠房租 $${a.owe.toLocaleString()} · ${a.graceLeft ? `还能宽限 ${a.graceLeft} 次结算` : '最后一次宽限'}</h3><p>${esc(a.text)}</p></div>`;
+			}
+
 			function settleCard(s: PlayerState) {
 				const wc = weeklyDue(s);
 				const days = Math.max(0, s.nextWeek - dayOf(s.clock));
 				if (!wc.total || days > 2 || s.cash >= wc.total) return '';
-				const parts = [wc.rent ? `房租 $${wc.rent}` : '', wc.property ? `房产 $${wc.property}` : '', wc.vehicle ? `车辆 $${wc.vehicle}` : '', wc.bank ? `银行还款 $${wc.bank}` : '', wc.tax ? `欠税分期 $${wc.tax}` : ''].filter(Boolean).join(' + ');
+				const parts = [wc.rent ? `房租 $${wc.rent}` : '', wc.arrears ? `欠的房租 $${wc.arrears}` : '', wc.property ? `房产 $${wc.property}` : '', wc.vehicle ? `车辆 $${wc.vehicle}` : '', wc.bank ? `银行还款 $${wc.bank}` : '', wc.tax ? `欠税分期 $${wc.tax}` : ''].filter(Boolean).join(' + ');
 				// 现金不够的部分周结算会先从高息储蓄里取（第二十六轮 A1）；储蓄够就只说明一句，不当成警告
 				const sav = savingsAvailable(s);
 				if (s.cash + sav >= wc.total) return `<div class="card" role="status"><h3>${days ? `${days} 天后` : '今天'}周结算</h3><p class="muted">要付 $${wc.total.toLocaleString()}（${parts}），现金 $${s.cash.toLocaleString()} 不够的约 $${(wc.total - s.cash).toLocaleString()} 会自动从高息储蓄里取。</p></div>`;
-				const risks = [wc.rent ? '付不起房租会被收回住处（家具半价折现）' : '', wc.property ? `房产连续欠款超过 ${FINANCE.graceWeeks} 次会被强制卖掉` : '', wc.vehicle ? '付不起车辆保险麻烦值 +8' : '', wc.bank ? '还不上银行的钱会加罚金，拖满 14 天记逾期、扣信用分' : ''].filter(Boolean).join('；');
+				// 第二十六轮 U5：有租约的先记欠租、宽限几次结算；U4：银行违约满几周从储蓄强制扣还
+				const risks = [wc.rent ? (s.rental.lease ? `付不起房租先记欠租，宽限 ${RENTAL.arrearsGrace} 次结算，到期还交不上才收房（押金先抵欠租，家具半价折现）` : '付不起营地的钱会被请走（家具半价折现）') : '', wc.property ? `房产连续欠款超过 ${FINANCE.graceWeeks} 次会被强制卖掉` : '', wc.vehicle ? '付不起车辆保险麻烦值 +8' : '', wc.bank ? `还不上银行的钱会加罚金，拖满 14 天记逾期、扣信用分；违约满 ${BANK.collectAfterWeeks} 周起每周从高息储蓄强制扣还` : ''].filter(Boolean).join('；');
 				return `<div class="card warn" role="status"><h3>${days ? `${days} 天后` : '今天'}周结算，钱不够</h3><p>要付 $${wc.total.toLocaleString()}（${parts}），现在只有现金 $${s.cash.toLocaleString()}${sav ? `、高息储蓄 $${sav.toLocaleString()}` : ''}，还差 $${(wc.total - s.cash - sav).toLocaleString()}。</p><p style="margin-top:4px">${risks}。</p></div>`;
 			}
 
@@ -3463,7 +3472,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					}).join('')}` : '';
 				// 押金扣款：把两个选项的结果先算给玩家看，推荐更划算的那个
 				const claimBody = getAreaBody(loc.id);
-				const claimHtml = claim ? `<div class="row" style="margin-top:8px"><span class="body">💰 退房押金：房东申请扣 $${claim.amount}<small>${esc(`这笔钱还在托管机构，你同意或申诉后才放。接受：$${claim.amount} 归房东，马上结案。申诉：交${claimBody.dispute}，花 ${RENTAL.disputeMin} 分钟，${claim.prior ? `入住检查报告能证明入住时就有的损坏，预计退回 $${claim.prior}。` : '你没有入住检查报告作证（或入住时房子本来没有损坏），申诉要不回钱。'}`)}</small></span><span class="inline">${claim.prior ? `<button class="primary" data-rental="dispute">申诉（退 $${claim.prior}）</button><button data-rental="accept">接受</button>` : `<button class="primary" data-rental="accept">接受</button><button data-rental="dispute">还是申诉</button>`}</span></div>` : '';
+				const claimHtml = claim ? `<div class="row" style="margin-top:8px"><span class="body">💰 退房押金：房东申请扣 $${claim.amount}<small>${esc(`正常住着的磨损依法不扣，这笔是不报修让小毛病变大的损坏和房子原有的损坏。这笔钱还在托管机构，你同意或申诉后才放。接受：$${claim.amount} 归房东，马上结案。申诉：交${claimBody.dispute}，花 ${RENTAL.disputeMin} 分钟，${claim.prior ? `入住检查报告能证明入住时就有的损坏，预计退回 $${claim.prior}。` : '你没有入住检查报告作证（或入住时房子本来没有损坏），不报修造成的损坏申诉也要不回。'}`)}</small></span><span class="inline">${claim.prior ? `<button class="primary" data-rental="dispute">申诉（退 $${claim.prior}）</button><button data-rental="accept">接受</button>` : `<button class="primary" data-rental="accept">接受</button><button data-rental="dispute">还是申诉</button>`}</span></div>` : '';
 				// 骗租广告：照常出现在房源里（让玩家自己识别），但标出这一带同类房的行情价供对比；「核实一下」放前面
 				const scamHtml = scam ? `<div class="row" style="margin-top:8px">${thumb('home:' + scam.home.id)}<span class="body">${esc(scam.home.name)} · $${scam.rent}/周<small>${esc(`网上广告：房东在国外，不能看房；先转押金和 ${RENTAL.scamWeeks} 周房租共 $${scam.ask}，钥匙快递给你。（这一带同类房 $${rentOn(scam.home.rentWeek, today)}/周）`)}</small></span><span class="inline"><button data-rental="scam-check">核实一下（${RENTAL.checkMin} 分钟）</button><button data-rental="scam-pay" data-cash-cost="${scam.ask}" data-cash-label="预付租房款">先转钱订下</button></span></div>` : '';
 				const termTip = { fixed: `固定 ${RENTAL.fixedDays} 天：期内不涨租；提前搬走付 ${RENTAL.breakWeeks} 周房租违约金`, periodic: '周期：随时可以搬走，不收违约金；房东满一年可以按规定涨租' };
@@ -3640,6 +3649,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					${dayOf(s.clock) >= 1 ? goalsCard(nextGoals(s, region, pinnedOf(s)), pinnedOf(s), esc) : '' /* 第 1 天今天页最多 6 张卡（ux-p1.md）：目标卡第 2 天起出现 */}
 					${wishCard()}
 					${quickHtml(s)}
+					${arrearsCard(s)}
 					${settleCard(s)}
 					${insuranceReminder(s, !!getVehicle(s.vehicle), esc)}
 					${queueCard()}

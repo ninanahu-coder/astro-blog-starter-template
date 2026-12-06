@@ -8,6 +8,7 @@ import { buyFurniture, buyProperty, buyVehicle, careerPay, clone, dealerAt, fail
 import { downPayment, FINANCE, loanPayment } from './finance.ts';
 import { dayOf } from './time.ts';
 import { loanRateMult, rentOn } from './world.ts';
+import { leaseOwed } from './rental.ts';
 import { shopDailyCost } from './business.ts';
 import { TAX_GAME } from '../data/tax.ts';
 import type { ActionResult, PlayerState, Region } from './types.ts';
@@ -38,7 +39,8 @@ export function weeklyDue(s: PlayerState) {
 	const wc = weeklyCosts(s);
 	const bank = bankWeekly(s.bank);
 	const tax = taxPlanWeekly(s);
-	return { ...wc, bank, tax, total: wc.total + bank + tax };
+	const arrears = leaseOwed(s); // 第二十六轮 U5：欠的房租下个结算日要和这周房租一起交清
+	return { ...wc, bank, tax, arrears, total: wc.total + bank + tax + arrears };
 }
 
 export function bankCapacity(s: PlayerState, dropRent = false, extraRent = 0): number {

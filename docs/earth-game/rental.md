@@ -12,7 +12,9 @@
 | 环节 | 状态 | 位置 |
 | --- | --- | --- |
 | 房源列表（按地点类型/标签出现，6 种房型） | 【现状】 | `data/housing.ts`、`engine.ts` `homesAt()` |
-| 首期按到结算日的天数折算、每周结算扣租、付不起被收房 | 【现状】 | `firstRent()`、`weeklyTick()` |
+| 首期按到结算日的天数折算、每周结算扣租；付不起先记欠租、宽限 2 次结算，还交不上才收房（营地照旧当场退） | 【现状】；欠租宽限是第二十六轮 U5 | `firstRent()`、`weeklyTick()`、`Lease.arrears`、`arrearsInfo()` |
+| 被收房记录 3 年（游戏 336 天）后不再影响申请 | 【第二十六轮 U5】 | `RentalState.markDays`、`activeMarks()` |
+| 正常居住损耗不扣押金，只扣不报修造成的损坏 | 【第二十六轮 U6】 | `Lease.dmg`、`damageClaim()` |
 | 签约时预收下一整周房租（首期不满一周时），第一个结算日抵扣，多退少补；结算日前搬走退回 | 【第十轮平衡定】 | `rentAhead()`、`Lease.paidAhead`、`weeklyTick()`、`vacate()` |
 | 押金 2 周房租，搬走退，收房先抵欠租 | 【现状】（home-vehicle） | `bondFor()`、`vacate()` |
 | 看房 → 递申请 → 竞争 → 通过或被拒 | 【本批】 | `core/rental.ts` `applyOdds()`；`engine.ts` `inspectHome()`、`rentHome()` |
@@ -139,18 +141,44 @@ Scamwatch 的租房骗局段落 [SC1]：骗子找借口不让看房，要求先�
 - 每周结算有 12% 机会坏东西（`RENTAL.faultChance`）：四分之一是紧急（热水器坏了、停电），其余一般（水龙头漏水、门锁松）。待平衡。
 - 要点「报修」（书面，5 分钟）房东才修：紧急 1 天内修好，一般 7 天内（南澳和西澳的一般维修都只写「合理时间」，7 天是游戏设定）。
 - 紧急故障没修好时，住处舒适度 −3。
-- 不报修，每周结算损坏 +3（对应南澳「租客应尽快通知」[SA5]）。正常居住每周损坏 +1。都待平衡。
+- 不报修，每周结算损坏 +3（对应南澳「租客应尽快通知」[SA5]；西澳「租客必须告诉房东房子有损坏」[WA6]），记在 `Lease.dmg`。待平衡。
+- 正常居住的损耗（fair wear and tear）**不算你的损坏**（第二十六轮 U6，见 §6.1）。旧字段 `Lease.wear` 照旧每周 +1（不报修再 +3），只留给还不认识 `dmg` 的旧代码用，新代码不再拿它扣押金。
 
 ## 6. 退房和押金纠纷【本批】
 
 - 任何方式离开租的房子（退租、换房、搬进自有房、被收房、营地没车）都走同一个结算：
-  - 先扣欠租（被收房时，现状）和违约金（固定期内提前走）。
-  - 房东按损坏申请扣押金：`扣款 = 押金 × (租住损坏 + 原有损坏) / 100`，四舍五入，不超过剩下的押金。
+  - 先扣欠租（租约上记着的欠租 `Lease.arrears.owe`，加上被收房那周的房租）和违约金（固定期内提前走）。
+  - 房东按损坏申请扣押金：`扣款 = 押金 × (不报修造成的损坏 dmg + 原有损坏) / 100`，四舍五入，不超过剩下的押金。正常损耗不算（§6.1）。
   - 没有争议的部分马上退回；有扣款时，扣款这部分留在 Bond Administrator（西澳 Bonds Administration / 南澳 CBS），等你处理。
 - **接受**：扣款归房东。
-- **申诉**（60 分钟）：交了入住检查报告，原有损坏那部分退还给你；没交报告，申诉维持原判。真实里裁定要几周（§1.1），游戏里当场出结果（简化，见 §8）。
+- **申诉**（60 分钟）：交了入住检查报告，原有损坏那部分退还给你；没交报告，申诉维持原判。不报修造成的损坏是你的责任，申诉要不回（第二十六轮 U6：正常损耗本来就不进扣款，所以也不用申诉）。真实里裁定要几周（§1.1），游戏里当场出结果（简化，见 §8）。
 - 同时只能有一笔待处理的扣款；再搬家时旧的那笔按接受处理。
-- 干净退房（住满 14 天、没被收房）记一条好的退租记录（推荐人），最多 9 条。被收房记一条坏记录，最多 9 条。
+- 干净退房（住满 14 天、没被收房）记一条好的退租记录（推荐人），最多 9 条。被收房记一条坏记录，最多 9 条；第二十六轮 U5 起每条记下日子，满 `RENTAL.markDays`（336 天）不再影响申请成功率（§6.3）。
+
+### 6.1 正常损耗不扣押金（第二十六轮 U6，按 A 实现，2026-12-06）
+
+- 真实规则（西澳）：租客要为自己、客人、宠物造成的损坏负责，**不为正常损耗（fair wear and tear）负责**；房东不能从押金里扣正常损耗。常走的地方地毯磨薄、家具压痕、窗帘晒褪色是正常损耗；污渍、烧痕、宠物抓破是租客造成的损坏 [WA8]。租客必须告诉房东房子有损坏，一般维修要书面提出 [WA6]。官方页面没有直接说「不报修让损坏扩大由租客负责」，游戏把「知道坏了却不报修」当成租客造成的损坏，这一点**按游戏设定**，未在官方原文核实到。
+- 游戏：`Lease.dmg` 只在有故障没报修的结算周 +3；退房扣款只看 `dmg` 和没有入住报告佐证的原有损坏。住着什么都不坏、或者坏了马上报修，押金全退。
+- 存档：旧存档没有 `dmg` 时，按 `wear − 住了几周 × 1`（下限 0）估算——旧 `wear` 里每周的 1 正是正常损耗，减掉后剩下的就是不报修攒下的；估得偏向玩家。
+
+### 6.2 欠租（第二十六轮 U5，按 A 实现，2026-12-06）
+
+- 真实规则（西澳）：房租过期 1 天起，房东可以发 Form 1B「欠租终止通知」，给 7 天补交；也可以先发 Form 21 违约通知给 14 天。补交不上、租客不搬，房东要向 Magistrates Court 申请收房令，**房东不能自己赶人** [WA9]。
+- 游戏（周结算）：
+  1. 这周房租 + 之前欠的，现金加高息储蓄够就一起扣清（储蓄不够就不动储蓄），欠租清零，日志写「宽限期内付清，租约照常」。
+  2. 不够：在宽限内（之前连续没交清的次数 < `RENTAL.arrearsGrace`，2 次，待平衡（交 Codex））就不收房。这周房租付得起先付这周的（欠租不再变多），付不起记进欠租；没交清次数 +1，房东发欠租通知。
+  3. 宽限用完那次结算还交不上：收房，押金先抵欠租和这周房租，剩下的退回；记一条被收房记录。押金不够抵的部分不追讨（和以前一样）。
+  - 也就是第一次付不起后，还有两次结算（约 14 天）的机会，对应「7 天补交 + 走法院」。
+  - 营地（房车营地、公司营地）不签住宅租约，不受租赁法保护，照旧付不起当场退。
+- 欠着租自己搬走：押金先扣欠租。欠租算进周结算「要付多少」（`weeklyDue().arrears`）、从净资产里扣掉。
+- 界面：今天页有一张「欠房租」提醒卡，住处卡的租约待办排第一，都写欠多少、下个结算日要交多少（欠租 + 这周房租）、还能宽限几次、到期会怎样（`arrearsInfo()`）。周结算预警里「付不起房租会被收回」改成先记欠租的说法。
+- 存档：`Lease.arrears?: { owe, missed }`，没欠租时没有这个字段。`owe` 钳到 [0, 房租 × (宽限 + 1)]，为 0 就去掉；`missed` 钳到 [1, 宽限]。
+
+### 6.3 被收房记录的有效期（第二十六轮 U5）
+
+- 真实规则（西澳）：租客数据库里的记录满 3 年必须删除（Residential Tenancies Act 1987 s 82K）；不到 3 年但已过时的（比如 3 个月内还清了押金以外的欠款）也要删 [WA10]。
+- 游戏：3 年 × 112 天 = 336 天（`RENTAL.markDays`，真实规则换算，长短仍交 Codex 看）。`RentalState.markDays` 记每条的日子；申请成功率、被拒原因只算 336 天内的（`activeMarks()`），`marks` 仍是累计条数，留给旧代码。「3 个月内还清欠款提前删」没做。
+- 存档：旧存档没有 `markDays` 时按 `marks` 条数用读档那天补（从读档起算有效期，不追溯）；旧代码期间又被收房、只加了 `marks` 的，缺的几条同样按今天补；多出来的去掉最早的。
 
 ## 7. 骗租【本批】
 
@@ -166,6 +194,7 @@ Scamwatch 的租房骗局段落 [SC1]：骗子找借口不让看房，要求先�
 - 宠物押金：西澳最多 $350 [WA1]，等宠物分支合并后接。
 - 同屋合租、换租客。
 - 房东终止要理由（南澳）：游戏里房东不会主动赶人，只有欠租收房，所以目前不需要。
+- 手动「补交欠租」按钮（现在只在结算日自动补）；押金以外的欠租追讨；「3 个月内还清欠款提前删坏记录」（§6.3）。
 
 ## 9. 存档
 
@@ -173,9 +202,10 @@ Scamwatch 的租房骗局段落 [SC1]：骗子找借口不让看房，要求先�
 
 ```ts
 rental: {
-  lease: { home, loc, start, end, rent, lastRise, rise: { at, to } | null, report: -1 | 0 | 1, prior, wear, fault: { urgent, since, asked } | null } | null;
+  lease: { home, loc, start, end, rent, lastRise, rise: { at, to } | null, report: -1 | 0 | 1, prior, wear, dmg?, fault: { urgent, since, asked } | null, paidAhead?, arrears?: { owe, missed } } | null;   // dmg、arrears 见 §6.1、§6.2
   refs: number;   // 好的退租记录 0–9
-  marks: number;  // 被收房记录 0–9
+  marks: number;  // 被收房记录 0–9（累计）
+  markDays: number[];  // 每条被收房记录的日子（§6.3）
   viewed: { loc, home, day, n } | null;   // 最近一次看房，n = 来看房的组数
   rejected: { day, homes: ['地点|房型'] } | null;   // 今天被拒的房（v117：跨地点都记；旧形状 { loc, home, day }、{ loc, day, homes } 读档时转换，最多 40 条）
   claim: { amount, prior, day } | null;   // 待处理的押金扣款
@@ -257,6 +287,9 @@ rental: {
 - [WA5]「Bond timeframes」<https://www.consumerprotection.wa.gov.au/bondtimeframes>（2026-11-04）
 - [WA6]「Rental home repairs」<https://www.consumerprotection.wa.gov.au/rental-home-repairs>（2026-10-28）
 - [WA7]「Tenant ending tenancy」<https://www.consumerprotection.wa.gov.au/tenant-ending-tenancy>（2025-08-14）
+- [WA8]「Rental home maintenance」<https://www.consumerprotection.wa.gov.au/rental-home-maintenance>；「Making a claim against a bond」<https://www.consumerprotection.wa.gov.au/making-claim-against-bond>；「Evidence for bond claims」<https://www.consumerprotection.wa.gov.au/evidence-bond-claims>（查证日期 2026-12-06）
+- [WA9]「Landlord ending a tenancy」<https://www.consumerprotection.wa.gov.au/landlord-ending-tenancy>；「Using rental notices」<https://www.commerce.wa.gov.au/consumer-protection/using-rental-notices>（查证日期 2026-12-06）
+- [WA10]「Tenancy databases」<https://www.consumerprotection.wa.gov.au/tenancy-databases>；「Add or remove a tenant from a database」<https://www.consumerprotection.wa.gov.au/add-or-remove-tenant-database>；Residential Tenancies Act 1987 (WA) s 82K，<https://legislation.wa.gov.au/>（查证日期 2026-12-06；以上三条是检索摘要转述，没有逐字读法规全文）
 - [SA1] CBS「Bonds FAQs」<https://www.cbs.sa.gov.au/sections/renting/bonds/bonds-faqs>
 - [SA2] CBS「Rental reforms」<https://www.cbs.sa.gov.au/campaigns/rental-reforms>；「Settling a bond dispute」<https://www.cbs.sa.gov.au/sections/renting/bonds/settling-a-bond-dispute>
 - [SA3] sa.gov.au「Rent increases」<https://www.sa.gov.au/topics/housing/renting-and-letting/renting-privately/during-a-tenancy/rent-increases>（2026-05-08）
