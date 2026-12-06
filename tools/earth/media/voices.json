@@ -802,5 +802,4394 @@
 			"text": "我在带一个实习生。看着别人爱上这座岛，比我自己爱上它还高兴。",
 			"emotion": "calm"
 		}
+	],
+	"moods": [
+		{
+			"key": "mia-mzq26so",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "天鹅河烟火夜！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "mia-msahde3",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "街头艺术节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "mia-m1mgbc7j",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "mia-m1mjmxmd",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "mia-mqs4o4l",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "mia-m13s05zd",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "mia-mhhftj1",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "mia-mt2e11p",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "天鹅河烟火夜这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "mia-m1q078jc",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "街头艺术节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "mia-m130oa00",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "来凑天鹅河烟火夜的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "mia-m9wwudp",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "来凑街头艺术节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "mia-m1uu4n8i",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "mia-mfz20ta",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "mia-m1thx4xx",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "mia-m1o0jutl",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "mia-mcnpahu",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "mia-mrgibdx",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "mia-mb8qiop",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "mia-mtnkfq4",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "这小雨天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "mia-m3h5sa",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "mia-m1pdfbzp",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "mia-m1o2vv50",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "mia-m9mmwwt",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "mia-mon28z0",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "mia-m1wf2c5b",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "小雨，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "mia-m1rwwt0n",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "mia-mynoxui",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "mia-m7depf1",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "mia-myb1ih0",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "jack-msahde3",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "街头艺术节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "jack-m1mgbc7j",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "jack-m15x9jq",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "这种晴天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "jack-m12v9t70",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "天这么好，你还站着干嘛？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "jack-m1mjmxmd",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "jack-mqs4o4l",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "jack-m13s05zd",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "jack-mhhftj1",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "jack-m1q078jc",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "街头艺术节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "jack-m9wwudp",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "来凑街头艺术节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "jack-m1op4tva",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "晴，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "jack-m1uu4n8i",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "jack-mfz20ta",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "jack-m1thx4xx",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "jack-m1o0jutl",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "jack-mcnpahu",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "jack-mrgibdx",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "jack-mb8qiop",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "jack-mcunbt",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "这风暴天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "jack-m3h5sa",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "jack-m1pdfbzp",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "jack-m1o2vv50",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "jack-m9mmwwt",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "jack-mon28z0",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "jack-m7y52v0",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "风暴，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "jack-m1rwwt0n",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "jack-mynoxui",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "jack-m7depf1",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "jack-myb1ih0",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "linda-mzq26so",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "天鹅河烟火夜！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "linda-m1mgbc7j",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "linda-m853dg1",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "这种小雨天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "linda-m12v9t70",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "天这么好，你还站着干嘛？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "linda-m1mjmxmd",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "linda-mqs4o4l",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "linda-m13s05zd",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "linda-mhhftj1",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "linda-mt2e11p",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "天鹅河烟火夜这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "linda-m130oa00",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "来凑天鹅河烟火夜的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "linda-m9cxhl1",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "小雨，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "linda-m1uu4n8i",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "linda-mfz20ta",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "linda-m1thx4xx",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "linda-m1o0jutl",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "linda-mcnpahu",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "linda-mrgibdx",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "linda-mb8qiop",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "linda-m1mhpewq",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "这炎热天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "linda-m3h5sa",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "linda-m1pdfbzp",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "linda-m1o2vv50",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "linda-m9mmwwt",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "linda-mon28z0",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "linda-m1s1ajkt",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "炎热，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "linda-m1rwwt0n",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "linda-mynoxui",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "linda-m7depf1",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "linda-myb1ih0",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "leo-m17ia16h",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "冲浪大师赛！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m9ffd51",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "美食季！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m146arl9",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "西南日本文化节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m1mgbc7j",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m15x9jq",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "这种晴天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "leo-m12v9t70",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "天这么好，你还站着干嘛？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "leo-m1mjmxmd",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "leo-mqs4o4l",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "leo-m13s05zd",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "leo-mhhftj1",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "leo-me6zv0y",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "冲浪大师赛这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m1qyjuc6",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "美食季这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m109k5we",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "西南日本文化节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m7ahw07",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "来凑冲浪大师赛的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m2jt87z",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "来凑美食季的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m1a0x5gf",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "来凑西南日本文化节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m1op4tva",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "晴，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "leo-m1uu4n8i",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "leo-mfz20ta",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "leo-m1thx4xx",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "leo-m1o0jutl",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "leo-mcnpahu",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "leo-mrgibdx",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "leo-mb8qiop",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "leo-mcunbt",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "这风暴天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "leo-m3h5sa",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "leo-m1pdfbzp",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "leo-m1o2vv50",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "leo-m9mmwwt",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "leo-mon28z0",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "leo-m7y52v0",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "风暴，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "leo-m1rwwt0n",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "leo-mynoxui",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "leo-m7depf1",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "leo-myb1ih0",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "nan-m17o2v0h",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "观鲸季开幕！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "nan-m1mgbc7j",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "nan-m853dg1",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "这种小雨天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "nan-m12v9t70",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "天这么好，你还站着干嘛？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "nan-m1mjmxmd",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "nan-mqs4o4l",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "nan-m13s05zd",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "nan-mhhftj1",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "nan-mo9swje",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "观鲸季开幕这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "nan-mlhg7cv",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "来凑观鲸季开幕的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "nan-m9cxhl1",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "小雨，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "nan-m1uu4n8i",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "nan-mfz20ta",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "nan-m1thx4xx",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "nan-m1o0jutl",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "nan-mcnpahu",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "nan-mrgibdx",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "nan-mb8qiop",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "nan-m3h5sa",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "nan-m1pdfbzp",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "nan-m1o2vv50",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "nan-m9mmwwt",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "nan-mon28z0",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "nan-mynoxui",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "nan-m7depf1",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "nan-myb1ih0",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "bill-m69hbsd",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "金矿杯赛马周！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "bill-m1mgbc7j",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "bill-m1mjmxmd",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "bill-mqs4o4l",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "bill-m13s05zd",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "bill-mhhftj1",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "bill-mszo8bi",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "金矿杯赛马周这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "bill-m1g0wdtv",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "来凑金矿杯赛马周的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "bill-m1uu4n8i",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "bill-mfz20ta",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "bill-m1thx4xx",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "bill-m1o0jutl",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "bill-mcnpahu",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "bill-mrgibdx",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "bill-mb8qiop",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "bill-m1mhpewq",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "这炎热天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "bill-m3h5sa",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "bill-m1pdfbzp",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "bill-m1o2vv50",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "bill-m9mmwwt",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "bill-mon28z0",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "bill-m1s1ajkt",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "炎热，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "bill-m1rwwt0n",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "bill-mynoxui",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "bill-m7depf1",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "bill-myb1ih0",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "sam-mwxllnv",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "鲸鲨节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "sam-m1mgbc7j",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "sam-m15x9jq",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "这种晴天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "sam-m12v9t70",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "天这么好，你还站着干嘛？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "sam-m1mjmxmd",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "sam-mqs4o4l",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "sam-m13s05zd",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "sam-mhhftj1",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "sam-mq4i8m0",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "鲸鲨节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "sam-m1d31uf5",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "来凑鲸鲨节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "sam-m1op4tva",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "晴，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "sam-m1uu4n8i",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "sam-mfz20ta",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "sam-m1thx4xx",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "sam-m1o0jutl",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "sam-mcnpahu",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "sam-mrgibdx",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "sam-mb8qiop",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "sam-mcunbt",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "这风暴天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "sam-m3h5sa",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "sam-m1pdfbzp",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "sam-m1o2vv50",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "sam-m9mmwwt",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "sam-mon28z0",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "sam-m7y52v0",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "风暴，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "sam-m1rwwt0n",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "sam-mynoxui",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "sam-m7depf1",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "sam-myb1ih0",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "dave-mvhbqaw",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "珍珠节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "dave-m1mgbc7j",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "dave-m1mjmxmd",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "dave-mqs4o4l",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "dave-m13s05zd",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "dave-mhhftj1",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "dave-m19qssel",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "珍珠节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "dave-maez36c",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "来凑珍珠节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "dave-m1uu4n8i",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "dave-mfz20ta",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "dave-m1thx4xx",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "dave-m1o0jutl",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "dave-mcnpahu",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "dave-mrgibdx",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "dave-mb8qiop",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "dave-mtnkfq4",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "这小雨天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "dave-mcunbt",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "这风暴天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "dave-m3h5sa",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "dave-m1pdfbzp",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "dave-m1o2vv50",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "dave-m9mmwwt",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "dave-mon28z0",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "dave-m1wf2c5b",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "小雨，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "dave-m7y52v0",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "风暴，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "dave-m1rwwt0n",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "dave-mynoxui",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "dave-m7depf1",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "dave-myb1ih0",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "yuki-mvhbqaw",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "珍珠节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "yuki-m1mgbc7j",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "yuki-m1mjmxmd",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "yuki-mqs4o4l",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "yuki-m13s05zd",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "yuki-mhhftj1",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "yuki-m19qssel",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "珍珠节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "yuki-maez36c",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "来凑珍珠节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "yuki-m1uu4n8i",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "yuki-mfz20ta",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "yuki-m1thx4xx",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "yuki-m1o0jutl",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "yuki-mcnpahu",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "yuki-mrgibdx",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "yuki-mb8qiop",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "yuki-m1mhpewq",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "这炎热天气，真烦人。",
+			"say": "这么热的天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "yuki-m3h5sa",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "yuki-m1pdfbzp",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "yuki-m1o2vv50",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "yuki-m9mmwwt",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "yuki-mon28z0",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "yuki-m1s1ajkt",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "炎热，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "yuki-m1rwwt0n",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "yuki-mynoxui",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "yuki-m7depf1",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "yuki-myb1ih0",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "tom-m1x6tit8",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "野花节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "tom-m15v85gr",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "阳光节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "tom-m1mgbc7j",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "tom-mk1esqb",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "这种多云天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "tom-m12v9t70",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "天这么好，你还站着干嘛？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "tom-m1mjmxmd",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "tom-mqs4o4l",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "tom-m13s05zd",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "tom-mhhftj1",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "tom-mqrkc89",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "野花节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "tom-mp5iv6g",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "阳光节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "tom-my3yics",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "来凑野花节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "tom-mi1r905",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "来凑阳光节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "tom-m2mbomn",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "多云，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "tom-m1uu4n8i",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "tom-mfz20ta",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "tom-m1thx4xx",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "tom-m1o0jutl",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "tom-mcnpahu",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "tom-mrgibdx",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "tom-mb8qiop",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "tom-mcunbt",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "这风暴天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "tom-m3h5sa",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "tom-m1pdfbzp",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "tom-m1o2vv50",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "tom-m9mmwwt",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "tom-mon28z0",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "tom-m7y52v0",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "风暴，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "tom-m1rwwt0n",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "tom-mynoxui",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "tom-m7depf1",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "tom-myb1ih0",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "harry-m17o2v0h",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "观鲸季开幕！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "harry-m1mgbc7j",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "harry-m853dg1",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "这种小雨天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "harry-m1kpsihu",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "这种风暴天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "harry-m12v9t70",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "天这么好，你还站着干嘛？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "harry-m1mjmxmd",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "harry-mqs4o4l",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "harry-m13s05zd",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "harry-mhhftj1",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "harry-mo9swje",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "观鲸季开幕这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "harry-mlhg7cv",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "来凑观鲸季开幕的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "harry-m9cxhl1",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "小雨，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "harry-m1czl2ei",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "风暴，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "harry-m1uu4n8i",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "harry-mfz20ta",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "harry-m1thx4xx",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "harry-m1o0jutl",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "harry-mcnpahu",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "harry-mrgibdx",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "harry-mb8qiop",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "harry-m3h5sa",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "harry-m1pdfbzp",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "harry-m1o2vv50",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "harry-m9mmwwt",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "harry-mon28z0",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "harry-mynoxui",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "harry-m7depf1",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "harry-myb1ih0",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "ruby-m853dg1",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "这种小雨天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "ruby-m12v9t70",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "天这么好，你还站着干嘛？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "ruby-m1mjmxmd",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "ruby-mqs4o4l",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "ruby-m13s05zd",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "ruby-mhhftj1",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "ruby-m9cxhl1",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "小雨，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "ruby-m1uu4n8i",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "ruby-mfz20ta",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "ruby-m1thx4xx",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "ruby-m1o0jutl",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "ruby-mcnpahu",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "ruby-mrgibdx",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "ruby-mb8qiop",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "ruby-m1mhpewq",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "这炎热天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "ruby-m3h5sa",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "ruby-m1pdfbzp",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "ruby-m1o2vv50",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "ruby-m9mmwwt",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "ruby-mon28z0",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "ruby-m1s1ajkt",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "炎热，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "ruby-m1rwwt0n",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "ruby-mynoxui",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "ruby-m7depf1",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "ruby-myb1ih0",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "rosa-m17ia16h",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "冲浪大师赛！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m9ffd51",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "美食季！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m146arl9",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "西南日本文化节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m1mgbc7j",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m1mjmxmd",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "rosa-mqs4o4l",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "rosa-m13s05zd",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "rosa-mhhftj1",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "rosa-me6zv0y",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "冲浪大师赛这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m1qyjuc6",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "美食季这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m109k5we",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "西南日本文化节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m7ahw07",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "来凑冲浪大师赛的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m2jt87z",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "来凑美食季的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m1a0x5gf",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "来凑西南日本文化节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m1uu4n8i",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "rosa-mfz20ta",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "rosa-m1thx4xx",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "rosa-m1o0jutl",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "rosa-mcnpahu",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "rosa-mrgibdx",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "rosa-mb8qiop",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "rosa-mcunbt",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "这风暴天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "rosa-m3h5sa",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "rosa-m1pdfbzp",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "rosa-m1o2vv50",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "rosa-m9mmwwt",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "rosa-mon28z0",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "rosa-m7y52v0",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "风暴，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "rosa-m1rwwt0n",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "rosa-mynoxui",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "rosa-m7depf1",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "rosa-myb1ih0",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "mack-mvhbqaw",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "珍珠节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "mack-m8pcsmk",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "奥德谷集会！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "mack-m1mgbc7j",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "mack-m853dg1",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "这种小雨天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "mack-m12v9t70",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "天这么好，你还站着干嘛？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "mack-m1mjmxmd",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "mack-mqs4o4l",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "mack-m13s05zd",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "mack-mhhftj1",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "mack-m19qssel",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "珍珠节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "mack-mcoaz2x",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "奥德谷集会这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "mack-maez36c",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "来凑珍珠节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "mack-m1gg1dh8",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "来凑奥德谷集会的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "mack-m9cxhl1",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "小雨，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "mack-m1uu4n8i",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "mack-mfz20ta",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "mack-m1thx4xx",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "mack-m1o0jutl",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "mack-mcnpahu",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "mack-mrgibdx",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "mack-mb8qiop",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "mack-m1mhpewq",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "这炎热天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "mack-m3h5sa",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "mack-m1pdfbzp",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "mack-m1o2vv50",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "mack-m9mmwwt",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "mack-mon28z0",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "mack-m1s1ajkt",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "炎热，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "mack-m1rwwt0n",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "mack-mynoxui",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "mack-m7depf1",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "mack-myb1ih0",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "greta-mn11wg",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "汉多夫圣诞市集！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "greta-m1mgbc7j",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "greta-m15x9jq",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "这种晴天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "greta-m12v9t70",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "天这么好，你还站着干嘛？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "greta-m1mjmxmd",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "greta-mqs4o4l",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "greta-m13s05zd",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "greta-mhhftj1",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "greta-mf6kkth",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "汉多夫圣诞市集这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "greta-m11y9dwg",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "来凑汉多夫圣诞市集的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "greta-m1op4tva",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "晴，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "greta-m1uu4n8i",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "greta-mfz20ta",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "greta-m1thx4xx",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "greta-m1o0jutl",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "greta-mcnpahu",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "greta-mrgibdx",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "greta-mb8qiop",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "greta-mtnkfq4",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "这小雨天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "greta-m3h5sa",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "greta-m1pdfbzp",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "greta-m1o2vv50",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "greta-m9mmwwt",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "greta-mon28z0",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "greta-m1wf2c5b",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "小雨，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "greta-m1rwwt0n",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "greta-mynoxui",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "greta-m7depf1",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "greta-myb1ih0",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "kev-m1mekaho",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "欧泊节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "kev-m1mgbc7j",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "kev-m1n2r5eb",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "这种炎热天，干什么都顺。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "kev-m12v9t70",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "天这么好，你还站着干嘛？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weather"
+		},
+		{
+			"key": "kev-m1mjmxmd",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "kev-mqs4o4l",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "kev-m13s05zd",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "kev-mhhftj1",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "kev-m1jayx5",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "欧泊节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "kev-m15bmjmo",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "来凑欧泊节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "kev-m15otlzj",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "炎热，还行。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weather"
+		},
+		{
+			"key": "kev-m1uu4n8i",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "kev-mfz20ta",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "kev-m1thx4xx",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "kev-m1o0jutl",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "kev-mcnpahu",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "kev-mrgibdx",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "kev-mb8qiop",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "kev-m3h5sa",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "kev-m1pdfbzp",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "kev-m1o2vv50",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "kev-m9mmwwt",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "kev-mon28z0",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "kev-mynoxui",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "kev-m7depf1",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "kev-myb1ih0",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "ayla-maemhsf",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "袋鼠岛赛马嘉年华！今天谁都别想让我板着脸。",
+			"say": "袋鼠岛<#0.2#>赛马嘉年华！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "ayla-m1mgbc7j",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "ayla-m1mjmxmd",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "今天熟人多，聊不完。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "company"
+		},
+		{
+			"key": "ayla-mqs4o4l",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "周末嘛，慢慢来。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "weekend"
+		},
+		{
+			"key": "ayla-m13s05zd",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "哟，你来啦！",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "ayla-mhhftj1",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "今天一切顺利，说吧，有什么事？",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "calm"
+		},
+		{
+			"key": "ayla-mxnod8k",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "袋鼠岛赛马嘉年华这几天，人比平时多一倍。",
+			"say": "袋鼠岛<#0.2#>赛马嘉年华这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "ayla-m8kyub9",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "来凑袋鼠岛赛马嘉年华的热闹？",
+			"say": "来凑<#0.1#>袋鼠岛<#0.2#>赛马嘉年华的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "ayla-m1uu4n8i",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "刚跟老朋友聊完，正好你也来了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "company"
+		},
+		{
+			"key": "ayla-mfz20ta",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "周末人多，不过我不急。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "weekend"
+		},
+		{
+			"key": "ayla-m1thx4xx",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "你好呀。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "ayla-m1o0jutl",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "又见面了。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "ayla-mcnpahu",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "坐吧，坐吧。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "calm"
+		},
+		{
+			"key": "ayla-mrgibdx",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "忙了一天，腿都软了。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "ayla-mb8qiop",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "等我喘口气。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "tired"
+		},
+		{
+			"key": "ayla-mcunbt",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "这风暴天气，真烦人。",
+			"emotion": "angry",
+			"level": "meh",
+			"cause": "weather"
+		},
+		{
+			"key": "ayla-m3h5sa",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "今天一个熟人都没碰到。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "lonely"
+		},
+		{
+			"key": "ayla-m1pdfbzp",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "嗯，你说。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "ayla-m1o2vv50",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "今天有点闷。",
+			"emotion": "calm",
+			"level": "meh",
+			"cause": "calm"
+		},
+		{
+			"key": "ayla-m9mmwwt",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "别问了，累得说不出话。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "ayla-mon28z0",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "我快收工了，长话短说。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "tired"
+		},
+		{
+			"key": "ayla-m7y52v0",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "风暴，什么都干不成。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "ayla-m1rwwt0n",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "这天气，一肚子火。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "weather"
+		},
+		{
+			"key": "ayla-mynoxui",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "一个人守了一天，没意思。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "lonely"
+		},
+		{
+			"key": "ayla-m7depf1",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "……嗯。",
+			"emotion": "sad",
+			"level": "low",
+			"cause": "calm"
+		},
+		{
+			"key": "ayla-myb1ih0",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "今天别惹我。",
+			"emotion": "angry",
+			"level": "low",
+			"cause": "calm"
+		}
 	]
 }

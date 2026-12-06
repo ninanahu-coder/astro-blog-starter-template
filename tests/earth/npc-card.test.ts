@@ -205,3 +205,13 @@ test('NPC 卡「说过的话」：有配音才列，折叠，文字转义；不�
 	assert.doesNotMatch(npcCardHtml(s, a, { esc, portrait: '', greet: '', voice: {} }), /npc-memo/);
 	assert.doesNotMatch(card(s, a), /npc-memo/);
 });
+
+test('心情招呼旁的「听」：清单里有这句的语音才出按钮', async () => {
+	const { moodVoiceKey } = await import('../../src/game/ui/media.ts');
+	const s = base();
+	const a = miaAt(s);
+	const key = moodVoiceKey('mia', a.mood.line);
+	const html = npcCardHtml(s, a, { esc, portrait: '', greet: '', voice: { [key]: { src: `/earth/media/voice/${key}.mp3`, text: 'x' } } });
+	assert.match(html, new RegExp(`class="mood-say" data-voice="${key}"`));
+	assert.doesNotMatch(npcCardHtml(s, a, { esc, portrait: '', greet: '', voice: {} }), /mood-say/);
+});

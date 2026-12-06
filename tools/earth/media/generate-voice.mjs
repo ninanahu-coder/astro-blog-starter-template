@@ -3,7 +3,7 @@
 // - 先查 Token Plan 余量：周余量低于 30% 直接停（网站聊天和这里共用同一份额度）；5 小时窗口用完报 QUOTA 退出码 4，可用 mm-quota-retry 包着续跑。
 // - 已有的 mp3 默认跳过，中断可续跑。
 // - 落盘前用 ffmpeg loudnorm 统一响度（-18 LUFS，峰值 -1.5 dBTP）：不同音色原始响度差了十几 dB（11-20 实测 -15 ~ -31 dB）。
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
@@ -13,10 +13,10 @@ const OUT = join(ROOT, 'public/earth/media/voice');
 const MANIFEST = join(ROOT, 'public/earth/media/manifest.json');
 const API = 'https://api.minimax.io';
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v ?? true]));
-const { lines, scenes = [] } = JSON.parse(readFileSync(new URL('voices.json', import.meta.url), 'utf8'));
+const { lines, scenes = [], moods = [] } = JSON.parse(readFileSync(new URL('voices.json', import.meta.url), 'utf8'));
 const only = args.only ? new Set(String(args.only).split(',')) : null;
-// 打招呼用 NPC id 当键（mia.mp3）；剧情和知己近况用 key（mia-s30.mp3、mia-c0.mp3）。--only 可以写 NPC id（这位的全部）或单条 key
-const jobs = [...lines.map((l) => ({ ...l, key: l.npc })), ...scenes].filter((l) => !only || only.has(l.npc) || only.has(l.key));
+// 打招呼用 NPC id 当键（mia.mp3）；剧情和知己近况用 key（mia-s30.mp3、mia-c0.mp3）；心情招呼用 mood-lines.ts 算好的 key（mia-m1x2y3z.mp3）。--only 可以写 NPC id（这位的全部）或单条 key
+const jobs = [...lines.map((l) => ({ ...l, key: l.npc })), ...scenes, ...moods].filter((l) => !only || only.has(l.npc) || only.has(l.key));
 const key = process.env.MINIMAX_API_KEY;
 
 function loadManifest() {
@@ -42,6 +42,9 @@ if (general) {
 
 mkdirSync(OUT, { recursive: true });
 const m = loadManifest();
+// 台词表里已经没有的键（改了台词、心情台词换了说法）从清单和磁盘上删掉，免得清单指向没人用的旧录音
+const live = new Set([...lines.map((l) => l.npc), ...scenes.map((l) => l.key), ...moods.map((l) => l.key)]);
+for (const k of Object.keys(m.voice)) if (!live.has(k)) { delete m.voice[k]; rmSync(join(OUT, `${k}.mp3`), { force: true }); console.log(`- ${k}（台词表里没有了）`); }
 let made = 0;
 for (const l of jobs) {
 	const file = join(OUT, `${l.key}.mp3`);
@@ -50,7 +53,8 @@ for (const l of jobs) {
 	const res = await fetch(`${API}/v1/t2a_v2`, {
 		method: 'POST',
 		headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-		body: JSON.stringify({ model: 'speech-2.8-hd', text: l.text, stream: false, voice_setting: { voice_id: l.voice, speed: 1, emotion: l.emotion ?? 'happy' }, audio_setting: { format: 'mp3', sample_rate: 24000, bitrate: 64000, channel: 1 } }),
+		body: JSON.stringify({ model: 'speech-2.8-hd', text: l.say ?? l.text, // say：只改念法（mood-lines.ts SAY）
+			 stream: false, voice_setting: { voice_id: l.voice, speed: 1, emotion: l.emotion ?? 'happy' }, audio_setting: { format: 'mp3', sample_rate: 24000, bitrate: 64000, channel: 1 } }),
 	}).then((r) => r.json());
 	const code = res.base_resp?.status_code;
 	if (code !== 0 || !res.data?.audio) {

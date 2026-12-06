@@ -7,7 +7,7 @@ import { npcWhere } from '../core/npc-behavior.ts';
 import { dayOf, hourOf, hoursLabel, WEEKDAYS, weekdayOf } from '../core/time.ts';
 import type { GiftReaction, NpcDef, PlayerState, Region, Relation } from '../core/types.ts';
 import { confideSlot } from '../core/relations.ts';
-import { sayHtml, type VoiceLine } from './media.ts';
+import { moodVoiceBtn, moodVoiceKey, sayHtml, type VoiceLine } from './media.ts';
 import { NPC_MOOD_ICON, NPC_MOOD_NAME } from '../data/npc-behavior.ts';
 import { CONFIDANT, NPC_ACT_COST, RELATION_TIERS } from '../data/relations.ts';
 
@@ -109,7 +109,7 @@ export function npcCardHtml(s: PlayerState, a: NpcAvailability, o: NpcCardOpts):
 		: up ? `再 +${Math.max(1, Math.ceil(up.min - rel.score))} 到「${up.name}」` : '';
 	const head = `<div class="npc-head">${o.portrait}<div class="npc-name"><b>${esc(npc.name)}</b><small>${esc(npc.role)}</small></div>
 		<div class="npc-rel"><small>${confidant ? '🫶 知己' : esc(tier)} · ${score}/100</small><div class="bar" role="progressbar" aria-label="和${esc(npc.name)}的关系" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${score}"><i style="width:${width}%"></i></div>${goal ? `<small class="npc-goal">${esc(goal)}</small>` : ''}</div></div>`;
-	const bubble = `<p class="bubble"><span class="npc-mood" title="${esc(NPC_MOOD_NAME[mood.level])}" aria-label="${esc(NPC_MOOD_NAME[mood.level])}">${NPC_MOOD_ICON[mood.level]}</span> ${esc(mood.line)}</p>${o.greet}`;
+	const bubble = `<p class="bubble"><span class="npc-mood" title="${esc(NPC_MOOD_NAME[mood.level])}" aria-label="${esc(NPC_MOOD_NAME[mood.level])}">${NPC_MOOD_ICON[mood.level]}</span> ${esc(mood.line)}${moodVoiceBtn(esc, moodVoiceKey(npc.id, mood.line), npc.name, o.voice?.[moodVoiceKey(npc.id, mood.line)])}</p>${o.greet}`;
 	// 第一次见面直接写简介；认识以后收进「关于 TA」，不每次占地方
 	const firstMeet = rel.score < 10 && !rel.seen.length;
 	const bio = firstMeet ? `<p class="muted">${esc(npc.bio)}</p>` : `<details class="npc-bio"><summary class="muted">关于${esc(npc.name)}</summary><p class="muted">${esc(npc.bio)}</p></details>`;
