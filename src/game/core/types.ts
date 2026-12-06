@@ -168,6 +168,7 @@ export interface CareerDef {
 	shift: Effect; // 每个班的固定消耗与成长（不含工资）
 	levels: CareerLevel[];
 	venues?: string[]; // 可以在这些类型的真实地点打卡上班（VenueTypeDef.id）
+	drives?: true; // 上班要开车（第二十六轮 A5）：驾照停驾期间不能上班
 }
 
 export interface Job {

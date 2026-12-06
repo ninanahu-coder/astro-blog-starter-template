@@ -104,15 +104,16 @@ test('理赔核算：没保险全额自付；有保险付免赔额；损失小�
 	for (const order of [[hi, lo], [lo, hi]]) assert.equal(assessClaim(two, D, loss('tpp', 3000), 4000, order).policy!.id, 'lo');
 });
 
-test('结算损失：自付部分扣现金、扣到 0 为止；保险赔了钱才记理赔，记录有上限', () => {
+test('结算损失：自付部分扣现金（没储蓄时扣到 0 为止，储蓄见 r26-loop.test.ts）；保险赔了钱才记理赔，记录有上限', () => {
 	const s = make({ cash: 1000, cover: { 'car-comp': cov(0, 30) } });
 	const r = settleLoss(s, { kind: 'collision', amount: 2000 }, D, 4000);
 	assert.equal(s.cash, 1000 - comp.excess);
 	assert.deepEqual(s.cover['car-comp'].claims, [D]);
 	assert.match(r.text, /理赔/);
 	const poor = make({ cash: 100, cover: {} });
-	settleLoss(poor, { kind: 'collision', amount: 2000 }, D, 4000);
+	const pr = settleLoss(poor, { kind: 'collision', amount: 2000 }, D, 4000);
 	assert.equal(poor.cash, 0);
+	assert.match(pr.text, /还有 \$1900 付不出/, '文案按实际扣到的钱写');
 	const small = make({ cash: 1000, cover: { 'car-comp': cov(0, 30) } });
 	settleLoss(small, { kind: 'collision', amount: 100 }, D, 4000);
 	assert.deepEqual([small.cash, small.cover['car-comp'].claims], [900, []], '没超免赔额不记理赔');

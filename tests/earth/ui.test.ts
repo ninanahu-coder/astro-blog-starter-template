@@ -263,7 +263,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		assert.match(el('hud').innerHTML, /<button class="lv-plate" data-tab="grow" aria-label="Lv1 新来的，升级进度 \d+%，去成长页">/);
 		assert.match(el('hud').innerHTML, /<div class="scene-right"><span class="chip cash">\$80<\/span>/);
 		assert.match(panel(), /最缺/);
-		assert.match(panel(), /要付 \$120（房租 \$120），现在只有 \$80，还差 \$40/);
+		assert.match(panel(), /要付 \$120（房租 \$120），现在只有现金 \$80，还差 \$40/);
 		// 「下一步」：饱食最低 → 吃饭
 		const next = panel().match(/<div class="next">[\s\S]*?<\/div>/)?.[0] ?? '';
 		assert.match(next, /肚子有点饿了/);

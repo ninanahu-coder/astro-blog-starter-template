@@ -1316,7 +1316,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { sportsCard, sportsSummary } from '../game/ui/sports-card.ts';
 			import { getClub } from '../game/core/sports.ts';
 			import { defaultAmount, investCard } from '../game/ui/invest.ts';
-			import { holdingsValue } from '../game/core/market.ts';
+			import { holdingsValue, savingsAvailable } from '../game/core/market.ts';
 			import { putTyped, restoreFocus, setHtml, snapFocus, typedValues } from '../game/ui/dom.ts';
 			import { hopsTo, nextHop } from '../game/ui/route-hop.ts';
 			import type { Route } from '../game/core/types.ts';
@@ -3067,7 +3067,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				};
 				// 周结算钱不够：能上班就上班，否则推荐这里最赚钱的事
 				const wc = weeklyDue(s);
-				const short = wc.total > 0 && s.nextWeek - dayOf(s.clock) <= 2 && s.cash < wc.total ? wc.total - s.cash : 0;
+				const short = wc.total > 0 && s.nextWeek - dayOf(s.clock) <= 2 && s.cash + savingsAvailable(s) < wc.total ? wc.total - s.cash - savingsAvailable(s) : 0; // 周结算现金不够会先从高息储蓄补（第二十六轮 A1）
 				const earner = open.filter((act) => (act.fx.cash ?? 0) > 0).sort((x, y) => (y.fx.cash ?? 0) - (x.fx.cash ?? 0))[0];
 				// 今天的心愿里有在这里就能完成的
 				const hr = Math.floor((s.clock % 1440) / 60);
@@ -3235,8 +3235,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const days = Math.max(0, s.nextWeek - dayOf(s.clock));
 				if (!wc.total || days > 2 || s.cash >= wc.total) return '';
 				const parts = [wc.rent ? `房租 $${wc.rent}` : '', wc.property ? `房产 $${wc.property}` : '', wc.vehicle ? `车辆 $${wc.vehicle}` : '', wc.bank ? `银行还款 $${wc.bank}` : '', wc.tax ? `欠税分期 $${wc.tax}` : ''].filter(Boolean).join(' + ');
+				// 现金不够的部分周结算会先从高息储蓄里取（第二十六轮 A1）；储蓄够就只说明一句，不当成警告
+				const sav = savingsAvailable(s);
+				if (s.cash + sav >= wc.total) return `<div class="card" role="status"><h3>${days ? `${days} 天后` : '今天'}周结算</h3><p class="muted">要付 $${wc.total.toLocaleString()}（${parts}），现金 $${s.cash.toLocaleString()} 不够的约 $${(wc.total - s.cash).toLocaleString()} 会自动从高息储蓄里取。</p></div>`;
 				const risks = [wc.rent ? '付不起房租会被收回住处（家具半价折现）' : '', wc.property ? `房产连续欠款超过 ${FINANCE.graceWeeks} 次会被强制卖掉` : '', wc.vehicle ? '付不起车辆保险麻烦值 +8' : '', wc.bank ? '还不上银行的钱会加罚金，拖满 14 天记逾期、扣信用分' : ''].filter(Boolean).join('；');
-				return `<div class="card warn" role="status"><h3>${days ? `${days} 天后` : '今天'}周结算，钱不够</h3><p>要付 $${wc.total.toLocaleString()}（${parts}），现在只有 $${s.cash.toLocaleString()}，还差 $${(wc.total - s.cash).toLocaleString()}。</p><p style="margin-top:4px">${risks}。</p></div>`;
+				return `<div class="card warn" role="status"><h3>${days ? `${days} 天后` : '今天'}周结算，钱不够</h3><p>要付 $${wc.total.toLocaleString()}（${parts}），现在只有现金 $${s.cash.toLocaleString()}${sav ? `、高息储蓄 $${sav.toLocaleString()}` : ''}，还差 $${(wc.total - s.cash - sav).toLocaleString()}。</p><p style="margin-top:4px">${risks}。</p></div>`;
 			}
 
 			/** 分享用的一段文字：只放展示信息，不含存档 id 和同步码 */
@@ -3673,7 +3676,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const left = s.cash - chosen.cost;
 				const wc = weeklyDue(s);
 				const days = s.nextWeek - dayOf(s.clock);
-				const settle = wc.total > 0 && days <= 2 ? `，${days ? `${days} 天后` : '今天'}周结算要付 $${wc.total.toLocaleString()}${left < wc.total ? '，会不够' : '，还够'}` : '';
+				const settle = wc.total > 0 && days <= 2 ? `，${days ? `${days} 天后` : '今天'}周结算要付 $${wc.total.toLocaleString()}${left + savingsAvailable(s) < wc.total ? '，会不够' : left < wc.total ? '，不够的从高息储蓄里取' : '，还够'}` : '';
 				const name = getLocation(region, destId)!.name;
 				// 法律提醒（v123）：喝酒要等多久、可一键换走法；停驾哪天恢复；麻烦值到了盘查线
 				const lawNote = lawTravelNote(s, destId, chosen, ways, esc);
@@ -3734,7 +3737,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const settleSoon = wcGo.total > 0 && s.nextWeek - dayOf(s.clock) <= 2;
 				const rows = opts.map((o) => {
 					const to = getLocation(region, o.to)!;
-					const tight = settleSoon && o.available && s.cash - o.cost < wcGo.total;
+					const tight = settleSoon && o.available && s.cash + savingsAvailable(s) - o.cost < wcGo.total;
 					const fresh = !s.visited[o.to];
 					// 去别的区域的路线标出来（第 43 轮）
 					const toArea = areaOf(o.to);

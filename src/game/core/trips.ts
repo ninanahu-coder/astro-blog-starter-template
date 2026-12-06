@@ -6,6 +6,7 @@ import { addMoodlet, awayTime, clone, fail, getLocation, log, releaseEmployerHom
 import { petTravelBlocked } from './pets.ts';
 import { PET } from '../data/pets.ts';
 import { bankWeekly } from './credit.ts';
+import { savingsAvailable } from './market.ts';
 import { settleBiz } from './business.ts';
 import { currentIllness } from './health.ts';
 import { TAX_GAME } from '../data/tax.ts';
@@ -97,7 +98,8 @@ export function awayPreview(state: PlayerState, days: number, upfront: number): 
 	const perWeek = wc.total + (state.bank ? bankWeekly(state.bank) : 0) + taxPlan;
 	// 签约预收的房租只抵第一次结算，之后几次按整周（第十轮平衡）
 	const weeklyDue = perWeek * settlements + wc.ahead * Math.max(0, settlements - 1) + (settlements ? state.law?.owed ?? 0 : 0);
-	return { days, settlements, weeklyDue, loseJob: leaveLeft(state) < days, leaveLeft: leaveLeft(state), short: state.cash - upfront < weeklyDue, returnClock };
+	// 周结算现金不够会先从高息储蓄补（第二十六轮 A1），所以储蓄也算能付的钱
+	return { days, settlements, weeklyDue, loseJob: leaveLeft(state) < days, leaveLeft: leaveLeft(state), short: state.cash + savingsAvailable(state) - upfront < weeklyDue, returnClock };
 }
 
 export interface TripOption {

@@ -189,7 +189,12 @@ export function growSkill(state: PlayerState, k: SkillKey, d: number) {
  */
 export function applyEffect(state: PlayerState, fx: Effect, region: Region, notes?: string[]): boolean {
 	// 付出在前
-	if (fx.cash && fx.cash < 0) state.cash = Math.max(0, Math.round(state.cash + fx.cash));
+	// 现金不够先从高息储蓄补（第二十六轮 A2）：事件里的罚款、赔偿以前扣到现金 0 为止，钱放储蓄就躲得掉。
+	// 做事前要先付的钱在动作检查里已经按现金拦过，这里只会补到事件、意外这类没法事先拒绝的扣款；取出的钱 finishTally 会按足额记支出
+	if (fx.cash && fx.cash < 0) {
+		if (state.cash < -fx.cash) drawSavings(state, -fx.cash);
+		state.cash = Math.max(0, Math.round(state.cash + fx.cash));
+	}
 	if (fx.respect && fx.respect < 0) state.respect = Math.max(0, state.respect + fx.respect);
 	if (fx.heat && fx.heat > 0) state.heat = clamp100(state.heat + fx.heat * heatMult(state));
 	// notes：调用方想把理赔结果也告诉玩家时传进来（事件结果里接在文案后面），日志照样记
@@ -1114,6 +1119,8 @@ export function shiftBlocked(state: PlayerState, region?: Region): string | unde
 	if (job.lastDay === dayOf(state.clock)) return '今天已经上过班了';
 	if (!isOpen(c.start, state.clock)) return `上班时间 ${hoursLabel(c.start)} 开始`;
 	if (state.needs.energy < 20) return '太累了，先休息';
+	// 第二十六轮 A5：要开车的工作（货运），驾照停驾期间不能上班（以前照常出车）
+	if (c.drives && licenceBanned(state)) return `驾照停驾中（还剩 ${Math.ceil((state.law.ban - state.clock) / 1440)} 天），不能开车上班`;
 	const where = region && getLocation(region, job.loc);
 	return illnessBlock(state, ['work', ...loadOfEffect(c.shift)]) ?? (where ? workStopped(where, dayOf(state.clock)) : undefined) ?? visaBlocked(state, c.minutes);
 }
@@ -1297,11 +1304,15 @@ function weeklyTick(state: PlayerState, region: Region) {
 			const ahead = paidAhead(state); // 签约时预收的这周房租：先抵扣，多退少补
 			if (ahead) state.rental.lease!.paidAhead = undefined;
 			const rent = Math.max(0, owed - ahead), credit = Math.max(0, ahead - owed);
+			// 现金不够先从高息储蓄补（第二十六轮 A1）：以前只看现金，存了钱的人反而被收房、留坏记录。加上储蓄也凑不够就不动储蓄，照旧收房
+			const drawnRent = state.cash < rent && state.cash + savingsAvailable(state) >= rent ? drawSavings(state, rent) : 0;
+			c0 += drawnRent; // 取出的钱 drawSavings 已记成「其他」收入，这里不算进「住房」
 			if (state.cash >= rent) {
 				state.cash += credit - rent;
+				const fromSav = drawnRent ? `（其中 $${drawnRent} 从高息储蓄里取）` : '';
 				log(state, ahead
-					? `周结算：${place}${def.name}这周房租 $${owed}${owed !== full ? '（合租分摊或转租后）' : ''}已在签约时预收${credit ? `，多收的 $${credit} 退回` : ''}${rent ? `，补交 $${rent}` : ''}。`
-					: `周结算：支付${place}${def.name}房租 $${rent}${rent !== full ? '（合租分摊或转租后）' : ''}。`);
+					? `周结算：${place}${def.name}这周房租 $${owed}${owed !== full ? '（合租分摊或转租后）' : ''}已在签约时预收${credit ? `，多收的 $${credit} 退回` : ''}${rent ? `，补交 $${rent}${fromSav}` : ''}。`
+					: `周结算：支付${place}${def.name}房租 $${rent}${rent !== full ? '（合租分摊或转租后）' : ''}${fromSav}。`);
 				for (const line of rentalWeek(state, dayOf(state.clock))) log(state, line);
 			} else {
 				// 押金先抵这周房租，剩下的退回
@@ -1321,20 +1332,23 @@ function weeklyTick(state: PlayerState, region: Region) {
 		const before = state.properties.map((p) => ({ id: p.id, loan: p.loan }));
 		c0 += settleProperties(state, region); // 报修时从储蓄取的钱已在 drawSavings 里记成「其他」收入，这里不算进「住房」
 		tallyCash(state, 'housing', state.cash - c0);
-		const c1 = state.cash;
+		let c1 = state.cash;
 		const v = getVehicle(state.vehicle);
 		if (v?.weekly) {
+			// 同房租（第二十六轮 A1）：现金不够先从高息储蓄补，凑不够就不动储蓄
+			const drawnCar = state.cash < v.weekly && state.cash + savingsAvailable(state) >= v.weekly ? drawSavings(state, v.weekly) : 0;
+			c1 += drawnCar;
 			if (state.cash >= v.weekly) {
 				state.cash -= v.weekly;
-				log(state, `周结算：${v.name}保险保养 $${v.weekly}。`);
+				log(state, `周结算：${v.name}保险保养 $${v.weekly}${drawnCar ? `（其中 $${drawnCar} 从高息储蓄里取）` : ''}。`);
 			} else {
 				state.heat = clamp100(state.heat + 8 * heatMult(state));
 				log(state, `没钱续${v.name}的保险，无保险上路被记了一笔。`);
 			}
 		}
 		tallyCash(state, 'vehicle', state.cash - c1);
-		const cb = state.cash;
-		settleBankWeek(state, before);
+		let cb = state.cash;
+		cb += settleBankWeek(state, before); // 为还款从储蓄取的钱已记成「其他」收入
 		tallyCash(state, 'other', state.cash - cb); // 生涯统计：银行自动扣的还款、罚金，收车拍卖（银行合并 main 后）
 		const c2 = state.cash;
 		for (const line of lawWeekly(state)) log(state, line);
@@ -2113,9 +2127,21 @@ function settleProperties(state: PlayerState, region: Region): number {
 	return drawnSum;
 }
 
-/** 每周结算里的银行部分（信用卡、贷款、先买后付、房贷的信用记录、催收），规则在 credit.ts */
-function settleBankWeek(state: PlayerState, before: { id: string; loan: number }[]) {
+/**
+ * 每周结算里的银行部分（信用卡、贷款、先买后付、房贷的信用记录、催收），规则在 credit.ts。
+ * 返回这周为还款从高息储蓄里取了多少（drawSavings 已把它记成「其他」收入，调用方记账时要减掉）。
+ */
+function settleBankWeek(state: PlayerState, before: { id: string; loan: number }[]): number {
+	let drawn = 0;
 	state.cash = settleBank(state.bank, state.cash, {
+		// 第二十六轮 A1：每一笔扣款现金不够时先从高息储蓄补；加上储蓄也凑不够就不动储蓄，照旧记欠款
+		draw: (cash, due) => {
+			if (cash >= due || cash + savingsAvailable(state) < due) return 0;
+			state.cash = cash; // settleBank 用的是局部现金，先同步回来再取
+			const got = drawSavings(state, due);
+			drawn += got;
+			return got;
+		},
 		day: dayOf(state.clock),
 		log: (text) => log(state, text),
 		before,
@@ -2130,6 +2156,7 @@ function settleBankWeek(state: PlayerState, before: { id: string; loan: number }
 		},
 	});
 	if (inDefault(state.bank)) addMoodlet(state, 'debt-collection');
+	return drawn;
 }
 
 /** 从名下移除一套房；如果正住在里面则搬出（家具折现），返回家具折了多少钱 */

@@ -67,11 +67,11 @@ test('旅行卡片：账单、工作、现金不够、旺季更便宜', () => {
 	assert.match(html, /工作保留，不带薪（今年还剩 9 天，这趟用 7 天）/);
 	assert.match(card(s, 'home-cn', { 'home-cn': 14 }), /工作会丢/);
 	assert.doesNotMatch(html, /现在是旺季/, '淡季不提示');
-	assert.doesNotMatch(html, /现金可能不够/);
+	assert.doesNotMatch(html, /可能不够离开期间/);
 	// 现金只够机票：提醒周结算不够
 	const poor = mk({ clock: OFF, cash: o.price + o.packing + 1, nextWeek: Math.floor(OFF / 1440) + 2 });
 	const po = tripOptions(poor).find((x) => x.dest.id === 'home-cn');
-	if (po && !po.blocked) assert.match(card(poor, 'home-cn', { 'home-cn': 7 }), /现金可能不够离开期间的周结算（还差约 \$/);
+	if (po && !po.blocked) assert.match(card(poor, 'home-cn', { 'home-cn': 7 }), /现金加高息储蓄可能不够离开期间的周结算（还差约 \$/);
 	// 圣诞暑假：几天后更便宜
 	const peak = mk({ clock: at('summer', 3) });
 	assert.match(card(peak, 'sydney'), /现在是旺季。16 天后出发，往返约 \$[0-9,]+（省 \$[0-9,]+）/);

@@ -46,7 +46,9 @@ export function wishMatches(w: WishDef, a: GameAction, before: PlayerState, afte
 		case 'home': return a.t === 'home' && d.ops.includes(a.op);
 		case 'course': return a.t === 'course' || a.t === 'study'; // 学历课也算上课（v117：页面上两种按钮都叫「上课」）
 		case 'experience': return a.t === 'experience';
-		case 'buy': return a.t === 'buy' || (a.t === 'furniture' && a.op === 'buy');
+		// 第二十六轮 A4：在超市买食材（grocery）也算「买东西」——主线「买一样用得上的东西」、支线「自己采购一次」都指向超市，
+		// 以前只认小卖部的 buy，进了超市买菜反而不算。要真花了钱才算（买 0 件、全缺货不算）
+		case 'buy': return a.t === 'buy' || (a.t === 'furniture' && a.op === 'buy') || (a.t === 'grocery' && after.cash < before.cash);
 		case 'travel': return (a.t === 'travel' || a.t === 'gps') && after.loc !== before.loc;
 		case 'newplace': return Object.keys(after.visited).length > Object.keys(before.visited).length;
 		case 'photo': return after.photos.length > before.photos.length;

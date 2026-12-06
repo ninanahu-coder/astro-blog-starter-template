@@ -41,7 +41,7 @@ export const CAREERS: CareerDef[] = [
 		],
 	},
 	{
-		id: 'trucker', name: '货运公司', where: { kinds: ['mining', 'city'], tags: ['airport'] }, start: [18, 23], minutes: 600, skill: 'driving',
+		id: 'trucker', name: '货运公司', where: { kinds: ['mining', 'city'], tags: ['airport'] }, start: [18, 23], minutes: 600, skill: 'driving', drives: true,
 		shift: { needs: { energy: -45, social: -10, fun: -10 }, skills: { driving: 2.5 } },
 		levels: [
 			{ title: '副驾', pay: 260, req: { skills: { driving: 20 }, certs: ['hr-licence'] } }, // 第十六轮：300/460/620 → 260/360/460，入门要 HR 证（持证 +15%）；原来几乎无门槛、净资产贴矿工 3 倍线

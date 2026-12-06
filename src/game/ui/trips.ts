@@ -4,6 +4,7 @@
 import { awayPreview, cheaperLater, packingList, packingReminders, tripDaysBlocked, type RoadTripPlan, type TripOption } from '../core/trips.ts';
 import { getLocation, shopAt, type TravelOption } from '../core/engine.ts';
 import { haversineKm } from '../core/geo.ts';
+import { savingsAvailable } from '../core/market.ts';
 import { dateLabel, WEEKDAYS, weekdayOf } from '../core/time.ts';
 import { AWAY_DESTS, JOB_LEAVE_DAYS, PACKING } from '../data/trips.ts';
 import { lu } from './lu.ts';
@@ -59,7 +60,7 @@ function planHtml(s: PlayerState, region: Region, o: TripOption, days: number, e
 	const job = !s.job ? ''
 		: pv.loseJob ? `<p class="warn-text">超过可保留工作的请假（今年还剩 ${pv.leaveLeft} 天），工作会丢。</p>`
 		: `<p>工作保留，不带薪（今年还剩 ${pv.leaveLeft} 天，这趟用 ${days} 天）。</p>`;
-	const short = pv.short && !why ? `<p class="warn-text">付完机票以后，现金可能不够离开期间的周结算（还差约 ${money(pv.weeklyDue - (s.cash - upfront))}），付不起房租会被收房。</p>` : '';
+	const short = pv.short && !why ? `<p class="warn-text">付完机票以后，现金加高息储蓄可能不够离开期间的周结算（还差约 ${money(pv.weeklyDue - (s.cash + savingsAvailable(s) - upfront))}），付不起房租会被收房。</p>` : '';
 	const later = cheaperLater(s, o.fare, o.dest.kind);
 	const laterHtml = later ? `<p class="muted">现在是旺季。${later.inDays} 天后出发，往返约 ${money(later.price)}（省 ${money(o.price - later.price)}）。</p>` : '';
 	const fly = o.fare.flightMin ? ` · 飞行约 ${Math.floor(o.fare.flightMin / 60)} 小时${o.fare.flightMin % 60 ? ` ${o.fare.flightMin % 60} 分钟` : ''}` : ''; // 时长统一写「分钟」（合并 main）

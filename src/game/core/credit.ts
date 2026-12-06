@@ -191,6 +191,11 @@ export function bnplSplit(total: number): { first: number; amt: number } {
 export interface SettleHooks {
 	day: number;
 	log: (text: string) => void;
+	/**
+	 * 现金不够付 due 时，从高息储蓄里补（第二十六轮 A1，引擎实现）。返回取出多少，加进现金；
+	 * 加上储蓄也凑不够时应返回 0、不动储蓄（这一期不能只付一部分）。没给就只看现金（旧行为）
+	 */
+	draw?: (cash: number, due: number) => number;
 	/** 收车：把车收走并返回到手价（引擎实现，这里不碰车辆数据） */
 	repossess: (vehicle: string) => number;
 	/** 结算前各套房的贷款和欠款次数（用来认出本周被强制卖掉的房） */
@@ -228,12 +233,22 @@ export function settleBank(b: BankState, cash: number, h: SettleHooks): number {
 		if (mark === 'late') log(`${what}拖欠已满 14 天，记了一条逾期，信用分下降。`);
 		if (mark === 'default') log(`${what}拖欠超过 60 天，记了一条违约（保留 5 年），转入催收。`);
 	};
+	/** 现金不够这一期时先从高息储蓄补（第二十六轮 A1）；凑不够时 draw 返回 0，照旧记欠款 */
+	const topUp = (due: number, what: string) => {
+		if (cash >= due || !h.draw) return;
+		const got = h.draw(cash, due);
+		if (got > 0) {
+			cash += got;
+			log(`现金不够还${what}，从高息储蓄里取了 $${got}。`);
+		}
+	};
 
 	// 信用卡：全部是取现，按天计息（游戏按周），没有免息期
 	const c = b.card;
 	if (c && c.bal > 0) {
 		if (!c.def) c.bal += Math.round(c.bal * BANK.cardWeeklyRate);
 		const due = cardMinPay(c.bal);
+		topUp(due, '信用卡');
 		if (cash >= due) {
 			cash -= due;
 			c.bal -= due;
@@ -260,6 +275,7 @@ export function settleBank(b: BankState, cash: number, h: SettleHooks): number {
 		const name = l.kind === 'car' ? '车贷' : '个人贷款';
 		const interest = l.def ? 0 : Math.round(l.bal * l.rate);
 		const due = Math.min(l.pay, l.bal + interest);
+		topUp(due, name);
 		if (cash >= due) {
 			cash -= due;
 			l.bal = l.bal + interest - due;
@@ -295,6 +311,7 @@ export function settleBank(b: BankState, cash: number, h: SettleHooks): number {
 	// 先买后付：每期固定金额，不计利息；逾期费另记，随下一期一起扣，合计有上限
 	for (const p of [...b.bnpl]) {
 		const due = p.amt + p.owe;
+		topUp(due, '先买后付');
 		if (cash >= due) {
 			cash -= due;
 			p.left--;

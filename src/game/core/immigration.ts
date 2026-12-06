@@ -105,7 +105,9 @@ export function routeUnmet(s: PlayerState, region: Region, id: VisaRoute): strin
 			return exp(R.sponsored.minExpYears, visaExperienceDays(s, o.career)) ?? ielts(R.sponsored.minIelts);
 		}
 		case 'ens':
+			// 第二十六轮 A6：186 是原担保雇主提名转永居，辞职或换了职业就不能再递（以前只看担保天数，离职后照样能申请）
 			return (v.sponsor?.days ?? 0) < R.ens.sponsorYears * R.daysPerYear ? `要在担保下工作满 ${R.ens.sponsorYears} 年（现在 ${years(v.sponsor?.days ?? 0)} 年）`
+				: s.job?.career !== v.sponsor?.career ? `要还在担保你的${getCareer(v.sponsor!.career)?.name ?? '雇主'}工作，由他们提名`
 				: age >= R.ens.maxAge ? `年龄要在 ${R.ens.maxAge} 岁以下` : ielts(R.ens.minIelts);
 		case 'skilled':
 		case 'state':
@@ -200,6 +202,7 @@ export function routeChecklist(s: PlayerState, _region: Region, id: VisaRoute): 
 		case 'ens':
 			return [
 				{ label: `在担保下工作满 ${R.ens.sponsorYears} 年`, ok: (v.sponsor?.days ?? 0) >= R.ens.sponsorYears * R.daysPerYear, now: `现在 ${years(v.sponsor?.days ?? 0)} 年`, hint: '继续在担保的职业上班' },
+				{ label: '还在担保你的雇主那里工作', ok: !!v.sponsor && s.job?.career === v.sponsor.career, now: s.job ? getCareer(s.job.career)?.name : '没有工作', hint: v.sponsor ? `回到${getCareer(v.sponsor.career)?.name ?? '担保雇主'}上班` : undefined },
 				ageItem(R.ens.maxAge, false),
 				ieltsItem(R.ens.minIelts),
 			];
