@@ -35,7 +35,7 @@ test('证件夹：数据表里每张学历和证书各一张，拿到的排前�
 		const cert = CERTS.find((c) => c.id === e.id && e.kind === 'cert');
 		const career = cert && CAREERS.find((c) => c.id === cert.career);
 		const bonus = cert && career && cert.payBonus > 0 ? [`${career.name}每班工资 +${Math.round(cert.payBonus * 100)}%`] : [];
-		const points = e.id === 'master' && !jobs.length && !courses.length ? ['移民打分的学历分'] : []; // 第二十六轮 U2：硕士只用在移民打分
+		const points = e.id === 'master' && !jobs.length && !courses.length && s.visa.kind !== 'none' ? ['移民打分的学历分'] : []; // 第二十六轮 U2：硕士只用在移民打分
 		assert.deepEqual(e.opens, [...jobs, ...courses, ...bonus, ...points], `${e.id}：不多不少`);
 		assert.equal(e.held ? e.how : e.how.length > 0, e.held ? '' : true, `${e.id}：拿到的不写怎么拿，没拿到的要写`);
 	}

@@ -53,7 +53,8 @@ export function walletEntries(s: PlayerState, region: Region): WalletEntry[] {
 		seen.add(p.award);
 		const held = s.certs.includes(p.award);
 		const opens = [...jobsNeeding(p.award), ...PROGRAMS.filter((q) => q.needs?.includes(p.award)).map((q) => `报读${q.name}`)];
-		if (!opens.length && p.award === 'master') opens.push('移民打分的学历分');
+		// 硕士只用在移民打分：本地人（不走签证）没有这一项，不写（第二十六轮 U2 复核）
+		if (!opens.length && p.award === 'master' && s.visa?.kind !== 'none') opens.push('移民打分的学历分');
 		let how = '';
 		if (!held) {
 			const n = s.study?.[p.id]?.n ?? 0;

@@ -9,6 +9,7 @@ import { programFee, visaBlocked, visaCapped, visaCourse, workMinutesLeft } from
 import { bindVisaCourse } from '../../src/game/core/visa-save.ts';
 import { bizCard, selfEmployHtml } from '../../src/game/ui/business.ts';
 import { visaCardHtml, visaNextStep } from '../../src/game/ui/visa-card.ts';
+import { walletEntries } from '../../src/game/ui/wallet.ts';
 import { PROGRAMS, VISA, VISA_COURSE } from '../../src/game/data/education.ts';
 import { SELF_EMPLOY_NOTE, VISA_ROUTES, VISA_RULES } from '../../src/game/data/visas.ts';
 import { WA } from '../../src/game/data/wa.ts';
@@ -219,4 +220,38 @@ test('U9：持临时签证的人在副业与生意卡片、开店确认、签证
 	// 只加提示，不开新路线
 	assert.ok(!VISA_ROUTES.some((r) => /188|商业|创业|自雇/.test(r.name + r.sub)));
 	assert.ok(!visaOptions(s, WA).some((o) => /188/.test(o.route.sub)));
+});
+
+// ---------- 独立复核补的测试（第二十六轮 U2 对抗审查） ----------
+
+test('U2 复核：结课日之前就申请延期，新结课日从原结课日往后接，不从今天算（早申请的人不吃亏）', () => {
+	const end = R.startCourseDays; // 90
+	const day = end + R.courseTailDays - R.extend.windowDays + 5; // 签证 25 天后到期，已在窗口里，但还没到结课日
+	assert.ok(day < end, '前提：申请时还没到结课日');
+	const s = make({ clock: at(10, day), study: studied(10) });
+	assert.equal(routeUnmet(s, WA, 'studentExt'), undefined);
+	const r = applyVisa(s, WA, 'studentExt');
+	assert.ok(r.ok, r.msg);
+	const want = end + 20 * R.extend.daysPerSession;
+	assert.equal(r.state.visa.course!.end, want, '原结课日 + 剩下课次 × 每次天数');
+	assert.equal(r.state.visa.until, want + R.courseTailDays);
+	assert.equal(visaGrantPreview(s, WA, 'studentExt')!.until, r.state.visa.until, '预览一致');
+});
+
+test('U2 复核：已经有硕士学历的人读完签证本科（坏数据或旧档），最高学历不降回本科', () => {
+	const s = make({ clock: at(10, 40), study: studied(30), certs: ['bachelor', 'master'] }, { degree: 'master' });
+	const after = structuredClone(s);
+	settleVisa(s, after);
+	assert.equal(after.visa.course, null, '本科照样结算毕业');
+	assert.equal(after.visa.degree, 'master');
+	const raw = { ...s, study: {}, clock: at(10, R.startCourseDays + 1) } as Record<string, unknown>;
+	delete raw.visaCourseEnd;
+	assert.equal(sanitizeState(raw)!.visa.degree, 'master', '迁移当场毕业也不降');
+});
+
+test('U2 复核：证件夹里硕士「用在移民打分」只写给走签证的人，本地人看不到这句', () => {
+	const local = make({}, {}, 'fifo');
+	assert.equal(local.visa.kind, 'none');
+	assert.deepEqual(walletEntries(local, WA).find((e) => e.id === 'master')!.opens, []);
+	assert.deepEqual(walletEntries(make(), WA).find((e) => e.id === 'master')!.opens, ['移民打分的学历分']);
 });
