@@ -33,7 +33,7 @@ export const EVENTS: GameEvent[] = [
 		],
 	},
 	{
-		id: 'staircase-moon', title: '登月阶梯', icon: '🌕', locs: ['broome'], once: true, weight: 10,
+		id: 'staircase-moon', title: '登月阶梯', icon: '🌕', locs: ['broome'], fullMoon: true, months: [3, 4, 5, 6, 7, 8, 9, 10], weather: ['sunny', 'hot', 'cold'], periods: ['dusk', 'night'], once: true, weight: 10,
 		text: '满月从退潮的泥滩上升起，月光在水洼间铺成一道通往天上的台阶。',
 		choices: [
 			{ label: '坐下来看完', ok: { text: '全镇的人都安静了。', fx: { minutes: 60, respect: 2, needs: { fun: 40, social: 20 } } } },

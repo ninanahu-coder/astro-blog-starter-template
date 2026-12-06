@@ -701,6 +701,8 @@ export interface WishDef {
 export interface GameEvent {
 	seasons?: string[]; // 只在这些季节出现
 	weather?: string[]; // 只在抵达地点当天是这些天气时出现
+	fullMoon?: boolean; // 只在满月夜出现（core/moon.ts，和自然现象同一套月相）
+	months?: number[]; // 只在这些现实月份（1–12）出现：游戏日按 sky.ts 折成现实日子（core/weather.ts 的 realMonth），比 seasons 细
 	periods?: ('dawn' | 'day' | 'dusk' | 'night')[]; // 只在抵达时是这些时段出现（清晨 5–8，白天 8–17，傍晚 17–20，夜晚 20–5）
 	hours?: Hours; // 比时段更精确：只在抵达时是 [开, 关) 这几个整点之间出现（真实世界有固定时间的事，如午后海风、早上喂海豚）
 	id: string;
@@ -928,6 +930,7 @@ export interface PlayerState {
 	wishDay: number; // 这批心愿是哪个游戏日生成的，−1 表示还没生成
 	daily: { day: number; streak: number }; // 每日奖励：最近领取的现实日序号、连续天数
 	collected: string[]; // 已完成的收费体验 id
+	nature: { seen: string[]; sets: string[] }; // 自然图鉴：看到过的自然现象 id；已发过集齐奖的分组（sky/sea/land，不收回、不重发）。见 core/nature.ts
 	areas: string[]; // 已获得称号的体验片区 id：集齐时记下，之后加了新体验也不收回、不重复发奖
 	courseDays: Record<string, number>; // 课程 id -> 最近一次上课的游戏日
 	certs: string[]; // 已考到的职业证书 id 和学历 id（跟人走，换工作不丢）

@@ -1,5 +1,6 @@
 // 动作协议：客户端只发送「想做什么」，由服务端调用引擎结算并保存。
 // parseAction 负责把不可信的网络输入校验成 GameAction；applyAction 把它分发给引擎。
+import { watchNature } from './nature.ts';
 import {
 	travelOptions, applyJob, seekCare, buyProperty, moveIntoProperty, repayLoan, sellProperty, toggleRentOut, buyFurniture, relaxAtHome, napHome, sellFurniture, buyItem, sellItem, buyVehicle, doExperience, sellVehicle, sleepInVehicle, serviceVehicle, takeCert, takeQuestPhoto, takeCourse, gpsCheckIn, interactNpc, leaveHome, performActivity, quitJob, applyForHome, inspectHome, leaseAction, settleBondClaim, handleScam, resolveEvent, sleepHome, travel, useItem, workShift,
 } from './engine.ts';
@@ -96,6 +97,7 @@ export type GameAction =
 	| { t: 'photo' }
 	| { t: 'hobby'; id: HobbyId }
 	| { t: 'experience'; id: string }
+	| { t: 'nature'; id: string } // 看自然现象（core/nature.ts）
 	| { t: 'claim'; id: string } // 领成就奖励（第 28 批）
 	| { t: 'title'; id: string } // 佩戴称号，'' 为摘下
 	| { t: 'live'; id: string }
@@ -211,6 +213,7 @@ export function parseAction(raw: unknown): GameAction | null {
 		case 'cert':
 		case 'study':
 		case 'experience':
+		case 'nature':
 		case 'paper':
 		case 'volunteer':
 		case 'insure':
@@ -360,6 +363,7 @@ export function applyAction(state: PlayerState, region: Region, a: GameAction, n
 		case 'photo': r = takeQuestPhoto(state, region); break;
 		case 'hobby': r = doHobby(state, region, a.id); break;
 		case 'experience': r = doExperience(state, region, a.id); break;
+		case 'nature': r = watchNature(state, region, a.id); break;
 		case 'venue':
 			r = venueAction(state, region, a, now);
 			// GPS 联动：在真实地点跑步时狗跟着去，算遛过（r.state 是引擎新建的对象，可以原地改）

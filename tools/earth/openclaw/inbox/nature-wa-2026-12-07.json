@@ -1,0 +1,527 @@
+{
+	"batch": "n1-wa",
+	"checked_on": "2026-12-07",
+	"phenomena": [
+		{
+			"id": "staircase-moon",
+			"name_en": "Staircase to the Moon",
+			"name_zh": "登月阶梯",
+			"exists": true,
+			"game_locs": [
+				"broome",
+				"port-hedland"
+			],
+			"months": [
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10
+			],
+			"peak_months": [
+				6,
+				7,
+				8,
+				9
+			],
+			"time_of_day": "日落后至满月升起后约 1-2 小时",
+			"moon": "full",
+			"moon_window_days": 3,
+			"tide": "需露出泥滩（退潮）",
+			"weather": "云少、能见度好",
+			"frequency": "每年都有，每月 2-3 晚",
+			"what": "满月从 Roebuck Bay 退潮后裸露的泥滩上升起，月光在浅水与湿沙上形成一级级发亮的「台阶」。",
+			"how_to_watch": "免费；Town Beach/Guwarri、Roebuck Bay 观景台、Mangrove Hotel 沙滩或 Cygnet Bay 均可。",
+			"source_url": "https://www.visitbroome.com.au/info/staircase-to-the-moon-dates",
+			"note": "官方称 3 月至 10 月、每月 2-3 晚；可见度随天气、潮汐、日落与月出时间变化。Port Hedland 镇政府页面正文被脚本剥离，其月份未从官方正文直接核实（仅得摘要句：Pilbara 与 Kimberley 海岸线满月升起于裸露潮滩时出现），建议复核 https://www.porthedland.wa.gov.au/events/staircase-to-the-moon/2541"
+		},
+		{
+			"id": "dinosaur-footprints",
+			"name_en": "Gantheaume Point Dinosaur Footprints",
+			"name_zh": "甘特霍姆角恐龙脚印",
+			"exists": true,
+			"game_locs": [
+				"broome"
+			],
+			"months": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12
+			],
+			"peak_months": [],
+			"time_of_day": "白天（低潮时段）",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": "潮位低于 2.16 米时可见（官方 special dates PDF 标注）",
+			"weather": null,
+			"frequency": "每年都有，但每年只有若干个低潮日可见",
+			"what": "红色砂岩崖下岩面上一系列三趾型恐龙脚印化石，涨潮时被海水淹没。",
+			"how_to_watch": "免费；Gantheaume Point 步道，须查潮汐表在低潮时段前往（官方另发布每年「special dates」PDF，标出脚印可见日）。",
+			"source_url": "https://www.visitbroome.com.au/info/staircase-to-the-moon-dates",
+			"note": "候选未错。官方同页写明恐龙脚印在潮位低于 2.16 米时可见、卡特琳娜飞艇残骸在低于 0.86 米时可见。月份为全年（潮汐驱动），非季节现象，故 peak_months 为空。"
+		},
+		{
+			"id": "humpback-migration-north",
+			"name_en": "Humpback Whale Migration (Ningaloo, northward)",
+			"name_zh": "座头鲸北迁（宁格鲁）",
+			"exists": true,
+			"game_locs": [
+				"exmouth",
+				"coral-bay"
+			],
+			"months": [
+				6,
+				7,
+				8,
+				9,
+				10,
+				11
+			],
+			"peak_months": [
+				8,
+				9,
+				10
+			],
+			"time_of_day": "全天（观光船多在白天出海）",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "每年都有",
+			"what": "每年约 4 万头座头鲸沿西澳海岸北迁，在宁格鲁海域停留、休息与交配，可近距离看到它们跃出水面、拍水。",
+			"how_to_watch": "必须坐船（持牌观光船，限 50 米距离）；Coral Bay 与 Exmouth 均有运营商。",
+			"source_url": "https://www.australiascoralcoast.com/see-do/swim-humpback-whales",
+			"note": "候选 7-10 月偏窄：官方 Coral Coast 写「每年 7 月至 10 月约 4 万头经过」，游船季 Coral Bay 为 7/1-10 月、Exmouth 为 8/1-10 月；Explore Parks WA 海洋公园页写 6 月至 11 月。月份取 6-11 月，峰值 8-10 月。"
+		},
+		{
+			"id": "humpback-perth",
+			"name_en": "Humpback Whale Southern Migration (Perth)",
+			"name_zh": "座头鲸南迁（珀斯）",
+			"exists": true,
+			"game_locs": [
+				"perth",
+				"fremantle",
+				"rottnest"
+			],
+			"months": [
+				8,
+				9,
+				10,
+				11,
+				12
+			],
+			"peak_months": [
+				9,
+				10,
+				11
+			],
+			"time_of_day": "全天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "每年都有",
+			"what": "南迁座头鲸带着幼崽在珀斯外海停留休息，常见跃出、拍水与尾鳍击水。",
+			"how_to_watch": "部分日子岸边可见，更可靠是订持牌观鲸船；Rottnest 官方给出 8 月至 12 月的观鲸季。",
+			"source_url": "https://exploreparks.dbca.wa.gov.au/experience/whale-watching",
+			"note": "DBCA 官方写鲸类在 5 月至 12 月间于西南澳向金伯利方向迁移；Rottnest 官方写珀斯观鲸季为 8 月至 12 月；IWC 官方手册页 403 无法读取（其摘要称 9 月至 11 月下旬为南迁停留期），故月份取 8-12 月、峰值 9-11 月。"
+		},
+		{
+			"id": "whales-albany",
+			"name_en": "Albany Whale Watching Season",
+			"name_zh": "奥尔巴尼观鲸季",
+			"exists": true,
+			"game_locs": [
+				"albany"
+			],
+			"months": [
+				6,
+				7,
+				8,
+				9,
+				10
+			],
+			"peak_months": [
+				6,
+				7,
+				8
+			],
+			"time_of_day": "全天（岸上多在白天）",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "每年都有",
+			"what": "座头鲸、南露脊鲸与罕见的蓝鲸在 King George Sound 过境；不少日子从岸上就能清楚看到鲸，不需要望远镜。",
+			"how_to_watch": "免费岸上观赏点：Ellen Cove Boardwalk、Discovery Bay、Marine Drive 观景点、The Blowholes、Bald Head、Little Beach、Cheynes Beach；想靠近可订船（需游客中心预订）。",
+			"source_url": "https://www.amazingalbany.com.au/plan-your-visit/explore-discover/whale-season.aspx",
+			"note": "官方写观鲸季 6 月至 10 月；座头鲸最佳 6-8 月，南露脊鲸多在季后段 8-10 月出现。候选 6-10 月正确。"
+		},
+		{
+			"id": "whales-augusta",
+			"name_en": "Margaret River / Augusta Whale Watching",
+			"name_zh": "玛格丽特河·奥古斯塔观鲸",
+			"exists": true,
+			"game_locs": [
+				"margaret-river",
+				"busselton"
+			],
+			"months": [
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12
+			],
+			"peak_months": [
+				9,
+				10,
+				11
+			],
+			"time_of_day": "白天（船上午出发）",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "每年都有",
+			"what": "座头鲸南迁群体在 Flinders Bay 与 Augusta 海湾停留休息、繁殖，带幼崽的鲸群常靠岸。",
+			"how_to_watch": "需坐船（Alma、Augusta、Busselton、Dunsborough 出发）；Margaret River 官方称 6 月至 12 月初为 6 个月观鲸季。",
+			"source_url": "https://www.margaretriver.com/things-to-do/attractions/whale-watching/",
+			"note": "Margaret River 官方页（403 无法直取正文，仅得官方域摘要）：6 月至 12 月初；Australia's South West 官方：Augusta 自 5 月中、Albany 自 5 月末、Busselton 自 9 月至 12 月初，区域观鲸季 5 月至 12 月初。月份取 5-12 月。"
+		},
+		{
+			"id": "whale-shark-season",
+			"name_en": "Whale Shark Season (Ningaloo)",
+			"name_zh": "鲸鲨季（宁格鲁）",
+			"exists": true,
+			"game_locs": [
+				"exmouth",
+				"coral-bay"
+			],
+			"months": [
+				3,
+				4,
+				5,
+				6,
+				7,
+				8
+			],
+			"peak_months": [
+				7,
+				8
+			],
+			"time_of_day": "白天（上午出海）",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "每年都有",
+			"what": "每年约 600 头鲸鲨聚集于宁格鲁（全球最大聚集地，也是澳洲唯一可靠目击处），可与它们同泳，看着它们滤食浮游生物。",
+			"how_to_watch": "必须坐持牌观光船下水（一次仅限 10 名游客加 1 名向导），从 Exmouth 或 Coral Bay 出发。",
+			"source_url": "https://www.westernaustralia.com/us/plan-my-trip/planning-tools/travel-stories/ningaloo-reef-coral-spawning",
+			"note": "候选写 3-7 月偏窄：Tourism WA 官方写「鲸鲨每年 3 月至 8 月出现」，Coral Coast 行程页引 Explore Parks WA 海洋公园页（2026-11-13 核对）写 3 月至 8 月，另有「7、8 月为鲸鲨+蝠鲼+座头鲸『Big 3』最佳期」的说法。故取 3-8 月。"
+		},
+		{
+			"id": "turtle-nesting",
+			"name_en": "Turtle Nesting & Hatching (Ningaloo)",
+			"name_zh": "海龟上岸产卵与孵化（宁格鲁）",
+			"exists": true,
+			"game_locs": [
+				"exmouth",
+				"coral-bay"
+			],
+			"months": [
+				10,
+				11,
+				12,
+				1,
+				2,
+				3,
+				4
+			],
+			"peak_months": [
+				12,
+				1,
+				2,
+				3
+			],
+			"time_of_day": "夜里",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "每年都有",
+			"what": "雌龟夜里爬上岸挖巢产卵，孵化出的幼龟约在产卵后 60 天破壳出巢，摇摇晃晃爬向海。",
+			"how_to_watch": "Jurabi Turtle Centre（Exmouth）有公园护林员带领的夜间生态讲解团；也可在 Coral Bay 的 Maud's Landing、Point Quobba 等保护区自行为观，须遵守「不照光、不移动、保持低姿态、距龟 15 米」的行为守则。",
+			"source_url": "https://www.australiascoralcoast.com/see-do/marine-interactions/sea-turtles",
+			"note": "候选 11-3 月与官方略有出入：官方写交配自 10 月下旬起、产卵自 12 月起、孵化在产卵后 60 天，Jurabi 夜间导览仅在 12 月至 3 月；故 months 取 10 月至次年 4 月（活动核心 12-3 月）。小海龟夜间孵化。"
+		},
+		{
+			"id": "coral-spawning",
+			"name_en": "Ningaloo Coral Spawning",
+			"name_zh": "宁格鲁珊瑚产卵",
+			"exists": true,
+			"game_locs": [
+				"exmouth",
+				"coral-bay"
+			],
+			"months": [
+				3,
+				4
+			],
+			"peak_months": [
+				3,
+				4
+			],
+			"time_of_day": "夜里（日落后）",
+			"moon": "after_full_7_10",
+			"moon_window_days": 7,
+			"tide": "小潮（潮差小、水体运动小）",
+			"weather": null,
+			"frequency": "每年都有",
+			"what": "上百种珊瑚在同一夜同步释放卵与精子，海面浮起一片粉紫色的卵雾，像水下烟火；产卵物引来大量磷虾与鲸鲨。",
+			"how_to_watch": "需在产卵当晚出海（夜潜或夜航）；从 Exmouth / Coral Bay 出发，由运营商安排。",
+			"source_url": "https://www.westernaustralia.com/us/plan-my-trip/planning-tools/travel-stories/ningaloo-reef-coral-spawning",
+			"note": "候选基本正确：Tourism WA 官方写产卵发生在 3 月与 4 月、「距上次满月刚过一周多」、小潮、水温合适，且只在夜间发生、仅持续几个晚上；Coral Bay 官方写「满月后约 7-10 天」，并说明偶发死鱼事件是产卵耗氧与风潮叠加的自然结果。"
+		},
+		{
+			"id": "wildflowers-midwest",
+			"name_en": "Mid West Wildflower Season",
+			"name_zh": "中西部野花季",
+			"exists": true,
+			"game_locs": [
+				"kalbarri",
+				"geraldton",
+				"pinnacles"
+			],
+			"months": [
+				7,
+				8,
+				9,
+				10
+			],
+			"peak_months": [
+				8,
+				9
+			],
+			"time_of_day": "白天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "依赖冬季降雨，多云或雨后更佳",
+			"frequency": "每年都有，但每年花期强度与持续时间随降雨而变",
+			"what": "荒野上铺开成千上万的野花：Coalseam 保护区大片黄白粉的 everlasting（永生花）地毯、Kalbarri 的蜘蛛兰与 banksea、Pininnacles 国家公园的蓝 tinsel lily 与金合欢。",
+			"how_to_watch": "免费自驾；热点：Coalseam Conservation Park、Kalbarri National Park、Nambung National Park（Pininnacles）、Lesueur NP、Pindar；可订当地导览团。",
+			"source_url": "https://www.australiascoralcoast.com/see-do/wildflowers",
+			"note": "候选 7-10 月正确：官方标注最佳观赏期 7 月至 10 月初，花期由北向南推进（宁格鲁与 Exmouth 地区 7 月初最先开，随后是 Mid West，春季到 Pininnacles）。每年因降雨而异，需临行前查 Wildflower Watch。"
+		},
+		{
+			"id": "pink-lake-hutt",
+			"name_en": "Hutt Lagoon Pink Lake",
+			"name_zh": "赫特潟湖粉红湖",
+			"exists": true,
+			"game_locs": [
+				"kalbarri",
+				"geraldton"
+			],
+			"months": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12
+			],
+			"peak_months": [],
+			"time_of_day": "上午 10 点至下午 2 点（太阳高照时最鲜艳）",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "晴天（多云或大量降雨会减弱色彩）",
+			"frequency": "全年都有（全年皆粉，色彩随天气变化）",
+			"what": "约 70 平方公里的潟湖被杜氏盐藻产生的类胡萝卜素染成泡泡糖粉、淡紫乃至红色；是 BASF 采收天然 β-胡萝卜素的盐田。",
+			"how_to_watch": "免费；Port Gregory Road 的 Pink Lake Lookout（未铺装路）停车步行到湖边，或从 Geraldton/Kalbarri 参加导览团或观光飞行。",
+			"source_url": "https://www.australiascoralcoast.com/destinations/kalbarri-surrounds/pink-lake",
+			"note": "候选「晴天上午或日落最粉」与来源不一致：官方目的地页写「最佳时段为正午 10am-2pm，晴天最鲜艳」，并明确全年皆粉。西澳官方旅游局页另写「晴朗日、上午中段或日落」——两者口径不同，以官方目的地页为准并保留差异说明。不可游泳、不可下水。"
+		},
+		{
+			"id": "salmon-run",
+			"name_en": "South West Salmon Run",
+			"name_zh": "澳洲鲑鱼洄游",
+			"exists": true,
+			"game_locs": [
+				"albany",
+				"esperance",
+				"margaret-river",
+				"busselton"
+			],
+			"months": [
+				2,
+				3,
+				4
+			],
+			"peak_months": [
+				3,
+				4
+			],
+			"time_of_day": "清晨至白天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "每年都有",
+			"what": "澳洲鲑鱼（salmonid）随温暖的 Leeuwin 洋流洄游，在河口与沙滩上产卵、跃出水面。",
+			"how_to_watch": "岸上观鱼或在河口垂钓；具体鱼汛日期与潮汐相关，需查当周公告。",
+			"source_url": "https://www.australiascoralcoast.com/see-do/wildflowers",
+			"note": "证据最弱的一项：本轮未取到州府/旅游局/博物馆官方原文，来源渔具站与当地报纸称 3-4 月为最佳、Esperance 2-4 月更密集；DBCA 官方页面未直接检索到该条目。months 暂按这些来源记录，建议 Codex 用 DBCA 或州渔业部门页面二次核实后再定规则。"
+		},
+		{
+			"id": "kimberley-wet-falls",
+			"name_en": "Kimberley Wet Season Waterfalls",
+			"name_zh": "金伯利雨季瀑布",
+			"exists": true,
+			"game_locs": [
+				"kununurra",
+				"karijini"
+			],
+			"months": [
+				11,
+				12,
+				1,
+				2,
+				3
+			],
+			"peak_months": [
+				2,
+				3
+			],
+			"time_of_day": "白天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "需雨季降雨（湿季季风降雨）",
+			"frequency": "每年都有（雨季补给）",
+			"what": "雨季把河谷灌满，四层叠落的 Mitchell Falls、King George Falls、Kings Cascades 水量最大、飞瀑轰鸣。",
+			"how_to_watch": "自驾 4WD 或参加观光飞行/直升机团；部分瀑布只能乘邮轮抵达。",
+			"source_url": "https://www.australiasnorthwest.com/explore/kimberley/kimberley-coast/waterfalls/",
+			"note": "官方写「瀑布由湿季降雨补给，在每年 3 月开始的邮轮季初段达到最佳」，东金伯利最高降雨月在 2-3 月（Lake Argyle 区域资料）。months 取 11 月至次年 3 月，峰值 2-3 月。同期 Horizontal Falls、Montgomery Reef 潮汐瀑布为独立现象。"
+		},
+		{
+			"id": "lucky-bay-kangaroos",
+			"name_en": "Lucky Bay Kangaroos on the Beach",
+			"name_zh": "幸运湾沙滩袋鼠",
+			"exists": true,
+			"game_locs": [
+				"esperance"
+			],
+			"months": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12
+			],
+			"peak_months": [],
+			"time_of_day": "白天（清晨与黄昏袋鼠活动更频繁）",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "全年都有，但并非保证能看到（ sightings aren't guaranteed）",
+			"what": "灰色袋鼠（western grey kangaroo）躺在幸运湾纯白沙滩上晒太阳，与游客同处一滩。",
+			"how_to_watch": "免费；Cape Le Grand 国家公园内 Lucky Bay，需 WA Park Pass 或当日门票；保持 5 米以上距离，勿投喂。",
+			"source_url": "https://www.visitesperance.com/faq/will-i-see-kangaroos-on-the-beach-cape-le-grand/",
+			"note": "官方 FAQ 明说「可能看得到，但不保证」，袋鼠全年栖息于公园内，因此属全年但非必见的现象；官方未指定最佳时段，故 peak_months 为空。"
+		},
+		{
+			"id": "monkey-mia-dolphins",
+			"name_en": "Monkey Mia Dolphin Interaction",
+			"name_zh": "猴米亚海豚互动",
+			"exists": true,
+			"game_locs": [
+				"monkey-mia"
+			],
+			"months": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12
+			],
+			"peak_months": [],
+			"time_of_day": "白天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "几乎每天都有",
+			"what": "宽吻海豚成群来到浅滩，游客可在浅水里与它们同游、伸手让它们从掌心取食。",
+			"how_to_watch": "Shark Bay 世界遗产区，需跟持牌运营商出海（有导览与喂食规定）；也可从 Denham 出发。",
+			"source_url": "https://exploreparks.dbca.wa.gov.au/experience/whale-watching",
+			"note": "补充项之一：DBCA 官方称「海豚是这里的主角，在离岸仅几米处游泳」，属全年可参与的固定现象；官方页未列月份，故按全年记录。"
+		},
+		{
+			"id": "esperance-spring-wildflowers",
+			"name_en": "Esperance Spring Wildflowers",
+			"name_zh": "埃斯佩兰斯春季野花",
+			"exists": true,
+			"game_locs": [
+				"esperance"
+			],
+			"months": [
+				9,
+				10,
+				11
+			],
+			"peak_months": [
+				9,
+				10
+			],
+			"time_of_day": "白天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "每年都有（春季）",
+			"what": "Cape Le Grand 一带的原生花卉沿路与灌丛成片开放，是Esperance春季的主要景观之一。",
+			"how_to_watch": "免费自驾（西澳州当地旅游局官方 FAQ 明确写出春季 9 月至 11 月有野花）。",
+			"source_url": "https://www.visitesperance.com/faq/will-i-see-kangaroos-on-the-beach-cape-le-grand/",
+			"note": "补充项之二：来源为 Visit Esperance 官方 FAQ 中「Year-round；春季带来 9 月至 11 月的野花」。仅一个官方来源支持具体月份区间，建议交叉核实后定规则。"
+		}
+	]
+}

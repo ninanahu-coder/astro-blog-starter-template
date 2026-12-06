@@ -182,7 +182,7 @@ export function cleanEvMem(raw: unknown, events: readonly GameEvent[], clock: nu
 
 // ---------- 内容校验 ----------
 const EVENT_KEYS = new Set([
-	'id', 'title', 'icon', 'text', 'weight', 'choices', 'locs', 'tags', 'kinds', 'arrivedBy', 'venueTypes', 'seasons', 'weather', 'periods', 'hours',
+	'id', 'title', 'icon', 'text', 'weight', 'choices', 'locs', 'tags', 'kinds', 'arrivedBy', 'venueTypes', 'seasons', 'weather', 'periods', 'fullMoon', 'months', 'hours',
 	'once', 'animal', 'breakdown', 'need', 'cooldown', 'daily', 'max', 'locked', 'unlockDays',
 	'driving', // 法律（第 43 批）：只在自己开车抵达时出现
 	'exposure', // 保险（第 43 批）：'home' 只在回到自己住处时出现
@@ -225,6 +225,8 @@ export function validateEvents(list: readonly GameEvent[]): string[] {
 		for (const k of ['locs', 'tags', 'kinds', 'arrivedBy', 'venueTypes'] as const) if (ev[k] !== undefined && !strList(ev[k])) e(`${k} 必须是非空字符串数组`);
 		if (ev.seasons !== undefined && !(strList(ev.seasons) && ev.seasons.every((s) => SEASONS.includes(s)))) e(`seasons 只能是 ${SEASONS.join('/')}`);
 		if (ev.periods !== undefined && !(strList(ev.periods) && ev.periods.every((p) => PERIODS.includes(p)))) e(`periods 只能是 ${PERIODS.join('/')}`);
+		if (ev.fullMoon !== undefined && typeof ev.fullMoon !== 'boolean') e('fullMoon 只能是 true / false');
+		if (ev.months !== undefined && !(Array.isArray(ev.months) && ev.months.length > 0 && ev.months.every((m) => Number.isInteger(m) && m >= 1 && m <= 12))) e('months 只能是 1–12 的整数');
 		if (ev.weather !== undefined && !(strList(ev.weather) && ev.weather.every((w) => weatherIds.has(w)))) e(`weather 只能是 ${[...weatherIds].join('/')}`);
 		if (ev.hours !== undefined && !(Array.isArray(ev.hours) && ev.hours.length === 2 && ev.hours.every((h) => Number.isInteger(h) && h >= 0 && h <= 24))) e('hours 必须是 [开, 关] 两个 0–24 的整点');
 		if (ev.venueTypes && (ev.locs || ev.tags || ev.kinds || ev.arrivedBy)) e('真实地点事件（venueTypes）不按城镇匹配，不能同时写 locs/tags/kinds/arrivedBy');

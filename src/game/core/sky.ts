@@ -17,9 +17,13 @@ const REAL_SEASON: Record<string, { start: number; len: number }> = {
 	winter: { start: 151, len: 92 }, // 6 月 1 日
 };
 export function realDayOfYear(clock: number): number {
+	return Math.floor(realDayFrac(clock)) % 365;
+}
+/** 同上，不取整（季内按比例的小数天；月相用它，免得每天走 3 天、4 天地跳） */
+export function realDayFrac(clock: number): number {
 	const d = dateOf(clock);
 	const r = REAL_SEASON[d.season];
-	return (r.start + Math.floor(((d.day - 1 + 0.5) * r.len) / SEASON_DAYS)) % 365;
+	return r.start + ((d.day - 1 + 0.5) * r.len) / SEASON_DAYS;
 }
 const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 /** 一年中第几天 → 「12 月 3 日」 */
