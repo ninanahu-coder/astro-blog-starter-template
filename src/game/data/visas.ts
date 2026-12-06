@@ -55,7 +55,7 @@ export const VISA_ROUTES: VisaRouteDef[] = [
 	{ id: 'graduate', sub: '485', name: '毕业生工作签证', to: 'graduate', from: ['student'], fee: 650, desc: '毕业后申请，不限工时。' },
 	{ id: 'graduate2', sub: '485', name: '第二次毕业生签证', to: 'graduate2', from: ['graduate'], fee: 650, desc: '在偏远地区读书生活过才有；在珀斯、阿德莱德多 1 年，其他偏远地区多 2 年。' },
 	// 第二十六轮 U8 出路：打工度假签证到期后 WHM_RULES.lapseDays 天内，482 / 491 / 读本科的 500 还能直接申请（routeUnmet 里限定只给刚过期的打工度假签证持有人），免得背包客断签后再也没有路
-	{ id: 'studentWhm', sub: '500', name: '申请学生签证读本科', to: 'student', from: ['whm', 'expired'], fee: 1200, desc: '持打工度假签证（或它过期不到 28 天）时报一个本科课程（已有本科就报硕士），签证跟着课程走，学期内每两周最多工作 48 小时。费用含首期学费押金。' },
+	{ id: 'studentWhm', sub: '500', name: '申请学生签证读本科', to: 'student', from: ['whm', 'expired'], fee: 800, desc: '持打工度假签证（或它过期不到 28 天）时报一个本科课程（已有本科就报硕士），签证跟着课程走，学期内每两周最多工作 48 小时。费用含首期学费押金。' },
 	{ id: 'sponsored', sub: '482', name: '雇主担保工作签证', to: 'sponsored', from: ['student', 'graduate', 'graduate2', 'sponsored', 'whm', 'expired'], fee: 750, desc: '现在的雇主为你担保。持 482 换到新的清单职业时，可以由新雇主重新担保。' },
 	{ id: 'ens', sub: '186', name: '雇主担保永居（过渡类）', to: 'pr', from: ['sponsored'], fee: 1300, desc: '为担保雇主做满两年后，雇主提名你转永居。' },
 	{ id: 'skilled', sub: '189', name: '独立技术移民', to: 'pr', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1300, desc: '按打分，不需要提名。' },

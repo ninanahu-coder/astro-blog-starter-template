@@ -24,17 +24,17 @@ export const PROGRAMS: ProgramDef[] = [
 		desc: '网络、系统支持和故障排查。',
 	},
 	{
-		id: 'bachelor', name: '大学学士课程（游戏缩短版）', kind: 'uni', sessions: 30, minutes: 240, fee: 80,
+		id: 'bachelor', name: '大学学士课程（游戏缩短版）', kind: 'uni', sessions: 20, minutes: 240, fee: 80,
 		needs: ['english'], skills: { charisma: 0.8, street: 0.4 }, award: 'bachelor', respect: 15,
 		where: { kinds: ['city'] }, hours: [9, 17],
-		desc: '现实要读三年，这里压成三十次课。',
+		desc: '现实要读三年，这里压成二十次课。',
 	},
 	// 第二十六轮 U2：续读学生签证（500）的硕士课程绑定这一门，上满次数才毕业。学费、次数、声望待平衡（交 Codex）
 	{
-		id: 'master', name: '授课型硕士（游戏缩短版）', kind: 'uni', sessions: 20, minutes: 240, fee: 90,
+		id: 'master', name: '授课型硕士（游戏缩短版）', kind: 'uni', sessions: 14, minutes: 240, fee: 90,
 		needs: ['bachelor'], skills: { charisma: 0.6, street: 0.6 }, award: 'master', respect: 10,
 		where: { kinds: ['city'] }, hours: [9, 17],
-		desc: '现实授课型硕士多为一年半到两年，这里压成二十次课。',
+		desc: '现实授课型硕士多为一年半到两年，这里压成十四次课。',
 	},
 ];
 

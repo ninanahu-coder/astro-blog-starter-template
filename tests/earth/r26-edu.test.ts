@@ -39,7 +39,7 @@ test('数据：签证课程绑定的本科、硕士都在 PROGRAMS 里，award �
 	assert.ok(R.startCourseDays >= BACHELOR.sessions && R.masterCourseDays >= MASTER.sessions && R.extend.daysPerSession >= 1);
 });
 
-test('U2：上满课次才毕业——到了结课日不上课不发学历；第 30 次课那个动作里签证也一起结算毕业', () => {
+test(`U2：上满课次才毕业——到了结课日不上课不发学历；第 ${BACHELOR.sessions} 次课那个动作里签证也一起结算毕业`, () => {
 	const s = make();
 	assert.equal(s.visaCourseEnd, s.visa.course!.end, '新角色一开始就绑定好');
 	// 不上课，到结课日以后照样没有学历
@@ -48,12 +48,12 @@ test('U2：上满课次才毕业——到了结课日不上课不发学历；第
 	assert.equal(idle.state.visa.degree, 'none');
 	assert.equal(degreeOf(idle.state), 'none');
 	assert.ok(idle.state.visa.course, '课程还在读');
-	assert.match(routeUnmet(idle.state, WA, 'graduate')!, /还差 30 次课/);
-	// 上了 29 次，再上一次就毕业
-	const almost = make({ clock: at(10, 40), study: studied(29, 'bachelor', 39) });
+	assert.match(routeUnmet(idle.state, WA, 'graduate')!, new RegExp(`还差 ${BACHELOR.sessions} 次课`));
+	// 差一次，再上一次就毕业
+	const almost = make({ clock: at(10, 40), study: studied(BACHELOR.sessions - 1, 'bachelor', 39) });
 	const r = applyAction(almost, WA, { t: 'study', id: 'bachelor' });
 	assert.ok(r.ok, r.msg);
-	assert.equal(r.state.study.bachelor.n, 30);
+	assert.equal(r.state.study.bachelor.n, BACHELOR.sessions);
 	assert.ok(r.state.certs.includes('bachelor'));
 	assert.equal(r.state.visa.degree, 'bachelor');
 	assert.equal(r.state.visa.course, null);
@@ -95,11 +95,11 @@ test('U2：签证课程没上完的整段时间算学期内，受每两周 48 �
 	assert.equal(shift.ok, false);
 	assert.match(shift.msg, /48 小时/);
 	// 上满毕业：签证课程清掉，不再限
-	const grad = make({ clock: at(9, 3), ...busy, study: studied(30), certs: ['bachelor'] }, { course: null, degree: 'bachelor' });
+	const grad = make({ clock: at(9, 3), ...busy, study: studied(BACHELOR.sessions), certs: ['bachelor'] }, { course: null, degree: 'bachelor' });
 	assert.equal(visaCapped(grad), false);
 	assert.equal(visaBlocked(grad, 60), undefined);
 	// 课次上满、还没结算（同一时刻）：visaCourse 算 0 次，不限
-	assert.equal(visaCapped(make({ clock: at(9, 3), ...busy, study: studied(30) })), false);
+	assert.equal(visaCapped(make({ clock: at(9, 3), ...busy, study: studied(BACHELOR.sessions) })), false);
 	// 换成 485 / 过期：不限（过期另外不能工作）
 	assert.equal(visaCapped({ ...s, visa: { ...s.visa, kind: 'graduate', until: 500 } }), false);
 });
@@ -115,7 +115,8 @@ test('U2：签证快到期课还没上完，可以申请延期——保留已上
 	const pv = visaGrantPreview(late, WA, 'studentExt')!;
 	const r = applyVisa(late, WA, 'studentExt');
 	assert.ok(r.ok, r.msg);
-	const end = Math.max(until - 10, R.startCourseDays) + 20 * R.extend.daysPerSession;
+	const left = BACHELOR.sessions - 10;
+	const end = Math.max(until - 10, R.startCourseDays) + left * R.extend.daysPerSession;
 	assert.deepEqual(r.state.visa.course, { end, award: 'bachelor' });
 	assert.equal(r.state.visa.until, end + R.courseTailDays);
 	assert.equal(r.state.visa.until, pv.until, '预览和真的一样');
@@ -129,8 +130,8 @@ test('U2：签证快到期课还没上完，可以申请延期——保留已上
 	assert.ok(back.ok, back.msg);
 	assert.equal(back.state.visa.kind, 'student');
 	// 没有没上完的课：不能延期；续读硕士要先读完
-	assert.match(routeUnmet(make({ clock: at(10, until - 3), study: studied(30), certs: ['bachelor'] }, { course: null, degree: 'bachelor' }), WA, 'studentExt')!, /没有没上完的签证课程/);
-	assert.match(routeUnmet(late, WA, 'student')!, /还差 20 次课/);
+	assert.match(routeUnmet(make({ clock: at(10, until - 3), study: studied(BACHELOR.sessions), certs: ['bachelor'] }, { course: null, degree: 'bachelor' }), WA, 'studentExt')!, /没有没上完的签证课程/);
+	assert.match(routeUnmet(late, WA, 'student')!, new RegExp(`还差 ${left} 次课`));
 	// 「下一步」快到期时推荐延期、提醒文字说可以延期
 	const next = visaNextStep(late, WA);
 	assert.match(next.urgent!, /申请延期/);
@@ -138,11 +139,11 @@ test('U2：签证快到期课还没上完，可以申请延期——保留已上
 	const warnAt = make({ clock: at(10, until - R.warnDays), study: studied(10) });
 	const after = structuredClone(warnAt);
 	settleVisa(warnAt, after);
-	assert.match(after.journal.at(-1)!.text, /还差 20 次课：可以在「我」页申请延期/);
+	assert.match(after.journal.at(-1)!.text, new RegExp(`还差 ${left} 次课：可以在「我」页申请延期`));
 });
 
-test('U2：续读硕士开一门绑定 PROGRAMS 的硕士课程，上满 20 次才拿硕士，硕士记进 certs、打分认', () => {
-	const g = make({ clock: at(10, 120), certs: ['bachelor'], study: studied(30) }, { kind: 'graduate', since: 100, until: 300, degree: 'bachelor', course: null, had: ['student', 'graduate'] });
+test(`U2：续读硕士开一门绑定 PROGRAMS 的硕士课程，上满 ${MASTER.sessions} 次才拿硕士，硕士记进 certs、打分认`, () => {
+	const g = make({ clock: at(10, 120), certs: ['bachelor'], study: studied(BACHELOR.sessions) }, { kind: 'graduate', since: 100, until: 300, degree: 'bachelor', course: null, had: ['student', 'graduate'] });
 	const r = applyVisa(g, WA, 'student');
 	assert.ok(r.ok, r.msg);
 	assert.equal(r.state.visa.course!.award, 'master');
@@ -171,8 +172,9 @@ test('U2 旧存档迁移：在读课程按已过时间折算课次（向上取�
 	assert.deepEqual(sanitizeState(a), a, '幂等：第二次不再折算');
 	assert.ok(!('visaCourseEnd' in old), '不改入参');
 	// 已经自己上过更多次：取较大的
-	const more = sanitizeState({ ...old, study: studied(25) })!;
-	assert.equal(more.study.bachelor.n, 25);
+	const moreN = BACHELOR.sessions - 3;
+	const more = sanitizeState({ ...old, study: studied(moreN) })!;
+	assert.equal(more.study.bachelor.n, moreN);
 	// 快到结课日：剩下的课按每天一次还上得完，结课日只会往后推（按每次 daysPerSession 天留够时间），到期日跟着
 	const day = R.startCourseDays - 10;
 	const near = sanitizeState({ ...old, clock: at(10, day), study: {} })!;
@@ -232,14 +234,14 @@ test('U2 复核：结课日之前就申请延期，新结课日从原结课日�
 	assert.equal(routeUnmet(s, WA, 'studentExt'), undefined);
 	const r = applyVisa(s, WA, 'studentExt');
 	assert.ok(r.ok, r.msg);
-	const want = end + 20 * R.extend.daysPerSession;
+	const want = end + (BACHELOR.sessions - 10) * R.extend.daysPerSession;
 	assert.equal(r.state.visa.course!.end, want, '原结课日 + 剩下课次 × 每次天数');
 	assert.equal(r.state.visa.until, want + R.courseTailDays);
 	assert.equal(visaGrantPreview(s, WA, 'studentExt')!.until, r.state.visa.until, '预览一致');
 });
 
 test('U2 复核：已经有硕士学历的人读完签证本科（坏数据或旧档），最高学历不降回本科', () => {
-	const s = make({ clock: at(10, 40), study: studied(30), certs: ['bachelor', 'master'] }, { degree: 'master' });
+	const s = make({ clock: at(10, 40), study: studied(BACHELOR.sessions), certs: ['bachelor', 'master'] }, { degree: 'master' });
 	const after = structuredClone(s);
 	settleVisa(s, after);
 	assert.equal(after.visa.course, null, '本科照样结算毕业');
