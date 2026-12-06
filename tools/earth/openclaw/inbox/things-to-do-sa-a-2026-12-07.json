@@ -1,0 +1,464 @@
+{
+	"batch": "b1-sa-a",
+	"checked_on": "2026-12-07",
+	"locations": [
+		{
+			"id": "adelaide",
+			"experiences": [
+				{
+					"name_en": "South Australian Museum",
+					"name_zh": null,
+					"what": "在北台地参观南澳州的自然与文化藏品，含生物、考古、原住民文化展厅",
+					"operator": "South Australian Museum (SA Museum)",
+					"price_aud": 0,
+					"price_note": "2026 官网：Free entry",
+					"minutes": null,
+					"hours": "10:00-17:00",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.samuseum.sa.gov.au/visit/plan-your-visit/opening-times-location",
+					"note": "官网说明全年每天开放，圣诞节与耶稣受难日闭馆，澳新军团日 12:00 开门；Discovery Centre 周三/五/六/日 10:30-14:30"
+				},
+				{
+					"name_en": "Adelaide Botanic Garden",
+					"name_zh": null,
+					"what": "在南澳州三座植物园中漫步参观植物收藏、温室与历史建筑，并看园内野生动物",
+					"operator": "Botanic Gardens and State Herbarium of South Australia",
+					"price_aud": 0,
+					"price_note": "2026 官网：Entry to all gardens is free",
+					"minutes": null,
+					"hours": "周一至周五 07:15-17:30；周末及公共假日较晚（官网首页）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.botanicgardens.sa.gov.au/",
+					"note": "官网首页另有 Cultural Garden Tours（免费、需预约）与夜间活动 Gather in the Garden、Moonlight Cinema 等，收费与时长见官网"
+				},
+				{
+					"name_en": "Adelaide Festival",
+					"name_zh": null,
+					"what": "在阿德莱德市各场馆观看戏剧、歌剧、音乐与舞蹈演出",
+					"operator": "Adelaide Festival",
+					"price_aud": null,
+					"price_note": "官网按演出单卖票，各场次价格不同",
+					"minutes": null,
+					"hours": "多场次（日场与夜场）",
+					"season": "2-3月",
+					"outdoor_sea": false,
+					"source_url": "https://www.adelaidefestival.com.au/",
+					"note": "2027 年为 2 月 26 日至 3 月 14 日，共 17 天、54 场活动"
+				},
+				{
+					"name_en": "Adelaide Fringe",
+					"name_zh": null,
+					"what": "在遍布全城的 100 多个场馆里观看街头与小型剧场演出",
+					"operator": "Adelaide Fringe",
+					"price_aud": null,
+					"price_note": "官网按演出单卖票，各场次价格不同",
+					"minutes": null,
+					"hours": "多场次",
+					"season": "2-3月",
+					"outdoor_sea": false,
+					"source_url": "https://adelaidefringe.com.au/",
+					"note": "2027 年为 2 月 19 日至 3 月 21 日，共 31 天"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Adelaide Festival",
+					"name_zh": null,
+					"what": "南澳州最大的艺术节，戏剧、歌剧、音乐、舞蹈在阿德莱德集中上演",
+					"months": "2-3月",
+					"typical_start": "2月",
+					"days": 17,
+					"last_held": null,
+					"source_url": "https://www.adelaidefestival.com.au/"
+				},
+				{
+					"name_en": "Adelaide Fringe",
+					"name_zh": null,
+					"what": "澳大利亚最大的边缘艺术节，数十万观众涌入阿德莱德看街头与剧场节目",
+					"months": "2-3月",
+					"typical_start": "2月",
+					"days": 31,
+					"last_held": null,
+					"source_url": "https://adelaidefringe.com.au/"
+				},
+				{
+					"name_en": "Royal Adelaide Show",
+					"name_zh": null,
+					"what": "南澳州最大规模的年度展览与嘉年华，展出农业、园艺、牲畜与手工艺",
+					"months": "8-9月",
+					"typical_start": "8月",
+					"days": null,
+					"last_held": null,
+					"source_url": "https://www.theshow.com.au/",
+					"note": "官网首页确认每年由南澳农业与园艺学会（RA&HS）举办，但页面未直接显示 2026/2027 届的具体日期，故 last_held 与 days 留空"
+				}
+			],
+			"local": [
+				{
+					"fact": "南澳博物馆与南澳美术馆同在北台地（North Terrace），隔壁就是州立图书馆",
+					"source_url": "https://www.samuseum.sa.gov.au/visit/plan-your-visit/opening-times-location"
+				},
+				{
+					"fact": "植物园园区由南澳植物园与州立标本馆（Botanic Gardens and State Herbarium）运营，免费开放全年",
+					"source_url": "https://www.botanicgardens.sa.gov.au/"
+				},
+				{
+					"fact": "南澳州旅游局 2027 年版的米其林指南中，全澳所有米其林星级餐厅都集中在南澳州",
+					"source_url": "https://southaustralia.com/"
+				},
+				{
+					"fact": "阿德莱德位于卡纳（Kaurna）土地上，南澳州旅游局在其官网上有专门的 Kaurna 土地致谢",
+					"source_url": "https://southaustralia.com/"
+				}
+			]
+		},
+		{
+			"id": "glenelg",
+			"experiences": [
+				{
+					"name_en": "The Beachouse",
+					"name_zh": null,
+					"what": "在格莱内尔格海滩边玩室内水滑道、碰碰车、射击船、18 洞迷你高尔夫、旋转木马和两层街机",
+					"operator": "The Beachouse (Glenelg)",
+					"price_aud": 2,
+					"price_note": "southaustralia.com 官网：From $2.00 to $150.00；Funcard 卡 $2.00、Funband $6.00，无入场费按项目扣点",
+					"minutes": null,
+					"hours": "周末及公共假日开放全设施；室内水滑道全��开放并在寒冷季节供暖",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://southaustralia.com/products/adelaide/attraction/the-beachouse",
+					"note": "设施清单：3 条全封闭加热水滑道、Soli 意大利 F1 碰碰车、Blaster Boats、120 年历史旋转木马、西部主题 18 洞迷你高尔夫、两层街机与抽奖游戏、一层持牌咖啡馆"
+				},
+				{
+					"name_en": "Marine Discovery Centre",
+					"name_zh": null,
+					"what": "在格莱内尔格海滩边的海洋教育中心通过互动展项和全职海洋科学家的讲解了解本地海洋生物",
+					"operator": "Marine Discovery Centre",
+					"price_aud": null,
+					"price_note": "官网未在首页公开票价，需查看其在线订票页",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.marinediscoverycentre.com.au/",
+					"note": "官网说明配有全职海洋科学家与文化教育员，志愿者来自教学、海洋科学与环境科学背景；页面提到可在线订票"
+				},
+				{
+					"name_en": "Adelaide Dolphin Sanctuary",
+					"name_zh": null,
+					"what": "在霍尔法特湾的红树林、盐沼和潮滩间观海豚、观鸟，也可划皮划艇或桨板",
+					"operator": "National Parks and Wildlife Service South Australia",
+					"price_aud": 0,
+					"price_note": "parks.sa.gov.au 官网：Free entry",
+					"minutes": null,
+					"hours": "白天（海上日落前后海豚活动最活跃）",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://www.parks.sa.gov.au/parks/adelaide-dolphin-sanctuary",
+					"note": "官网称园内约有 20 头常驻宽吻海豚，另有约 400 头过境海豚；还可见黄貂鱼、长鼻海狗和濒危澳洲海狮"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "霍尔法特湾的海洋公园里有约一万年历史的红树林森林、海草、盐沼、潮滩与潮沟",
+					"source_url": "https://www.parks.sa.gov.au/parks/adelaide-dolphin-sanctuary"
+				},
+				{
+					"fact": "阿德莱德海豚保护区是南澳州最大港口的一部分，区内有多处原住民与欧洲文化历史遗址",
+					"source_url": "https://www.parks.sa.gov.au/parks/adelaide-dolphin-sanctuary"
+				},
+				{
+					"fact": "格莱内尔格的海洋保护区北段与阿德莱德国际鸟类保护区共享大部分海岸栖息地",
+					"source_url": "https://www.parks.sa.gov.au/parks/adelaide-dolphin-sanctuary"
+				},
+				{
+					"fact": "The Beachouse 有一处三层私人活动空间，俯瞰格莱内尔格海滩，可办婚礼与会议",
+					"source_url": "https://southaustralia.com/products/adelaide/attraction/the-beachouse"
+				}
+			]
+		},
+		{
+			"id": "hahndorf",
+			"experiences": [
+				{
+					"name_en": "Hahndorf Walking Tours",
+					"name_zh": null,
+					"what": "跟着住在镇上的导游走街，听普鲁士移民建镇的历史、半分木结构建筑和开拓女性的往事，途中会遇见「Hahn 船长」",
+					"operator": "Hahndorf Walking Tours (Sharon Pippos)",
+					"price_aud": null,
+					"price_note": "官网首页未公开票价，需查看其订票页面",
+					"minutes": null,
+					"hours": "按预订时段",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.hahndorfwalkingtours.com.au/",
+					"note": "官网说明部分站点位于私人土地上，只有参加该步行团才能进入；全程可轮椅通行，需提前电话告知可带宠物；收入有一定比例捐给救世军"
+				},
+				{
+					"name_en": "The Cedars (Sir Hans Heysen's home, studio and garden)",
+					"name_zh": null,
+					"what": "参观德国出生的风景画家汉斯·海森爵士的故居、工作室与花园",
+					"operator": "The Cedars / Hans Heysen",
+					"price_aud": null,
+					"price_note": "官网首页未公开票价",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.visitadelaidehills.com.au/hahndorf",
+					"note": "阿德莱德山丘旅游局官网列为汉多夫周边必访点，距镇中心仅 5 分钟车程"
+				},
+				{
+					"name_en": "Beerenberg Farm",
+					"name_zh": null,
+					"what": "在农场自采草莓，并逛农场商店买果酱、酱料与佐餐酱",
+					"operator": "Beerenberg Farm",
+					"price_aud": null,
+					"price_note": "官网未公开价格",
+					"minutes": null,
+					"hours": null,
+					"season": "11月-4月（草莓采摘季）",
+					"outdoor_sea": false,
+					"source_url": "https://www.visitadelaidehills.com.au/hahndorf",
+					"note": "阿德莱德山丘旅游局官网明确写明采摘季为 11 月至 4 月，果酱等全年在农场商店有售"
+				},
+				{
+					"name_en": "Hahndorf Academy (German Migration Museum)",
+					"name_zh": null,
+					"what": "在 150 年老建筑里看四个画廊、移民博物馆、艺术家工作室和本地手艺人零售画廊",
+					"operator": "Hahndorf Academy",
+					"price_aud": null,
+					"price_note": "官网未公开价格",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.visitadelaidehills.com.au/hahndorf",
+					"note": "官网称其为区域艺术与遗产中心，内设德国移民博物馆；门外有「Hahndorf 天使」雕塑，属于 Hills Sculpture Trail"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Christkindlmarkt (Hahndorf Christmas Markets)",
+					"name_zh": null,
+					"what": "在汉多夫举办的欧式圣诞市集，摊位、手工与圣诞食品摊位面向游客开放",
+					"months": "12月",
+					"typical_start": "12月",
+					"days": null,
+					"last_held": null,
+					"source_url": "https://www.christkindlmarkt.au/",
+					"note": "官方站确认由 C3 Church Adelaide Hills 主办运营；官方站正文未显示当前届具体日期，故 days 与 last_held 留空"
+				}
+			],
+			"local": [
+				{
+					"fact": "汉多夫 1839 年建镇，是澳大利亚现存最古老的德国聚落，官方称为南半球最古老的日耳曼村庄",
+					"source_url": "https://www.hahndorfwalkingtours.com.au/about-hahndorf"
+				},
+				{
+					"fact": "最早的开拓者是 38 户从普鲁士逃出宗教迫害的路德宗家庭，1838 年抵达南澳；镇名来自船长 Dirk Hahn（Hahn 的村庄）",
+					"source_url": "https://www.hahndorfwalkingtours.com.au/about-hahndorf"
+				},
+				{
+					"fact": "镇内有传统日耳曼（fachwerk）建筑风格，主街手工艺店密度极高，被称为世界上手艺人最多的主街之一",
+					"source_url": "https://www.hahndorfwalkingtours.com.au/about-hahndorf"
+				},
+				{
+					"fact": "汉多夫距离阿德莱德约 28 公里、开车约 30 分钟，可乘 864、T843、841F、860F 等公交线路抵达",
+					"source_url": "https://www.hahndorfwalkingtours.com.au/about-hahndorf"
+				}
+			]
+		},
+		{
+			"id": "barossa",
+			"experiences": [
+				{
+					"name_en": "Pirathon Cellar Door Wine Tasting",
+					"name_zh": null,
+					"what": "在塔南达与努里乌特帕之间的酒庄品鉴六款精选酒，从起泡酒开始经雷司令、GSM、西拉一路到起泡设拉子",
+					"operator": "Pirathlon (Tanunda Cellar Door)",
+					"price_aud": null,
+					"price_note": "southaustralia.com 官网页面未列价格",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://southaustralia.com/products/barossa/tour/pirathon-cellar-door-wine-tasting",
+					"note": "官网称每周日有现场音乐；夏天可在大草坪停留，冬天壁炉常燃；可搭配塔南达历史漫步与 Flammekueche 烤饼"
+				},
+				{
+					"name_en": "Barossa Farmers Market",
+					"name_zh": null,
+					"what": "在巴罗萨市集摊位上选购本地农产品与食品",
+					"operator": "Barossa Farmers Market",
+					"price_aud": null,
+					"price_note": "官网页面未公开价格",
+					"minutes": null,
+					"hours": null,
+					"season": null,
+					"outdoor_sea": false,
+					"source_url": "https://southaustralia.com/products/barossa/food-and-drink/barossa-farmers-market",
+					"note": "该链接为南澳州旅游局官网站内页面，从南澳州旅游官网首页导航可达；具体举办日期与时间本批未核实，需下一批补查"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Barossa Vintage Festival",
+					"name_zh": null,
+					"what": "庆祝葡萄采收收成的年度酒节，有葡萄酒美食活动、踩葡萄比赛、集市和葡萄园现场音乐",
+					"months": "4月",
+					"typical_start": "4月",
+					"days": 5,
+					"last_held": null,
+					"source_url": "https://barossavintagefestival.com.au/",
+					"note": "官网页面标题显示 2027 年为 4 月 21 日至 25 日；南澳州旅游局官网站内页面亦链接该节庆"
+				}
+			],
+			"local": [
+				{
+					"fact": "巴罗萨谷是南澳州最著名的葡萄酒产区，塔南达是谷地中的历史小镇",
+					"source_url": "https://southaustralia.com/products/barossa/tour/pirathon-cellar-door-wine-tasting"
+				},
+				{
+					"fact": "巴罗萨谷的代表性品种包括设拉子、歌海娜、GSM（西拉子混酿歌海娜），是当地酒庄主力产品",
+					"source_url": "https://southaustralia.com/products/barossa/tour/pirathon-cellar-door-wine-tasting"
+				},
+				{
+					"fact": "2027 年米其林指南把南澳州称为「更小但更好」的州，南澳州旅游局以此宣传本地餐桌与酒庄",
+					"source_url": "https://southaustralia.com/"
+				}
+			]
+		},
+		{
+			"id": "mclaren-vale",
+			"experiences": [
+				{
+					"name_en": "The Shiraz Trail",
+					"name_zh": null,
+					"what": "沿废弃铁路走廊走或骑 8 公里的平缓酒庄步道，穿过葡萄园，可绕道 Flat to Vale Trail 或在 McMurtrie Mile 喝一杯",
+					"operator": "McLaren Vale Wine Region (SA), Department for Environment and Water",
+					"price_aud": 0,
+					"price_note": "官方页面：步道本身免费（租自行车另计）",
+					"minutes": null,
+					"hours": "日间",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://mclarenvale.info/shiraz-trail",
+					"note": "官网标注单程 8 公里、地形平坦、适合步行/轮椅/遛狗/慢跑/骑行；是 Coast to Vines Rail Trail（35 公里）的一部分；可在 Oxenberry Farm Wines 起租电动自行车"
+				},
+				{
+					"name_en": "d'Arenberg Wine Tasting and The Alternate Realities Museum",
+					"name_zh": null,
+					"what": "在麦拉伦谷的酒庄品鉴葡萄酒，并参观「Alternate Realities」博物馆与 Salvador Dali 展览",
+					"operator": "d'Arenberg",
+					"price_aud": null,
+					"price_note": "官网体验项目价格需单独查询",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://mclarenvale.info/hosted-tour-wine-tasting-and-gin-tasting",
+					"note": "d'Arenberg 官网导航显示其体验项目包括 d'ARENBERG CUBE 品鉴室、The Alternate Realities Museum、Salvador Dali 展览、Blending Wine 与葡萄园导览；其地址在 Osborn Road, McLaren Vale"
+				},
+				{
+					"name_en": "McLaren Vale Tasting Australia",
+					"name_zh": null,
+					"what": "在葡萄园里参加酒庄午餐、酒窖门品鉴、庄主带领的体验和区域活动",
+					"operator": "McLaren Vale Wine Region",
+					"price_aud": null,
+					"price_note": "官方页面未统一标价，各活动单独定价",
+					"minutes": null,
+					"hours": null,
+					"season": null,
+					"outdoor_sea": false,
+					"source_url": "https://mclarenvale.info/whats-on/tasting-australia",
+					"note": "官网说明该葡萄酒产区举办多种 Tasting Australia 活动，具体日期本批未核实"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "麦拉伦谷葡萄酒产区距阿德莱德市中心约 40 分钟车程，位于「葡萄园与海岸交汇」之处",
+					"source_url": "https://mclarenvale.info/experience"
+				},
+				{
+					"fact": "Shiraz Trail 单程 8 公里，沿废弃铁路走廊修建，地势平坦，沿途都是葡萄园景观",
+					"source_url": "https://mclarenvale.info/shiraz-trail"
+				},
+				{
+					"fact": "麦拉伦谷受海洋气流影响，官方称其气候造就了与南澳其他产区不同的风格",
+					"source_url": "https://mclarenvale.info/experience"
+				}
+			]
+		},
+		{
+			"id": "victor-harbor",
+			"experiences": [
+				{
+					"name_en": "Seal Island Tour",
+					"name_zh": null,
+					"what": "从花岗岩岛堤道出海，看海狮在 Seal Island 岩石滩上晒太阳、看长鼻海狗、路过有宽吻海豚出没的 Wright Island",
+					"operator": "The Big Duck (Victor Harbor Wildlife Boat Tours)",
+					"price_aud": 55,
+					"price_note": "运营方官网：Adult $55；Child (2-15) $35；Family (2A+2Ch) $155",
+					"minutes": 45,
+					"hours": "周二/四/六/日（冬令与学校假期加开班次）",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://www.thebigduck.com.au/seal-island-tour",
+					"note": "南澳州旅游局官网亦收录该行程并写明为 45 分钟生态认证海洋之旅"
+				},
+				{
+					"name_en": "Southern Ocean Adventure Tour",
+					"name_zh": null,
+					"what": "90 分钟海上环游，驶过花岗岩岛和海豹岩，抵达西岛，看海狮海狗、海鸟与海豚，冬季还能看迁徙鲸",
+					"operator": "The Big Duck (Victor Harbor Wildlife Boat Tours)",
+					"price_aud": 85,
+					"price_note": "运营方官网：Adult $85；Child (2-15) $65；Family (2A-2C) $265；价格有效期至 2027-03-31",
+					"minutes": 90,
+					"hours": "通常 10:45 出发，繁忙时加开下午 2 点场",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://www.thebigduck.com.au/southern-ocean-adventure",
+					"note": "官网说明当地观鲸季为 6-9 月，7-8 月最可靠；鲸鱼数量年际波动大，无法保证看到；保持至少 300 米接近距离；冬季可能改走常规路线"
+				},
+				{
+					"name_en": "Granite Island",
+					"name_zh": null,
+					"what": "乘渡轮或步行跨堤道登上花岗岩岛，在环海步道上观海狮与海鸟",
+					"operator": "City of Victor Harbor / Encounter Bay",
+					"price_aud": null,
+					"price_note": "本批未核实渡轮票价",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.thebigduck.com.au/southern-ocean-adventure",
+					"note": "花岗岩岛是 Big Duck 全部航线的出发点和返航点，官网多页提及该堤道；岛本身步道与渡轮票价本批未取到官方数字"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "维克多港所在的 Encounter Bay 是座头鲸与南露脊鲸的迁徙海湾，当地观鲸季为 6 月至 9 月",
+					"source_url": "https://www.thebigduck.com.au/southern-ocean-adventure"
+				},
+				{
+					"fact": "官方注明维克多港附近海域的鲸群数量年际差异很大，南露脊鲸体型远大于澳洲东海岸常见的座头鲸",
+					"source_url": "https://www.thebigduck.com.au/southern-ocean-adventure"
+				},
+				{
+					"fact": "Big Duck 的海上行程全程在 Encounter Marine Park 内进行，并持有生态认证",
+					"source_url": "https://southaustralia.com/products/fleurieu-peninsula/tour/the-big-duck-boat-tours/seal-island-tour"
+				},
+				{
+					"fact": "维克多港是南澳州旅游局 Fleurieu Peninsula 区域的重点目的地，距阿德莱德约一小时车程",
+					"source_url": "https://southaustralia.com/products/fleurieu-peninsula/tour/the-big-duck-boat-tours/seal-island-tour"
+				}
+			]
+		}
+	]
+}

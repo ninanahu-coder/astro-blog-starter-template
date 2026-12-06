@@ -2354,9 +2354,9 @@ export const festivalActive = (id: string, clock: number): boolean => {
 /** 今天正在举行的节日 */
 export const festivalsNow = (clock: number): FestivalDef[] => FESTIVALS.filter((f) => inSpan(clock, f.season, f.day, f.days).active);
 
-/** 附近页的节日卡：这里正在办的，和近 14 天的其他节日（至少列 2 个，让人知道下一个在哪） */
-export function festivalsSoon(clock: number, loc: string): { here?: { festival: FestivalDef; active: boolean; startsIn: number }; soon: { festival: FestivalDef; active: boolean; startsIn: number }[] } {
-	const cal = festivalCalendar(clock);
+/** 附近页的节日卡：这里正在办的，和近 14 天的其他节日（至少列 2 个，让人知道下一个在哪）。传了 region 就只列这张地图上有的地点（第 2 轮加了南澳节日，地图上查不到地名的不列，免得页面取地名出错） */
+export function festivalsSoon(clock: number, loc: string, region?: Region): { here?: { festival: FestivalDef; active: boolean; startsIn: number }; soon: { festival: FestivalDef; active: boolean; startsIn: number }[] } {
+	const cal = festivalCalendar(clock).filter((c) => !region || !!getLocation(region, c.festival.loc));
 	const here = cal.find((c) => c.active && c.festival.loc === loc);
 	const soon = cal.filter((c) => c !== here).filter((c, i) => i < 2 || c.startsIn <= 14);
 	return { here, soon };

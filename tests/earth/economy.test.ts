@@ -11,7 +11,7 @@ import {
 import { COURSES } from '../../src/game/data/courses.ts';
 import { AREAS, EXPERIENCES } from '../../src/game/data/experiences.ts';
 import { VEHICLES } from '../../src/game/data/vehicles.ts';
-import { WA } from '../../src/game/data/wa.ts';
+import { WA, WORLD } from '../../src/game/data/wa.ts';
 import type { PlayerState } from '../../src/game/core/types.ts';
 
 const at = (hour: number, day = 0) => day * 1440 + hour * 60;
@@ -21,7 +21,7 @@ const make = (over: Partial<PlayerState> = {}): PlayerState => ({
 });
 
 test('消费数据自洽', () => {
-	const locs = new Set(WA.locations.map((l) => l.id));
+	const locs = new Set(WORLD.locations.map((l) => l.id)); // 第 2 轮起有南澳的体验
 	for (const v of VEHICLES) assert.ok(v.resale > 0 && v.resale < 1, `${v.id} 转手必亏`);
 	assert.ok(WA.locations.some((l) => l.tags.includes('dealer')), '至少有一个车行');
 	for (const e of EXPERIENCES) {
@@ -112,6 +112,10 @@ test('体验：首次进收藏册加声望，重复只给心情；集齐片区�
 	s = doExperience(s, WA, 'rottnest-cycle').state;
 	assert.deepEqual(areaTitles(s), []);
 	s = doExperience({ ...s, loc: 'fremantle', clock: at(19, 2) }, WA, 'prison-night').state;
+	assert.deepEqual(areaTitles(s), [], '第 2 轮珀斯周边多了曼杜拉和环岛巴士，旧的三项不够了');
+	const rest = EXPERIENCES.filter((e) => e.area === 'perth' && !s.collected.includes(e.id)).map((e) => e.id);
+	assert.deepEqual(rest.sort(), ['mandurah-dolphin-cruise', 'mandurah-jetski', 'rottnest-bayseeker']);
+	s = { ...s, collected: [...s.collected, ...rest] };
 	assert.deepEqual(areaTitles(s), ['珀斯通']);
 });
 
