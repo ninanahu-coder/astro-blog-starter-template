@@ -621,11 +621,30 @@ function visaStates(): PlayerState[] {
 			had: rnd(2) ? ['student', 'graduate'] : ['student'],
 		}));
 	}
+	// 第二十六轮 U8 复核：背包客的打工度假签证（持有 / 过期 / 换了 482）。另用一个种子，上面 1500 个状态不变
+	let seed2 = 26;
+	const rnd2 = (n: number) => { seed2 = (seed2 * 1103515245 + 12345) % 2147483648; return Math.floor((seed2 / 2147483648) * n); };
+	for (let i = 0; i < 400; i++) {
+		const day = 20 + rnd2(300);
+		const kind = (['whm', 'whm', 'expired', 'sponsored'] as const)[rnd2(4)];
+		const until = kind === 'expired' ? -1 : day + rnd2(60);
+		const year = [0, 1, 1, 2, 2, 3][rnd2(6)];
+		const end = kind === 'sponsored' || rnd2(5) === 0 ? -1 : kind === 'whm' ? until : day - 1 - rnd2(30);
+		const base = make({ origin: 'backpacker', loc: ['perth', 'margaret-river', 'broome'][rnd2(3)], clock: at(10, day), cash: [0, 500, 20000][rnd2(3)] });
+		// 年龄压在 30 岁边界附近：visaAge = age0 + floor(day / Y)
+		const age0 = 29 + rnd2(3) - Math.floor(day / Y);
+		out.push({
+			...base,
+			visa: { ...base.visa, kind, until, since: Math.max(0, day - 30), age0, ielts: [4.5, 5, 6][rnd2(3)], degree: 'none', course: null, exp: 0, occ: null, sponsor: kind === 'sponsored' ? { career: 'barista', days: 0 } : null, had: ['whm'] },
+			whm: { year, days: year ? [0, 14, 15, 29, 30, 31][rnd2(6)] : 0, last: -1, end: year ? end : -1 },
+		});
+	}
 	return out;
 }
 
 test('条件清单（v135）：和 routeUnmet 一一对应——全部打勾 ⇔ 没有不满足的原因（1500 个状态 × 全部路线）', () => {
 	let open = 0, closed = 0;
+	const whm = [0, 0];
 	for (const s of visaStates()) {
 		const now = visaKindNow(s);
 		for (const r of VISA_ROUTES) {
@@ -635,9 +654,11 @@ test('条件清单（v135）：和 routeUnmet 一一对应——全部打勾 ⇔
 			const unmet = routeUnmet(s, WA, r.id);
 			assert.equal(items.every((c) => c.ok), unmet === undefined, `${r.id}：清单 ${JSON.stringify(items.filter((c) => !c.ok).map((c) => c.label))}，routeUnmet「${unmet}」`);
 			if (unmet === undefined) open++; else closed++;
+			if (r.id === 'whm') whm[unmet === undefined ? 0 : 1]++;
 		}
 	}
 	assert.ok(open > 20 && closed > 100, `两边都要覆盖到（能申请 ${open}，不能 ${closed}）`);
+	assert.ok(whm[0] > 10 && whm[1] > 50, `打工度假续签两边都要覆盖到（能 ${whm[0]}，不能 ${whm[1]}）`);
 });
 
 test('批下来的预览（v135）：和真的申请之后一样——签证种类、到期日', () => {

@@ -36,7 +36,7 @@ import { buyPropertyWithLoan, homeLoanOffer } from '../../../src/game/core/bank.
 import { downPayment } from '../../../src/game/core/finance.ts';
 import { getProgram, programsAt } from '../../../src/game/core/education.ts';
 import { dayOf, hourOf } from '../../../src/game/core/time.ts';
-import { assess, taxStatus, tfnState } from '../../../src/game/core/tax.ts';
+import { assess, taxStatusOf, tfnState } from '../../../src/game/core/tax.ts';
 import { cookBlocked, groceriesAt, hostBlocked, kitchenLevel, pantryTotal, recipeKnown } from '../../../src/game/core/cooking.ts';
 import { RECIPES } from '../../../src/game/data/cooking.ts';
 import { viewedOk } from '../../../src/game/core/rental.ts';
@@ -1046,7 +1046,8 @@ function tryAct(b: Bot, a: GameAction, run?: (state: PlayerState) => ActionResul
 	if (a.t === 'job' && a.op === 'work') b.stats.shifts++;
 	if (a.t === 'tax' && a.op === 'lodge' && before.tax.ret && !b.stats.taxReturn) {
 		const ret = before.tax.ret;
-		b.stats.taxReturn = { tax: assess(ret, taxStatus(before.origin)).tax, withheld: ret.withheld, due: b.s.tax.last?.due ?? 0, day: dayOf(b.s.clock) + 1 };
+		// 第二十六轮 U8 复核：居民身份跟着签证走（背包客转 482 后按居民），和 lodgeReturn 同口径
+		b.stats.taxReturn = { tax: assess(ret, taxStatusOf(before)).tax, withheld: ret.withheld, due: b.s.tax.last?.due ?? 0, day: dayOf(b.s.clock) + 1 };
 	}
 	return true;
 }
@@ -1691,7 +1692,7 @@ function step(b: Bot) {
 	}
 	if (atHome && dutyFor(s) === 'me' && !choreDone(s) && s.needs.energy > 40 && !choreBlocked(s) && tryAct(b, { t: 'flat', op: 'chore' })) return;
 
-	// 1.5 签证（第 43 批）：只有留学生出身走签证路线
+	// 1.5 签证（第 43 批）：留学生出身走签证路线；第二十六轮 U8 起背包客持打工度假签证也走
 	if (!isIdle(plan) && stepVisa(b)) return;
 	// 1.5 运动策略（第 43 批）：比赛日先比赛再上班（周六公园 5 公里在早上 7–9 点，和早班撞）
 	if (plan.sport && s.needs.hunger >= 35) {
@@ -2222,7 +2223,7 @@ for (const plan of selectedPlans) {
 		sportRows.push(`| ${plan.name} | ${(res.length / RUNS).toFixed(1)} | ${bigRace.toFixed(2)} | ${per('gold')} / ${per('silver')} / ${per('bronze')} / ${per('finish')} / ${per('dnf')} | ${total.toFixed(0)} | ${Math.round(form)} |`);
 	}
 
-	if (plan.origin === 'student') {
+	if (plan.origin === 'student' || plan.origin === 'backpacker') { // 第二十六轮 U8 复核：背包客持打工度假签证，也看期末签证和过期天数
 		const kinds: Record<string, number> = {};
 		for (const b of bots) kinds[b.s.visa.kind] = (kinds[b.s.visa.kind] ?? 0) + 1;
 		const prs = bots.map((b) => b.stats.prDay).filter((d): d is number => d !== undefined);
@@ -2757,7 +2758,7 @@ out('| 策略 | 单个动作最大涨幅：净资产（p99 / 最大） | 声望�
 out('| --- | --- | --- | --- | --- | --- | --- |');
 for (const row of lbRows) out(row);
 out();
-out('## 签证路线（第 43 批，只有留学生出身）');
+out('## 签证路线（第 43 批，留学生和背包客出身）');
 out();
 out('机器人按 stepVisa 的贪心顺序申请（见上面的注释）。过期天数 = 当天结束时签证已过期、不能工作的天数。数值全部待平衡。');
 out();
