@@ -37,7 +37,8 @@ export interface Effect {
 }
 
 /** 保险能赔的损失种类 */
-export type LossKind = 'collision' | 'tpp' | 'car-theft' | 'car-storm' | 'contents-theft' | 'contents-storm' | 'luggage';
+// car-hazard、contents-hazard：自然灾害（气旋、山火、洪水紧急警告）造成的损失，只由灾害结算产生，不写进事件（第二十六轮 U10）
+export type LossKind = 'collision' | 'tpp' | 'car-theft' | 'car-storm' | 'contents-theft' | 'contents-storm' | 'luggage' | 'car-hazard' | 'contents-hazard';
 export interface Loss {
 	kind: LossKind;
 	amount: number; // 损失金额（元）
@@ -216,13 +217,16 @@ export interface Lease {
 	wear: number; // 租住期间造成的损坏 0–100
 	fault: { urgent: boolean; name: string; since: number; asked: number } | null; // 没修好的故障；asked 是报修日，−1 没报
 	paidAhead?: number; // 签约时预收的下一整周房租，第一个结算日抵扣后去掉（第十轮平衡：新租约首周不再被突然扣一整周）
+	dmg?: number; // 第二十六轮 U6：不报修造成的损坏 0–100，退房时房东只能按它（和没报告佐证的原有损坏）扣押金；正常居住损耗不扣。旧存档没有时按 wear 减去住了几周的正常损耗估算（cleanLease）
+	arrears?: { owe: number; missed: number }; // 第二十六轮 U5：欠的房租（元）和已经连续几个结算日没交清（1–RENTAL.arrearsGrace）；没欠租时没有这个字段
 }
 
 /** 租房市场的个人记录（跟人走） */
 export interface RentalState {
 	lease: Lease | null;
 	refs: number; // 好的退租记录（推荐人）0–9
-	marks: number; // 被收房记录 0–9
+	marks: number; // 被收房记录 0–9（累计条数，旧代码按它算申请成功率）
+	markDays: number[]; // 第二十六轮 U5：每条被收房记录的游戏日（升序，最多 9 条，和 marks 对齐）。新代码只算 RENTAL.markDays 天内的（activeMarks）
 	viewed: { loc: string; home: string; day: number; n: number } | null; // 最近一次看房；n 是来看房的组数
 	rejected: { day: number; homes: string[] } | null; // 今天被拒的房，每条是「地点|房型」（v117：以前只记一个地点，在别处被拒会盖掉）；更早的说明：今天在这个地点被拒的房型（合并 main 后复核：原来只记一套，换一套就能当天重抽）
 	claim: { amount: number; prior: number; day: number } | null; // 退房时房东申请扣、还在托管机构的押金；prior 是申诉能要回的部分（交过入住检查报告时 = 原有损坏那部分，没交为 0）
@@ -259,6 +263,8 @@ export interface PropertyDef {
 	desc: string;
 	/** 降过价的房子写以前最高的房价：存档清洗、欠款计息给贷款封顶时按它，旧存档按原价贷的款不会被抹掉（第十一轮 9 万 → 7 万） */
 	priceWas?: number;
+	/** 新建、没人住过的房（第二十六轮 U7）：临时签证持有人只能买这种。没写的按二手房（core/estate.ts） */
+	isNew?: boolean;
 }
 
 export interface OwnedProperty {
@@ -279,6 +285,7 @@ export interface BankLoan {
 	missed: number; // 连续欠款周数
 	vehicle?: string; // 车贷：抵押的那辆车；被收车后去掉
 	def?: true; // 已记违约（催收中）
+	defAt?: number; // 记违约的游戏日（第二十六轮 U4）：满 BANK.collectAfterWeeks 周起每周从高息储蓄强制扣还；只在 def 时有
 }
 
 /** 一笔先买后付：每期金额、还剩几期 */
@@ -290,12 +297,13 @@ export interface BnplPlan {
 	fees: number; // 这笔已收的逾期费合计（有上限）
 	owe: number; // 还没付的逾期费，随下一期一起扣
 	def?: true;
+	defAt?: number; // 记违约的游戏日（同 BankLoan.defAt）
 }
 
 /** 银行账户、信用产品和信用记录。日期都是游戏日 */
 export interface BankState {
 	open: boolean; // 开了户（带借记卡）
-	card: { limit: number; bal: number; missed: number; def?: true } | null;
+	card: { limit: number; bal: number; missed: number; def?: true; defAt?: number } | null; // defAt 同 BankLoan.defAt
 	loans: BankLoan[]; // 每种最多一笔
 	bnpl: BnplPlan[];
 	hist: {
@@ -912,6 +920,7 @@ export interface PlayerState {
 	flatshare: Flatshare; // 室友与合租（见 docs/earth-game/flatmates.md）；没有住处或住自有房时 mates 为空
 	nextWeek: number; // 下一次周结算的游戏日（房租、车辆保险等）
 	cover: Record<string, Cover>; // 保单：保单 id（data/insurance.ts）-> 生效期和理赔记录
+	disasterDay: number; // 灾害损失已经结算到哪个游戏日（含）；每天只结算一次，离线补算也不重复（第二十六轮 U10，core/disaster-loss.ts）
 	moodlets: Moodlet[]; // 带时限的心情状态
 	mind: { day: number; low: number }; // 心事结算：最近结算到哪个游戏日；连续几天心情低落（0–30）。见 core/mind.ts
 	wishes: string[]; // 今天还没完成的心愿 id

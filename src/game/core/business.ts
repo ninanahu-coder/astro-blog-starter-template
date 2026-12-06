@@ -12,7 +12,7 @@ import { areaOf } from '../data/areas-base.ts';
 import { applyEffect, clone, collapsedResult, fail, getLocation, log, roll } from './engine.ts';
 import { dateOf, dayOf, hoursLabel, isOpen, weekdayOf } from './time.ts';
 import { weatherAt } from './weather.ts';
-import { canWork, logWork, visaBlocked } from './visa.ts';
+import { canWork, logWork, visaBlocked, visaValidOn } from './visa.ts';
 import { illnessBlock } from './health.ts';
 import { copyTally, tallyCash } from './tally.ts';
 import { recordBiz as taxBiz, tfnState } from './tax.ts';
@@ -227,6 +227,8 @@ export function shopOffersAt(state: PlayerState): ShopOffer[] {
 		const missing = shopLicenses(type, site).find((id) => !licenseValid(state, id));
 		const blocked = state.pending ? '先处理眼前的事件'
 			: state.biz.shop ? '你已经有一家店了（第 1 版每人一家）'
+				// 第二十六轮 U3 复核：签证过期的日子店停业、也不能进货雇人，开了只会白交房租，开店也一起拦
+				: !canWork(state) ? '签证已过期，不能开店。去「我」页重新申请签证'
 				: missing ? `要先办${getLicenseDef(missing)?.name ?? missing}`
 					: state.cash < cost ? `需要 $${cost.toLocaleString('en-US')}（装修 $${type.fitout.toLocaleString('en-US')} + 押金 ${SHOP_RULES.bondWeeks} 周租金）`
 						: undefined;
@@ -409,6 +411,8 @@ function pickEvent(state: PlayerState, shop: ShopState, type: ShopTypeDef): Shop
 export interface DayResult {
 	d: number;
 	open: boolean;
+	/** 这天签证过期，店停业（第二十六轮 U3） */
+	visaShut?: boolean;
 	customers: number;
 	sold: number;
 	revenue: number;
@@ -418,12 +422,18 @@ export interface DayResult {
 	net: number;
 }
 
-/** 结算店铺的一天（原地修改 state）。纯规则，外面负责循环和收尾 */
-export function settleShopDay(state: PlayerState, d: number): DayResult {
+/**
+ * 结算店铺的一天（原地修改 state）。纯规则，外面负责循环和收尾。
+ * visa：这一天适用的签证记录（默认存档里现在的）。第二十六轮 U3：这天签证已过期，店停业——没有客人、不进账、不交 GST、
+ * 不抽经营事件；房租、店员工资、养老金、工伤保险照付（租约还在；停业是店主自己的原因，按 Fair Work 的停工规定不能让店员无薪停工，
+ * 不想付就辞退），口碑按关门的日子掉
+ */
+export function settleShopDay(state: PlayerState, d: number, visa: PlayerState['visa'] | undefined = state.visa): DayResult {
 	const shop = state.biz.shop!;
 	const type = getShopType(shop.type)!;
 	const site = getShopSite(shop.site)!;
-	const hands = shop.staff + (shop.tend === d ? 1 : 0);
+	const visaShut = !visaValidOn(visa, d);
+	const hands = visaShut ? 0 : shop.staff + (shop.tend === d ? 1 : 0);
 	const open = hands > 0;
 	let customers = 0;
 	let sold = 0;
@@ -441,7 +451,7 @@ export function settleShopDay(state: PlayerState, d: number): DayResult {
 	const gst = gstDue(state, revenue, sold * type.unitCost);
 	let eventCash = 0;
 	let eventText: string | undefined;
-	if (roll(state) < SHOP_RULES.eventChance) {
+	if (!visaShut && roll(state) < SHOP_RULES.eventChance) {
 		const ev = pickEvent(state, shop, type);
 		if (ev) {
 			if (ev.inspection && !licenseValid(state, `food-${site.state}`, d)) {
@@ -471,14 +481,14 @@ export function settleShopDay(state: PlayerState, d: number): DayResult {
 	shop.hist.push({ d, sold, net });
 	if (shop.hist.length > SHOP_RULES.histDays) shop.hist.splice(0, shop.hist.length - SHOP_RULES.histDays);
 	shop.last = d;
-	return { d, open, customers, sold, revenue, cost: fixed, gst, event: eventText, net };
+	return { d, open, customers, sold, revenue, cost: fixed, gst, event: eventText, net, ...(visaShut ? { visaShut } : {}) };
 }
 
 /**
  * 把店结算到昨天（原地修改，调用方传入的是引擎新建的对象）。返回给玩家看的提示（没有店或没有要结算的天为空串）。
  * 欠款达到 SHOP_RULES.closeWeeks 周租金就倒闭：押金抵欠款，剩下的欠款游戏里不再追讨（现实里独资经营者要个人承担，见设计文档）。
  */
-export function settleBiz(state: PlayerState, _region?: Region): string {
+export function settleBiz(state: PlayerState, _region?: Region, visa: PlayerState['visa'] | undefined = state.visa): string {
 	const shop = state.biz.shop;
 	if (!shop) return '';
 	const end = today(state) - 1;
@@ -489,11 +499,13 @@ export function settleBiz(state: PlayerState, _region?: Region): string {
 	let sold = 0;
 	let net = 0;
 	let days = 0;
+	let shut = 0;
 	const events: string[] = [];
 	let extra = '';
 	for (let d = start; d <= end; d++) {
-		const r = settleShopDay(state, d);
+		const r = settleShopDay(state, d, visa);
 		days++;
+		if (r.visaShut) shut++;
 		sold += r.sold;
 		net += r.net;
 		extra += recordBiz(state, d, r.revenue, r.net);
@@ -512,7 +524,7 @@ export function settleBiz(state: PlayerState, _region?: Region): string {
 		}
 	}
 	shop.tend = shop.tend > shop.last ? shop.tend : -1;
-	const sum = `🏪 ${site.name}${type.name}结算 ${days} 天：卖出 ${sold} 单，净${net >= 0 ? '赚' : '亏'} $${Math.abs(Math.round(net)).toLocaleString('en-US')}${state.biz.shop!.debt ? `，欠款 $${state.biz.shop!.debt.toLocaleString('en-US')}` : ''}。`;
+	const sum = `🏪 ${site.name}${type.name}结算 ${days} 天：卖出 ${sold} 单，净${net >= 0 ? '赚' : '亏'} $${Math.abs(Math.round(net)).toLocaleString('en-US')}${shut ? `（签证过期停业 ${shut} 天，没进账，房租和工资照付）` : ''}${state.biz.shop!.debt ? `，欠款 $${state.biz.shop!.debt.toLocaleString('en-US')}` : ''}。`;
 	log(state, sum);
 	return ` ${sum}${events.length ? ` ${events.join('；')}。` : ''}${extra}`;
 }
