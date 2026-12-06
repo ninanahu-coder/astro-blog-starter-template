@@ -284,7 +284,7 @@ test('驾照扣分（v117）：「3 年内」按 3 个游戏年算，过了就�
 });
 
 test('出海的体验（v117）：风暴天取消，不出海的照常；标了出海的就是坐船下海那几项', () => {
-	assert.deepEqual(EXPERIENCES.filter((e) => e.exposed === 'sea').map((e) => e.id).sort(), ['albany-whales', 'swan-cruise', 'whale-shark-swim']);
+	assert.deepEqual(EXPERIENCES.filter((e) => e.exposed === 'sea').map((e) => e.id).sort(), ['albany-whales', 'bunbury-dolphin-cruise', 'cape-jervis-fishing', 'coral-bay-glass-boat', 'coral-bay-snorkel', 'dolphin-sanctuary-kayak', 'fest-lights-cruise', 'geraldton-seal-kayak', 'hedland-harbour-tour', 'lake-argyle-cruise', 'mandurah-dolphin-cruise', 'mandurah-jetski', 'oyster-deck', 'sea-lion-swim', 'seal-island-cruise', 'shark-cage-dive', 'swan-cruise', 'whale-shark-swim']);
 	let storm = -1, fine = -1;
 	for (let d = 0; d < 2000 && (storm < 0 || fine < 0); d++) {
 		const sea = !!weatherOn('exmouth', d).closesSea;

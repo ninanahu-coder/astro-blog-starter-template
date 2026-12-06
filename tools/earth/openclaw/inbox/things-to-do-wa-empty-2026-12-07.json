@@ -1,0 +1,633 @@
+{
+	"batch": "b3-wa-empty",
+	"checked_on": "2026-12-07",
+	"locations": [
+		{
+			"id": "bunbury",
+			"experiences": [
+				{
+					"name_en": "Dolphin Eco-Cruise",
+					"name_zh": "海豚生态巡航",
+					"what": "在库姆班纳湾平静水域乘船看野生宽吻海豚，船长全程讲解其觅食、社交、玩耍行为。",
+					"operator": "Dolphin Discovery Centre",
+					"price_aud": 65,
+					"price_note": "官网 Tour Prices 成人常规价（页面未标年份，按当前挂牌）",
+					"minutes": 90,
+					"hours": "每日多班，9:00/10:30/12:00/13:30 起（假期）；其余日期多班",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://dolphindiscovery.com.au/tours/dolphin-eco-cruises/",
+					"note": "60-90 分钟；5-9 月改从附近海滩出发；恶劣天气可改期或全额退款；最多 28 人"
+				},
+				{
+					"name_en": "Marine Discovery Centre",
+					"name_zh": null,
+					"what": "参观 14 个本地水域水族箱、360 度数字海豚馆，并观看海龟、章鱼和礁鱼缸的喂食展示。",
+					"operator": "Dolphin Discovery Centre",
+					"price_aud": null,
+					"price_note": "官网标注为付费区，但具体票价未在所读页面正文列出",
+					"minutes": null,
+					"hours": "09:00-15:00（喂食场次 09:45、12:45；礁鱼缸 11:00、14:00）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.bunbury.com.au/things-to-do/tours-and-activities/dolphin-discovery-centre",
+					"note": "12 月 25、26 日闭馆；免预约"
+				},
+				{
+					"name_en": "Dolphin Interaction Zone",
+					"name_zh": null,
+					"what": "在海滩浅水区站着看野生海豚进湾，志愿者监督，不能触摸、投喂或与之同游。",
+					"operator": "Dolphin Discovery Centre",
+					"price_aud": 0,
+					"price_note": "免费免票",
+					"minutes": null,
+					"hours": "08:00-15:00",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.bunbury.com.au/things-to-do/tours-and-activities/dolphin-discovery-centre",
+					"note": "海豚无固定时间表，暖季 08:00-12:00 出现最频繁；涉水到膝至腰深"
+				},
+				{
+					"name_en": "Bunbury Wildlife Park",
+					"name_zh": null,
+					"what": "在城市经营的野生动物园看本地动物，紧邻 Big Swamp 湿地。",
+					"operator": "City of Bunbury",
+					"price_aud": null,
+					"price_note": "未在所读页面看到票价",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.bunbury.com.au/things-to-do/tours-and-activities",
+					"note": "页面仅说明 1986 年开园与位置；开放时间与票价需查运营方页面"
+				},
+				{
+					"name_en": "Forrest Park Miniature Railway",
+					"name_zh": null,
+					"what": "乘坐由南西部模型工程师协会志愿者运营的ride-on微型小火车。",
+					"operator": "South West Model Engineers Association",
+					"price_aud": null,
+					"price_note": "未在所读页面看到票价",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.bunbury.com.au/things-to-do/tours-and-activities",
+					"note": "地点 Forrest Park, Blair St"
+				},
+				{
+					"name_en": "Open Air Adventure Flights",
+					"name_zh": null,
+					"what": "从班伯里机场乘 1941 年波音斯蒂尔曼双翼机的开放式座舱做观光飞行。",
+					"operator": "Open Air Adventure Flights",
+					"price_aud": null,
+					"price_note": "未在所读页面看到票价",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.bunbury.com.au/things-to-do/tours-and-activities",
+					"note": "页面称自 2026 年 4 月起运营；出发地 Bunbury Airport, Davenport"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Bunbury Matsuri Day",
+					"name_zh": null,
+					"what": "在皇后花园举行的日本祭，有太鼓、舞蹈表演、和服试穿、/workshops、日本摊位与美食。",
+					"months": "9月",
+					"typical_start": "9月（2026 年为 9 月 20 日）",
+					"days": 1,
+					"last_held": "2026-09-20",
+					"source_url": "https://www.southwestjapanfestival.com.au/"
+				},
+				{
+					"name_en": "South West Festival of Japan",
+					"name_zh": null,
+					"what": "为期两周的日本文化节，含灯笼漂流、和服试穿、摊位美食、动漫问答、印章打卡，在 Bunbury、Busselton、Margaret River、Harvey、Dunsborough 多地举办。",
+					"months": "9月",
+					"typical_start": "9月7日至9月20日（2026 年）",
+					"days": 14,
+					"last_held": "2026-09-20",
+					"source_url": "https://www.southwestjapanfestival.com.au/"
+				}
+			],
+			"local": [
+				{
+					"fact": "库姆班纳湾生活着 100-200 只宽吻海豚，生态巡航由公园与野生动物局（Parks and Wildlife Service WA）特别许可经营。",
+					"source_url": "https://dolphindiscovery.com.au/tours/dolphin-eco-cruises/"
+				},
+				{
+					"fact": "班伯里是海豚Discovery Centre 所在的库姆班纳湾所在城市，海滩互动区全年开放。",
+					"source_url": "https://www.bunbury.com.au/things-to-do/tours-and-activities/dolphin-discovery-centre"
+				},
+				{
+					"fact": "班伯里与日本世田谷区是姐妹城市，2026 年为结好 32 年。",
+					"source_url": "https://www.southwestjapanfestival.com.au/"
+				},
+				{
+					"fact": "班伯里野生动物园由市政府经营，紧邻 Big Swamp 湿地，自 1986 年开放。",
+					"source_url": "https://www.bunbury.com.au/things-to-do/tours-and-activities"
+				}
+			]
+		},
+		{
+			"id": "geraldton",
+			"experiences": [
+				{
+					"name_en": "Ultimate Watersports guided kayak tour to Seal Rock",
+					"name_zh": null,
+					"what": "从杰拉尔顿滨海区出发划皮划艇前往标志性的 Seal Rock，途中靠近岩石上的海豹。",
+					"operator": "Ultimate Watersports",
+					"price_aud": null,
+					"price_note": "未在所读页面看到价格",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://www.visitgeraldton.com.au/play/explore-and-adventure.aspx",
+					"note": "页面提供 SUP 板、飞板、水上摩托、皮划艇和脚踏船；未列价格与时长"
+				},
+				{
+					"name_en": "Greenough River Walk Trail",
+					"name_zh": null,
+					"what": "沿 Greenough 河走 17 公里步道，可散步、跑步或骑行，沿途常见鸟类和野生动物。",
+					"operator": "City of Greater Geraldton",
+					"price_aud": 0,
+					"price_note": "免费（公共步道）",
+					"minutes": null,
+					"hours": "全天开放",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.visitgeraldton.com.au/play/explore-and-adventure.aspx",
+					"note": "暖季偶有蛇出没"
+				},
+				{
+					"name_en": "Geraldton Esplanade and Seal Rock lookout",
+					"name_zh": null,
+					"what": "沿滨海大道走到 360 度观景平台俯瞰城市、港口与 Champion Bay，并沿解读牌了解 Seal Rock 的海狮。",
+					"operator": "City of Greater Geraldton",
+					"price_aud": 0,
+					"price_note": "免费（公共步道与观景台）",
+					"minutes": null,
+					"hours": "全天开放",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.visitgeraldton.com.au/play/explore-and-adventure.aspx",
+					"note": "前称 Eastern Breakwater；常与 Beresford Foreshore 连走"
+				},
+				{
+					"name_en": "Chapman Valley Fishing Park",
+					"name_zh": null,
+					"what": "在杰拉尔顿以北的持牌钓鱼园钓银鲈、鲈鱼和淡水螯虾，钓具由场地提供。",
+					"operator": "Chapman Valley Fishing Park",
+					"price_aud": null,
+					"price_note": "未在所读页面看到价格",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.visitgeraldton.com.au/play/explore-and-adventure.aspx",
+					"note": "另可前往阿布罗尔霍斯群岛一日钓鱼，页面称有多家运营商出航"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Geraldton Greenough Sunshine Festival",
+					"name_zh": null,
+					"what": "杰拉尔顿一年一度的全城社区节庆，在 Maitland Park 举办，2026 年为第十届以上的固定年度活动。",
+					"months": "10月",
+					"typical_start": "10月第一个周日（2026 年为 10 月 4 日）",
+					"days": 1,
+					"last_held": "2026-10-04",
+					"source_url": "https://www.cgg.wa.gov.au/events/2026-geraldton-greenough-sunshine-festival/11114",
+					"note": "2026 年起场地由原址改为 Maitland Park"
+				}
+			],
+			"local": [
+				{
+					"fact": "Beresford Foreshore 上的公共艺术装置「Horizon」是艺术家 Lucy Humphrey 创作的 1.5 米亚克力水球，2019 年安装。",
+					"source_url": "https://www.visitgeraldton.com.au/play/explore-and-adventure.aspx"
+				},
+				{
+					"fact": "Yellow Submarine 潜艇由 Rotary Club of Batavia Coast 于 2024 年修复后捐赠给杰拉尔顿市政府，现陈列于 Esplanade。",
+					"source_url": "https://www.visitgeraldton.com.au/play/explore-and-adventure.aspx"
+				},
+				{
+					"fact": "Point Moore 有一处长期繁殖的鹗（osprey）巢，本地人称之为「Point Moore 的常住一对」。",
+					"source_url": "https://www.visitgeraldton.com.au/play/explore-and-adventure.aspx"
+				},
+				{
+					"fact": "杰拉尔顿是 HMAS Sydney II 纪念碑所在地，纪念 1941 年 11 月在俾斯麦海沉没的澳军重巡洋舰。",
+					"source_url": "https://www.visitgeraldton.com.au/blog/hmas-sydney-ii-commemoration-to-honour-the-fallen/15127"
+				}
+			]
+		},
+		{
+			"id": "port-hedland",
+			"experiences": [
+				{
+					"name_en": "Harbour Tour",
+					"name_zh": null,
+					"what": "在 Seafarers Centre 听港口背景讲解后乘机动艇环游 24/7 运作的散货出口港，近距离看矿砂船、拖轮和装船机。",
+					"operator": "Port Hedland Seafarers Centre",
+					"price_aud": 80,
+					"price_note": "官网 Tours 页面成人价",
+					"minutes": 120,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://www.phseafarers.org/tours.html",
+					"note": "工作港必须穿包脚鞋，凉拖/沙滩鞋禁止；含水和早茶；身高 80cm 以下儿童不适合（无救生衣）"
+				},
+				{
+					"name_en": "Tower Tour",
+					"name_zh": null,
+					"what": "登上 Vessel Traffic Services 塔楼五层的 Kariyarra Room 俯瞰港口作业，有机会看到海上引航员乘直升机起降。",
+					"operator": "Port Hedland Seafarers Centre",
+					"price_aud": 50,
+					"price_note": "官网 Tours 页面成人价",
+					"minutes": 60,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.phseafarers.org/tours.html",
+					"note": "塔上参观 40 分钟；须出示带照片身份证件"
+				},
+				{
+					"name_en": "Port Hedland Visitor Centre",
+					"name_zh": null,
+					"what": "参观翻新的游客中心，看矿石标本和港口实时动态地图，并从工作人员处了解大船进出港时间以安排观赏。",
+					"operator": "Port Hedland Visitor Centre",
+					"price_aud": 0,
+					"price_note": "免费",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.westernaustralia.com/en/visitorcentre/port-hedland-visitor-centre/56e614e59c07263d7683db58",
+					"note": "页面未列具体开放时间"
+				},
+				{
+					"name_en": "Pilbara Tours town and history tour",
+					"name_zh": null,
+					"what": "由本地向导带队了解黑德兰港的矿业、港口与盐业历史及当地故事。",
+					"operator": "Pilbara Tours",
+					"price_aud": null,
+					"price_note": "未在所读页面看到价格",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.pilbaratours.com.au/",
+					"note": "官网首页正文由脚本生成、内容未能提取；Destination WA 页面称提供铁矿石港口、港口现场、傍晚工业、城镇与历史等导览"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Staircase to the Moon",
+					"name_zh": null,
+					"what": "月光与潮汐在皮尔巴拉海岸叠合形成的阶梯状光影自然现象，黑德兰港是观赏点之一。",
+					"months": "3-10月",
+					"typical_start": "3 月至 10 月每月满月前后三晚",
+					"days": 3,
+					"last_held": null,
+					"source_url": "https://www.australiasnorthwest.com/explore/pilbara/port-hedland/",
+					"note": "该页仅笼统提及黑德兰港可观赏；具体年份日期未从官方页取得，故 last_held 记 null"
+				}
+			],
+			"local": [
+				{
+					"fact": "黑德兰港是全球最大的散装矿产出口港之一，Destination WA 称其为皮尔巴拉门户。",
+					"source_url": "https://www.westernaustralia.com/en/visitorcentre/port-hedland-visitor-centre/56e614e59c07263d7683db58"
+				},
+				{
+					"fact": "Visitor Centre 可告知大型船舶进出港时间，游客可据此在公园与栈桥一带近距离看船。",
+					"source_url": "https://www.westernaustralia.com/en/visitorcentre/port-hedland-visitor-centre/56e614e59c07263d7683db58"
+				},
+				{
+					"fact": "当地旅游页面把「Staircase to the Moon」列为黑德兰港标志性自然事件之一。",
+					"source_url": "https://www.australiasnorthwest.com/explore/pilbara/port-hedland/"
+				}
+			]
+		},
+		{
+			"id": "mandurah",
+			"experiences": [
+				{
+					"name_en": "Mandurah Dolphin Cruise",
+					"name_zh": null,
+					"what": "从市中心的 Mandjar Bay 出航，在运河与河口里看野生印度洋宽吻海豚，沿途经过 Moreton Bay 巨树、鲻鸟雕像、Kwilena Gabi 泳池和运河豪宅区。",
+					"operator": "Mandurah Cruises",
+					"price_aud": null,
+					"price_note": "未在所读页面看到票价（官网有售票页）",
+					"minutes": 75,
+					"hours": "每日从市中心旅游区出发（具体班次见官网）",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://mandurahcruises.com.au/cruises/dolphin-cruise-views/",
+					"note": "官网另称巡航为 1 小时 15 分；含「海豚保证」：没看到海豚可免费再乘"
+				},
+				{
+					"name_en": "Giant and Dolphin Cruise",
+					"name_zh": null,
+					"what": "沿着水道航行同时观看「曼杜拉巨人」户外雕塑群与河口海豚。",
+					"operator": "Mandurah Cruises",
+					"price_aud": null,
+					"price_note": "未在所读页面看到票价",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://mandurahcruises.com.au/",
+					"note": ""
+				},
+				{
+					"name_en": "Christmas Lights Cruise",
+					"name_zh": null,
+					"what": "乘船穿过挂满彩灯的运河住宅区，观赏「西澳圣诞灯饰之都」的年度灯光秀。",
+					"operator": "Mandurah Cruises",
+					"price_aud": null,
+					"price_note": "未在所读页面看到票价",
+					"minutes": null,
+					"hours": null,
+					"season": "12月-1月",
+					"outdoor_sea": true,
+					"source_url": "https://mandurahcruises.com.au/",
+					"note": "曼杜拉官方旅游页称灯光秀每年从 12 月初持续到 1 月，200 多户居民参与，收益用于本地慈善"
+				},
+				{
+					"name_en": "Mandurah Jet Ski Hire - Eco Blast",
+					"name_zh": null,
+					"what": "由向导带领驾驶水上摩托穿越 Peel-Harvey 河口与水道，1 小时的生态线路或 1.5 小时的海湾线路。",
+					"operator": "Mandurah Jet Ski Hire",
+					"price_aud": null,
+					"price_note": "未在所读页面看到价格",
+					"minutes": 60,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://visitmandurah.com/things-to-do/top-10/",
+					"note": "Adrenaline Blast 线路为 90 分钟并经过曼杜拉巨人；无需驾驶经验或休闲驾驶执照"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Mandurah Christmas Lights",
+					"name_zh": null,
+					"what": "运河沿线 200 多户居民挂出圣诞灯饰，整条水道变成发光景观，游船可穿行观赏。",
+					"months": "12月-1月",
+					"typical_start": "12月初开始，延续至1月",
+					"days": null,
+					"last_held": null,
+					"source_url": "https://visitmandurah.com/things-to-do/top-10/",
+					"note": "官方页称每年举办，具体年份起止日期未列出，故 last_held 记 null"
+				}
+			],
+			"local": [
+				{
+					"fact": "曼杜拉所在 Peel-Harvey 河口面积 134 平方公里，是悉尼港的两倍，由默里、哈维与蛇河三河注入。",
+					"source_url": "https://mandurahcruises.com.au/"
+				},
+				{
+					"fact": "这里是西澳数量最多的印度洋宽吻海豚常驻种群所在，同时有鹈鹕、鱼鹰、黑天鹅与候鸟。",
+					"source_url": "https://mandurahcruises.com.au/"
+				},
+				{
+					"fact": "曼杜拉的蓝泳蟹来自全球唯一同时在商业与休闲两方面获得可持续认证的渔业。",
+					"source_url": "https://mandurahcruises.com.au/"
+				},
+				{
+					"fact": "此地原属 Noongar 民族的 Bindjareb 族人，原名 Mandjoogoordap，意为「心灵会聚之地」。",
+					"source_url": "https://mandurahcruises.com.au/"
+				},
+				{
+					"fact": "曼杜拉在 2023 年获评「澳大利亚最佳旅游小镇」。",
+					"source_url": "https://mandurahcruises.com.au/"
+				}
+			]
+		},
+		{
+			"id": "busselton",
+			"experiences": [
+				{
+					"name_en": "Busselton Jetty Underwater Observatory Tour",
+					"name_zh": null,
+					"what": "乘观光小火车往返 1.8 公里栈桥，再参加 45 分钟导览看玻璃下的海洋生物和人工礁石。",
+					"operator": "Busselton Jetty",
+					"price_aud": 42,
+					"price_note": "成人价（18+），儿童 3-17 岁 $27，婴幼儿 0-2 岁免费；票含往返小火车、45 分钟导览与栈桥日票",
+					"minutes": 105,
+					"hours": "整点发团，夏季小火车 09:00-17:00，导览 09:00-16:00",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://busseltonjetty.com.au/attractions/underwater-observatory/",
+					"note": "官网 busseltonjetty.com.au 与 margaretriver.com 在本次抓取时返回 403，价格取自 margaretriver.com 官方挂牌摘要，未在页面正文二次核验"
+				},
+				{
+					"name_en": "Jetty Train",
+					"name_zh": null,
+					"what": "乘全封闭电动太阳能观光小火车沿南半球最长的木桩栈桥做 45 分钟往返观景。",
+					"operator": "Busselton Jetty",
+					"price_aud": null,
+					"price_note": "未在所读页面看到单乘票价（ Observatory 门票含往返火车）",
+					"minutes": 45,
+					"hours": "每整点一班",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://busseltonjetty.com.au/attractions/jetty-train/",
+					"note": "栈桥总长 1.8 公里；咨询电话 (08) 9754 0900"
+				},
+				{
+					"name_en": "Cape to Cape Track",
+					"name_zh": null,
+					"what": "在 Cape Naturaliste、Geographe 与 Eagle Bay 一带的海岸步道徒步，可看海景、鲸鱼和野花。",
+					"operator": "City of Busselton / DBCA",
+					"price_aud": 0,
+					"price_note": "免费（公共步道）",
+					"minutes": null,
+					"hours": "全天开放",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.busselton.wa.gov.au/discover/tourism",
+					"note": "城市官网原文表述为「walking the Cape to Cape Track with prime views of the coastline, whales and wildflowers」"
+				},
+				{
+					"name_en": "Ngilgi Cave",
+					"name_zh": null,
+					"what": "参观展现地下世界地质奇观的洞穴景点。",
+					"operator": "Ngilgi Cave",
+					"price_aud": null,
+					"price_note": "未在所读页面看到价格",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.busselton.wa.gov.au/discover/tourism",
+					"note": "由市政旅游页提及；具体票价与开放时间需查运营方"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "巴瑟尔顿是巴瑟尔顿-玛格丽特河优质葡萄酒产区的门户城市。",
+					"source_url": "https://www.busselton.wa.gov.au/discover/tourism"
+				},
+				{
+					"fact": "巴瑟尔顿栈桥全长 1.8 公里，是南半球最长的木桩栈桥。",
+					"source_url": "https://busseltonjetty.com.au/attractions/jetty-train/"
+				},
+				{
+					"fact": "巴瑟尔顿共有三处海滩：Silver Sands、Town Beach 和 Halls Head，均为遮蔽型浅水沙滩，靠近市中心、咖啡馆与停车场。",
+					"source_url": "https://visitmandurah.com/things-to-do/top-10/"
+				},
+				{
+					"fact": "南西日本文化节同时覆盖 Bunbury、Busselton、Margaret River、Harvey 与 Dunsborough 等地。",
+					"source_url": "https://www.southwestjapanfestival.com.au/"
+				}
+			]
+		},
+		{
+			"id": "pemberton",
+			"experiences": [
+				{
+					"name_en": "Gloucester Tree",
+					"name_zh": null,
+					"what": "攀爬 61 米高的卡里树，沿树干上的钢钉阶梯爬到 37 米高的瞭望平台，俯瞰南西部景观。",
+					"operator": "DBCA (Gloucester National Park)",
+					"price_aud": null,
+					"price_note": "所读州旅游局页面未列票价；国家公园入场费另计",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.westernaustralia.com/en/attraction/gloucester-tree/56b266a8d5f1565045da9b3b",
+					"note": "页面称经升级改造后重新开放；攀登体力要求高且陡，恐高或行动不便者不宜；须穿包脚鞋、背包留在地面"
+				},
+				{
+					"name_en": "Gloucester National Park forest and walking trails",
+					"name_zh": null,
+					"what": "在 towering 卡里林中徒步、观察野生动物并在高树间野餐，园内有 1 公里到 10 公里不等的步道。",
+					"operator": "DBCA (Gloucester National Park)",
+					"price_aud": null,
+					"price_note": "国家公园入场费另计；所读页面未列票价",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f",
+					"note": "位于彭伯顿以南约 3 公里"
+				},
+				{
+					"name_en": "Beedelup Falls",
+					"name_zh": null,
+					"what": "沿森林步道走到瀑布边，在瀑布旁享用一杯霞多丽。",
+					"operator": "DBCA (Greater Beedelup National Park)",
+					"price_aud": null,
+					"price_note": "未在所读页面看到价格",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f",
+					"note": "州旅游局页提及「Enjoy a chardonnay beside Beedelup Falls」；瀑布步道与停车费需查 DBCA"
+				},
+				{
+					"name_en": "Bibbulmun Track",
+					"name_zh": null,
+					"what": "徒步或骑行世界级长途步道的一段，该步道全长近 1000 公里，从珀斯的 Kalamunda 穿过彭伯顿到奥尔巴尼。",
+					"operator": "DBCA / Bibbulmun Track Foundation",
+					"price_aud": 0,
+					"price_note": "免费（公共步道）",
+					"minutes": null,
+					"hours": "全天开放",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f",
+					"note": "彭伯顿是步道中途驿站"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "彭伯顿地处卡里树之乡，镇名意为「高耸的木材之乡」。",
+					"source_url": "https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f"
+				},
+				{
+					"fact": "Gloucester Tree 建于 1940 年代，最初作防火瞭望塔，高 61 米，约与悉尼歌剧院同高。",
+					"source_url": "https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f"
+				},
+				{
+					"fact": "从彭伯顿可驱车前往 Walpole 的 Valley of the Giants 树顶步道，在 38 米高处穿越 tingle 森林。",
+					"source_url": "https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f"
+				},
+				{
+					"fact": "Yeagarup Dunes 是南半球最大的内陆沙丘系统，可驱四驱车穿越森林与沙丘交界处。",
+					"source_url": "https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f"
+				}
+			]
+		},
+		{
+			"id": "coral-bay",
+			"experiences": [
+				{
+					"name_en": "Snorkelling and diving off Bill's Bay",
+					"name_zh": null,
+					"what": "在 Bill's Bay 岸边浮潜或潜水，近距离看儒艮、蝠鲼和鲸鲨；6 月至 10 月可乘船看迁徙的座头鲸。",
+					"operator": "Coral Bay tour operators",
+					"price_aud": null,
+					"price_note": "未在所读页面看到价格",
+					"minutes": null,
+					"hours": null,
+					"season": "全年（座头鲸观期为 6-10 月）",
+					"outdoor_sea": true,
+					"source_url": "https://www.westernaustralia.com/en/attraction/bill%27s-bay/56b268e9aeeeaaf773cfb863",
+					"note": "珊瑚湾门口即世界著名的 Ningaloo Reef"
+				},
+				{
+					"name_en": "Bill's Bay",
+					"name_zh": null,
+					"what": "在宁静的 Bill's Bay 沙滩上放松、游泳和晒太阳，欣赏受保护海域的海岸风光。",
+					"operator": "Coral Bay (Shire of Exmouth)",
+					"price_aud": 0,
+					"price_note": "免费",
+					"minutes": null,
+					"hours": "全天开放",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.westernaustralia.com/en/attraction/bill%27s-bay/56b268e9aeeeaaf773cfb863",
+					"note": "班伯里湾提供通往宁加卢礁的便捷入口"
+				},
+				{
+					"name_en": "Glass-bottom boat and reef viewing",
+					"name_zh": null,
+					"what": "乘船或坐玻璃底船看礁鱼、蝠鲼、座头鲸与鲸鲨。",
+					"operator": "Coral Bay tour operators",
+					"price_aud": null,
+					"price_note": "未在所读页面看到价格",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://exploreparks.dbca.wa.gov.au/site/coral-bay",
+					"note": "州立公园页面抓取正文未能提取（返回体过大），信息来自其搜索摘要；可参加浮潜、潜水、帆船之旅"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "Bill's Bay 位于小镇珊瑚湾境内，是通往世界著名宁加卢礁的入口。",
+					"source_url": "https://www.westernaustralia.com/en/attraction/bill%27s-bay/56b268e9aeeeaaf773cfb863"
+				},
+				{
+					"fact": "珊瑚湾距离珀斯以北约 12 小时车程，官方建议至少停留数天。",
+					"source_url": "https://www.westernaustralia.com/en/attraction/bill%27s-bay/56b268e9aeeeaaf773cfb863"
+				},
+				{
+					"fact": "6 月至 10 月为座头鲸迁徙经过宁加卢礁的季节，可乘船观看。",
+					"source_url": "https://www.westernaustralia.com/en/attraction/bill%27s-bay/56b268e9aeeeaaf773cfb863"
+				}
+			]
+		}
+	]
+}

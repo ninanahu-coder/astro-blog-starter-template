@@ -10,7 +10,7 @@ import { EVENTS } from '../../src/game/data/events.ts';
 import { EXPERIENCES } from '../../src/game/data/experiences.ts';
 import { FESTIVALS } from '../../src/game/data/festivals.ts';
 import { WISH_REWARD, WISHES, WISHES_PER_DAY } from '../../src/game/data/wishes.ts';
-import { WA } from '../../src/game/data/wa.ts';
+import { WA, WORLD } from '../../src/game/data/wa.ts';
 import type { PlayerState } from '../../src/game/core/types.ts';
 
 const at = (hour: number, day = 0) => day * 1440 + hour * 60;
@@ -38,7 +38,7 @@ test('时间段：进行中、倒计时、跨年', () => {
 });
 
 test('节日数据自洽', () => {
-	const locs = new Set(WA.locations.map((l) => l.id));
+	const locs = new Set(WORLD.locations.map((l) => l.id)); // 第 2 轮起有南澳的节日
 	for (const f of FESTIVALS) {
 		assert.ok(locs.has(f.loc), f.id);
 		assert.ok(f.day >= 1 && f.day + f.days - 1 <= 28, `${f.id} 不跨季`);
@@ -56,8 +56,9 @@ test('节日：只在当天开放专属体验；到场有提示', () => {
 	assert.ok(!festivalActive('skyshow', at(19, fireworksDay + 2)));
 	assert.deepEqual(festivalsNow(at(19, fireworksDay)).map((f) => f.id), ['skyshow']);
 	const cal = festivalCalendar(at(8, 0));
-	assert.equal(cal[0].festival.id, 'wildflower');
-	assert.equal(cal[0].startsIn, 9);
+	assert.equal(cal[0].festival.id, 'south-west-japan', '第 2 轮：班伯里日本文化节春季第 2 天开始');
+	assert.equal(cal[0].startsIn, 1);
+	assert.equal(cal.find((c) => c.festival.id === 'wildflower')!.startsIn, 9);
 
 	const s = make({ clock: at(19, fireworksDay), cash: 500 });
 	assert.ok(experiencesAt(s, WA).some((o) => o.exp.id === 'fest-skyshow'));
@@ -249,4 +250,14 @@ test('存档校验：到访次数取正整数', () => {
 	const locs = new Set(WA.locations.map((l) => l.id));
 	const s = sanitizeState({ ...make(), visited: { perth: 2.8, albany: 0.4 } }, locs, { fallbackLoc: 'perth', now: Date.now() })!;
 	assert.deepEqual(s.visited, { perth: 2, albany: 1 });
+});
+
+test('节日卡只列这张地图上的节日（第 2 轮加了南澳节日）', () => {
+	for (let d = 0; d < 112; d++) {
+		const { soon } = festivalsSoon(at(12, d), 'perth', WA);
+		for (const c of soon) assert.ok(WA.locations.some((l) => l.id === c.festival.loc), `第 ${d} 天列了地图外的 ${c.festival.id}`);
+	}
+	const fringeDay = 28 + 19;
+	assert.ok(festivalsSoon(at(19, fringeDay), 'adelaide', WORLD).here, '在阿德莱德能看到边缘艺术节');
+	assert.ok(!festivalsSoon(at(19, fringeDay), 'perth', WA).soon.some((c) => c.festival.id === 'adelaide-fringe'));
 });
