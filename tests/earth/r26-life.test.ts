@@ -139,8 +139,14 @@ test('U13 露营只限国家公园、内陆、海岸；城里去救助中心过�
 	assert.ok(shelter.ok, shelter.msg);
 	assert.equal(shelter.state.cash, 500, '救助中心免费');
 	assert.ok(!ids(shelter.state).includes('camp-calm'), '没有星空下醒来的好心情');
+	assert.ok(ids(shelter.state).includes('shelter-relief'), '有一晚安稳去处的小幅补偿');
 	const coast = applyAction(make({ loc: 'albany', clock: at(22, 10) }), WA, { t: 'activity', id: 'sleep-camp' });
 	assert.ok(coast.ok, coast.msg);
+	const shelterAct = ACTIVITIES.find((a) => a.id === 'sleep-shelter')!;
+	const campMood = MOODLETS.find((m) => m.id === 'camp-calm')!;
+	const shelterMood = MOODLETS.find((m) => m.id === 'shelter-relief')!;
+	assert.ok(shelterMood.value < campMood.value && shelterMood.hours < campMood.hours, '救助中心心情不能胜过野外露营');
+	assert.ok((shelterAct.fx.needs?.energy ?? 0) < (camp.fx.needs?.energy ?? 0), '救助中心床仍比露营差');
 	for (const loc of WORLD.locations) {
 		const free = activitiesAt(make({ loc: loc.id, clock: at(22, 10) }), WORLD).filter((x) => x.act.bed && !x.act.requires?.cash).map((x) => x.act.id);
 		assert.ok(free.length >= 1, `${loc.id} 要有不花钱的过夜办法`);

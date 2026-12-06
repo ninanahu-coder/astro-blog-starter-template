@@ -340,7 +340,8 @@ test('第二十二轮 --visa：固定十部门留学生，输出逐种子路线�
 	assert.equal(sim('--visa', '--visa-strategy=nope', '--days=1', '--runs=1').status, 2);
 	const plain = sim('--matrix', '--only=mx-barista-student', '--days=3', '--runs=1', '--format=json');
 	assert.equal(JSON.parse(plain.stdout).plans[0].visa, undefined);
-	const path = sim('--visa', '--only=mx-trucker-student', '--days=365', '--runs=1', '--format=json');
+	// 第二十六轮缩短课次后，种子 1 会因雅思随机结果先续读硕士；种子 2 仍用于核对完整 485→482→186 路径。
+	const path = sim('--visa', '--only=mx-trucker-student', '--days=365', '--runs=1', '--seed-offset=1', '--format=json');
 	assert.equal(path.status, 0, path.stderr);
 	const visa = JSON.parse(path.stdout).plans[0].visa;
 	assert.deepEqual(visa.finalKinds, { pr: 1 });
@@ -348,6 +349,17 @@ test('第二十二轮 --visa：固定十部门留学生，输出逐种子路线�
 	// 第二十六轮 U2：机器人上满签证课程按时毕业走 485，不再靠过期后续读硕士（以前计时器到期发本科，这条路线里有 student）
 	assert.ok(visa.routes.graduate && visa.routes.sponsored && visa.routes.ens);
 	assert.equal(visa.routes.regional, undefined, '拿到 482 后不应再跳到更慢、更贵的 491');
+	const fallback = JSON.parse(sim('--visa', '--only=mx-trucker-student', '--days=365', '--runs=1', '--format=json').stdout).plans[0].visa;
+	assert.ok(fallback.routes.student && fallback.routes.graduate && fallback.routes.sponsored, '雅思不顺时续读硕士后仍会毕业');
+	assert.equal(fallback.routes.studentExt, undefined, '人在外地时会回校上课，不反复花钱延期');
+	const sentinels = JSON.parse(sim('--only=barista-esperance,side-gig', '--days=180', '--runs=1', '--format=json').stdout).plans;
+	const remote = sentinels.find((p: { id: string }) => p.id === 'barista-esperance');
+	assert.equal(remote.metrics.jobShare, 1, '异地留学生先在校区上完课、靠零工留路费，仍能赴任');
+	assert.equal(remote.metrics.topShare, 1);
+	assert.ok(remote.metrics.netWorth > 15_000, remote.metrics.netWorth);
+	const side = sentinels.find((p: { id: string }) => p.id === 'side-gig');
+	assert.ok(side.metrics.netPerDay > 85 && side.metrics.mood > 58, '无正式工作的留学生课后仍应经营副业，不能被强制休息');
+	assert.equal(side.metrics.brokeShare, 0);
 });
 
 test('第二十一轮 --edu：同 pair 同种子，输出逐日资产、现金、心情与进修动作', () => {
