@@ -115,6 +115,8 @@ export function visaNextStep(s: PlayerState, region: Region): NextStep {
 		.filter((o) => (o.route.id !== 'student' && o.route.id !== 'studentExt' && o.route.id !== 'studentWhm') || hurry) // 续读硕士、延期只在要到期或过期时推荐，平时不把人往回读书引
 		// 打工度假签证过期超过宽限的人补不回「过期不到 N 天」这一条：不把他们引到 482 / 491 / 读本科的 500（审查 2aca01ae）
 		.filter((o) => whmLapseOk(s) || !(o.route.id === 'studentWhm' || (kind === 'expired' && (o.route.id === 'sponsored' || o.route.id === 'regional'))))
+		// 过期后也补不回的：指定工作天数（过期不能上班，攒不起来）、没有课可延期（主控验收补）
+		.filter((o) => kind !== 'expired' || !((o.route.id === 'whm' && w.days < whmNeed(w.year)) || (o.route.id === 'studentExt' && (visaCourse(s)?.left ?? 0) === 0)))
 		.sort((a, b) => rank(a.route.id) - rank(b.route.id));
 	const go = offers.find((o) => !o.blocked);
 	if (go) return { kind: 'go', route: go, urgent };

@@ -325,3 +325,15 @@ test('出路复核（审查 2aca01ae）：转过 482 的背包客过期看不到
 	assert.match(visaNextStep(last, WA).urgent!, /今天是最后一天/);
 	assert.equal(visaNextStep(last, WA).route?.route.id, 'studentWhm', '宽限内还能报本科');
 });
+
+test('下一步：过期后补不回的条件（指定工作天数、没课可延期）不拿来推荐', () => {
+	const end = make().whm.end;
+	const late = make({ clock: at(10, end + WHM_RULES.lapseDays + 5) }, {}, { days: 3 });
+	assert.equal(visaKindNow(late), 'expired');
+	const step = visaNextStep(late, WA);
+	assert.notEqual(step.route?.route.id, 'whm');
+	assert.notEqual(step.route?.route.id, 'studentExt');
+	// 天数已经够的过期背包客：续签照样推荐
+	const enough = make({ clock: at(10, end + 40) }, {}, { days: WHM_RULES.need[0] });
+	assert.equal(visaNextStep(enough, WA).route?.route.id, 'whm');
+});
