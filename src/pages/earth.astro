@@ -1284,6 +1284,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { npcStatus } from '../game/core/engine.ts';
 			import { ANIMALS, WILDLIFE_RULES } from '../game/data/wildlife.ts';
 			import { petOffers, petStatus, petTravelBlocked } from '../game/core/pets.ts';
+			import { foodNow } from '../game/core/food.ts';
 			import { getPetKind, PET, PET_RULES } from '../game/data/pets.ts';
 			import { FISH, FISHING } from '../game/data/fish.ts';
 			import { collectionBar, hobbyHint, hobbyLevelsHtml, hobbyVerb, nextRewardText } from '../game/ui/hobby-card.ts';
@@ -1351,8 +1352,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { programsAt } from '../game/core/education.ts';
 			import { workMinutesLeft } from '../game/core/visa.ts';
 			import { courseLossNote, visaCardHtml, visaConfirmText } from '../game/ui/visa-card.ts';
-			import { applyOdds, applyStage, breakFee, leaseTodos, moveOutSplit, needsLease, oddsFactors, oddsLabel, paidAhead, rentDue, viewDaysLeft } from '../game/core/rental.ts';
+			import { applyOdds, applyStage, arrearsInfo, breakFee, leaseTodos, moveOutSplit, needsLease, oddsFactors, oddsLabel, paidAhead, rentDue, viewDaysLeft } from '../game/core/rental.ts';
 			import { RENTAL, SCAM_TIP } from '../game/data/rental.ts';
+			import { BANK } from '../game/data/credit.ts';
 			import { SERVICE_KM } from '../game/data/vehicles.ts';
 			import { insuranceCard, insuranceReminder, lossPills } from '../game/ui/insurance.ts';
 			import { AREAS, EXPERIENCES } from '../game/data/experiences.ts';
@@ -1405,10 +1407,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { goalById, goalsCard, goalState, nextGoals, pinOf, pinValue, trackStrip } from '../game/ui/goals.ts';
 			import { carValueNote, dealerBill, homeCarNudge, nearestGarage, roadNote, serviceNote } from '../game/ui/homecar.ts';
 			import { flagStrip, isGrowTab, shelfCard, walletCard, walletEntries, type GrowTab, type ShelfTile } from '../game/ui/wallet.ts';
-			import { dailyStrip, growthDelta, petStageBar, progressRow, skillBar, stampsBetween, stampSheet, STAMP_QUEUE_MAX, type StampCard } from '../game/ui/growth.ts';
+			import { dailyStrip, growthDelta, perkCard, petStageBar, progressRow, skillBar, stampsBetween, stampSheet, STAMP_QUEUE_MAX, type StampCard } from '../game/ui/growth.ts';
+			import { expLevelTag, regularDiscount } from '../game/core/perks.ts';
 			import { climateOf, forecast, weatherAt, weatherOn } from '../game/core/weather.ts';
 			import { tomorrowWarnings, warningsAt } from '../game/core/disasters.ts';
-			import { SKY_CARD_ID, warningChip, warningRows } from '../game/ui/disasters.ts';
+			import { disasterLossRows, hazardCoverRows, SKY_CARD_ID, warningChip, warningRows } from '../game/ui/disasters.ts';
 			import { portraitSvg, ringDash, sceneSvg } from '../game/ui/scene.ts';
 			import { EMPTY_MEDIA, greetHtml, heroHtml, parseMedia, type MediaManifest } from '../game/ui/media.ts';
 			import { addFireSeen, FIRE_SEEN_KEY, fireAgency, fireKey, fireToastText, parseFireSeen } from '../game/ui/alerts.ts';
@@ -3038,6 +3041,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const [key, name, v] = vals.reduce((a, b) => (b[2] < a[2] ? b : a));
 				let title = '', text = '', btn = '', attr = '';
 				let carNudge: ReturnType<typeof homeCarNudge> = null;
+				let food: ReturnType<typeof foodNow> = null;
 				// 文案里有地名、家具名：转义后再拼进 HTML；attr 是模块里写死的属性串
 				const escNudge = (n: NonNullable<typeof carNudge>) => ({ title: esc(n.title), text: esc(n.text), btn: esc(n.btn), attr: n.attr });
 				const open = activitiesAt(s, region).filter((x) => !x.blocked).map((x) => x.act);
@@ -3061,6 +3065,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 						text = `精力只剩 ${Math.round(v)}，${sleepTo(s)}`; btn = '回家睡觉'; attr = 'data-home="sleep"';
 					} else if (best) {
 						text = `${name}只剩 ${Math.round(v)}，在${esc(loc.name)}${esc(best.act.name)}能补回来`; suggestAct(best.act);
+					} else if (key === 'hunger' && (food = foodNow(s, region)) && food.kind !== 'activity') {
+						// 第二十六轮 U13：饭馆关门时先吃包里的、再去商店买，都没有就告诉几点开门
+						if (food.kind === 'use') { text = `${name}只剩 ${Math.round(v)}，饭馆关门了，先吃包里的${esc(food.item.name)}`; btn = `吃${esc(food.item.name)}`; attr = `data-use="${esc(food.item.id)}"`; }
+						else if (food.kind === 'buy') { text = `${name}只剩 ${Math.round(v)}，饭馆关门了，便利店还能买${esc(food.item.name)}`; btn = `买${esc(food.item.name)} · −$${food.price}`; attr = `data-buy="${esc(food.item.id)}"`; }
+						else { text = `${name}只剩 ${Math.round(v)}，${esc(food.act.name)} ${food.opens} 点开门，先歇一会儿`; btn = '歇一会儿 · 免费 · 1 小时'; attr = 'data-act="rest"'; }
 					} else {
 						text = `${name}只剩 ${Math.round(v)}，这里没有能补的事，换个地方看看`; btn = '去出行'; attr = 'data-tab="go"';
 					}
@@ -3230,15 +3239,23 @@ const cardLines = guilloche(400, 260, 14, 9);
 			}
 
 			/** 周结算预警：两天内要结算、现金不够付这周的固定开销时提醒（出租收入不计入，按最坏情况算） */
+			/** 欠租提醒（第二十六轮 U5）：欠多少、还剩几次宽限、到期会怎样；没欠租不显示 */
+			function arrearsCard(s: PlayerState) {
+				const a = arrearsInfo(s, dayOf(s.clock));
+				if (!a) return '';
+				return `<div class="card warn" role="status"><h3>欠房租 $${a.owe.toLocaleString()} · ${a.graceLeft ? `还能宽限 ${a.graceLeft} 次结算` : '最后一次宽限'}</h3><p>${esc(a.text)}</p></div>`;
+			}
+
 			function settleCard(s: PlayerState) {
 				const wc = weeklyDue(s);
 				const days = Math.max(0, s.nextWeek - dayOf(s.clock));
 				if (!wc.total || days > 2 || s.cash >= wc.total) return '';
-				const parts = [wc.rent ? `房租 $${wc.rent}` : '', wc.property ? `房产 $${wc.property}` : '', wc.vehicle ? `车辆 $${wc.vehicle}` : '', wc.bank ? `银行还款 $${wc.bank}` : '', wc.tax ? `欠税分期 $${wc.tax}` : ''].filter(Boolean).join(' + ');
+				const parts = [wc.rent ? `房租 $${wc.rent}` : '', wc.arrears ? `欠的房租 $${wc.arrears}` : '', wc.property ? `房产 $${wc.property}` : '', wc.vehicle ? `车辆 $${wc.vehicle}` : '', wc.bank ? `银行还款 $${wc.bank}` : '', wc.tax ? `欠税分期 $${wc.tax}` : ''].filter(Boolean).join(' + ');
 				// 现金不够的部分周结算会先从高息储蓄里取（第二十六轮 A1）；储蓄够就只说明一句，不当成警告
 				const sav = savingsAvailable(s);
 				if (s.cash + sav >= wc.total) return `<div class="card" role="status"><h3>${days ? `${days} 天后` : '今天'}周结算</h3><p class="muted">要付 $${wc.total.toLocaleString()}（${parts}），现金 $${s.cash.toLocaleString()} 不够的约 $${(wc.total - s.cash).toLocaleString()} 会自动从高息储蓄里取。</p></div>`;
-				const risks = [wc.rent ? '付不起房租会被收回住处（家具半价折现）' : '', wc.property ? `房产连续欠款超过 ${FINANCE.graceWeeks} 次会被强制卖掉` : '', wc.vehicle ? '付不起车辆保险麻烦值 +8' : '', wc.bank ? '还不上银行的钱会加罚金，拖满 14 天记逾期、扣信用分' : ''].filter(Boolean).join('；');
+				// 第二十六轮 U5：有租约的先记欠租、宽限几次结算；U4：银行违约满几周从储蓄强制扣还
+				const risks = [wc.rent ? (s.rental.lease ? `付不起房租先记欠租，宽限 ${RENTAL.arrearsGrace} 次结算，到期还交不上才收房（押金先抵欠租，家具半价折现）` : '付不起营地的钱会被请走（家具半价折现）') : '', wc.property ? `房产连续欠款超过 ${FINANCE.graceWeeks} 次会被强制卖掉` : '', wc.vehicle ? '付不起车辆保险麻烦值 +8' : '', wc.bank ? `还不上银行的钱会加罚金，拖满 14 天记逾期、扣信用分；违约满 ${BANK.collectAfterWeeks} 周起每周从高息储蓄强制扣还` : ''].filter(Boolean).join('；');
 				return `<div class="card warn" role="status"><h3>${days ? `${days} 天后` : '今天'}周结算，钱不够</h3><p>要付 $${wc.total.toLocaleString()}（${parts}），现在只有现金 $${s.cash.toLocaleString()}${sav ? `、高息储蓄 $${sav.toLocaleString()}` : ''}，还差 $${(wc.total - s.cash - sav).toLocaleString()}。</p><p style="margin-top:4px">${risks}。</p></div>`;
 			}
 
@@ -3359,6 +3376,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const sun = sunTimes(loc, s.clock);
 				const rows = [
 					...warningRows(warningsAt(s, region), region, loc, dayOf(s.clock), curArea().id, esc, new Set(travelOptions(s, region).filter((o) => o.available).map((o) => o.to)), { tomorrow: tomorrowWarnings(loc, dayOf(s.clock)), hasKit: (s.inventory['emergency-kit'] ?? 0) > 0 }),
+					...hazardCoverRows(s, region, esc), // 第二十六轮 U10：会受灾的住处、车有没有对口保险、是不是还在等待期
+					...disasterLossRows(s, esc), // 最近一天的灾害损失和理赔
 					`<div class="row"><span class="ico" aria-hidden="true">🌡️</span><span class="body">气温 ${t.min}–${t.max}°C<small>${esc(w.name)}</small></span></div>`,
 					`<div class="row"><span class="ico" aria-hidden="true">🌅</span><span class="body">日出 ${hhmm(sun.rise)} · 日落 ${hhmm(sun.set)}<small>白天 ${Math.floor((sun.set - sun.rise) / 60)} 小时 ${(sun.set - sun.rise) % 60} 分；画面明暗跟着日出日落走</small></span></div>`,
 				];
@@ -3463,7 +3482,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					}).join('')}` : '';
 				// 押金扣款：把两个选项的结果先算给玩家看，推荐更划算的那个
 				const claimBody = getAreaBody(loc.id);
-				const claimHtml = claim ? `<div class="row" style="margin-top:8px"><span class="body">💰 退房押金：房东申请扣 $${claim.amount}<small>${esc(`这笔钱还在托管机构，你同意或申诉后才放。接受：$${claim.amount} 归房东，马上结案。申诉：交${claimBody.dispute}，花 ${RENTAL.disputeMin} 分钟，${claim.prior ? `入住检查报告能证明入住时就有的损坏，预计退回 $${claim.prior}。` : '你没有入住检查报告作证（或入住时房子本来没有损坏），申诉要不回钱。'}`)}</small></span><span class="inline">${claim.prior ? `<button class="primary" data-rental="dispute">申诉（退 $${claim.prior}）</button><button data-rental="accept">接受</button>` : `<button class="primary" data-rental="accept">接受</button><button data-rental="dispute">还是申诉</button>`}</span></div>` : '';
+				const claimHtml = claim ? `<div class="row" style="margin-top:8px"><span class="body">💰 退房押金：房东申请扣 $${claim.amount}<small>${esc(`正常住着的磨损依法不扣，这笔是不报修让小毛病变大的损坏和房子原有的损坏。这笔钱还在托管机构，你同意或申诉后才放。接受：$${claim.amount} 归房东，马上结案。申诉：交${claimBody.dispute}，花 ${RENTAL.disputeMin} 分钟，${claim.prior ? `入住检查报告能证明入住时就有的损坏，预计退回 $${claim.prior}。` : '你没有入住检查报告作证（或入住时房子本来没有损坏），不报修造成的损坏申诉也要不回。'}`)}</small></span><span class="inline">${claim.prior ? `<button class="primary" data-rental="dispute">申诉（退 $${claim.prior}）</button><button data-rental="accept">接受</button>` : `<button class="primary" data-rental="accept">接受</button><button data-rental="dispute">还是申诉</button>`}</span></div>` : '';
 				// 骗租广告：照常出现在房源里（让玩家自己识别），但标出这一带同类房的行情价供对比；「核实一下」放前面
 				const scamHtml = scam ? `<div class="row" style="margin-top:8px">${thumb('home:' + scam.home.id)}<span class="body">${esc(scam.home.name)} · $${scam.rent}/周<small>${esc(`网上广告：房东在国外，不能看房；先转押金和 ${RENTAL.scamWeeks} 周房租共 $${scam.ask}，钥匙快递给你。（这一带同类房 $${rentOn(scam.home.rentWeek, today)}/周）`)}</small></span><span class="inline"><button data-rental="scam-check">核实一下（${RENTAL.checkMin} 分钟）</button><button data-rental="scam-pay" data-cash-cost="${scam.ask}" data-cash-label="预付租房款">先转钱订下</button></span></div>` : '';
 				const termTip = { fixed: `固定 ${RENTAL.fixedDays} 天：期内不涨租；提前搬走付 ${RENTAL.breakWeeks} 周房租违约金`, periodic: '周期：随时可以搬走，不收违约金；房东满一年可以按规定涨租' };
@@ -3509,8 +3528,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const flatAwayHtml = flatAway ? `<div class="card"><h3>你的住处</h3>${flatAway}</div>` : '';
 				const myVeh = getVehicle(s.vehicle);
 				const exps = experiencesAt(s, region);
-				const expHtml = exps.length ? `<div class="card"><h3>体验</h3>${exps.map(({ exp, first, blocked }) => `
-					<div class="row" style="margin-top:8px">${thumb('exp:' + exp.id)}<span class="body">${first ? '✨ ' : '✅ '}${esc(exp.name)} · $${exp.price}<small>${esc(blocked ?? (first ? `${exp.desc} 首次：声望 +${exp.respect}，进收藏册` : '已收藏，再来一次只加心情'))}</small></span><button data-exp="${exp.id}" ${blocked ? 'disabled' : ''}>去</button></div>${fx(blocked, 'fun')}`).join('')}</div>` : '';
+				const expHtml = exps.length ? `<div class="card"><h3>体验</h3>${exps.map(({ exp, first, price, blocked }) => `
+					<div class="row" style="margin-top:8px">${thumb('exp:' + exp.id)}<span class="body">${first ? '✨ ' : '✅ '}${esc(exp.name)} · $${price}${price < exp.price ? `<s class="muted">$${exp.price}</s> 熟人价` : ''}<small>${esc(blocked ?? (first ? `${exp.desc} 首次：声望 +${exp.respect}，进收藏册` : '已收藏，再来一次只加心情'))}</small></span><button data-exp="${exp.id}" ${blocked ? 'disabled' : ''}>去</button></div>${fx(blocked, 'fun')}`).join('')}</div>` : '';
 				const vols = volunteerAt(s, region, srvNow()); // 现实日上限按服务端校正过的时间算，和服务端的判断一致（合并 main 后复核）
 				const volHtml = volunteerCard(s, region, vols, srvNow(), esc, (m) => timeConflict(s, m)); // 卡片拆到 ui/volunteer-card.ts
 				const certs = certsAt(s, region);
@@ -3550,6 +3569,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 					x.hungry ? '今天还没喂' : '',
 					x.lonely ? `${x.lonely} 天没人陪，有点想你` : '',
 					x.vetDue ? '该做年度体检了' : '',
+					// 第二十六轮 U14：陪玩效果随好感和今天喂没喂变化；好感高又一个人住，孤单感减轻
+					!x.pet.board && x.play < 1 ? `陪它玩现在有 ${Math.round(x.play * 100)}% 的效果${x.hungry ? '（先喂它，玩得更起劲）' : '（好感越高越开心）'}` : '',
+					x.company ? '有它陪着，一个人住也没那么孤单' : '',
 				].filter(Boolean).join(' · ');
 				const petOffersHere = ps ? [] : petOffers(s, region);
 				const petHtml = ps ? `<div class="card"><h3>${ps.def.icon} ${esc(ps.pet.name)} <span class="muted">${esc(ps.def.name)} · 好感 ${Math.round(ps.pet.bond)}</span></h3>${petStageBar(ps.pet.bond, esc)}<p>${esc(petNotes(ps) || '吃饱了，心情不错。')}</p>
@@ -3563,9 +3585,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const carHeld = carLoanBlocks(s); // 车是车贷的抵押物：换车、卖车都要先还清（服务端同样拦）
 				const dealer = dealerAt(s, region).map((o) => (carHeld && o.blocked === undefined ? { ...o, blocked: carHeld } : o));
 				const props = propertiesAt(s, region);
-				const propHtml = props.length ? `<div class="card"><h3>房产</h3>${props.map(({ property: pr, owned, down, blockedCash, blockedLoan: cashLoan }) => { const note = homeLoanNote(s, pr.id); const blockedLoan = cashLoan ?? (note.ok ? undefined : note.text); const lent = note.loan ?? pr.price - down; return `
-					<div style="margin-top:10px"><div class="row">${thumb('prop:' + pr.id)}<span class="body">${owned ? '🔑 ' : ''}${esc(pr.name)} · $${pr.price.toLocaleString()}<small>${esc(pr.desc)} 物业费 $${pr.weekly}/周，出租 $${rentOn(pr.rentIncome, dayOf(s.clock))}/周。</small></span></div>
-					${owned ? `<div class="inline" style="margin-top:6px"><span class="muted">已是你的房产：搬进去、出租、还贷都在资产页。</span><button data-tab="me" data-metab-go="assets">去资产页</button></div>` : `<div class="inline" style="margin-top:6px"><button data-prop="buy" data-prop-id="${pr.id}" ${blockedCash ? 'disabled' : ''}>全款买</button><button data-prop="buyloan" data-prop-id="${pr.id}" ${blockedLoan ? 'disabled' : ''}>贷款买（首付 $${down.toLocaleString()}）</button></div>
+				const propHtml = props.length ? `<div class="card"><h3>房产</h3>${props.map(({ property: pr, owned, down, extra, terms, blockedCash, blockedLoan: cashLoan }) => { const note = homeLoanNote(s, pr.id); const blockedLoan = cashLoan ?? (note.ok ? undefined : note.text); const lent = note.loan ?? pr.price - down; return `
+					<div style="margin-top:10px"><div class="row">${thumb('prop:' + pr.id)}<span class="body">${owned ? '🔑 ' : ''}${esc(pr.name)} · $${pr.price.toLocaleString()}<small>${pr.isNew ? '🆕 新房，' : '二手房，'}${esc(pr.desc)} 物业费 $${pr.weekly}/周，出租 $${rentOn(pr.rentIncome, dayOf(s.clock))}/周。</small></span></div>
+					${owned ? `<div class="inline" style="margin-top:6px"><span class="muted">已是你的房产：搬进去、出租、还贷都在资产页。</span><button data-tab="me" data-metab-go="assets">去资产页</button></div>` : `<div class="inline" style="margin-top:6px"><button data-prop="buy" data-prop-id="${pr.id}" ${blockedCash ? 'disabled' : ''}>全款买</button><button data-prop="buyloan" data-prop-id="${pr.id}" ${blockedLoan ? 'disabled' : ''}>贷款买（首付 $${down.toLocaleString()}${extra ? ` + 附加费和申请费 $${extra.toLocaleString()}` : ''}）</button></div>${terms.note && !terms.blocked ? `<p class="muted" style="margin-top:4px">${esc(terms.note)}</p>` : ''}
 					<p style="margin-top:4px">${esc(blockedLoan ?? `贷款 $${lent.toLocaleString()}，每周还约 $${loanPayment(pr, lent, loanRateMult(dayOf(s.clock)))}，约 ${weeksToPayOff(pr, lent)} 周还清。${note.text}`)}</p>`}</div>`; }).join('')}</div>` : '';
 				const dealerHtml = dealer.length ? `<div class="card"><h3>车行</h3>${myVeh ? `<p>${esc(carValueNote(s))}</p>` : ''}${dealer.map(({ vehicle, duty, net, blocked }) => { const bill = dealerBill(s, { vehicle, duty, net }); return `
 					<div class="row" style="margin-top:8px">${thumb('veh:' + vehicle.id, `<span class="ico">${vehicle.icon}</span>`)}<span class="body">${esc(vehicle.name)} · $${vehicle.price.toLocaleString()}<small>${esc(blocked ?? vehicle.desc)}</small></span><button data-veh="buy" data-veh-id="${vehicle.id}" ${blocked ? 'disabled' : ''}>${myVeh ? '换' : '买'}</button>${!blocked || blocked.startsWith('还差') ? carLoanButton(s, vehicle.id, net, esc, bankForm) : ''}</div>${bankDealPanel(s, bankForm, 'carloan', vehicle.id, esc, weeklyCosts(s).rent)}
@@ -3575,7 +3597,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const garageHtml = garage ? `<div class="card"><h3>修车厂</h3><div class="row" style="margin-top:8px">${thumb('veh:' + myVeh!.id)}<span class="body">给${esc(myVeh!.name)}做保养 · $${garage.price}<small>${esc(garage.blocked ? `${garage.blocked}。${serviceNote(s)}` : serviceNote(s))}</small></span><button data-veh="service" ${garage.blocked ? 'disabled' : ''}>保养</button></div></div>` : '';
 				const vanHtml = myVeh?.sleep ? `<button class="row" data-veh="sleep">${thumb('veh:' + myVeh.id, `<span class="ico">${myVeh.icon}</span>`)}<span class="body">在${esc(myVeh.name)}里睡一觉<small>免费，开到哪睡到哪 · ${esc(sleepHint(s, { bed: 'vehicle' }, SLEEP.fullMinutes))}</small></span></button>` : '';
 				const shop = shopAt(s, region);
-				const shopHtml = shop.length ? `<div class="card"><h3>商店</h3><div class="list" style="margin-top:8px">${shop.map(({ item, price, markdown, blocked }) => `
+				const regular = regularDiscount(s); // 声望等级的熟客折扣（U11）：价钱已经算进去，这里只说一声
+				const shopHtml = shop.length ? `<div class="card"><h3>商店</h3>${regular ? `<p class="muted">你是这里的熟客：东西便宜 ${Math.round(regular * 100)}%（声望等级加成）</p>` : ''}<div class="list" style="margin-top:8px">${shop.map(({ item, price, markdown, blocked }) => `
 					<button class="row" data-buy="${item.id}" ${blocked ? 'disabled' : ''}><span class="ico">${item.icon}</span>
 					<span class="body">${esc(item.name)}${s.inventory[item.id] ? ` ×${s.inventory[item.id]}` : ''}<small>${esc(ITEM_CATS[itemCat(item)])}${storesOf(item).length ? ` · ${esc(storesOf(item).map((x) => x.name).join('、'))}有卖` : ''} · ${esc(blocked ?? item.desc)}${fxNote(blocked)}</small></span><span class="meta">${markdown ? `🏷️ <s>$${Math.round(item.price)}</s> ` : ''}$${price}</span></button>`).join('')}</div></div>` : '';
 				// 风暴天这里的海上活动做不了：和海上活动有关的心愿给个提示（去别处海边还能完成）
@@ -3640,6 +3663,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					${dayOf(s.clock) >= 1 ? goalsCard(nextGoals(s, region, pinnedOf(s)), pinnedOf(s), esc) : '' /* 第 1 天今天页最多 6 张卡（ux-p1.md）：目标卡第 2 天起出现 */}
 					${wishCard()}
 					${quickHtml(s)}
+					${arrearsCard(s)}
 					${settleCard(s)}
 					${insuranceReminder(s, !!getVehicle(s.vehicle), esc)}
 					${queueCard()}
@@ -3791,7 +3815,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const all = EXPERIENCES.filter((e) => e.area === id);
 					const got = all.filter((e) => s.collected.includes(e.id));
 					const strip = all.filter((e) => cgi['exp:' + e.id]).map((e) => `<img src="${esc(cgi['exp:' + e.id])}" alt="" loading="lazy" width="40" height="40" class="${s.collected.includes(e.id) ? '' : 'off'}" />`).join('');
-					return `<div class="row" style="margin-top:6px"><span class="body">${esc(a.name)} ${got.length}/${all.length}${strip ? `<span class="album-strip" aria-hidden="true">${strip}</span>` : ''}<small>${all.map((e) => (s.collected.includes(e.id) ? '✅' : '⬜') + esc(e.name)).join(' · ')}</small></span></div>`;
+					return `<div class="row" style="margin-top:6px"><span class="body">${esc(a.name)} ${got.length}/${all.length}${strip ? `<span class="album-strip" aria-hidden="true">${strip}</span>` : ''}<small>${all.map((e) => (s.collected.includes(e.id) ? '✅' : '⬜') + esc(e.name) + (s.collected.includes(e.id) ? '' : esc(expLevelTag(s, e)))).join(' · ')}</small></span></div>`;
 				}).join('');
 				const lv = level(s.respect);
 				const m = mood(s);
@@ -3949,7 +3973,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (view === 'grow') {
 					// 人生等级：声望到下一级的进度；满级不画进度条
 					const pct = lv.next !== null ? Math.max(0, Math.min(100, Math.round(((s.respect - lv.floor) / Math.max(1, lv.next - lv.floor)) * 100))) : 100;
-					const lvHtml = `<div class="card grow-head"><span class="lv-badge" aria-hidden="true">${lv.lv}</span><span class="name"><b>Lv${lv.lv} ${esc(lv.title)}</b><span>声望 ${fmtHalf(s.respect)}${lv.next !== null ? ` / ${lv.next} · 离下一级还差 ${fmtHalf(Math.max(0, lv.next - s.respect))}` : ' · 已到最高级'}</span>${lv.next !== null ? `<span class="bar" role="img" aria-label="升级进度 ${pct}%"><i style="width:${pct}%"></i></span>` : ''}</span></div>`;
+					const lvHtml = `<div class="card grow-head"><span class="lv-badge" aria-hidden="true">${lv.lv}</span><span class="name"><b>Lv${lv.lv} ${esc(lv.title)}</b><span>声望 ${fmtHalf(s.respect)}${lv.next !== null ? ` / ${lv.next} · 离下一级还差 ${fmtHalf(Math.max(0, lv.next - s.respect))}` : ' · 已到最高级'}</span>${lv.next !== null ? `<span class="bar" role="img" aria-label="升级进度 ${pct}%"><i style="width:${pct}%"></i></span>` : ''}</span></div>${growTab === 'profile' ? perkCard(s, esc) : ''}`; // 声望加成（U11）跟在等级卡后面，只在「资料」页
 					// 三个分页（v121）：资料（任务、每日、成就、称号）、证件（学历和证书）、收藏（总览 + 各类明细）。等级卡三页都在
 					const growSeg = `<div class="seg" role="tablist" aria-label="成长页的分页">${GROW_TAB_LIST.map(([id, label]) => `<button role="tab" data-growtab="${id}" class="${growTab === id ? 'on' : ''}" aria-selected="${growTab === id}">${tx(label)}${id === 'profile' && achReady && growTab !== 'profile' ? `<span class="new-tag">${achReady}</span>` : ''}</button>`).join('')}</div>`;
 					const tiles: ShelfTile[] = [
@@ -5005,7 +5029,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}
 				else if (d.exp) {
 					const offer = experiencesAt(state, region).find((x) => x.exp.id === d.exp);
-					if (offer && !confirmLowCash(`参加${offer.exp.name}`, offer.exp.price)) return;
+					if (offer && !confirmLowCash(`参加${offer.exp.name}`, offer.price)) return;
 					act({ t: 'experience', id: d.exp }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if (d.tripdest) { tripPick = tripPick === d.tripdest ? null : d.tripdest; renderPanel(); }
@@ -5035,7 +5059,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (d.prop === 'buy' || d.prop === 'buyloan') {
 						if (!confirm(`确定${d.prop === 'buy' ? '全款' : '贷款'}买下${pr.name}？以后卖出只能拿回房价的 95%。`)) return;
 						const offer = propertiesAt(state, region).find((x) => x.property.id === id);
-						if (offer && !confirmLowCash(`买下${pr.name}`, d.prop === 'buy' ? pr.price : offer.down)) return;
+						if (offer && !confirmLowCash(`买下${pr.name}`, (d.prop === 'buy' ? pr.price : offer.down) + offer.extra)) return;
 						a = { t: 'property', op: 'buy', id, loan: d.prop === 'buyloan' };
 					} else if (d.prop === 'repay') {
 						const pa = parseAmount(prompt('提前还多少？', String(Math.min(state.cash, state.properties.find((x) => x.id === id)?.loan ?? 0))));

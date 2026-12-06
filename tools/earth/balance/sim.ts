@@ -33,7 +33,7 @@ import {
 	activitiesAt, careAt, careerPay, careersAt, certsAt, coursesAt, coursePrice, dealerAt, DECAY, fishingAt, netWorth, propertiesAt, furnitureAt, getHome, getLocation, getProperty, homeActionBlocked, experiencesAt, getCareer, getPendingEvent, homesAt, leaseBlocked, moveInCost, npcsAt, shiftBlocked, shopAt, travelOptions, CASH_CUSHION,
 } from '../../../src/game/core/engine.ts';
 import { buyPropertyWithLoan, homeLoanOffer } from '../../../src/game/core/bank.ts';
-import { downPayment } from '../../../src/game/core/finance.ts';
+import { buyCash, buyTerms } from '../../../src/game/core/estate.ts';
 import { getProgram, programsAt } from '../../../src/game/core/education.ts';
 import { dayOf, hourOf } from '../../../src/game/core/time.ts';
 import { assess, taxStatusOf, tfnState } from '../../../src/game/core/tax.ts';
@@ -45,6 +45,7 @@ import { choreDone, dutyFor, flatChoiceBlocked, getFlatEvent } from '../../../sr
 import { choreBlocked } from '../../../src/game/core/flat-actions.ts';
 import { currentIllness, illnessBlock, loadOfEffect } from '../../../src/game/core/health.ts';
 import { debtNow } from '../../../src/game/core/sleep.ts';
+import { foodNow } from '../../../src/game/core/food.ts';
 import { workStopped } from '../../../src/game/core/disasters.ts';
 import { GOOD_BONUS } from '../../../src/game/data/careers.ts';
 import { SKILL_KEYS } from '../../../src/game/core/types.ts';
@@ -1117,7 +1118,19 @@ function careStep(b: Bot): boolean {
 }
 
 const can = (b: Bot, id: string) => activitiesAt(b.s, regionOf(b)).some((x) => x.act.id === id && !x.blocked);
-const act = (b: Bot, id: string) => can(b, id) && tryAct(b, { t: 'activity', id });
+/**
+ * 第二十六轮 U13：「吃顿饭」只在城镇类地点的营业时段，露营只在国家公园、内陆、海岸。机器人的策略里写的「吃饭」「露营」按这里换成当地可行的替代：
+ * 吃饭 → 公路餐馆 → 饭馆关门时先吃包里的、再去商店买能量棒马上吃（foodNow）；露营 → 城里去救助中心过夜。
+ */
+const ACT_FALLBACK: Record<string, string[]> = { eat: ['eat', 'eat-roadhouse'], 'sleep-camp': ['sleep-camp', 'sleep-shelter'] };
+function act(b: Bot, id: string): boolean {
+	if ((ACT_FALLBACK[id] ?? [id]).some((x) => can(b, x) && tryAct(b, { t: 'activity', id: x }))) return true;
+	if (id !== 'eat') return false;
+	const food = foodNow(b.s, regionOf(b));
+	if (food?.kind === 'use') return tryAct(b, { t: 'use', item: food.item.id });
+	if (food?.kind !== 'buy') return false;
+	return tryAct(b, { t: 'buy', item: food.item.id }) && tryAct(b, { t: 'use', item: food.item.id });
+}
 
 /** 从 from 到 dest 按路线跳数最少的下一站（广度优先；没有路返回 undefined） */
 function nextHop(region: Region, from: string, dest: string): string | undefined {
@@ -1160,7 +1173,8 @@ function buyHousingProperty(b: Bot, id: string, use: 'self' | 'rental', loan: bo
 	}
 	// 断供后不反复买同一套房；每个策略只检验一次进入路径。
 	if (b.stats.propertyBuys.some((x) => x.id === id)) return false;
-	const need = (loan ? downPayment(def) : def.price) + reserve;
+	if (buyTerms(b.s, def).blocked) return false; // 临时签证不能买二手房、过期签证不能买
+	const need = buyCash(b.s, def, loan) + reserve; // 第二十六轮 U7：临时签证首付更高、另付附加费和申请费
 	if (b.s.cash < need) return false;
 	if (loan && !b.s.bank.open) return tryAct(b, { t: 'bank', op: 'open' });
 	if (loan && 'blocked' in homeLoanOffer(b.s, id, use === 'rental' ? 'invest' : 'home')) return false;
@@ -1191,7 +1205,7 @@ function stepHousingTrip(b: Bot): boolean {
 	if (!b.housingTrip) {
 		if (b.s.properties.some((p) => p.id === h.second)) return false;
 		if (dayOf(b.s.clock) % 7 !== 6 || b.s.loc !== b.plan.job?.loc) return false;
-		if (b.s.cash < downPayment(secondDef) + 3000 || 'blocked' in homeLoanOffer(b.s, h.second, 'invest')) return false;
+		if (b.s.cash < buyCash(b.s, secondDef, true) + 3000 || 'blocked' in homeLoanOffer(b.s, h.second, 'invest')) return false;
 		b.housingTrip = { property: h.second, returnLoc: b.plan.job.loc };
 	}
 	const trip = b.housingTrip;
@@ -1677,6 +1691,8 @@ function step(b: Bot) {
 		if (s.inventory.snack && tryAct(b, { t: 'use', item: 'snack' })) return;
 		if (s.inventory.water && tryAct(b, { t: 'use', item: 'water' })) return;
 		if (act(b, 'forage')) return;
+		// 第二十六轮 U13 复核：矿区、岛上没有慈善餐也不能野外找吃的，身无分文时捡空瓶凑够买能量棒的钱（不然会在卡尔古利一直歇着饿晕）
+		if (s.cash < 18 && act(b, 'recycle')) return;
 	}
 	// 夜里精力不满才睡（刚睡醒的半夜不会再睡一觉，否则会睡过上班时间）
 	const night = (h >= 22 || h < 5) && s.needs.energy < 70;
@@ -1890,10 +1906,11 @@ function step(b: Bot) {
 		if (plan.housing && stepHousingPurchase(b)) return;
 		// 买房：首付之外还留 $3,000 周转；买了就搬进去。按揭要先开银行账户（banking.md），开户不花钱不花时间
 		// 有到顶后升级租房计划的路线忽略新增联排，保留原来的租房 / 海边木屋策略；--housing 仍会显式选择联排。
-		const house = propertiesAt(s, regionOf(b)).find((o) => !o.owned && s.cash >= o.down + 3000
+		// 第二十六轮 U7 复核：临时签证不能买的二手房跳过，首付之外还要付附加费和申请费
+		const house = propertiesAt(s, regionOf(b)).find((o) => !o.owned && !o.terms.blocked && s.cash >= o.down + o.extra + 3000
 			&& !(plan.postTopHome && o.property.id === 'margaret-townhouse'));
 		if (house && !plan.invest && !plan.housing && !s.bank.open && s.properties.length === 0) tryAct(b, { t: 'bank', op: 'open' });
-		if (house && !plan.invest && !plan.housing && s.properties.length === 0 && tryAct(b, { t: 'property', op: 'buy', id: house.property.id, loan: s.cash < house.property.price + 3000 })) {
+		if (house && !plan.invest && !plan.housing && s.properties.length === 0 && tryAct(b, { t: 'property', op: 'buy', id: house.property.id, loan: s.cash < house.property.price + house.extra + 3000 })) {
 			tryAct(b, { t: 'property', op: 'movein', id: house.property.id });
 			b.stats.homeDay = dayOf(b.s.clock) + 1;
 			return;

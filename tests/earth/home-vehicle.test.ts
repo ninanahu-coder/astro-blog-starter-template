@@ -1,5 +1,6 @@
 // 第 26 批：租房押金、车辆过户印花税、车按里程折旧、天气影响路况。数值都是待平衡的初始值，
 // 印花税公式是真实规则（西澳 Department of Treasury and Finance、南澳 RevenueSA，见 docs/earth-game/home-and-vehicle.md）。
+import { RENTAL } from '../../src/game/data/rental.ts';
 import { fuelMult } from '../../src/game/core/world.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -153,12 +154,14 @@ test('钱够首期不够押金：租不了；换房时旧押金先退回再算',
 	assert.match(moved.msg, /旧住处押金退回 \$240/);
 });
 
-test('付不起房租被收房：押金先抵一周房租，剩下的退回', () => {
+test('付不起房租被收房（宽限用完，第二十六轮 U5）：押金先抵欠租和这周房租，剩下的退回', () => {
 	const s = rentHome(make({ cash: 1000, clock: at(9) }), WA, 'flat').state; // 押金 640
-	const evicted = applyAction({ ...s, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const due = structuredClone(s);
+	due.rental.lease!.arrears = { owe: 160, missed: RENTAL.arrearsGrace }; // 欠半周，宽限已用完
+	const evicted = applyAction({ ...due, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(evicted.home, null);
-	assert.equal(evicted.cash, 10 + 640 - 320);
-	assert.ok(evicted.journal.some((j) => j.text.includes('押金扣了 $320')));
+	assert.equal(evicted.cash, 10 + 640 - 320 - 160);
+	assert.ok(evicted.journal.some((j) => j.text.includes('押金扣了 $480')));
 });
 
 test('搬进自己的房子：租房押金退回；自有房没有押金', () => {

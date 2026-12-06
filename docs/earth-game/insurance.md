@@ -1,6 +1,6 @@
 # 保险系统
 
-分支 `claude/earth-insurance`（从 main `4f9c9e5` 开出），2026-11-23 合并 main `7664905`，更新日志改为 v78。合并时改了什么见 §10：**健康险去掉了**（看病跟签证的保障走，见 `health.md`），**自然灾害还没接理赔**。
+分支 `claude/earth-insurance`（从 main `4f9c9e5` 开出），2026-11-23 合并 main `7664905`，更新日志改为 v78。合并时改了什么见 §10：**健康险去掉了**（看病跟签证的保障走，见 `health.md`）。自然灾害理赔第二十六轮 U10（v162）已接，见 §11。
 
 标记说明：**【现状】** 是 main 上已有的；**【本批实现】** 是这个分支写进代码的第一版；**【提议】** 只是设计，没写代码。
 所有新数值都是**待平衡**：保费、免赔额按下文的真实价格折算，事件的权重和损失金额是游戏设定，没有真实出处，交 Codex 跑模拟分析。
@@ -203,7 +203,7 @@
 9. **房东险 / 自有房产的建筑险**：本批租客险也给自住的人买，但只赔家里东西；房子本身的风暴损失没做。
 10. **模拟加投保策略**：给机器人加「买全套保险」「只买车险」两条策略，才能比较保费和期望损失。
 11. **出图**：6 张新事件插图。
-12. **自然灾害理赔**：main 的 `core/disasters.ts` `incidentsFor()` 已经给出「住处或车所在地点遇到气旋、山火、洪水紧急警告」的事实（`disasters.md` §6）。2026-11-23 用户定这次先不接：要接就得新定损失金额，单独一批做。
+12. **自然灾害理赔**：~~2026-11-23 用户定这次先不接~~ 第二十六轮 U10（v162）已接，见 §11。
 
 ## 10. 合并 main（2026-11-23，`7664905`）时做的
 
@@ -222,3 +222,24 @@
 - **测试**：`insurance.test.ts` 19 条（新加：按里程折旧的车值封顶、住处事件抵达抽样、`exposure` 校验、保费的生涯统计类别和资产页位置；改写：晕倒医药费不归保险、开局没有保单、车的意外要写 `driving`）。故意改坏 12 处，全部抓到。全部 1026 条测试通过。
 - **模拟**（180 天 × 100 次，对比 main `7664905`）：报告一字不差，60 天回归基线也没变。模拟的机器人不自己开车进城、不坐飞机、不买保险，原来造成背包客变差的「扭伤脚踝」事件去掉了。所以这份模拟仍然**看不出保险值不值**（§9 第 10 条），平衡交 Codex。
 - **首屏**：gzip 214,893 → 218,125 字节（+3.2KB），上限调到 219,200；未压缩 668,516 → 679,227，上限 682,300。
+
+## 11. 自然灾害理赔和灾害等待期（第二十六轮 U10，v162，分支 `claude/earth-u10-disaster`）【本批实现】
+
+损失从哪来、怎么算一场、结算时机见 `disasters.md` §14。这里只写保险这一侧。
+
+- **新损失种类**：`car-hazard`（车在自然灾害中受损）归车辆全险，和撞车一样最多赔到车值（`capByCar`）；`contents-hazard`（住处的东西在自然灾害中受损）归租客财产险。第三方财产险、旅行险不赔。这两种只由灾害结算产生，事件里不许写（`insurance.test.ts` 检查）。
+- **灾害等待期**：`PolicyDef.disasterWait`（车辆全险、租客财产险都是 3 天，待平衡，交 Codex）。从**投保那天**（`from − wait`）算起，3 天内开始的气旋、山火、洪水不赔；判断用灾害**开始**那天（`settleLoss` / `assessClaim` 的新参数 `since`），所以在灾害进行中或预警后才买的，这一场整场都不赔。`disasterCoverFrom(c, p) = max(from, from − wait + disasterWait)`；`coversDisaster(cover, p, since)` 要求那天在保且已过灾害等待期。
+- **续保**：到期前续保 `from` 不变，不重新等；过期后重买重新等（和普通等待期一样）。
+- **不赔时怎么写**：有对口保单、也在保，只是在灾害等待期内，日志写「租客财产险投保不满 3 天就遇上这场灾害（灾害等待期），不赔，全部自己付」，不写成「没有对口的保险」。
+- 存档：保单字段 `cover` 形状没变；灾害结算进度是新字段 `disasterDay`（`disasters.md` §14）。
+
+来源（2026-12-06 查证）：
+
+| 说法 | 来源 | 可靠度 |
+| --- | --- | --- |
+| 家财险常见除外：投保不到 72 小时发生的山火；气旋算在风暴保障里 | Moneysmart（ASIC）[Storm, flood and fire insurance](https://moneysmart.gov.au/home-insurance/storm-flood-and-fire-insurance) | 高（政府网站，原文已读） |
+| 新保单头 72 小时不保山火、风暴、风暴潮、洪水、海啸（同日起保的另说） | AAMI [first 72 hours of a new policy](https://www.aami.com.au/home-insurance-contents-explained/events/bushfires-storms-storm-surges-floods-tsunamis-in-the-first-72-hours-of-a-new-policy.html)、Suncorp [同名页](https://www.suncorp.com.au/home-contents-explained/events/bushfires-storms-storm-surges-floods-tsunamis-first-72-hours-of-cover.html) | 中（保险公司页面，只见搜索摘要） |
+| 等待期多为 48–72 小时，有的车险洪水等 14 天；升级保额也要重新等；同日买房、入住起保一般不用等 | CHOICE [flood cover](https://www.choice.com.au/money/insurance/home-and-contents/articles/flood-cover)、一份车险 PDS（搜索摘要） | 中（摘要） |
+| 「禁保」（embargo）：灾害预报或进行中时，部分保险公司在受影响地区暂停新投保和改保单，不是每家都做 | Insurance Council of Australia（搜索摘要，未读原文） | **未核实** |
+
+游戏取最保守的共同口径：**三种灾害都等 3 天（72 小时 ≈ 3 个游戏日）**，从投保那天算；14 天的洪水等待期只是个别条款，没采用（待平衡，交 Codex）。禁保没做成「不让买」，效果上等同：预警后再买，这场灾害反正不赔。

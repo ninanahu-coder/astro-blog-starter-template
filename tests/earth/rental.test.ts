@@ -35,6 +35,12 @@ const housed = (over: Partial<PlayerState> = {}, id = 'room', term: 'fixed' | 'p
 	r.state.rental.lease!.prior = prior;
 	return r.state;
 };
+/** 第二十六轮 U5：欠租宽限已经用完（欠一周房租、已经 RENTAL.arrearsGrace 次没交清），下一个结算日还付不起就收房 */
+const lastChance = (s: PlayerState): PlayerState => {
+	const c = structuredClone(s);
+	c.rental.lease!.arrears = { owe: c.rental.lease!.rent, missed: RENTAL.arrearsGrace };
+	return c;
+};
 const odds = (o: Partial<OddsInput>) => applyOdds({ rent: 160, income: 1000, cash: 0, refs: 0, marks: 0, applicants: ODDS.crowdFree, ...o });
 
 // ---------- 真实规则：押金上限 ----------
@@ -151,7 +157,7 @@ test('签约：周期租约没有到期日；房租按租约扣（涨租后不�
 	assert.ok(l.prior >= 0 && l.prior <= RENTAL.priorMax);
 	const raised = structuredClone(s);
 	raised.rental.lease!.rent = 200;
-	const after = applyAction({ ...raised, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const after = applyAction({ ...raised, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.ok(after.journal.some((j) => j.text.includes('房租 $200')), '按租约房租扣');
 	assert.equal(housed({ vehicle: 'campervan' }, 'room').rental.lease !== null, true);
 	const camp = WA.locations.find((l) => homesAt(make({ loc: l.id }), WA).some((o) => o.home.id === 'campground'))!.id;
@@ -303,10 +309,11 @@ test('维修：会坏东西；不报修损坏涨得快；报修后紧急 1 天�
 });
 
 // ---------- 退房与押金 ----------
-test('房东扣押金：押金 × (租住损坏 + 原有损坏) / 100，不超过剩下的押金', () => {
+test('房东扣押金：押金 × (不报修的损坏 + 原有损坏) / 100，不超过剩下的押金；正常损耗不扣（第二十六轮 U6）', () => {
 	const l = startLease(1, home('room'), 'perth', 0, 'periodic');
-	assert.deepEqual(damageClaim({ ...l, wear: 10, prior: 20 }, 320), { amount: 96, prior: 64 });
-	assert.deepEqual(damageClaim({ ...l, wear: 90, prior: 30 }, 320), { amount: 320, prior: 96 });
+	assert.deepEqual(damageClaim({ ...l, dmg: 10, prior: 20 }, 320), { amount: 96, prior: 64 });
+	assert.deepEqual(damageClaim({ ...l, dmg: 90, prior: 30 }, 320), { amount: 320, prior: 96 });
+	assert.deepEqual(damageClaim({ ...l, wear: 60, dmg: 0, prior: 0 }, 320), { amount: 0, prior: 0 }, '旧字段 wear（含正常损耗）不再算');
 	assert.deepEqual(damageClaim({ ...l, wear: 0, prior: 0 }, 320), { amount: 0, prior: 0 });
 	assert.deepEqual(damageClaim(null, 320), { amount: 0, prior: 0 });
 	assert.deepEqual(damageClaim(l, 0), { amount: 0, prior: 0 });
@@ -314,7 +321,7 @@ test('房东扣押金：押金 × (租住损坏 + 原有损坏) / 100，不超�
 
 test('退房：没争议的押金马上退，扣款留在托管机构；交过报告申诉要回原有损坏那部分', () => {
 	const s = housed({}, 'room', 'periodic', 20);
-	s.rental.lease!.wear = 10;
+	s.rental.lease!.dmg = 10;
 	const reported = leaseAction(s, WA, 'report').state;
 	const left = leaveHome(reported);
 	assert.ok(left.ok);
@@ -358,15 +365,16 @@ test('退租记录：住满 14 天干净退房记一条推荐人；被收房记�
 	assert.equal(leaveHome(s).state.rental.refs, 0, '住不满 14 天不算');
 	const long = { ...s, clock: at(9, RENTAL.cleanDays), nextWeek: RENTAL.cleanDays + 7 };
 	assert.equal(leaveHome(long).state.rental.refs, 1);
-	const broke = applyAction({ ...s, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const broke = applyAction({ ...lastChance(s), cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(broke.home, null);
 	assert.equal(broke.rental.marks, 1);
+	assert.deepEqual(broke.rental.markDays, [7], '第二十六轮 U5：记下被收房的日子');
 	assert.equal(broke.rental.refs, 0);
 	// 固定期内被收房：只扣欠租，不另收违约金
 	const fixed = housed({}, 'flat', 'fixed');
-	const evicted = applyAction({ ...fixed, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const evicted = applyAction({ ...lastChance(fixed), cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(evicted.home, null);
-	assert.equal(evicted.cash, 10 + 640 - 320 - 25, '押金抵一周房租后退回 $320；留学生的二手车照扣保险 $25');
+	assert.equal(evicted.cash, 10, '押金抵欠的一周和这周房租正好用完，不另收违约金；剩 $10 不够二手车保险 $25');
 	const capped = { ...long, rental: { ...long.rental, refs: RENTAL.recordMax } };
 	assert.equal(leaveHome(capped).state.rental.refs, RENTAL.recordMax);
 });
@@ -440,14 +448,14 @@ test('存档清洗：旧存档没有 rental 给默认；在租房的补周期租
 	const s = housed();
 	const legacy = sanitizeState({ ...s, rental: undefined, clock: at(9, 30) }, locs)!;
 	// 合并 main 后：补的租约按当天的租金指数定价（世界事件）
-	assert.deepEqual(legacy.rental.lease, { home: 'room', loc: 'perth', start: 30, end: 0, rent: rentOn(120, 30), lastRise: 30, rise: null, report: 1, prior: 0, wear: 0, fault: null });
+	assert.deepEqual(legacy.rental.lease, { home: 'room', loc: 'perth', start: 30, end: 0, rent: rentOn(120, 30), lastRise: 30, rise: null, report: 1, prior: 0, wear: 0, dmg: 0, fault: null });
 	assert.deepEqual(sanitizeState(legacy, locs), legacy, '幂等');
 	const evil = {
 		lease: { home: 'room', loc: 'perth', start: -5, end: 1e9, rent: 1e9, lastRise: 'x', rise: { at: 1e9, to: 1 }, report: 7, prior: 500, wear: -1, fault: { urgent: 'yes', name: '<script>', since: 0, asked: 0 } },
 		refs: 99, marks: -3, viewed: { loc: 'atlantis', home: 'room', day: 0, n: 99 }, rejected: { loc: 'perth', home: 'room', day: -1 }, claim: { amount: 1e12, prior: 1e12, day: 1e9 }, scam: 1e9,
 	};
 	const c = sanitizeState({ ...s, rental: evil }, locs)!;
-	assert.deepEqual(c.rental.lease, { home: 'room', loc: 'perth', start: 0, end: RENTAL.fixedDays + RENTAL.renewWindow, rent: 360, lastRise: 0, rise: null, report: 1, prior: 100, wear: 0, fault: null }, '到期日钳到续约能达到的最远；涨租不涨的通知作废');
+	assert.deepEqual(c.rental.lease, { home: 'room', loc: 'perth', start: 0, end: RENTAL.fixedDays + RENTAL.renewWindow, rent: 360, lastRise: 0, rise: null, report: 1, prior: 100, wear: 0, dmg: 0, fault: null }, '到期日钳到续约能达到的最远；涨租不涨的通知作废');
 	assert.equal(c.rental.refs, RENTAL.recordMax);
 	assert.equal(c.rental.marks, 0);
 	assert.equal(c.rental.viewed, null, '不认识的地点');
@@ -484,7 +492,7 @@ test('一路走完：看房 → 申请 → 交报告 → 坏东西报修 → 涨
 	let notices = 0;
 	for (let d = 0; d < 600 && s.home; d++) {
 		s = { ...s, cash: 20000, needs: { ...s.needs, hunger: 100, energy: 100, hygiene: 100, fun: 100, social: 100 }, health: 100 };
-		const camp = applyAction(s, WA, { t: 'activity', id: 'sleep-camp' });
+		const camp = applyAction(s, WA, { t: 'activity', id: 'sleep-shelter' });
 		// 合并 main 后：热浪等灾害预警会关掉露营（core/disasters.ts），那天改回家睡，时间照样往前走
 		s = camp.ok ? camp.state : applyAction(s, WA, { t: 'home', op: 'sleep' }).state;
 		if (s.pending) s = applyAction(s, WA, { t: 'event', choice: 0 }).state;

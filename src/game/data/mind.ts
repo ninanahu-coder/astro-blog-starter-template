@@ -60,7 +60,18 @@ export const PRESSURES: PressureDef[] = [
 ];
 export const PRESSURE_AT = { broke: 50, unwell: 40, heat: 60, exhausted: 20 } as const;
 
-/** 主动调节心情的两个动作（任何地方都能做，不花钱）。moodlet 见 moodlets.ts */
+/**
+ * 「找人聊聊」的条件（第二十六轮 U12，loop-audit-r26.md D27）：每个游戏日一次；
+ * 身边有熟人（好感 ≥ MIND.friendScore 的 NPC，或关系 ≥ mateVibe 的室友）才是「说给信得过的人听」，三种心事都能化解；
+ * 没有熟人只能找陌生人或在网上倾诉，换成 alone 的心情状态，只缓解压力。全部待平衡（交 Codex）
+ */
+export const TALK = {
+	/** 室友关系（−100–100）到这个值算熟人。待平衡（交 Codex）：和 NPC 的 friendScore 取同一个数 */
+	mateVibe: 30,
+	alone: { moodlet: 'vented', msg: '身边还没有能说心里话的熟人，在网上的倾诉社区说了说，压力小了一点。' },
+} as const;
+
+/** 主动调节心情的两个动作（任何地方都能做，不花钱；「找人聊聊」每天一次，见 TALK）。moodlet 见 moodlets.ts */
 export const MIND_ACTS = {
 	call: { name: '给家里打个视频', icon: '📱', minutes: 40, moodlet: 'called-home', msg: '和家里视频聊了一会儿，听到熟悉的声音，心里踏实多了。' },
 	talk: { name: '找人聊聊', icon: '💬', minutes: 30, moodlet: 'talked-it-out', msg: '把心事说给信得过的人听，说出来好多了。' },
@@ -69,9 +80,9 @@ export type MindOp = keyof typeof MIND_ACTS;
 
 /** 每种心事在游戏里怎么缓解：界面直接显示 */
 export const MIND_TIPS: Record<MindKey, string> = {
-	lonely: '和熟人聊天、参加聚会和共同活动、交新朋友，或者找人聊聊。',
-	homesick: '给家里打个视频、过个节、找人聊聊；多交几个朋友，慢慢就习惯了。',
-	stressed: '运动一下、睡个好觉、出去玩一趟，或者找人聊聊；钱的压力可以先找份工作、换便宜的住处。',
+	lonely: '和熟人聊天、参加聚会和共同活动、交新朋友；有了熟人，「找人聊聊」也能化解。',
+	homesick: '给家里打个视频、过个节；多交几个朋友，慢慢就习惯了，有熟人时也可以找人聊聊。',
+	stressed: '运动一下、睡个好觉、出去玩一趟，或者找人聊聊（每天一次）；钱的压力可以先找份工作、换便宜的住处。',
 };
 
 /**

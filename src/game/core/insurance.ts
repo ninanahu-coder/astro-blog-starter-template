@@ -45,6 +45,20 @@ export function extendCover(c: Cover | undefined, p: PolicyDef, day: number): Co
 	return { from, until: from + p.days, claims: c ? [...c.claims] : [] };
 }
 
+/**
+ * 这张保单从哪天起开始的自然灾害才赔（第二十六轮 U10）：投保日（from − wait）+ disasterWait，不早于 from。
+ * 按到期前续保，from 不变，所以不重新等；过期后重买，from 重新起算。
+ */
+export function disasterCoverFrom(c: Cover, p: PolicyDef): number {
+	return Math.max(c.from, c.from - p.wait + (p.disasterWait ?? 0));
+}
+
+/** 这张保单管不管「since 那天开始的那场灾害」：since 那天在保，而且已过灾害等待期 */
+export function coversDisaster(cover: Record<string, Cover>, p: PolicyDef, since: number): boolean {
+	const c = Object.hasOwn(cover, p.id) ? cover[p.id] : undefined;
+	return !!c && coverActive(cover, p.id, since) && disasterCoverFrom(c, p) <= since;
+}
+
 export interface ClaimResult {
 	policy: PolicyDef | null; // 走了哪张保单；没有对口保单为 null
 	youPay: number; // 自己付（免赔额 + 超出赔付上限的部分；没保险就是全额）
@@ -55,9 +69,10 @@ export interface ClaimResult {
  * 核算一笔损失：在今天有效、赔这种损失的保单里挑免赔额最低的（policies 只给测试换数据表用）。
  * 自己车的损失（保单的 capByCar）最多赔到车的当前价值（carValue），超出的自己付；赔别人的不封顶。免赔额不超过可赔金额。
  */
-export function assessClaim(cover: Record<string, Cover>, day: number, loss: Loss, carValue: number, policies: PolicyDef[] = POLICIES): ClaimResult {
+export function assessClaim(cover: Record<string, Cover>, day: number, loss: Loss, carValue: number, policies: PolicyDef[] = POLICIES, since?: number): ClaimResult {
 	const amount = Math.max(0, Math.round(loss.amount));
-	const policy = policies.filter((p) => p.covers.includes(loss.kind) && coverActive(cover, p.id, day)).sort((a, b) => a.excess - b.excess)[0] ?? null;
+	// since：自然灾害开始的那天（第二十六轮 U10）。传了就还要过灾害等待期；在等待期内投保的不赔这场灾害
+	const policy = policies.filter((p) => p.covers.includes(loss.kind) && coverActive(cover, p.id, day) && (since === undefined || coversDisaster(cover, p, since))).sort((a, b) => a.excess - b.excess)[0] ?? null;
 	if (!policy || amount === 0) return { policy: null, youPay: amount, insurerPays: 0 };
 	const coverable = policy.capByCar?.includes(loss.kind) ? Math.min(amount, Math.max(0, Math.round(carValue))) : amount;
 	const excess = Math.min(policy.excess, coverable);
@@ -68,10 +83,11 @@ export function assessClaim(cover: Record<string, Cover>, day: number, loss: Los
 /**
  * 结算一笔损失（改传进来的 state）：自己付的部分先从现金扣，现金不够从高息储蓄补（第二十六轮 A2：以前扣到现金 0 为止，
  * 把钱存进储蓄、身上不放现金就能躲掉损失，保险也就没用了），两样加起来还不够才付不出；保险赔了钱就记一次理赔（影响续保保费）。
- * 返回核算结果和一句日志（按实际扣到的钱写）。
+ * 返回核算结果和一句日志（按实际扣到的钱写），以及从储蓄里取了多少（drawn，调用方记账时扣掉，储蓄取款已记成「其他」收入）。
+ * since：自然灾害开始的那天（第二十六轮 U10），见 assessClaim。
  */
-export function settleLoss(state: PlayerState, loss: Loss, day: number, carValue: number): ClaimResult & { text: string } {
-	const r = assessClaim(state.cover, day, loss, carValue);
+export function settleLoss(state: PlayerState, loss: Loss, day: number, carValue: number, since?: number): ClaimResult & { text: string; drawn: number } {
+	const r = assessClaim(state.cover, day, loss, carValue, POLICIES, since);
 	const drawn = r.youPay > 0 ? drawSavings(state, r.youPay) : 0;
 	const unpaid = Math.max(0, Math.round(r.youPay - state.cash));
 	state.cash = Math.max(0, Math.round(state.cash - r.youPay));
@@ -95,9 +111,13 @@ export function settleLoss(state: PlayerState, loss: Loss, day: number, carValue
 			? `${what} $${r.youPay}：没超过${r.policy.name}的免赔额 $${r.policy.excess}，自己付了。`
 			: `${what} $${r.youPay}：${r.policy.name}最多赔到车值 $${worth}，不到免赔额 $${r.policy.excess}，保险不赔，全部自己付。`;
 	} else {
-		text = `${what} $${r.youPay}：没有对口的保险，全部自己付。`;
+		// 有对口保单、也在保，只是还在灾害等待期：说清楚为什么不赔（第二十六轮 U10）
+		const waiting = since === undefined ? undefined : POLICIES.find((p) => p.covers.includes(loss.kind) && coverActive(state.cover, p.id, since) && !coversDisaster(state.cover, p, since));
+		text = waiting
+			? `${what} $${r.youPay}：${waiting.name}投保不满 ${waiting.disasterWait} 天就遇上这场灾害（灾害等待期），不赔，全部自己付。`
+			: `${what} $${r.youPay}：没有对口的保险，全部自己付。`;
 	}
-	return { ...r, text: text + how };
+	return { ...r, text: text + how, drawn };
 }
 
 /**

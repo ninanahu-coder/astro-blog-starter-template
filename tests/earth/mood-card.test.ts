@@ -58,7 +58,9 @@ test('调节按钮：写明时长、心情加多少、化解什么；有待处�
 	assert.match(call, /class="mind-btn primary" data-mind="call"/);
 	assert.match(call, /40 分钟 · 心情 \+5 · 化解想家/);
 	assert.doesNotMatch(call, /disabled/);
-	assert.match(mindButton(s, 'talk', esc), /30 分钟 · 心情 \+4 · 化解有点孤单、压力有点大、想家/);
+	// 第二十六轮 U12：没熟人时只缓解压力，按钮写明每天一次
+	assert.match(mindButton(s, 'talk', esc), /30 分钟 · 心情 \+2 · 化解压力有点大 · 每天一次 · 还没有熟人，只能缓解压力/);
+	assert.match(mindButton({ ...s, relations: { mia: { score: 40, last: {}, seen: [], known: [] } } }, 'talk', esc), /30 分钟 · 心情 \+4 · 化解有点孤单、压力有点大、想家 · 每天一次/);
 	assert.match(mindButton({ ...s, pending: { eventId: 'x' } }, 'talk', esc), /disabled title="先处理眼前的事件"/);
 });
 

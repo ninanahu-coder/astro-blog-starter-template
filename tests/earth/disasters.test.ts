@@ -163,7 +163,7 @@ test('引擎：封了的线路列出来但走不了；户外活动关闭；野�
 	assert.match(hike.blocked!, /户外活动暂停/);
 	assert.match(performActivity(here, WA, 'hike').msg, /户外活动暂停/);
 	if (fire.l.kind !== 'coast') assert.ok(!/户外/.test(acts.find((x) => x.act.id === 'forage')!.blocked ?? ''), '野外找吃的不因灾害关闭');
-	assert.ok(acts.some((x) => x.act.id === 'eat' && !x.blocked), '吃饭照常');
+	assert.ok(acts.some((x) => (x.act.id === 'eat' || x.act.id === 'eat-roadhouse') && !x.blocked), '吃饭照常（偏远地方是公路餐馆，第二十六轮 U13）');
 });
 
 test('停工：工作地点紧急警告时上不了班；不传 region 时行为不变', () => {

@@ -1,7 +1,7 @@
 // 「我」页的心情卡（v146 起从 earth.astro 搬出来）：纯函数，返回 HTML 字符串，所有插值都过 esc()。页面和测试共用。
 // 设计见 docs/earth-game/mood.md §8。原则：先告诉玩家「现在怎么样、差多少」，再给一键能做的事；不吓人、不催促。
 import { activeMoodlets, moodBreakdown, moodTier, type ActiveMoodlet } from '../core/attributes.ts';
-import { HELP_LINES, lowSpell, MIND, MIND_ACTS, mindMoodlet, mindSignals, moodletName, pressureSources, type MindSignal } from '../core/mind.ts';
+import { hasConfidant, HELP_LINES, lowSpell, MIND, MIND_ACTS, mindBlocked, mindMoodlet, mindOutcome, mindSignals, moodletName, pressureSources, type MindSignal } from '../core/mind.ts';
 import { MIND_SIGNALS, MIND_TIPS, type MindKey, type MindOp } from '../data/mind.ts';
 import { MOODLETS } from '../data/moodlets.ts';
 import type { PlayerState } from '../core/types.ts';
@@ -37,14 +37,20 @@ export function moodGauge(m: number): string {
 	return `<div class="mood-gauge" role="img" aria-label="${aria}"><div class="mg-track">${segs}<b class="mg-pin" style="left:${v}%"></b></div><div class="mg-scale" aria-hidden="true"><span>低落</span><span>一般</span><span>愉快</span><span>亢奋</span></div></div>`;
 }
 
-/** 一个调节动作的按钮：花多久、心情加多少、化解哪种心事都写在按钮上；有待处理事件时直接灰掉并说明 */
+/**
+ * 一个调节动作的按钮：花多久、心情加多少、化解哪种心事都写在按钮上；做不了时（待处理事件、今天聊过了）直接灰掉并说明。
+ * 「找人聊聊」（第二十六轮 U12）另写「每天一次」，没有熟人时写明只缓解压力
+ */
 export function mindButton(s: PlayerState, op: MindOp, esc: Esc = escHtml, primary = false): string {
 	const a = MIND_ACTS[op];
-	const def = MOODLETS.find((d) => d.id === a.moodlet);
+	const out = mindOutcome(s, op);
+	const def = MOODLETS.find((d) => d.id === out.moodlet);
 	const helps = (def?.relieves ?? []).map((id) => MOODLETS.find((d) => d.id === id)?.name ?? id);
-	const sub = `${a.minutes} 分钟 · 心情 +${def?.value ?? 0}${helps.length ? ` · 化解${helps.join('、')}` : ''}`;
-	const off = s.pending ? ' disabled title="先处理眼前的事件"' : '';
-	return `<button class="mind-btn${primary ? ' primary' : ''}" data-mind="${esc(op)}"${off}><span>${a.icon} ${esc(a.name)}</span><small>${esc(sub)}</small></button>`;
+	const talk = op === 'talk' ? (hasConfidant(s) ? ' · 每天一次' : ' · 每天一次 · 还没有熟人，只能缓解压力') : '';
+	const sub = `${a.minutes} 分钟 · 心情 +${def?.value ?? 0}${helps.length ? ` · 化解${helps.join('、')}` : ''}${talk}`;
+	const why = mindBlocked(s, op);
+	const off = why ? ` disabled title="${esc(why)}"` : '';
+	return `<button class="mind-btn${primary ? ' primary' : ''}" data-mind="${esc(op)}"${off}><span>${a.icon} ${esc(a.name)}</span><small>${esc(why && op === 'talk' && !s.pending ? why : sub)}</small></button>`;
 }
 
 /** 每种心事一键能做的事（第一个是推荐的） */
@@ -76,7 +82,7 @@ function worryRow(s: PlayerState, x: MindSignal, actives: ActiveMoodlet[], esc: 
 	const showHelp = st === 'on' || st === 'soon';
 	const r = REMEDY[x.key];
 	const acts = showHelp
-		? `<div class="worry-acts">${r.ops.map((op, i) => mindButton(s, op, esc, i === 0 && st === 'on')).join('')}${r.place ? `<button class="mind-btn" data-tab="place"><span>${esc(r.place)}</span><small>今天页 · 和本地人聊天、帮忙</small></button>` : ''}</div>`
+		? `<div class="worry-acts">${r.ops.map((op, i) => mindButton(s, op, esc, i === 0 && st === 'on' && (x.key !== 'lonely' || hasConfidant(s)))).join('')}${r.place ? `<button class="mind-btn" data-tab="place"><span>${esc(r.place)}</span><small>今天页 · 和本地人聊天、帮忙</small></button>` : ''}</div>`
 		: '';
 	return `<div class="worry ${st}"><div class="worry-head"><span class="worry-name">${md.icon} ${esc(md.name)}</span><span class="worry-tag">${esc(label[st])}</span></div>${why.length && st !== 'calm' ? `<small class="worry-why">原因：${esc(why.join('、'))}</small>` : ''}${showHelp ? `<small class="worry-tip">${esc(MIND_TIPS[x.key])}</small>` : ''}${acts}</div>`;
 }

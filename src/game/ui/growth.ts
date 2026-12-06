@@ -9,6 +9,7 @@ import { PROGRAMS } from '../data/education.ts';
 import { getPetKind } from '../data/pets.ts';
 import { RACES } from '../data/sports.ts';
 import { SKILL_META } from '../core/character.ts';
+import { levelPerks, nextPerkStep, perkGain, perkLines, perksAtLevel } from '../core/perks.ts';
 import type { PlayerState, SkillKey } from '../core/types.ts';
 
 type Esc = (v: unknown) => string;
@@ -148,7 +149,7 @@ const half = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 export function stampsBetween(a: PlayerState, b: PlayerState): StampCard[] {
 	const out: StampCard[] = [];
 	const la = level(a.respect), lb = level(b.respect);
-	if (lb.lv > la.lv) out.push({ kind: 'level', stamp: '升级', title: `Lv${lb.lv} ${lb.title}`, got: `声望到了 ${half(b.respect)}，从「${la.title}」升到「${lb.title}」。`, next: lb.next !== null ? `下一级还差 ${half(Math.max(0, lb.next - b.respect))} 声望。` : '' });
+	if (lb.lv > la.lv) out.push({ kind: 'level', stamp: '升级', title: `Lv${lb.lv} ${lb.title}`, got: `声望到了 ${half(b.respect)}，从「${la.title}」升到「${lb.title}」。${((g) => (g.length ? `新加成：${g.join('；')}。` : ''))(perkGain(perksAtLevel(la.lv), perksAtLevel(lb.lv)))}`, next: lb.next !== null ? `下一级还差 ${half(Math.max(0, lb.next - b.respect))} 声望。` : '' });
 	if (a.job && b.job && a.job.career === b.job.career && b.job.level > a.job.level) {
 		const c = getCareer(b.job.career);
 		const now = c?.levels[b.job.level];
@@ -167,6 +168,15 @@ export function stampsBetween(a: PlayerState, b: PlayerState): StampCard[] {
 		if (sb.index > sa.index) out.push({ kind: 'pet', stamp: '更亲了', title: `${getPetKind(b.pet.kind)?.icon ?? ''} ${b.pet.name}：${sb.name}`, got: `好感到了 ${Math.round(b.pet.bond)}，从「${sa.name}」变成「${sb.name}」。`, next: sb.next ? `离「${sb.next.name}」还差 ${Math.max(1, Math.ceil(sb.next.min - b.pet.bond))}。` : '' });
 	}
 	return out;
+}
+
+/** 成长页等级卡下面的「声望加成」：这一级给了什么、下一档再加什么（U11） */
+export function perkCard(s: PlayerState, esc: Esc): string {
+	const now = perkLines(levelPerks(s));
+	const nx = nextPerkStep(s);
+	const cur = now.length ? `<ul class="perk-list">${now.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="muted">现在还没有加成：声望升级后，租房、买东西和一些体验会有优待。</p>';
+	const next = nx ? `<p class="muted">Lv${esc(nx.lv)}「${esc(nx.title)}」（还差 ${esc(half(Math.round(nx.need * 2) / 2))} 声望）：${esc(nx.lines.join('；'))}</p>` : '<p class="muted">更高的等级不再加新的优待。</p>';
+	return `<div class="card"><h3>声望加成</h3>${cur}${next}</div>`;
 }
 
 /** 结算卡排队最多留几张（一次动作不会跨这么多；防意外堆积） */

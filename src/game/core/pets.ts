@@ -6,7 +6,7 @@ import { drawSavings } from './market.ts';
 import { dayOf, period } from './time.ts';
 import { unit, weatherAt } from './weather.ts';
 import { getPetKind, homeAllowsPet, PET, PET_ADOPT_KINDS, PET_KINDS, PET_NO_GO, PET_VET_TAG, type PetKindDef, type PetSource } from '../data/pets.ts';
-import type { ActionResult, Pet, PlayerState, Region, TravelMode } from './types.ts';
+import type { ActionResult, Effect, Pet, PlayerState, Region, TravelMode } from './types.ts';
 
 export type PetOp = 'feed' | 'play' | 'walk' | 'vet' | 'pickup' | 'rehome';
 export const PET_OPS: PetOp[] = ['feed', 'play', 'walk', 'vet', 'pickup', 'rehome'];
@@ -97,6 +97,30 @@ export function petTravelBlocked(s: PlayerState, to: string, mode: TravelMode): 
 	return undefined;
 }
 
+/** 陪玩效果的倍率（第二十六轮 U14）：好感越高越有劲，今天没喂再打折 */
+export function playScale(s: PlayerState, pet: Pet): number {
+	const k = PET.playFloor + (1 - PET.playFloor) * clamp100(pet.bond) / 100;
+	return Math.round(k * (pet.fedDay >= today(s) ? 1 : PET.unfedPlay) * 100) / 100;
+}
+
+/** 这次陪玩的实际效果：需求按 playScale 缩放；没喂的不给心情状态 */
+export function playEffect(s: PlayerState, pet: Pet, def: PetKindDef): Effect {
+	const k = playScale(s, pet);
+	const needs = Object.fromEntries(Object.entries(def.play.needs ?? {}).map(([n, v]) => [n, Math.round((v ?? 0) * k)]));
+	const fed = pet.fedDay >= today(s);
+	return { ...def.play, needs, moodlet: fed ? def.play.moodlet : undefined };
+}
+
+/** 自己一个人住：有住处，家里没有室友 */
+export const livesAlone = (s: PlayerState) => !!s.home && s.flatshare.mates.length === 0;
+
+/** 宠物陪伴能减多少孤单分数（第二十六轮 U14）：好感够高、宠物在身边、一个人住时才有 */
+export function petCompany(s: PlayerState): number {
+	const pet = s.pet;
+	if (!pet || pet.board || pet.bond < PET.companyBond || !livesAlone(s)) return 0;
+	return PET.companyRelief;
+}
+
 /** 照顾后的好感度：先扣掉连续没照顾的天数，再加这次的；体检过期时加的减半 */
 function bondAfter(s: PlayerState, pet: Pet, gain: number): number {
 	const g = vetDue(s, pet) ? gain * PET.overdueBondMult : gain;
@@ -142,9 +166,10 @@ export function petAction(prev: PlayerState, region: Region, op: PetOp): ActionR
 		}
 		case 'play': {
 			const bond = bondAfter(state, pet, PET.playBond);
-			if (applyEffect(state, def.play, region)) return collapsedResult(state);
+			const fed = pet.fedDay >= t;
+			if (applyEffect(state, playEffect(prev, pet, def), region)) return collapsedResult(state);
 			Object.assign(state.pet!, { bond, playDay: t });
-			msg = `陪${pet.name}玩了一会儿。`;
+			msg = fed ? `陪${pet.name}玩了一会儿。` : `陪${pet.name}玩了一会儿，它还饿着，玩得不太起劲，先喂它会更开心。`;
 			break;
 		}
 		case 'walk': {
@@ -233,6 +258,10 @@ export function petStatus(s: PlayerState, region: Region) {
 		hungry: !pet.board && pet.fedDay < t,
 		lonely: neglectDays(s, pet),
 		vetDue: vetDue(s, pet),
+		/** 现在陪它玩能拿到满额的几成（好感和今天喂没喂决定） */
+		play: playScale(s, pet),
+		/** 好感高、一个人住：孤单感减轻 */
+		company: petCompany(s) > 0,
 		boardOver: pet.board ? Math.max(0, t - pet.board.until) : 0,
 		ops: PET_OPS.filter((op) => op !== 'walk' || def.walk).map((op) => ({ op, blocked: petOpBlocked(s, region, op) })),
 		board: boardBlocked(s, region, 1),

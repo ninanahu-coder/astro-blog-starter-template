@@ -2,7 +2,8 @@
 // 每个游戏日结算一次（动作结束时发现跨过了午夜）：
 //   孤独、思乡、压力三种心事各算一个 0–1 左右的分数，到了门槛就给对应的负面心情状态（24 小时）；
 //   生效中有能缓解它的状态（relieves）就不触发。再记下连续几天心情低落，用于界面提示。
-import { HELP_LINES, MIND, MIND_ACTS, MIND_KEYS, MIND_SIGNALS, PRESSURE_AT, PRESSURES, type MindKey, type MindOp, type PressureDef } from '../data/mind.ts';
+import { HELP_LINES, MIND, MIND_ACTS, MIND_KEYS, MIND_SIGNALS, PRESSURE_AT, PRESSURES, TALK, type MindKey, type MindOp, type PressureDef } from '../data/mind.ts';
+import { petCompany } from './pets.ts';
 import { MOODLETS } from '../data/moodlets.ts';
 import { TRAITS } from '../data/traits.ts';
 import { activeMoodlets, mood, weeklyCosts } from './attributes.ts';
@@ -46,7 +47,8 @@ export function pressureSources(state: PlayerState): PressureDef[] {
 /** 三种心事的分数（未钳到门槛，界面和测试用） */
 export function mindScores(state: PlayerState): Record<MindKey, number> {
 	const friends = friendCount(state) * MIND.friendRelief;
-	const lonely = clamp((MIND.lonelySocial - state.needs.social) / MIND.lonelySocial, 0, 1) * mindMult(state, 'lonely') - friends;
+	// 宠物陪伴（第二十六轮 U14）：好感高、又是一个人住，孤单分数再减一截（见 pets.ts petCompany）
+	const lonely = clamp((MIND.lonelySocial - state.needs.social) / MIND.lonelySocial, 0, 1) * mindMult(state, 'lonely') - friends - petCompany(state);
 	const weight = MIND.homesickOrigin[state.origin] ?? MIND.homesickDefault;
 	const homesick = weight * homesickCurve(dayOf(state.clock)) * mindMult(state, 'homesick') - friends;
 	const stressed = pressureSources(state).reduce((a, p) => a + p.weight, 0) * mindMult(state, 'stressed');
@@ -102,18 +104,44 @@ export function settleMind(state: PlayerState, fromDay?: number): MindKey[] {
 /** 是否处在低谷期（连续几天心情低落）：界面据此展开恢复建议和求助渠道 */
 export const lowSpell = (state: PlayerState) => state.mind.low >= MIND.helpAfter;
 
-/** 主动调节心情：给家里打视频 / 找人聊聊。任何地方都能做，不花钱，只花时间 */
-export function mindAction(prev: PlayerState, region: Region, op: MindOp): ActionResult {
-	if (prev.pending) return fail(prev, '先处理眼前的事件。');
+/** 身边有没有能说心里话的熟人：好感够的 NPC（和 friendCount 同一个门槛），或关系够好的室友（转租出去时不算） */
+export function hasConfidant(state: PlayerState): boolean {
+	if (friendCount(state) > 0) return true;
+	return !state.flatshare.sublet && state.flatshare.mates.some((m) => m.vibe >= TALK.mateVibe);
+}
+
+/** 今天已经「找人聊聊」过了 */
+export const talkedToday = (state: PlayerState) => state.talkDay >= dayOf(state.clock);
+
+/** 这个调节动作现在做不了的原因；能做返回 undefined */
+export function mindBlocked(state: PlayerState, op: MindOp): string | undefined {
+	if (state.pending) return '先处理眼前的事件';
+	if (op === 'talk' && talkedToday(state)) return '今天已经找人聊过了，明天再聊';
+	return undefined;
+}
+
+/** 这次做这个动作会得到的心情状态和那句话：「找人聊聊」没有熟人时换成只缓解压力的那份 */
+export function mindOutcome(state: PlayerState, op: MindOp): { moodlet: string; msg: string } {
 	const a = MIND_ACTS[op];
+	if (op === 'talk' && !hasConfidant(state)) return { moodlet: TALK.alone.moodlet, msg: TALK.alone.msg };
+	return { moodlet: a.moodlet, msg: a.msg };
+}
+
+/** 主动调节心情：给家里打视频 / 找人聊聊。任何地方都能做，不花钱，只花时间；「找人聊聊」每天一次（第二十六轮 U12） */
+export function mindAction(prev: PlayerState, region: Region, op: MindOp): ActionResult {
+	const a = Object.hasOwn(MIND_ACTS, op) ? MIND_ACTS[op] : undefined;
 	if (!a) return fail(prev, '做不了这件事。');
+	const blocked = mindBlocked(prev, op);
+	if (blocked) return fail(prev, blocked + '。');
+	const out = mindOutcome(prev, op);
 	const state = clone(prev);
-	if (applyEffect(state, { minutes: a.minutes, moodlet: a.moodlet }, region)) return collapsedResult(state);
-	addLog(state, a.msg);
-	return { ok: true, state, msg: `${a.icon} ${a.msg}` };
+	if (op === 'talk') state.talkDay = dayOf(state.clock); // 开口就算聊过，途中晕倒也一样
+	if (applyEffect(state, { minutes: a.minutes, moodlet: out.moodlet }, region)) return collapsedResult(state);
+	addLog(state, out.msg);
+	return { ok: true, state, msg: `${a.icon} ${out.msg}` };
 }
 
 // 界面要用的数据一并转出，页面不必直接引用 data/mind.ts
-export { HELP_LINES, MIND, MIND_ACTS, MIND_KEYS, MIND_SIGNALS };
+export { HELP_LINES, MIND, MIND_ACTS, MIND_KEYS, MIND_SIGNALS, TALK };
 export const mindMoodlet = (k: MindKey) => MOODLETS.find((m) => m.id === MIND_SIGNALS.find((d) => d.key === k)!.moodlet)!;
 export const moodletName = (id: string) => MOODLETS.find((m) => m.id === id)?.name ?? id;

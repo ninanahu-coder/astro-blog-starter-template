@@ -23,6 +23,12 @@ export interface PolicyDef {
 	compulsory?: boolean;
 	/** 这些损失最多赔到车的当前价值（自己的车）；赔别人的（tpp）不受这个限制 */
 	capByCar?: LossKind[];
+	/**
+	 * 灾害等待期（第二十六轮 U10）：从投保那天算起，这么多天内开始的自然灾害（气旋、山火、洪水）不赔。
+	 * 现实里新保单头 72 小时不保山火、风暴（含气旋）、洪水，有的洪水等 14 天；按到期前续保不重新等。
+	 * 和 wait 的关系：投保日 = from − wait；灾害从 max(from, 投保日 + disasterWait) 起才赔。
+	 */
+	disasterWait?: number;
 	source: string;
 }
 
@@ -38,14 +44,14 @@ export const POLICIES: PolicyDef[] = [
 		source: 'Finder 调研的第三方财产险平均年保费 $522；免赔额未查，暂按全险的数',
 	},
 	{
-		id: 'car-comp', name: '车辆全险', icon: '🛡️', days: 28, premium: 156, excess: 800, covers: ['tpp', 'collision', 'car-theft', 'car-storm'], wait: 2, needs: 'vehicle', capByCar: ['collision', 'car-theft', 'car-storm'],
-		desc: '自己的车撞坏、被撬、被冰雹砸也赔（最多赔到车值多少钱），也包含第三方财产。机械故障和抛锚不赔。',
-		source: 'Canstar 2025 西澳全险平均年保费 $2,032；Canstar 报价用的免赔额 $800–$1,000',
+		id: 'car-comp', name: '车辆全险', icon: '🛡️', days: 28, premium: 156, excess: 800, covers: ['tpp', 'collision', 'car-theft', 'car-storm', 'car-hazard'], wait: 2, disasterWait: 3, needs: 'vehicle', capByCar: ['collision', 'car-theft', 'car-storm', 'car-hazard'], // disasterWait 待平衡（交 Codex）
+		desc: '自己的车撞坏、被撬、被冰雹砸，或遇上气旋、山火、洪水也赔（最多赔到车值多少钱），也包含第三方财产。新买的头 3 天开始的自然灾害不赔。机械故障和抛锚不赔。',
+		source: 'Canstar 2025 西澳全险平均年保费 $2,032；Canstar 报价用的免赔额 $800–$1,000；灾害等待期：常见新保单头 72 小时不保山火、风暴（含气旋）、洪水（insurance.md §11）',
 	},
 	{
-		id: 'contents', name: '租客财产险', icon: '🏠', days: 28, premium: 21, excess: 500, covers: ['contents-theft', 'contents-storm'], wait: 2, needs: 'home',
-		desc: '住处的东西被偷、被风暴泡坏由保险赔。',
-		source: 'CHOICE：西澳家财险最便宜的平均年保费 $273；免赔额未查',
+		id: 'contents', name: '租客财产险', icon: '🏠', days: 28, premium: 21, excess: 500, covers: ['contents-theft', 'contents-storm', 'contents-hazard'], wait: 2, disasterWait: 3, needs: 'home', // disasterWait 待平衡（交 Codex）
+		desc: '住处的东西被偷、被风暴泡坏，或遇上气旋、山火、洪水由保险赔。新买的头 3 天开始的自然灾害不赔。',
+		source: 'CHOICE：西澳家财险最便宜的平均年保费 $273；免赔额未查；灾害等待期：Moneysmart 列「投保不到 72 小时的山火」为常见除外，AAMI、Suncorp 新保单头 72 小时不保山火、风暴、洪水（insurance.md §11）',
 	},
 	{
 		id: 'travel', name: '国内旅行险', icon: '🧳', days: 7, premium: 90, excess: 250, covers: ['luggage'], wait: 0,
@@ -65,6 +71,22 @@ export const LOSS_LABEL: Record<LossKind, string> = {
 	'contents-theft': '住处被盗',
 	'contents-storm': '住处被风暴泡坏',
 	luggage: '行李丢失',
+	'car-hazard': '车在自然灾害中受损',
+	'contents-hazard': '住处的东西在自然灾害中受损',
+};
+
+/** 只由灾害结算产生、不出现在事件里的损失种类 */
+export const DISASTER_LOSS_KINDS: readonly LossKind[] = ['car-hazard', 'contents-hazard'];
+
+/**
+ * 自然灾害的财产损失（第二十六轮 U10，数值全部待平衡，交 Codex）：
+ * 住处或车所在地点「开始」一场紧急警告时，每样财产按 chance 受损；住处的东西损失 contents 元，车损失当前车值 × carShare。
+ * 没有真实出处：真实灾区也不是家家受损，这里按「游戏里一年几场、受损的约占几成」拍的初值。
+ */
+export const DISASTER_LOSS: Record<'cyclone' | 'bushfire' | 'flood', { chance: number; contents: number; carShare: number }> = {
+	cyclone: { chance: 0.35, contents: 1500, carShare: 0.2 }, // 待平衡（交 Codex）
+	flood: { chance: 0.25, contents: 2000, carShare: 0.4 }, // 待平衡（交 Codex）
+	bushfire: { chance: 0.2, contents: 3000, carShare: 0.5 }, // 待平衡（交 Codex）
 };
 
 /**

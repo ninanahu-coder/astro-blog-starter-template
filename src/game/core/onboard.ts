@@ -2,7 +2,7 @@
 // 判定条件和文案在 data/onboard.ts；这里只算「现在该显示什么」和「动作之后记下什么」。
 import type { ChangelogEntry } from '../data/changelog.ts';
 import { FEATURES, MARKS, RETURN_DAYS, RETURN_SHOW_DAYS, TIPS, type FeatureDef, type OnboardPage, type TipDef } from '../data/onboard.ts';
-import { STORY } from '../data/story.ts';
+import { STORY, stepText } from '../data/story.ts';
 import type { ActionResult, PlayerState } from './types.ts';
 
 export type Onboard = PlayerState['onboard'];
@@ -119,7 +119,7 @@ export function returnView(s: PlayerState, today: number, changelog: readonly Ch
 	const step = ch?.steps.find((x) => (s.story.done[x.id] ?? 0) < (x.n ?? 1));
 	return {
 		gap: b.gap,
-		story: ch && step ? { title: ch.title, step: step.text } : null,
+		story: ch && step ? { title: ch.title, step: stepText(s, step) } : null,
 		news: changelog.filter((e) => e.date > left).slice(0, 3),
 		low: Object.values(s.needs).some((v) => v < 30),
 	};
