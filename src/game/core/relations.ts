@@ -1,6 +1,6 @@
 // 和 NPC 的关系：变淡、帮个小忙（第 29 批，设计见 docs/earth-game/social-system.md）。纯函数，不引用 engine.ts。
 import { CONFIDANT, FAVOR_RULE, RELATION_DECAY } from '../data/relations.ts';
-import { CONFIDE_LINES } from '../data/npc-confidants.ts';
+import { CONFIDE_LINES, CONFIDE_PER_NPC } from '../data/npc-confidants.ts';
 import { NPC_FAVORS, type NpcFavor } from '../data/npc-favors.ts';
 import type { PlayerState, Relation } from './types.ts';
 
@@ -107,6 +107,16 @@ export function confideDue(rel: Relation, today: number): boolean {
 
 /** 这一期轮到哪段近况（按 every 天一期轮流）；没写近况的 NPC 返回 undefined */
 export function confideLine(npcId: string, today: number): string | undefined {
-	const lines = CONFIDE_LINES[npcId];
-	return lines?.length ? lines[Math.floor(today / CONFIDANT.every) % lines.length] : undefined;
+	const i = confideIndex(npcId, today);
+	return i === undefined ? undefined : CONFIDE_LINES[npcId][i];
+}
+
+/** 这一期轮到第几段近况（confideLine 用）；没写近况的 NPC 返回 undefined */
+export function confideIndex(npcId: string, today: number): number | undefined {
+	return CONFIDE_LINES[npcId]?.length ? confideSlot(today) : undefined;
+}
+
+/** 按日子轮到第几段（每位都是 CONFIDE_PER_NPC 段）。界面算配音 key（mia-c0 / mia-c1）用它，不碰近况全文 */
+export function confideSlot(today: number): number {
+	return Math.floor(today / CONFIDANT.every) % CONFIDE_PER_NPC;
 }

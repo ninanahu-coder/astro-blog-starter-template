@@ -56,3 +56,9 @@ export function greetHtml(esc: Esc, npcId: string, npcName: string, line: VoiceL
 	if (!line) return '';
 	return `<p class="greet"><span>「${esc(line.text)}」</span><button type="button" data-voice="${esc(npcId)}" aria-label="听${esc(npcName)}打招呼（AI 语音示意）">🔊 听</button><small class="muted">AI 语音示意</small></p>`;
 }
+
+/** NPC 剧情 / 知己近况的配音（v166）：一句 NPC 自己说的话 + 「听」按钮，点了才播。key 形如 mia-s30、mia-c0 */
+export function sayHtml(esc: Esc, key: string, npcName: string, line: VoiceLine | undefined): string {
+	if (!line) return '';
+	return `<p class="greet say"><span>「${esc(line.text)}」</span><button type="button" data-voice="${esc(key)}" aria-label="听${esc(npcName)}说（AI 语音示意）">🔊 听</button></p>`;
+}

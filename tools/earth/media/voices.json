@@ -1,22 +1,806 @@
 {
-	"_note": "NPC 打招呼语音的台词与音色（MiniMax 系统音色，全部是虚构人物，不克隆任何真人声音）。改台词后删掉对应 mp3 再跑 generate-voice.mjs。",
+	"_note": "NPC 打招呼语音的台词与音色（MiniMax 系统音色，全部是虚构人物，不克隆任何真人声音）。改台词后删掉对应 mp3 再跑 generate-voice.mjs。 scenes：好感剧情（<npc>-s<门槛>）和知己近况（<npc>-c<序号>）改写成 NPC 自己说的话，和游戏里的旁白文字一一对应。",
 	"lines": [
-		{ "npc": "mia", "voice": "Chinese (Mandarin)_Warm_Bestie", "text": "早啊！还是老样子吗？今天的豆子刚烘好，特别香。" },
-		{ "npc": "jack", "voice": "Chinese (Mandarin)_Humorous_Elder", "text": "哟，又是你。坐会儿吧，我给你讲讲那条差点把船拖翻的大鱼。" },
-		{ "npc": "linda", "voice": "Chinese (Mandarin)_Warm_HeartedGirl", "text": "嗨！路上碰到短尾矮袋鼠可别喂它们，它们自己会找吃的。" },
-		{ "npc": "leo", "voice": "Chinese (Mandarin)_Unrestrained_Young_Man", "text": "嘿，朋友！今天这组浪真漂亮，板子拿好，咱们下水去。" },
-		{ "npc": "nan", "voice": "Chinese (Mandarin)_Warm-HeartedAunt", "text": "来啦，快进屋坐。茶刚泡好，还是热的。" },
-		{ "npc": "bill", "voice": "Chinese (Mandarin)_Stubborn_Friend", "text": "这个位子我坐了十几年了。来，陪我喝一杯，说说你今天干了啥。" },
-		{ "npc": "sam", "voice": "Chinese (Mandarin)_Straightforward_Boy", "text": "早上好！今天风平浪静，运气好的话能碰上鲸鲨。" },
-		{ "npc": "dave", "voice": "Chinese (Mandarin)_Lyrical_Voice", "text": "你也睡不着？夜里的矿区公路，安静得只听得见发动机。" },
-		{ "npc": "yuki", "voice": "Chinese (Mandarin)_Mature_Woman", "text": "欢迎光临。这颗你对着光看看，真珠的光泽是从里面透出来的。" },
-		{ "npc": "tom", "voice": "Chinese (Mandarin)_Reliable_Executive", "text": "刚卸完货，今天的龙虾不错。来，长椅上晒会儿太阳。" },
-		{ "npc": "harry", "voice": "Chinese (Mandarin)_Gentleman", "text": "欢迎来到码头博物馆。这座港口的故事，得从一百多年前讲起。" },
-		{ "npc": "ruby", "voice": "Chinese (Mandarin)_Crisp_Girl", "text": "想进峡谷走走？跟紧我，雨后那几块石头特别滑。" },
-		{ "npc": "rosa", "voice": "Chinese (Mandarin)_Kind-hearted_Elder", "text": "你来得正巧，那群海豚又游回来了，我正数着呢。" },
-		{ "npc": "mack", "voice": "Chinese (Mandarin)_Southern_Young_Man", "text": "尝一个？今早刚摘的芒果，甜得很。" },
-		{ "npc": "greta", "voice": "Chinese (Mandarin)_Wise_Women", "text": "欢迎来酒庄。这一桶是我们家第五代的手艺，你闻闻看。" },
-		{ "npc": "kev", "voice": "Chinese (Mandarin)_Sincere_Adult", "text": "外面热吧？下来坐，地底下一年四季都凉快。" },
-		{ "npc": "ayla", "voice": "Chinese (Mandarin)_ExplorativeGirl", "text": "小声点，沙滩上那几只海狮正在睡午觉呢。" }
+		{
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "早啊！还是老样子吗？今天的豆子刚烘好，特别香。"
+		},
+		{
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "哟，又是你。坐会儿吧，我给你讲讲那条差点把船拖翻的大鱼。"
+		},
+		{
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "嗨！路上碰到短尾矮袋鼠可别喂它们，它们自己会找吃的。"
+		},
+		{
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "嘿，朋友！今天这组浪真漂亮，板子拿好，咱们下水去。"
+		},
+		{
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "来啦，快进屋坐。茶刚泡好，还是热的。"
+		},
+		{
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "这个位子我坐了十几年了。来，陪我喝一杯，说说你今天干了啥。"
+		},
+		{
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "早上好！今天风平浪静，运气好的话能碰上鲸鲨。"
+		},
+		{
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "你也睡不着？夜里的矿区公路，安静得只听得见发动机。"
+		},
+		{
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "欢迎光临。这颗你对着光看看，真珠的光泽是从里面透出来的。"
+		},
+		{
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "刚卸完货，今天的龙虾不错。来，长椅上晒会儿太阳。"
+		},
+		{
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "欢迎来到码头博物馆。这座港口的故事，得从一百多年前讲起。"
+		},
+		{
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "想进峡谷走走？跟紧我，雨后那几块石头特别滑。"
+		},
+		{
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "你来得正巧，那群海豚又游回来了，我正数着呢。"
+		},
+		{
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "尝一个？今早刚摘的芒果，甜得很。"
+		},
+		{
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "欢迎来酒庄。这一桶是我们家第五代的手艺，你闻闻看。"
+		},
+		{
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "外面热吧？下来坐，地底下一年四季都凉快。"
+		},
+		{
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "小声点，沙滩上那几只海狮正在睡午觉呢。"
+		}
+	],
+	"scenes": [
+		{
+			"key": "mia-s10",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "还是你常点的那杯咖啡吧？不用说，我已经做好了。",
+			"emotion": "happy"
+		},
+		{
+			"key": "mia-s30",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "别急着走，尝尝这批新豆子。跟你说个秘密，我想开一家自己的小店。",
+			"emotion": "happy"
+		},
+		{
+			"key": "mia-s60",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "有个老板正缺帮手，我把你推荐过去了。他说先把这周的工钱预付给你。",
+			"emotion": "happy"
+		},
+		{
+			"key": "mia-s90",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "小店开张啦！你看墙上第一张照片，里面有你。",
+			"emotion": "happy"
+		},
+		{
+			"key": "mia-c0",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "我店里第一个熟客是个高中生，天天来写作业。我偷偷给他的热巧克力多加一勺。",
+			"emotion": "calm"
+		},
+		{
+			"key": "mia-c1",
+			"npc": "mia",
+			"voice": "Chinese (Mandarin)_Warm_Bestie",
+			"text": "跟你说实话，开店头一个月，我每天关门后都在后厨哭一会儿。现在总算能睡个整觉了。",
+			"emotion": "calm"
+		},
+		{
+			"key": "jack-s10",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "嗯，早。",
+			"emotion": "happy"
+		},
+		{
+			"key": "jack-s30",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "又要听那条大鱼？差点把我的船拖翻的那条。这回我想起来了，比上次说的还长半米！",
+			"emotion": "happy"
+		},
+		{
+			"key": "jack-s60",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "这块冲浪板跟了我大半辈子，年轻时天天踩着它。送你了，别嫌旧。",
+			"emotion": "happy"
+		},
+		{
+			"key": "jack-s90",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "我这条船啊，一直没起名字。你愿不愿意帮它起一个？",
+			"emotion": "happy"
+		},
+		{
+			"key": "jack-c0",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "说出来你别笑，我其实怕水。年轻时掉进过一次海里，从那以后在船上就从不慌了。",
+			"emotion": "calm"
+		},
+		{
+			"key": "jack-c1",
+			"npc": "jack",
+			"voice": "Chinese (Mandarin)_Humorous_Elder",
+			"text": "你看，我孙子寄来的照片。这孩子想当海洋生物学家，我得多攒点钱。",
+			"emotion": "calm"
+		},
+		{
+			"key": "linda-s10",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "又见面啦！上次跟你说别喂短尾矮袋鼠，你记住了吧？",
+			"emotion": "happy"
+		},
+		{
+			"key": "linda-s30",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "帮我记一下今天看到的鸟好吗？你的字写得清楚，我抄进正式记录里。",
+			"emotion": "happy"
+		},
+		{
+			"key": "linda-s60",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "跟我来，这条小路只有护林员知道。",
+			"emotion": "happy"
+		},
+		{
+			"key": "linda-s90",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "新出生的小袋鼠，名字就用你取的那个。",
+			"emotion": "happy"
+		},
+		{
+			"key": "linda-c0",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "我当护林员，是因为小时候在岛上迷过路。是一位老护林员把我领回码头的。",
+			"emotion": "calm"
+		},
+		{
+			"key": "linda-c1",
+			"npc": "linda",
+			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
+			"text": "我在想要不要申请去北边的保护区。可是真舍不得岛上这些短尾矮袋鼠。",
+			"emotion": "calm"
+		},
+		{
+			"key": "leo-s10",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "看见远处那条线了吗？那就是下一组浪，数到三再划。",
+			"emotion": "happy"
+		},
+		{
+			"key": "leo-s30",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "你今天摔了十几次，不过有一次摔得真漂亮！",
+			"emotion": "happy"
+		},
+		{
+			"key": "leo-s60",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "今天不收钱，我陪你练一整天。",
+			"emotion": "happy"
+		},
+		{
+			"key": "leo-s90",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "上车，带你去一个我从不告诉别人的浪点。",
+			"emotion": "happy"
+		},
+		{
+			"key": "leo-c0",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "我十九岁那年伤了肩膀，差点再也冲不了浪。就是那段日子，让我决定去教人。",
+			"emotion": "calm"
+		},
+		{
+			"key": "leo-c1",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "我最近在教一个盲人学员冲浪。他是我教过最勇敢的人。",
+			"emotion": "calm"
+		},
+		{
+			"key": "nan-s10",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "住不住店都没关系，先喝杯热茶暖暖身子。",
+			"emotion": "happy"
+		},
+		{
+			"key": "nan-s30",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "来，看看这本相册。这是民宿刚开时的样子。",
+			"emotion": "happy"
+		},
+		{
+			"key": "nan-s60",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "今晚就住这儿吧，不收钱。我做了一桌好菜。",
+			"emotion": "happy"
+		},
+		{
+			"key": "nan-s90",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "二楼靠海那间房，以后就留给你了，什么时候来都行。",
+			"emotion": "happy"
+		},
+		{
+			"key": "nan-c0",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "我先生走后，我差点把民宿卖了。是老客人们一封封的信，把我留了下来。",
+			"emotion": "calm"
+		},
+		{
+			"key": "nan-c1",
+			"npc": "nan",
+			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
+			"text": "我在学用手机订房系统。你可别笑，我把客人的名字输成了表情。",
+			"emotion": "calm"
+		},
+		{
+			"key": "bill-s10",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "来，坐这儿。",
+			"emotion": "happy"
+		},
+		{
+			"key": "bill-s30",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "在矿上，哪些钱能赚，哪些钱不能碰，你得心里有数。我慢慢讲给你听。",
+			"emotion": "happy"
+		},
+		{
+			"key": "bill-s60",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "矿上缺个短工，我给你说好了。记住，搬东西用腿使劲，别用腰。",
+			"emotion": "happy"
+		},
+		{
+			"key": "bill-s90",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "这是我父亲留下的矿灯，我擦干净了，送给你。",
+			"emotion": "happy"
+		},
+		{
+			"key": "bill-c0",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "下个月我就要退休了。不下矿的日子该怎么过，我还没想好。",
+			"emotion": "calm"
+		},
+		{
+			"key": "bill-c1",
+			"npc": "bill",
+			"voice": "Chinese (Mandarin)_Stubborn_Friend",
+			"text": "我父亲那盏矿灯，其实一直修不好。我留着它，是因为上面有他的刻字。",
+			"emotion": "calm"
+		},
+		{
+			"key": "sam-s10",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "你看，这是我的潜水日志。第一页写着，十五岁。",
+			"emotion": "happy"
+		},
+		{
+			"key": "sam-s30",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "在礁区游，手脚都收着点，别碰到珊瑚。",
+			"emotion": "happy"
+		},
+		{
+			"key": "sam-s60",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "今天带你去一片游客去不了的礁区。",
+			"emotion": "happy"
+		},
+		{
+			"key": "sam-s90",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "我把你的名字写进日志里了，旁边画了一条鲸鲨。",
+			"emotion": "happy"
+		},
+		{
+			"key": "sam-c0",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "我第一次见到鲸鲨，吓得忘了呼吸，呛了一大口海水。从那以后，我每年都回来。",
+			"emotion": "calm"
+		},
+		{
+			"key": "sam-c1",
+			"npc": "sam",
+			"voice": "Chinese (Mandarin)_Straightforward_Boy",
+			"text": "我在给孩子们办免费的浮潜课。大海要有人记得，才会被好好保护。",
+			"emotion": "calm"
+		},
+		{
+			"key": "dave-s10",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "刚才闪车灯的是我，跟你打个招呼。",
+			"emotion": "happy"
+		},
+		{
+			"key": "dave-s30",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "记住，黄昏和凌晨是袋鼠最爱上路的时候，开慢点。",
+			"emotion": "happy"
+		},
+		{
+			"key": "dave-s60",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "这本路书送你。哪里有坑，哪里有袋鼠，我都写上了。",
+			"emotion": "happy"
+		},
+		{
+			"key": "dave-s90",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "这是我们卡车司机的电台频道。路上有事，喊一声就行。",
+			"emotion": "happy"
+		},
+		{
+			"key": "dave-c0",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "夜里一个人开车的时候，我会大声背诗。那是我女儿小时候教我的。",
+			"emotion": "calm"
+		},
+		{
+			"key": "dave-c1",
+			"npc": "dave",
+			"voice": "Chinese (Mandarin)_Lyrical_Voice",
+			"text": "明年我打算少跑几趟长线，多陪陪家里人。",
+			"emotion": "calm"
+		},
+		{
+			"key": "yuki-s10",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "你摸摸看，真珍珠比看上去要凉。",
+			"emotion": "happy"
+		},
+		{
+			"key": "yuki-s30",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "我祖父年轻时是采珠人，每天憋着一口气下海。",
+			"emotion": "happy"
+		},
+		{
+			"key": "yuki-s60",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "教你个诀窍：真珍珠在牙齿上轻轻蹭，会有一点涩涩的感觉。",
+			"emotion": "happy"
+		},
+		{
+			"key": "yuki-s90",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "这是祖父留下的一颗小珍珠，我把它串成了链子，送给你。",
+			"emotion": "happy"
+		},
+		{
+			"key": "yuki-c0",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "我外婆当年从日本来到布鲁姆，靠一双手撬珍珠贝，养大了全家。",
+			"emotion": "calm"
+		},
+		{
+			"key": "yuki-c1",
+			"npc": "yuki",
+			"voice": "Chinese (Mandarin)_Mature_Woman",
+			"text": "我在整理外婆留下的老照片，想在店里办一个小小的展。",
+			"emotion": "calm"
+		},
+		{
+			"key": "tom-s10",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "新来的？风大的日子，别靠近防波堤。",
+			"emotion": "happy"
+		},
+		{
+			"key": "tom-s30",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "拿着，这只卖相不好，自己吃。",
+			"emotion": "happy"
+		},
+		{
+			"key": "tom-s60",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "今天跟我出海。看风向，打绳结，收笼子，我一样样教你。",
+			"emotion": "happy"
+		},
+		{
+			"key": "tom-s90",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "我在船舱的木板上刻了你的名字，就在我父亲和我的名字旁边。",
+			"emotion": "happy"
+		},
+		{
+			"key": "tom-c0",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "我船上有一块木板，是从我父亲的旧船上拆下来的。每次出海，我都会摸一下。",
+			"emotion": "calm"
+		},
+		{
+			"key": "tom-c1",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "我在教女儿开船。她呀，比我年轻时稳多了。",
+			"emotion": "calm"
+		},
+		{
+			"key": "harry-s10",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "你问这张旧船票？那可有得讲了，坐下慢慢听。",
+			"emotion": "happy"
+		},
+		{
+			"key": "harry-s30",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "这把灯塔钥匙我一直留着。风暴夜里守灯的那些日子，我到现在还记得。",
+			"emotion": "happy"
+		},
+		{
+			"key": "harry-s60",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "走，带你去游客不去的老炮台。顺便教你，怎么跟陌生人讲一个好故事。",
+			"emotion": "happy"
+		},
+		{
+			"key": "harry-s90",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "你看留言簿上我写的这一页，最后一行，是你的名字。",
+			"emotion": "happy"
+		},
+		{
+			"key": "harry-c0",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "码头的故事我讲了二十年。最喜欢的，还是游客讲给我听的那些。",
+			"emotion": "calm"
+		},
+		{
+			"key": "harry-c1",
+			"npc": "harry",
+			"voice": "Chinese (Mandarin)_Gentleman",
+			"text": "我在写一本关于港口的小书。你愿不愿意当第一个读者？",
+			"emotion": "calm"
+		},
+		{
+			"key": "ruby-s10",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "等一下！先看天，再看脚下。",
+			"emotion": "happy"
+		},
+		{
+			"key": "ruby-s30",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "你看岩壁这一层红色，几十亿年前，这里还是海底。",
+			"emotion": "happy"
+		},
+		{
+			"key": "ruby-s60",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "这条谷底小路只在旱季开放，今天一个游客都没有，就我们俩。",
+			"emotion": "happy"
+		},
+		{
+			"key": "ruby-s90",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "我外婆教过我认星星。今晚要不要一起守夜？",
+			"emotion": "happy"
+		},
+		{
+			"key": "ruby-c0",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "峡谷里有个地方我从不带团去。那是我第一次哭完，又笑出来的地方。",
+			"emotion": "calm"
+		},
+		{
+			"key": "ruby-c1",
+			"npc": "ruby",
+			"voice": "Chinese (Mandarin)_Crisp_Girl",
+			"text": "我在跟长老学这片土地上的老名字。当向导，先要学会尊重。",
+			"emotion": "calm"
+		},
+		{
+			"key": "rosa-s10",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "看那只背鳍上有缺口的海豚，它叫小剪刀。",
+			"emotion": "happy"
+		},
+		{
+			"key": "rosa-s30",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "帮我在记录本上填一下今天看到的海豚吧。哟，你认对了三只！",
+			"emotion": "happy"
+		},
+		{
+			"key": "rosa-s60",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "我把你推荐进志愿者名单了。这件印着海豚的T恤和这张餐券，是中心给你的。",
+			"emotion": "happy"
+		},
+		{
+			"key": "rosa-s90",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "新出生的小海豚要起名字，我投了你提的那个。",
+			"emotion": "happy"
+		},
+		{
+			"key": "rosa-c0",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "我是退休后才来做志愿者的。我觉得这辈子最好的日子，才刚刚开始。",
+			"emotion": "calm"
+		},
+		{
+			"key": "rosa-c1",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "我外孙说，长大了要来海豚中心工作。我高兴得一晚上没睡着。",
+			"emotion": "calm"
+		},
+		{
+			"key": "mack-s10",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "接着！先尝一个，再说买不买。",
+			"emotion": "happy"
+		},
+		{
+			"key": "mack-s30",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "上车，带你去看那条灌渠。就是它，把沙漠变成了农田。",
+			"emotion": "happy"
+		},
+		{
+			"key": "mack-s60",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "采收季正缺人，你来帮了三天，工钱给你翻一倍。",
+			"emotion": "happy"
+		},
+		{
+			"key": "mack-s90",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "果园边上这棵新树苗，木牌上写的是你的名字。",
+			"emotion": "happy"
+		},
+		{
+			"key": "mack-c0",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "我第一年种芒果，全赔了。是邻居们每人买一箱，帮我撑了过来。",
+			"emotion": "calm"
+		},
+		{
+			"key": "mack-c1",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "我在试种一种新芒果。要是成了，就用你的名字给一棵树命名。",
+			"emotion": "calm"
+		},
+		{
+			"key": "greta-s10",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "品酒之前，先晃一晃，再闻一闻。",
+			"emotion": "happy"
+		},
+		{
+			"key": "greta-s30",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "这排老葡萄藤，是我曾祖父亲手种下的。",
+			"emotion": "happy"
+		},
+		{
+			"key": "greta-s60",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "采收季忙不过来，多亏你来帮了几天。工钱拿着，别客气。",
+			"emotion": "happy"
+		},
+		{
+			"key": "greta-s90",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "这只橡木桶上写了你的名字。这桶酿好了，第一瓶归你。",
+			"emotion": "happy"
+		},
+		{
+			"key": "greta-c0",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "我酿的第一桶酒难喝得连我父亲都没咽下去。那桶酒现在还留在酒窖里提醒我。",
+			"emotion": "calm"
+		},
+		{
+			"key": "greta-c1",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "我在考虑把酒庄交给侄女。说实话，放手比酿酒难多了。",
+			"emotion": "calm"
+		},
+		{
+			"key": "kev-s10",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "外面太热了，快下来凉快一会儿。",
+			"emotion": "happy"
+		},
+		{
+			"key": "kev-s30",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "你看手电照着的这道彩色矿脉，我这辈子就是为了这个。",
+			"emotion": "happy"
+		},
+		{
+			"key": "kev-s60",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "我挖到一块好料，卖的钱分你一份。上回你帮我搬过石头。",
+			"emotion": "happy"
+		},
+		{
+			"key": "kev-s90",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "新挖的这条坑道，我用你的名字命名了。",
+			"emotion": "happy"
+		},
+		{
+			"key": "kev-c0",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "欧泊我挖了三十年。最好的那块我没卖，送给了当年借我钱买工具的人。",
+			"emotion": "calm"
+		},
+		{
+			"key": "kev-c1",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "地下屋最安静的时候，我会给远在外地的女儿写信。",
+			"emotion": "calm"
+		},
+		{
+			"key": "ayla-s10",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "看野生动物要离十米远，这样它们才不会害怕。",
+			"emotion": "happy"
+		},
+		{
+			"key": "ayla-s30",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "你看那只小海狮，去年是我们救回来的，现在又胖又精神。",
+			"emotion": "happy"
+		},
+		{
+			"key": "ayla-s60",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "保护区正缺志愿者，我推荐了你。这笔补贴你收着。",
+			"emotion": "happy"
+		},
+		{
+			"key": "ayla-s90",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "我在保护区的巡护记录里，写上了你的名字。",
+			"emotion": "happy"
+		},
+		{
+			"key": "ayla-c0",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "我最难忘的，是那年山火过后，第一次在烧焦的林子里看到绿芽。",
+			"emotion": "calm"
+		},
+		{
+			"key": "ayla-c1",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "我在带一个实习生。看着别人爱上这座岛，比我自己爱上它还高兴。",
+			"emotion": "calm"
+		}
 	]
 }

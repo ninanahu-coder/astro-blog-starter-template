@@ -110,69 +110,477 @@
 			"src": "/earth/media/voice/ayla.mp3",
 			"text": "小声点，沙滩上那几只海狮正在睡午觉呢。"
 		},
+		"ayla-c0": {
+			"src": "/earth/media/voice/ayla-c0.mp3",
+			"text": "我最难忘的，是那年山火过后，第一次在烧焦的林子里看到绿芽。"
+		},
+		"ayla-c1": {
+			"src": "/earth/media/voice/ayla-c1.mp3",
+			"text": "我在带一个实习生。看着别人爱上这座岛，比我自己爱上它还高兴。"
+		},
+		"ayla-s10": {
+			"src": "/earth/media/voice/ayla-s10.mp3",
+			"text": "看野生动物要离十米远，这样它们才不会害怕。"
+		},
+		"ayla-s30": {
+			"src": "/earth/media/voice/ayla-s30.mp3",
+			"text": "你看那只小海狮，去年是我们救回来的，现在又胖又精神。"
+		},
+		"ayla-s60": {
+			"src": "/earth/media/voice/ayla-s60.mp3",
+			"text": "保护区正缺志愿者，我推荐了你。这笔补贴你收着。"
+		},
+		"ayla-s90": {
+			"src": "/earth/media/voice/ayla-s90.mp3",
+			"text": "我在保护区的巡护记录里，写上了你的名字。"
+		},
 		"bill": {
 			"src": "/earth/media/voice/bill.mp3",
 			"text": "这个位子我坐了十几年了。来，陪我喝一杯，说说你今天干了啥。"
+		},
+		"bill-c0": {
+			"src": "/earth/media/voice/bill-c0.mp3",
+			"text": "下个月我就要退休了。不下矿的日子该怎么过，我还没想好。"
+		},
+		"bill-c1": {
+			"src": "/earth/media/voice/bill-c1.mp3",
+			"text": "我父亲那盏矿灯，其实一直修不好。我留着它，是因为上面有他的刻字。"
+		},
+		"bill-s10": {
+			"src": "/earth/media/voice/bill-s10.mp3",
+			"text": "来，坐这儿。"
+		},
+		"bill-s30": {
+			"src": "/earth/media/voice/bill-s30.mp3",
+			"text": "在矿上，哪些钱能赚，哪些钱不能碰，你得心里有数。我慢慢讲给你听。"
+		},
+		"bill-s60": {
+			"src": "/earth/media/voice/bill-s60.mp3",
+			"text": "矿上缺个短工，我给你说好了。记住，搬东西用腿使劲，别用腰。"
+		},
+		"bill-s90": {
+			"src": "/earth/media/voice/bill-s90.mp3",
+			"text": "这是我父亲留下的矿灯，我擦干净了，送给你。"
 		},
 		"dave": {
 			"src": "/earth/media/voice/dave.mp3",
 			"text": "你也睡不着？夜里的矿区公路，安静得只听得见发动机。"
 		},
+		"dave-c0": {
+			"src": "/earth/media/voice/dave-c0.mp3",
+			"text": "夜里一个人开车的时候，我会大声背诗。那是我女儿小时候教我的。"
+		},
+		"dave-c1": {
+			"src": "/earth/media/voice/dave-c1.mp3",
+			"text": "明年我打算少跑几趟长线，多陪陪家里人。"
+		},
+		"dave-s10": {
+			"src": "/earth/media/voice/dave-s10.mp3",
+			"text": "刚才闪车灯的是我，跟你打个招呼。"
+		},
+		"dave-s30": {
+			"src": "/earth/media/voice/dave-s30.mp3",
+			"text": "记住，黄昏和凌晨是袋鼠最爱上路的时候，开慢点。"
+		},
+		"dave-s60": {
+			"src": "/earth/media/voice/dave-s60.mp3",
+			"text": "这本路书送你。哪里有坑，哪里有袋鼠，我都写上了。"
+		},
+		"dave-s90": {
+			"src": "/earth/media/voice/dave-s90.mp3",
+			"text": "这是我们卡车司机的电台频道。路上有事，喊一声就行。"
+		},
 		"greta": {
 			"src": "/earth/media/voice/greta.mp3",
 			"text": "欢迎来酒庄。这一桶是我们家第五代的手艺，你闻闻看。"
+		},
+		"greta-c0": {
+			"src": "/earth/media/voice/greta-c0.mp3",
+			"text": "我酿的第一桶酒难喝得连我父亲都没咽下去。那桶酒现在还留在酒窖里提醒我。"
+		},
+		"greta-c1": {
+			"src": "/earth/media/voice/greta-c1.mp3",
+			"text": "我在考虑把酒庄交给侄女。说实话，放手比酿酒难多了。"
+		},
+		"greta-s10": {
+			"src": "/earth/media/voice/greta-s10.mp3",
+			"text": "品酒之前，先晃一晃，再闻一闻。"
+		},
+		"greta-s30": {
+			"src": "/earth/media/voice/greta-s30.mp3",
+			"text": "这排老葡萄藤，是我曾祖父亲手种下的。"
+		},
+		"greta-s60": {
+			"src": "/earth/media/voice/greta-s60.mp3",
+			"text": "采收季忙不过来，多亏你来帮了几天。工钱拿着，别客气。"
+		},
+		"greta-s90": {
+			"src": "/earth/media/voice/greta-s90.mp3",
+			"text": "这只橡木桶上写了你的名字。这桶酿好了，第一瓶归你。"
 		},
 		"harry": {
 			"src": "/earth/media/voice/harry.mp3",
 			"text": "欢迎来到码头博物馆。这座港口的故事，得从一百多年前讲起。"
 		},
+		"harry-c0": {
+			"src": "/earth/media/voice/harry-c0.mp3",
+			"text": "码头的故事我讲了二十年。最喜欢的，还是游客讲给我听的那些。"
+		},
+		"harry-c1": {
+			"src": "/earth/media/voice/harry-c1.mp3",
+			"text": "我在写一本关于港口的小书。你愿不愿意当第一个读者？"
+		},
+		"harry-s10": {
+			"src": "/earth/media/voice/harry-s10.mp3",
+			"text": "你问这张旧船票？那可有得讲了，坐下慢慢听。"
+		},
+		"harry-s30": {
+			"src": "/earth/media/voice/harry-s30.mp3",
+			"text": "这把灯塔钥匙我一直留着。风暴夜里守灯的那些日子，我到现在还记得。"
+		},
+		"harry-s60": {
+			"src": "/earth/media/voice/harry-s60.mp3",
+			"text": "走，带你去游客不去的老炮台。顺便教你，怎么跟陌生人讲一个好故事。"
+		},
+		"harry-s90": {
+			"src": "/earth/media/voice/harry-s90.mp3",
+			"text": "你看留言簿上我写的这一页，最后一行，是你的名字。"
+		},
 		"jack": {
 			"src": "/earth/media/voice/jack.mp3",
 			"text": "哟，又是你。坐会儿吧，我给你讲讲那条差点把船拖翻的大鱼。"
+		},
+		"jack-c0": {
+			"src": "/earth/media/voice/jack-c0.mp3",
+			"text": "说出来你别笑，我其实怕水。年轻时掉进过一次海里，从那以后在船上就从不慌了。"
+		},
+		"jack-c1": {
+			"src": "/earth/media/voice/jack-c1.mp3",
+			"text": "你看，我孙子寄来的照片。这孩子想当海洋生物学家，我得多攒点钱。"
+		},
+		"jack-s10": {
+			"src": "/earth/media/voice/jack-s10.mp3",
+			"text": "嗯，早。"
+		},
+		"jack-s30": {
+			"src": "/earth/media/voice/jack-s30.mp3",
+			"text": "又要听那条大鱼？差点把我的船拖翻的那条。这回我想起来了，比上次说的还长半米！"
+		},
+		"jack-s60": {
+			"src": "/earth/media/voice/jack-s60.mp3",
+			"text": "这块冲浪板跟了我大半辈子，年轻时天天踩着它。送你了，别嫌旧。"
+		},
+		"jack-s90": {
+			"src": "/earth/media/voice/jack-s90.mp3",
+			"text": "我这条船啊，一直没起名字。你愿不愿意帮它起一个？"
 		},
 		"kev": {
 			"src": "/earth/media/voice/kev.mp3",
 			"text": "外面热吧？下来坐，地底下一年四季都凉快。"
 		},
+		"kev-c0": {
+			"src": "/earth/media/voice/kev-c0.mp3",
+			"text": "欧泊我挖了三十年。最好的那块我没卖，送给了当年借我钱买工具的人。"
+		},
+		"kev-c1": {
+			"src": "/earth/media/voice/kev-c1.mp3",
+			"text": "地下屋最安静的时候，我会给远在外地的女儿写信。"
+		},
+		"kev-s10": {
+			"src": "/earth/media/voice/kev-s10.mp3",
+			"text": "外面太热了，快下来凉快一会儿。"
+		},
+		"kev-s30": {
+			"src": "/earth/media/voice/kev-s30.mp3",
+			"text": "你看手电照着的这道彩色矿脉，我这辈子就是为了这个。"
+		},
+		"kev-s60": {
+			"src": "/earth/media/voice/kev-s60.mp3",
+			"text": "我挖到一块好料，卖的钱分你一份。上回你帮我搬过石头。"
+		},
+		"kev-s90": {
+			"src": "/earth/media/voice/kev-s90.mp3",
+			"text": "新挖的这条坑道，我用你的名字命名了。"
+		},
 		"leo": {
 			"src": "/earth/media/voice/leo.mp3",
 			"text": "嘿，朋友！今天这组浪真漂亮，板子拿好，咱们下水去。"
+		},
+		"leo-c0": {
+			"src": "/earth/media/voice/leo-c0.mp3",
+			"text": "我十九岁那年伤了肩膀，差点再也冲不了浪。就是那段日子，让我决定去教人。"
+		},
+		"leo-c1": {
+			"src": "/earth/media/voice/leo-c1.mp3",
+			"text": "我最近在教一个盲人学员冲浪。他是我教过最勇敢的人。"
+		},
+		"leo-s10": {
+			"src": "/earth/media/voice/leo-s10.mp3",
+			"text": "看见远处那条线了吗？那就是下一组浪，数到三再划。"
+		},
+		"leo-s30": {
+			"src": "/earth/media/voice/leo-s30.mp3",
+			"text": "你今天摔了十几次，不过有一次摔得真漂亮！"
+		},
+		"leo-s60": {
+			"src": "/earth/media/voice/leo-s60.mp3",
+			"text": "今天不收钱，我陪你练一整天。"
+		},
+		"leo-s90": {
+			"src": "/earth/media/voice/leo-s90.mp3",
+			"text": "上车，带你去一个我从不告诉别人的浪点。"
 		},
 		"linda": {
 			"src": "/earth/media/voice/linda.mp3",
 			"text": "嗨！路上碰到短尾矮袋鼠可别喂它们，它们自己会找吃的。"
 		},
+		"linda-c0": {
+			"src": "/earth/media/voice/linda-c0.mp3",
+			"text": "我当护林员，是因为小时候在岛上迷过路。是一位老护林员把我领回码头的。"
+		},
+		"linda-c1": {
+			"src": "/earth/media/voice/linda-c1.mp3",
+			"text": "我在想要不要申请去北边的保护区。可是真舍不得岛上这些短尾矮袋鼠。"
+		},
+		"linda-s10": {
+			"src": "/earth/media/voice/linda-s10.mp3",
+			"text": "又见面啦！上次跟你说别喂短尾矮袋鼠，你记住了吧？"
+		},
+		"linda-s30": {
+			"src": "/earth/media/voice/linda-s30.mp3",
+			"text": "帮我记一下今天看到的鸟好吗？你的字写得清楚，我抄进正式记录里。"
+		},
+		"linda-s60": {
+			"src": "/earth/media/voice/linda-s60.mp3",
+			"text": "跟我来，这条小路只有护林员知道。"
+		},
+		"linda-s90": {
+			"src": "/earth/media/voice/linda-s90.mp3",
+			"text": "新出生的小袋鼠，名字就用你取的那个。"
+		},
 		"mack": {
 			"src": "/earth/media/voice/mack.mp3",
 			"text": "尝一个？今早刚摘的芒果，甜得很。"
+		},
+		"mack-c0": {
+			"src": "/earth/media/voice/mack-c0.mp3",
+			"text": "我第一年种芒果，全赔了。是邻居们每人买一箱，帮我撑了过来。"
+		},
+		"mack-c1": {
+			"src": "/earth/media/voice/mack-c1.mp3",
+			"text": "我在试种一种新芒果。要是成了，就用你的名字给一棵树命名。"
+		},
+		"mack-s10": {
+			"src": "/earth/media/voice/mack-s10.mp3",
+			"text": "接着！先尝一个，再说买不买。"
+		},
+		"mack-s30": {
+			"src": "/earth/media/voice/mack-s30.mp3",
+			"text": "上车，带你去看那条灌渠。就是它，把沙漠变成了农田。"
+		},
+		"mack-s60": {
+			"src": "/earth/media/voice/mack-s60.mp3",
+			"text": "采收季正缺人，你来帮了三天，工钱给你翻一倍。"
+		},
+		"mack-s90": {
+			"src": "/earth/media/voice/mack-s90.mp3",
+			"text": "果园边上这棵新树苗，木牌上写的是你的名字。"
 		},
 		"mia": {
 			"src": "/earth/media/voice/mia.mp3",
 			"text": "早啊！还是老样子吗？今天的豆子刚烘好，特别香。"
 		},
+		"mia-c0": {
+			"src": "/earth/media/voice/mia-c0.mp3",
+			"text": "我店里第一个熟客是个高中生，天天来写作业。我偷偷给他的热巧克力多加一勺。"
+		},
+		"mia-c1": {
+			"src": "/earth/media/voice/mia-c1.mp3",
+			"text": "跟你说实话，开店头一个月，我每天关门后都在后厨哭一会儿。现在总算能睡个整觉了。"
+		},
+		"mia-s10": {
+			"src": "/earth/media/voice/mia-s10.mp3",
+			"text": "还是你常点的那杯咖啡吧？不用说，我已经做好了。"
+		},
+		"mia-s30": {
+			"src": "/earth/media/voice/mia-s30.mp3",
+			"text": "别急着走，尝尝这批新豆子。跟你说个秘密，我想开一家自己的小店。"
+		},
+		"mia-s60": {
+			"src": "/earth/media/voice/mia-s60.mp3",
+			"text": "有个老板正缺帮手，我把你推荐过去了。他说先把这周的工钱预付给你。"
+		},
+		"mia-s90": {
+			"src": "/earth/media/voice/mia-s90.mp3",
+			"text": "小店开张啦！你看墙上第一张照片，里面有你。"
+		},
 		"nan": {
 			"src": "/earth/media/voice/nan.mp3",
 			"text": "来啦，快进屋坐。茶刚泡好，还是热的。"
+		},
+		"nan-c0": {
+			"src": "/earth/media/voice/nan-c0.mp3",
+			"text": "我先生走后，我差点把民宿卖了。是老客人们一封封的信，把我留了下来。"
+		},
+		"nan-c1": {
+			"src": "/earth/media/voice/nan-c1.mp3",
+			"text": "我在学用手机订房系统。你可别笑，我把客人的名字输成了表情。"
+		},
+		"nan-s10": {
+			"src": "/earth/media/voice/nan-s10.mp3",
+			"text": "住不住店都没关系，先喝杯热茶暖暖身子。"
+		},
+		"nan-s30": {
+			"src": "/earth/media/voice/nan-s30.mp3",
+			"text": "来，看看这本相册。这是民宿刚开时的样子。"
+		},
+		"nan-s60": {
+			"src": "/earth/media/voice/nan-s60.mp3",
+			"text": "今晚就住这儿吧，不收钱。我做了一桌好菜。"
+		},
+		"nan-s90": {
+			"src": "/earth/media/voice/nan-s90.mp3",
+			"text": "二楼靠海那间房，以后就留给你了，什么时候来都行。"
 		},
 		"rosa": {
 			"src": "/earth/media/voice/rosa.mp3",
 			"text": "你来得正巧，那群海豚又游回来了，我正数着呢。"
 		},
+		"rosa-c0": {
+			"src": "/earth/media/voice/rosa-c0.mp3",
+			"text": "我是退休后才来做志愿者的。我觉得这辈子最好的日子，才刚刚开始。"
+		},
+		"rosa-c1": {
+			"src": "/earth/media/voice/rosa-c1.mp3",
+			"text": "我外孙说，长大了要来海豚中心工作。我高兴得一晚上没睡着。"
+		},
+		"rosa-s10": {
+			"src": "/earth/media/voice/rosa-s10.mp3",
+			"text": "看那只背鳍上有缺口的海豚，它叫小剪刀。"
+		},
+		"rosa-s30": {
+			"src": "/earth/media/voice/rosa-s30.mp3",
+			"text": "帮我在记录本上填一下今天看到的海豚吧。哟，你认对了三只！"
+		},
+		"rosa-s60": {
+			"src": "/earth/media/voice/rosa-s60.mp3",
+			"text": "我把你推荐进志愿者名单了。这件印着海豚的T恤和这张餐券，是中心给你的。"
+		},
+		"rosa-s90": {
+			"src": "/earth/media/voice/rosa-s90.mp3",
+			"text": "新出生的小海豚要起名字，我投了你提的那个。"
+		},
 		"ruby": {
 			"src": "/earth/media/voice/ruby.mp3",
 			"text": "想进峡谷走走？跟紧我，雨后那几块石头特别滑。"
+		},
+		"ruby-c0": {
+			"src": "/earth/media/voice/ruby-c0.mp3",
+			"text": "峡谷里有个地方我从不带团去。那是我第一次哭完，又笑出来的地方。"
+		},
+		"ruby-c1": {
+			"src": "/earth/media/voice/ruby-c1.mp3",
+			"text": "我在跟长老学这片土地上的老名字。当向导，先要学会尊重。"
+		},
+		"ruby-s10": {
+			"src": "/earth/media/voice/ruby-s10.mp3",
+			"text": "等一下！先看天，再看脚下。"
+		},
+		"ruby-s30": {
+			"src": "/earth/media/voice/ruby-s30.mp3",
+			"text": "你看岩壁这一层红色，几十亿年前，这里还是海底。"
+		},
+		"ruby-s60": {
+			"src": "/earth/media/voice/ruby-s60.mp3",
+			"text": "这条谷底小路只在旱季开放，今天一个游客都没有，就我们俩。"
+		},
+		"ruby-s90": {
+			"src": "/earth/media/voice/ruby-s90.mp3",
+			"text": "我外婆教过我认星星。今晚要不要一起守夜？"
 		},
 		"sam": {
 			"src": "/earth/media/voice/sam.mp3",
 			"text": "早上好！今天风平浪静，运气好的话能碰上鲸鲨。"
 		},
+		"sam-c0": {
+			"src": "/earth/media/voice/sam-c0.mp3",
+			"text": "我第一次见到鲸鲨，吓得忘了呼吸，呛了一大口海水。从那以后，我每年都回来。"
+		},
+		"sam-c1": {
+			"src": "/earth/media/voice/sam-c1.mp3",
+			"text": "我在给孩子们办免费的浮潜课。大海要有人记得，才会被好好保护。"
+		},
+		"sam-s10": {
+			"src": "/earth/media/voice/sam-s10.mp3",
+			"text": "你看，这是我的潜水日志。第一页写着，十五岁。"
+		},
+		"sam-s30": {
+			"src": "/earth/media/voice/sam-s30.mp3",
+			"text": "在礁区游，手脚都收着点，别碰到珊瑚。"
+		},
+		"sam-s60": {
+			"src": "/earth/media/voice/sam-s60.mp3",
+			"text": "今天带你去一片游客去不了的礁区。"
+		},
+		"sam-s90": {
+			"src": "/earth/media/voice/sam-s90.mp3",
+			"text": "我把你的名字写进日志里了，旁边画了一条鲸鲨。"
+		},
 		"tom": {
 			"src": "/earth/media/voice/tom.mp3",
 			"text": "刚卸完货，今天的龙虾不错。来，长椅上晒会儿太阳。"
 		},
+		"tom-c0": {
+			"src": "/earth/media/voice/tom-c0.mp3",
+			"text": "我船上有一块木板，是从我父亲的旧船上拆下来的。每次出海，我都会摸一下。"
+		},
+		"tom-c1": {
+			"src": "/earth/media/voice/tom-c1.mp3",
+			"text": "我在教女儿开船。她呀，比我年轻时稳多了。"
+		},
+		"tom-s10": {
+			"src": "/earth/media/voice/tom-s10.mp3",
+			"text": "新来的？风大的日子，别靠近防波堤。"
+		},
+		"tom-s30": {
+			"src": "/earth/media/voice/tom-s30.mp3",
+			"text": "拿着，这只卖相不好，自己吃。"
+		},
+		"tom-s60": {
+			"src": "/earth/media/voice/tom-s60.mp3",
+			"text": "今天跟我出海。看风向，打绳结，收笼子，我一样样教你。"
+		},
+		"tom-s90": {
+			"src": "/earth/media/voice/tom-s90.mp3",
+			"text": "我在船舱的木板上刻了你的名字，就在我父亲和我的名字旁边。"
+		},
 		"yuki": {
 			"src": "/earth/media/voice/yuki.mp3",
 			"text": "欢迎光临。这颗你对着光看看，真珠的光泽是从里面透出来的。"
+		},
+		"yuki-c0": {
+			"src": "/earth/media/voice/yuki-c0.mp3",
+			"text": "我外婆当年从日本来到布鲁姆，靠一双手撬珍珠贝，养大了全家。"
+		},
+		"yuki-c1": {
+			"src": "/earth/media/voice/yuki-c1.mp3",
+			"text": "我在整理外婆留下的老照片，想在店里办一个小小的展。"
+		},
+		"yuki-s10": {
+			"src": "/earth/media/voice/yuki-s10.mp3",
+			"text": "你摸摸看，真珍珠比看上去要凉。"
+		},
+		"yuki-s30": {
+			"src": "/earth/media/voice/yuki-s30.mp3",
+			"text": "我祖父年轻时是采珠人，每天憋着一口气下海。"
+		},
+		"yuki-s60": {
+			"src": "/earth/media/voice/yuki-s60.mp3",
+			"text": "教你个诀窍：真珍珠在牙齿上轻轻蹭，会有一点涩涩的感觉。"
+		},
+		"yuki-s90": {
+			"src": "/earth/media/voice/yuki-s90.mp3",
+			"text": "这是祖父留下的一颗小珍珠，我把它串成了链子，送给你。"
 		}
 	}
 }

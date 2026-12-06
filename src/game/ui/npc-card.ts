@@ -5,7 +5,9 @@ import { getItem } from '../core/attributes.ts';
 import { GIFT_LABEL, getLocation, giftReaction, nextPresent, npcStatus, relationTier, type NpcAvailability } from '../core/engine.ts';
 import { npcWhere } from '../core/npc-behavior.ts';
 import { dayOf, hourOf, hoursLabel, WEEKDAYS, weekdayOf } from '../core/time.ts';
-import type { GiftReaction, NpcDef, PlayerState, Region } from '../core/types.ts';
+import type { GiftReaction, NpcDef, PlayerState, Region, Relation } from '../core/types.ts';
+import { confideSlot } from '../core/relations.ts';
+import { sayHtml, type VoiceLine } from './media.ts';
 import { NPC_MOOD_ICON, NPC_MOOD_NAME } from '../data/npc-behavior.ts';
 import { CONFIDANT, NPC_ACT_COST, RELATION_TIERS } from '../data/relations.ts';
 
@@ -64,6 +66,34 @@ export interface NpcCardOpts {
 	portrait: string;
 	/** 打招呼语音按钮 HTML（页面的 greetHtml()，已经转义过），没有时传空串 */
 	greet: string;
+	/** 媒体清单里的语音（按 key 查剧情 / 近况配音）；不传就不显示「说过的话」 */
+	voice?: Record<string, VoiceLine>;
+}
+
+/** 刚才这次互动新听到的话（剧情新解锁、知己新讲了近况）对应的语音 key，按发生顺序 */
+export function newSayKeys(npcId: string, before: Relation | undefined, after: Relation | undefined): string[] {
+	if (!after) return [];
+	const keys = after.seen.filter((at) => !before?.seen.includes(at)).map((at) => `${npcId}-s${at}`);
+	if (after.told !== undefined && after.told !== before?.told) {
+		keys.push(`${npcId}-c${confideSlot(after.told)}`);
+	}
+	return keys;
+}
+
+/** 已经听过的话：解锁过的剧情 + 最近一次的知己近况（每段只存了最后一次听的日子） */
+export function heardSayKeys(npcId: string, rel: Relation): string[] {
+	const keys = [...rel.seen].sort((a, b) => a - b).map((at) => `${npcId}-s${at}`);
+	if (rel.bond !== undefined && rel.told !== undefined) {
+		keys.push(`${npcId}-c${confideSlot(rel.told)}`);
+	}
+	return keys;
+}
+
+/** 「TA 说过的话」：折叠起来，展开后每句带「听」按钮；没有配音的不列 */
+function memoHtml(esc: Esc, npc: NpcDef, rel: Relation, voice: Record<string, VoiceLine> | undefined): string {
+	if (!voice) return '';
+	const rows = heardSayKeys(npc.id, rel).map((k) => sayHtml(esc, k, npc.name, voice[k])).filter(Boolean);
+	return rows.length ? `<details class="npc-memo"><summary class="muted">${esc(npc.name)}说过的话（${rows.length}）</summary>${rows.join('')}</details>` : '';
 }
 
 /** 在场 NPC 的互动卡 */
@@ -97,7 +127,7 @@ export function npcCardHtml(s: PlayerState, a: NpcAvailability, o: NpcCardOpts):
 	if ('bond' in blocked) btns.push(actBtn(esc, npc.id, 'bond', '🫶 结为知己', durLabel(CONFIDANT.minutes), blocked.bond));
 	if (confidant) btns.push(actBtn(esc, npc.id, 'unbond', '解除知己', '', undefined));
 	const gifts = giftHtml(s, a, esc);
-	return `<div class="npc-talk">${head}${bubble}${ask}${fade}<div class="inline talk-choices">${btns.join('')}</div>${gifts}${bio}</div>`;
+	return `<div class="npc-talk">${head}${bubble}${ask}${fade}<div class="inline talk-choices">${btns.join('')}</div>${gifts}${memoHtml(esc, npc, rel, o.voice)}${bio}</div>`;
 }
 
 /** 送礼区：今天送过了只写一句；否则折叠列出背包，最合适的排前面。已知讨厌的带确认文案 */
