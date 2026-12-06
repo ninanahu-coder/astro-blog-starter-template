@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
+import { NATURE } from '../../src/game/data/nature.ts';
 import { AREAS } from '../../src/game/data/areas-base.ts';
 import { EVENTS } from '../../src/game/data/events.ts';
 import { EXPERIENCES } from '../../src/game/data/experiences.ts';
@@ -56,7 +57,7 @@ function webpSize(buf: Buffer) {
 test('界面配图：每个类别的每一项都有图', () => {
 	const data: Record<string, { id: string }[]> = {
 		exp: EXPERIENCES, photo: PHOTO_QUESTS, fest: FESTIVALS, veh: VEHICLES, prop: PROPERTIES, home: HOMES,
-		career: CAREERS, course: COURSES, cert: CERTS, fish: FISH,
+		career: CAREERS, course: COURSES, cert: CERTS, fish: FISH, nature: NATURE,
 	};
 	const kinds = SCREEN_KINDS as Record<string, { square: boolean; ids: string[] }>;
 	for (const [kind, list] of Object.entries(data)) {

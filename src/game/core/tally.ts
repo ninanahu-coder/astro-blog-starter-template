@@ -84,7 +84,8 @@ export function actionCats(a: GameAction): [TallyCat, TallyCat] {
 		case 'cert': return ['study', 'study'];
 		case 'fish':
 		case 'photo':
-		case 'experience': return ['fun', 'fun'];
+		case 'experience':
+		case 'nature': return ['fun', 'fun']; // 看自然现象的船票、门票
 		case 'venue':
 			return a.op === 'work' ? ['work', 'work'] : a.op === 'meal' || a.op === 'drink' || a.op === 'groceries' ? ['shop', 'shop'] : a.op === 'study' ? ['study', 'study'] : ['daily', 'daily'];
 		// 合并 main 后新加的动作（第 25–43 批）

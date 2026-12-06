@@ -1,0 +1,549 @@
+{
+	"batch": "n2-sa-sky",
+	"checked_on": "2026-12-07",
+	"phenomena": [
+		{
+			"id": "whales-victor-harbor",
+			"name_en": "Southern Right Whale Watching, Encounter Bay",
+			"name_zh": "南露脊鲸观鲸（恩ounter湾）",
+			"exists": true,
+			"game_locs": [
+				"victor-harbor"
+			],
+			"months": [
+				6,
+				7,
+				8,
+				9
+			],
+			"peak_months": [
+				7,
+				8
+			],
+			"time_of_day": "白天（岸边观景台全天可看）",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "晴天或多云均可，视线好即可",
+			"frequency": "每年都有",
+			"what": "在 Encounter Bay 浅水区看到 90 吨级南露脊鲸母子跃出水面、露尾鳍，雌鲸带仔鲸",
+			"how_to_watch": "免费：The Bluff、Freemans Lookout、Knights Beach 沿线步道与观景台自带望远镜；也可从 Granite Island 堤道坐 90 分钟观光船（收费）",
+			"source_url": "https://southaustralia.com/guides/whale-watching-in-south-australia",
+			"note": "候选说“约6–9月”与来源一致；来源原文为“From June to September, there's a good chance you'll catch a glimpse of Southern Right Whales”。visitvictorharbor.com 另称“late May to October”，两者略有出入，此处以州旅游局页面为准。"
+		},
+		{
+			"id": "whales-head-of-bight",
+			"name_en": "Head of Bight Southern Right Whales",
+			"name_zh": "大澳大利亚湾鲸鱼观景台南露脊鲸",
+			"exists": true,
+			"game_locs": [
+				"ceduna"
+			],
+			"months": [
+				6,
+				7,
+				8,
+				9,
+				10
+			],
+			"peak_months": [
+				6,
+				7,
+				8,
+				9
+			],
+			"time_of_day": "白天（观景台开放 8am–5pm，鲸季 6/1–10/30）",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "晴天视野佳",
+			"frequency": "每年都有",
+			"what": "全球最重要的南露脊鲸繁殖地，浅滩上母鲸带着仔鲸活动，旺季可同时看到约 100 头",
+			"how_to_watch": "Head of Bight 观景台（Yalata），悬崖木栈道+观景平台，门票成人 $20；也可从 Ceduna 乘观光飞机或包船看",
+			"source_url": "https://headofbight.com.au/about-head-of-bight/visitor-information",
+			"note": "候选写“约6–10月”与来源一致。观景台官方明确鲸季为 6月1日至10月30日，另注明“6月到9月保证能看到鲸”（headofbight.com.au/2-uncategorised）。距 Ceduna 约 290 km。"
+		},
+		{
+			"id": "blue-lake",
+			"name_en": "Blue Lake / Warwar",
+			"name_zh": "蓝湖（芒特甘比尔）",
+			"exists": true,
+			"game_locs": [
+				"mount-gambier"
+			],
+			"months": [
+				11,
+				12,
+				1,
+				2
+			],
+			"peak_months": [
+				12,
+				1,
+				2
+			],
+			"time_of_day": "白天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "晴天颜色更饱和；阴天偏灰",
+			"frequency": "每年都有",
+			"what": "整湖从钢灰色变成耀眼的钴蓝/绿松石蓝，冬季再整湖翻转回深灰蓝",
+			"how_to_watch": "免费：Apex Lookout 等环湖多个观景平台，全天开放，不可游泳（是饮用水水库）",
+			"source_url": "https://www.abc.net.au/news/2025-11-23/why-is-mount-gambier-blue-lake-so-blue/106031572",
+			"note": "候选“约11–3月”基本正确但偏宽：来源明确“late November 其颜色转为壮观钴蓝”，且“直到 2 月底仍特别蓝”，2 月底后随夏季结束变暗。成因是上层约10米湖水升温使溶解石灰质析出微晶反射蓝光，非染料。市政府 visitmountgambier.com.au 与 mountgambier.sa.gov.au 均确认11月开始变色。"
+		},
+		{
+			"id": "pink-lake-macdonnell",
+			"name_en": "Lake MacDonnell",
+			"name_zh": "麦克唐奈湖（粉湖）",
+			"exists": true,
+			"game_locs": [
+				"ceduna"
+			],
+			"months": [
+				12,
+				1,
+				2
+			],
+			"peak_months": [
+				12,
+				1,
+				2
+			],
+			"time_of_day": "白天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "晴天最粉；多云时颜色暗淡",
+			"frequency": "每年都有（粉度不保证）",
+			"what": "一侧水面呈照片级的粉红、另一侧仍是蓝色，中间隔着堤道；盐度+嗜盐藻+粉红嗜盐菌造成",
+			"how_to_watch": "免费自驾：沿堤道公路行驶，从桥上看；Penong 出发的土路（路况较差，建议高底盘车）",
+			"source_url": "https://southaustralia.com/guides/south-australia-s-pink-lake-bucket-list",
+			"note": "候选未给月份。州旅游局官方明确“Best time of the year to see it at peak pinkness: summer”（夏季=12–2月），并说明“algae blooms in the summer”。地理位置：Lake MacDonnell 在 Eyre Peninsula、Penong 附近，属 ceduna 区域而非独立游戏点。注意粉度不保证，天气可在几天内让湖从粉变白/橙/绿。"
+		},
+		{
+			"id": "dark-sky-flinders",
+			"name_en": "International Dark Sky Sanctuary & Stargazing",
+			"name_zh": "国际暗夜保护区观星",
+			"exists": true,
+			"game_locs": [
+				"flinders-ranges",
+				"coober-pedy",
+				"port-lincoln",
+				"kangaroo-island"
+			],
+			"months": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12
+			],
+			"peak_months": [
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10
+			],
+			"time_of_day": "夜里",
+			"moon": "dark",
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "无云、干燥、晴朗无月夜最佳",
+			"frequency": "每年都有（暗夜认证为长期状态）",
+			"what": "银河横跨天际、南十字锐利清晰；黄脚岩袋鼠等夜行动物出没；Arkaroola 为全球仅有的少数“国际暗夜保护区”之一",
+			"how_to_watch": "免费自驾观星（越远离城市越好）；收费项目：Arkaroola 天文导览/Under the Stars/山脊露宿、River Murray 暗夜导览、Fleurieu Stars",
+			"source_url": "https://southaustralia.com/guides/stargazing-in-south-australia",
+			"note": "候选提到 coober-pedy，但州旅游局官方 stargazing 指南列出的 7 个点中不含 Coober Pedy（含 Arkaroola、River Murray 暗夜保护区、Lincoln NP、Flinders Chase、Wilpena Pound、Yorke Peninsula、Deep Creek/Carrickalinga 暗夜社区）。Coober Pedy 另有 Andamooka Observatory，但本轮未取到官方页面确认，故未单列。Coober Pedy 附近另有 River Murray 国际暗夜保护区（离得较远）。Arkaroola 于 2023 年 7 月成为澳洲第二个、且是首个（南澳首个）认证暗夜保护区（arkaroola.com.au）。"
+		},
+		{
+			"id": "milky-way-core",
+			"name_en": "Milky Way Galactic Core",
+			"name_zh": "银河核心（银心）",
+			"exists": true,
+			"game_locs": [
+				"adelaide",
+				"glenelg",
+				"hahndorf",
+				"barossa",
+				"mclaren-vale",
+				"victor-harbor",
+				"cape-jervis",
+				"kangaroo-island",
+				"port-lincoln",
+				"coober-pedy",
+				"flinders-ranges",
+				"mount-gambier",
+				"ceduna"
+			],
+			"months": [
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10
+			],
+			"peak_months": [
+				6,
+				7,
+				8
+			],
+			"time_of_day": "日落后至天亮，7 月银心在正南方高空",
+			"moon": "dark",
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "无云、无月（新月附近）",
+			"frequency": "每年都有",
+			"what": "从东南升起的银河弧横跨夜空；4–5 月斜挂夜空，6–8 月午夜竖立、银心高悬正南，9–10 月西沉变横",
+			"how_to_watch": "免费：远离城市灯光的野外/暗夜保护区；望远镜非必需，双筒镜即可；摄影用三脚架 15–20 秒曝光、f/1.4–f/2.8、ISO 1600",
+			"source_url": "https://astrotourismwa.com.au/milky-way-galaxy/",
+			"note": "官方 AstroTourismWA 定义银河季为 mid-autumn 至 mid-spring（约4–10月），并给出“新月附近的暗夜、东南与西南方”为最佳方位与时机。注意：南半球夏季（12–2月）地球位于太阳与银心之间，只能看到银河边缘，稀疏得多，故未列入 months。州旅游局指南另述“From Australia's position in the Southern Hemisphere, you're looking directly into the brightest part of the galaxy”（袋鼠岛 Flinders Chase）。"
+		},
+		{
+			"id": "aurora-australis",
+			"name_en": "Aurora Australis (Southern Lights)",
+			"name_zh": "南极光",
+			"exists": true,
+			"game_locs": [
+				"port-lincoln",
+				"ceduna",
+				"flinders-ranges",
+				"kangaroo-island",
+				"mount-gambier"
+			],
+			"months": [
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9
+			],
+			"peak_months": [
+				3,
+				9
+			],
+			"time_of_day": "夜里",
+			"moon": "dark",
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "晴朗无云、极低光污染；需强地磁活动",
+			"frequency": "偶尔——取决于太阳活动（需 G 级以上地磁暴），非每年固定",
+			"what": "南方天空出现绿色/红色/紫色光幕 curtains；BOM 记录 G3 风暴时南澳与东部各州夜空均观测到",
+			"how_to_watch": "免费但需看预报：关注 BOM 澳洲太空天气预报中心的 Aurora Alert/Watch（提前 48 小时）与 K 指数；南澳最佳是 Lincoln NP 等南端区域，州旅游局原文：'nothing but 2,000 kilometres of dark water between you and Antarctica to the south, which is why ... the Aurora Australis actually has a chance of showing up'",
+			"source_url": "https://www.sws.bom.gov.au/Aurora/1/1",
+			"note": "重要修正：候选问“袋鼠岛/芒特甘比尔/奥尔巴尼/埃斯佩兰斯能否看到、多常见、哪些月份更常见”——BOM 官方 Kp 表显示 Kp=3 时极光北界仅到南塔斯马尼亚，Kp=4 才有全塔州，Kp=5 达维多利亚海岸线，Kp=6 达西澳西南岸；南澳本土（含袋鼠岛约 36°S、芒特甘比尔约 38°S、奥尔巴尼约 35°S、埃斯佩兰斯约 34°S）需要 Kp=6~8 的强暴才能被看到，属罕见事件，非“偶尔可见”的常规玩法。BOM 页面本身不给出‘哪些月份更常见’；非官方来源称核心观测季为 3–9 月并在春分/秋分及南半球冬季达峰，属次级来源，仅供参考。months 填 3–9 系依据该次级来源，若 Codex 要求严格可改为空数组并保留 note。"
+		},
+		{
+			"id": "eta-aquariids",
+			"name_en": "Eta Aquariids Meteor Shower",
+			"name_zh": "宝瓶座η流星雨",
+			"exists": true,
+			"game_locs": [
+				"adelaide",
+				"glenelg",
+				"hahndorf",
+				"barossa",
+				"mclaren-vale",
+				"victor-harbor",
+				"cape-jervis",
+				"kangaroo-island",
+				"port-lincoln",
+				"coober-pedy",
+				"flinders-ranges",
+				"mount-gambier",
+				"ceduna"
+			],
+			"months": [
+				4,
+				5
+			],
+			"peak_months": [
+				5
+			],
+			"time_of_day": "凌晨前（午夜至黎明前最佳）",
+			"moon": "dark",
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "无云夜最佳；需离开城市灯光",
+			"frequency": "每年都有",
+			"what": "快速流星（swift meteors），留有持久轨迹 train；数量多、偶有火流星；辐射点在宝瓶座方向",
+			"how_to_watch": "免费：躺在开阔地朝辐射点方向（南半球宝瓶座方向，即北偏东低空）仰视，最好在黎明前；建议戴帽子防寒",
+			"source_url": "https://www.imo.net/calendar/",
+			"note": "IMO 官方日历：活跃期 4月19日–5月28日，峰值夜 5月5–6日；'strong shower when viewed from the southern tropics'（南半球热带=强）；从赤道往北通常只有 10–30 颗/小时的'中等流量'（南澳属此列，故流量按 10–30/小时保守设定）；活动在峰值前后一周都较好。2027 年峰值夜月亮仅 2% 照亮（娥眉残月），月相条件极佳。候选未给月份，已补。"
+		},
+		{
+			"id": "geminids",
+			"name_en": "Geminid Meteor Shower",
+			"name_zh": "双子座流星雨",
+			"exists": true,
+			"game_locs": [
+				"adelaide",
+				"glenelg",
+				"hahndorf",
+				"barossa",
+				"mclaren-vale",
+				"victor-harbor",
+				"cape-jervis",
+				"kangaroo-island",
+				"port-lincoln",
+				"coober-pedy",
+				"flinders-ranges",
+				"mount-gambier",
+				"ceduna"
+			],
+			"months": [
+				12
+			],
+			"peak_months": [
+				12
+			],
+			"time_of_day": "前半夜（22:00 起双子座位置好）；南半球主要在午夜前后",
+			"moon": "dark",
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "无云夜最佳",
+			"frequency": "每年都有",
+			"what": "一年中最强的流星雨，颗粒慢、颜色鲜艳明亮，常有火流星；辐射点在双子座",
+			"how_to_watch": "免费：朝双子座方向仰视；12月是南半球初夏夜晚较长的月份，需熬到后半夜",
+			"source_url": "https://www.imo.net/calendar/",
+			"note": "IMO 官方日历：活跃期 12月4–17日，峰值夜 12月13–14日。关键修正：'These meteors are also visible from the southern hemisphere, but only during the middle of the night and at a reduced rate'——即南半球只能在半夜看且流量降低，故不能设计成“午夜前就能看”。2026 年峰值夜月亮 15% 照亮（娥眉月），月相条件良好。"
+		},
+		{
+			"id": "cuttlefish",
+			"name_en": "Giant Australian Cuttlefish Aggregation",
+			"name_zh": "巨型澳洲乌贼聚集",
+			"exists": true,
+			"game_locs": [
+				"port-lincoln"
+			],
+			"months": [
+				5,
+				6,
+				7,
+				8
+			],
+			"peak_months": [
+				6,
+				7
+			],
+			"time_of_day": "白天（浅水浮潜/潜水，水温低）",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "晴天光线好；水温低需5–7mm湿衣",
+			"frequency": "每年都有",
+			"what": "数千只雌雄巨乌贼在浅礁区求偶，雄性数量可达雌性 7 倍，现场变成色彩与形状变幻的“求偶舞”",
+			"how_to_watch": "收费：Stony Point（Whyalla 东北约20公里）有栈道与水中扶链，可自行浮潜/潜水或参加导览浮潜、潜水、玻璃底船、玻璃底皮划艇；也提供潜水装备出租",
+			"source_url": "https://www.parks.sa.gov.au/insider-tips/swim-with-cuttlefish-south-australia",
+			"note": "候选疑问得到确认：聚集地在 Whyalla/Point Lowly/Stony Point（北 Spencer Gulf），不在游戏地点列表内。最近的游戏地点是 port-lincoln，但两地相距 200 公里以上，海域不同（南 Spencer Gulf 巨乌贼种群与北 Spencer Gulf 群体不混合），不应在 port-lincoln 触发该现象，建议游戏另加 Whyalla/Point Lowly 地点，或把 port-lincoln 的对应现象换成别的。官方称“数量在5月持续增加，6–7月达到峰值”（繁殖季高峰）。2026 年因海水偏暖、冬季来得晚，产卵起始推迟（cuttys.au 及运营方公告）。Cuttlefish Coast 于 2023 年获国家遗产地位。"
+		},
+		{
+			"id": "seal-pups-ki",
+			"name_en": "Australian Sea Lion Pups, Seal Bay",
+			"name_zh": "袋鼠岛海狮幼崽",
+			"exists": true,
+			"game_locs": [
+				"kangaroo-island"
+			],
+			"months": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6
+			],
+			"peak_months": [
+				1,
+				2,
+				3,
+				4,
+				5
+			],
+			"time_of_day": "白天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "全天可见，与天气无关",
+			"frequency": "偶尔——繁殖季约每 17–18 个月一次，且无固定季节、逐年漂移",
+			"what": "白沙滩与沙丘间约 800 只澳洲海狮（濒危，占全球约5%、世界第三大繁殖群）休息、繁殖；产仔期可见幼崽在沙滩和沙丘上玩耍",
+			"how_to_watch": "免费：Seal Bay Conservation Park 无障碍木栈道通到多个观景平台（轮椅可入）；另可参加有经验向导带领的 colony 步行导览（收费）",
+			"source_url": "https://www.tourkangarooisland.com.au/visit/iconic-wildlife/australian-sea-lion",
+			"note": "候选“每17–18个月一次繁殖季”正确（官方：约每18个月；学术文献：532±31天=17.5个月；且 'Breeding is expected to occur at all times of the year'，并有季节漂移）。months 填 1–6 依据 Kangaroo Island Tours 页面“Pups are generally born any time between January and June, but a given year can differ”，非官方来源，官方页未给具体月份，故此 months 置信度较低，建议玩法上以“每年一次、约18个月周期、具体月份需查当年公告”为准，不要写死。幼崽需哺乳至少18个月，再由母兽教18个月捕食，所以幼崽其实常年可见。"
+		},
+		{
+			"id": "penguins-granite-island",
+			"name_en": "Little Penguins, Granite Island",
+			"name_zh": "格拉尼特岛小企鹅",
+			"exists": false,
+			"game_locs": [
+				"victor-harbor"
+			],
+			"months": [],
+			"peak_months": [],
+			"time_of_day": null,
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "已近乎消失",
+			"what": "曾有上千只小企鹅在岛上看灯（tourist lights out），如今仅剩 20 余只成鸟与 11 个活动洞穴，普通游客基本碰不到",
+			"how_to_watch": "Parks SA 现行 Granite Island Recreation Park 页面已完全不再提及企鹅，只描述观景、钓鱼与咖啡馆及6–10月看鲸；旧有的 Penguin Centre 已被标注为永久关闭",
+			"source_url": "https://www.parks.sa.gov.au/parks/granite-island-recreation-park",
+			"note": "候选“现状（是否还能看到）”的答案是：基本看不到。官方 Parks SA 页面记载数量从 2001 年的 1600 只跌至 2021 年 10 月普查的 20 只成鸟（SA 政府研究机构 PIRSA No.217 报告另载 22 只、11 个活动洞穴）；2019 年专家已要求夜间封岛保护，2024 年前后又传出禽流感威胁该仅存种群。按任务书规则（太罕见到游客碰不上即 false）判 exists=false。若游戏想保留“绝迹前的最后几只”作稀有事件，可改判 true 但需在 note 说明数量事实。"
+		},
+		{
+			"id": "tuna-sardine-port-lincoln",
+			"name_en": "Port Lincoln Tuna, Oysters & Seal Lions",
+			"name_zh": "林肯港金枪鱼、牡蛎与海狮",
+			"exists": true,
+			"game_locs": [
+				"port-lincoln"
+			],
+			"months": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12
+			],
+			"peak_months": [],
+			"time_of_day": "白天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "每年都有（全年可参加，运营方按季节排期）",
+			"what": "在 Boston Bay（澳洲最大天然港）的工作金枪鱼养殖网箱中与蓝鳍金枪鱼同游；可上牡蛎养殖筏直接采挖生蚝；可笼中潜或与海狮/大白鲨同游",
+			"how_to_watch": "收费：需订运营方船票（浮潜/潜水/笼中潜/玻璃底船）；牡蛎农场参观多为季节性班次（4–11月，12月及3月也有，1–2月为峰值）",
+			"source_url": "https://southaustralia.com/destinations/eyre-peninsula/places/port-lincoln",
+			"note": "候选写作“tuna-sardine / 其他：林肯港附近的季节性海洋现象”。核实结论：林肯港附近没有“沙丁鱼季节性聚集”这种游客可看的固定自然现象——沙丁鱼/季节性鱼群在官方页面未见；可看的固定海洋现象是工作金枪鱼养殖网箱的“与金枪鱼同游”、海狮、以及林肯国家公园的笼中看大白鲨。官方页面确认“Swim with sharks or sea lions... meet koalas at Mikkira”，并称 Port Lincoln 坐落于 Boston Bay——澳洲最大天然港。具体月份依据 Viator 页面（牡蛎 4–11 月，1–2 月为鲨类旺季），非官方来源，置信度中等。"
+		},
+		{
+			"id": "kati-thanda-lake-eyre",
+			"name_en": "Kati Thanda – Lake Eyre Flood",
+			"name_zh": "卡蒂坦达-艾尔湖涨水",
+			"exists": true,
+			"game_locs": [
+				"flinders-ranges",
+				"coober-pedy"
+			],
+			"months": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10
+			],
+			"peak_months": [
+				4,
+				5,
+				6
+			],
+			"time_of_day": "白天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": "需上游降雨事件；干旱酷暑的夏季不宜",
+			"frequency": "偶尔——满水在 160 年里仅发生 3 次；每年则总有部分湖盆拿到水，足以出现颜色与鸟类",
+			"what": "原本一片死白的盐滩变成内陆海，出现蓝、绿、粉、橙、银等多种颜色，并聚集大量水鸟",
+			"how_to_watch": "官方明确：不可进入湖床 recreational access，仅可在指定观景点/瞭望台观看，或乘观光飞机从空中俯瞰（William Creek 距北湖约60公里）",
+			"source_url": "https://southaustralia.com/itineraries/kati-thanda-lake-eyre-itinerary",
+			"note": "补充项（距 flinders-ranges / coober-pedy 最近的、每年都有新闻周期性的固定自然现象）。官方 FAQ：'full-capacity flood is a rare event - it's happened only three times in the past 160 years. Water reaches parts of the lake every few years'；最佳到访季 4–10 月（18–28°C，冬季夜可低于 5°C），11–3 月酷热超 40°C 且多条道路关闭。当前状态（2026-12-07）：2025/26 年洪水正接近 1974 年水位，Parks SA 沙漠公园公告显示 Kati Thanda-Lake Eyre 国家公园因洪水损毁于 2026年12月1日–2027年3月14日关闭。颜色随深度、矿物、藻类、盐度、日照与云量变化。"
+		},
+		{
+			"id": "ki-koala",
+			"name_en": "Kangaroo Island Koalas (disease-free population)",
+			"name_zh": "袋鼠岛无病考拉",
+			"exists": true,
+			"game_locs": [
+				"kangaroo-island"
+			],
+			"months": [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12
+			],
+			"peak_months": [],
+			"time_of_day": "白天",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "每年都有",
+			"what": "岛上考拉是全澳唯一免受衣原体病（chlamydia）威胁的种群，在白桉树上可见；母亲带幼崽活动",
+			"how_to_watch": "收费导览为主：Hanson Bay Wildlife Sanctuary 与 Mikkira Station 的日间/黄昏考拉步行导览；也可在开放步道自行寻找",
+			"source_url": "https://www.tourkangarooisland.com.au/visit/iconic-wildlife/australian-sea-lion",
+			"note": "补充项。官方 KI 旅游局页面在介绍海狮时同时提及“koalas, and their joeys, claim the canopy”（春/初夏）在 Eyre Peninsula 一带；KI 旅游局原文确认袋鼠岛考拉种群“noted for a disease-free koala population”（Hanson Bay Wildlife Sanctuary，1997年设立），并把袋鼠岛考拉列为 iconic wildlife。本轮未取到 Parks SA 的考拉专页，故 months 以全年、时间为白天处理，置信度中等。"
+		},
+		{
+			"id": "lobster-coffin-bay",
+			"name_en": "Southern Rock Lobster",
+			"name_zh": "南部岩龙虾",
+			"exists": true,
+			"game_locs": [
+				"ceduna"
+			],
+			"months": [
+				10,
+				11,
+				12,
+				1,
+				2,
+				3,
+				4
+			],
+			"peak_months": [
+				12,
+				1,
+				2
+			],
+			"time_of_day": "白天（夜间笼捕）",
+			"moon": null,
+			"moon_window_days": null,
+			"tide": null,
+			"weather": null,
+			"frequency": "每年都有（合法渔业，捕捞季法定）",
+			"what": "南澳岩龙虾为政府管制渔业，渔季开始时大量新鲜龙虾上岸，是当地年度性事件",
+			"how_to_watch": "观景/参与：Eyre Peninsula 官方旅游页在 Coffin Bay 与 Smoky Bay 提到“pluck your own oysters / pluck your own lunch”；龙虾捕捞季到访点可从各渔港码头与渔业解说了解",
+			"source_url": "https://southaustralia.com/guides/whale-watching-in-south-australia",
+			"note": "补充项：官方 SA 旅游页在 Untamed Escapes 与 Australian Coastal Safaris 行程中均写“pluck your own lunch”于 Smoky Bay Oyster haven（隶属 Eyre Peninsula / ceduna 一带）。注意：具体龙虾渔季月份与配额属渔业部门规定，本轮未取到 PIRSA/South Australia 渔业官方页面确认，months 的 10–4 属行业常识推定而非来源读数，仅作占位；如需精确月相/月份请 Codex 指派专项核实。此外官方 Eyre Peninsula 页面确认春夏季（spring）海狮沿海岸活动、考拉带幼崽上树，冬季（winter）则是乌贼群与近岸鲸——这为按季节分配的现象提供了权威依据。"
+		}
+	]
+}

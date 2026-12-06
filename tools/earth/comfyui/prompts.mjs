@@ -14,6 +14,7 @@ import { CAREERS } from '../../../src/game/data/careers.ts';
 import { COURSES } from '../../../src/game/data/courses.ts';
 import { CERTS } from '../../../src/game/data/certs.ts';
 import { FISH } from '../../../src/game/data/fish.ts';
+import { NATURE } from '../../../src/game/data/nature.ts';
 import { NPCS } from '../../../src/game/data/npcs.ts';
 import { TRAIL_EVENTS } from '../../../src/game/data/trail-events.ts';
 
@@ -437,6 +438,28 @@ const BANNER_SCENE = {
 	social: 'a group of friends seen from behind sharing a beach barbecue at sunset',
 	near: 'an ordinary suburban main street with cafes and small shops in morning light, shopfronts without any signage',
 };
+// 自然现象：自然现象卡和自然图鉴的缩略图（nature:<id>），方图
+const NATURE_SCENE = {
+	'staircase-moon': 'a huge full moon rising over glistening tidal mudflats at dusk, moonlight reflecting in rows of shallow pools forming glowing steps toward the moon',
+	'milky-way': 'the arching Milky Way core glowing above thousands of small pale limestone pinnacles in a desert on a moonless night, thousands of stars, no large monolith',
+	aurora: 'green and crimson aurora australis curtains glowing low over a dark southern ocean horizon seen from a rocky headland at night',
+	'eta-aquariids': 'a long-exposure night sky photo with several thin, faint white meteor streaks like fine scratches of light among the stars, pre-dawn blue glow on a flat outback horizon, small and delicate, no fireballs, no flames',
+	geminids: 'a long-exposure starry midnight sky with many thin white and pale green meteor streaks radiating from one point, silhouetted desert scrub below, delicate light trails, no fireballs, no flames, no rocks in the sky',
+	'whales-albany': 'a humpback whale tail fluke rising out of a calm blue sound beside granite headlands, viewed from a coastal boardwalk',
+	'whales-perth': 'a humpback whale breaching off a turquoise island coast with white sand and limestone, spray in the air',
+	'whales-victor-harbor': 'a southern right whale mother and calf surfacing in shallow green bay water close to a rocky shore',
+	'whales-head-of-bight': 'towering limestone cliffs above turquoise shallow water with several dark southern right whales and calves below, aerial clifftop view',
+	'turtle-nesting': 'a green sea turtle digging a nest on a moonlit sandy beach at night, tiny hatchling turtles heading toward the waves',
+	'coral-spawning': 'underwater night scene of a coral reef releasing clouds of tiny pink and lilac egg bundles drifting upward like underwater fireworks',
+	'salmon-run': 'a huge dark school of silver salmon swirling inside a breaking wave on a white sand beach with granite boulders',
+	'wildflowers-midwest': 'a carpet of yellow, white and pink everlasting daisies stretching across red sandy bushland under a blue sky',
+	'wildflowers-esperance': 'coastal heathland in spring bloom with white and purple wildflowers along a winding road toward a granite peak and turquoise sea',
+	'pink-lake-hutt': 'a vast bubblegum pink salt lagoon under bright midday sun with a thin white salt shoreline and blue sky',
+	'pink-lake-macdonnell': 'a causeway road dividing a bright pink salt lake on one side from a blue lake on the other, aerial view',
+	'blue-lake': 'a perfectly round volcanic crater lake glowing vivid cobalt blue surrounded by green crater walls on a sunny summer day',
+	'dinosaur-footprints': 'three-toed dinosaur footprint fossils pressed into a flat rock shelf exposed at low tide beneath red sandstone cliffs',
+};
+
 const EMPTY_SCENE = {
 	bag: 'an empty canvas backpack lying open on timber floorboards in soft light',
 	rels: 'two empty chairs facing each other on a sunny timber verandah',
@@ -458,6 +481,7 @@ function screenJobs() {
 	for (const c of COURSES) if (COURSE_SCENE[c.id]) square(`course:${c.id}`, `course-${c.id}.png`, COURSE_SCENE[c.id], GENERIC_PLACE);
 	for (const c of CERTS) if (CERT_SCENE[c.id]) square(`cert:${c.id}`, `cert-${c.id}.png`, CERT_SCENE[c.id], GENERIC_PLACE);
 	for (const f of FISH) if (FISH_SCENE[f.id]) square(`fish:${f.id}`, `fish-${f.id}.png`, `side view of ${FISH_SCENE[f.id]} freshly caught, lying on wet timber jetty boards`, 'Western Australian coast');
+	for (const n of NATURE) if (NATURE_SCENE[n.id]) square(`nature:${n.id}`, `nature-${n.id}.png`, NATURE_SCENE[n.id], placeOf(n.locs[0]));
 	for (const [id, scene] of Object.entries(BANNER_SCENE)) wide(`banner:${id}`, `banner-${id}.png`, scene, GENERIC_PLACE, 960);
 	for (const [id, scene] of Object.entries(EMPTY_SCENE)) wide(`empty:${id}`, `empty-${id}.png`, scene, GENERIC_PLACE, 640);
 	return jobs;
@@ -474,6 +498,7 @@ export const SCREEN_KINDS = {
 	course: { square: true, ids: Object.keys(COURSE_SCENE) },
 	cert: { square: true, ids: Object.keys(CERT_SCENE) },
 	fish: { square: true, ids: Object.keys(FISH_SCENE) },
+	nature: { square: true, ids: Object.keys(NATURE_SCENE) },
 	banner: { square: false, ids: Object.keys(BANNER_SCENE) },
 	empty: { square: false, ids: Object.keys(EMPTY_SCENE) },
 };

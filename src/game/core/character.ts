@@ -51,6 +51,7 @@ import { earnedTitles } from './titles.ts';
 import { TRAILS } from '../data/trails.ts';
 import { NPC_DUOS } from '../data/npc-duos.ts';
 import { CONFIDANT } from '../data/relations.ts';
+import { NATURE, NATURE_GROUPS } from '../data/nature.ts';
 import { AREA_HISTORY, AREAS, EXPERIENCES } from '../data/experiences.ts';
 import { COOP_EVENTS } from '../data/coop.ts';
 import { EVENTS } from '../data/events.ts';
@@ -211,6 +212,7 @@ export function createCharacter(opts: {
 		wishDay: -1,
 		daily: { day: 0, streak: 0 },
 		collected: [],
+		nature: { seen: [], sets: [] },
 		areas: [],
 		courseDays: {},
 		certs: [...(origin.certs ?? [])],
@@ -304,6 +306,13 @@ const num = (v: unknown, lo: number, hi: number, dflt: number) =>
 	typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : dflt;
 const strList = (v: unknown, max: number) =>
 	Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length <= 64).slice(0, max) : [];
+
+/** 自然图鉴：只留认识的现象 id 和分组；旧存档没有这个字段时是空的 */
+export function cleanNature(raw: unknown): PlayerState['nature'] {
+	const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+	const own = (k: string) => (Object.hasOwn(o, k) ? o[k] : undefined);
+	return { seen: knownList(own('seen'), new Set(NATURE.map((n) => n.id))), sets: knownList(own('sets'), new Set(Object.keys(NATURE_GROUPS))) };
+}
 
 /** 只留在 known 里的字符串，去重，保持原有顺序。长度天然不超过 known 的大小 */
 const knownList = (v: unknown, known: Set<string>) =>
@@ -475,6 +484,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		wishes: [...new Set(strList(r.wishes, 10))].filter((id) => WISHES.some((w) => w.id === id)),
 		wishDay: Math.floor(num(r.wishDay, -1, 1e7, -1)),
 		daily: cleanDaily(r, opts.now),
+		nature: cleanNature(r.nature),
 		collected: [...new Set(strList(r.collected, 200))].filter((id) => EXPERIENCES.some((e) => e.id === id)),
 		areas: (() => {
 			if (Array.isArray(r.areas)) return [...new Set(strList(r.areas, 20))].filter((id) => id in AREAS);

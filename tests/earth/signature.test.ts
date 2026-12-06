@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { applyAction } from '../../src/game/core/actions.ts';
 import { createCharacter } from '../../src/game/core/character.ts';
-import { getPendingEvent } from '../../src/game/core/engine.ts';
+import { eventMatches, getPendingEvent } from '../../src/game/core/engine.ts';
 import { EVENTS } from '../../src/game/data/events.ts';
 import { WA, WORLD } from '../../src/game/data/wa.ts';
 
@@ -15,7 +15,14 @@ test('签名事件：第一次真实定位抵达必出，选完之后不再出�
 	for (const id of ['pinnacles-dusk', 'lucky-bay-roos', 'albany-whales', 'wave-rock-top']) assert.ok(sig.some((e) => e.id === id), id);
 	for (const ev of sig) {
 		const loc = WORLD.locations.find((l) => l.id === ev.locs![0])!;
-		const s = createCharacter({ id: 'sig-' + ev.id, name: '签名', avatar: '🧑', origin: 'backpacker', region: 'wa', spawn: WA.spawn, seed: 11 });
+		const s0 = createCharacter({ id: 'sig-' + ev.id, name: '签名', avatar: '🧑', origin: 'backpacker', region: 'wa', spawn: WA.spawn, seed: 11 });
+		// 有时间条件的签名事件（登月阶梯：3–10 月满月晴夜，见 docs/earth-game/nature.md）只在条件对的那次首访必出：把抵达时刻放在条件成立的时候
+		let clock = s0.clock;
+		if (ev.fullMoon || ev.months) {
+			for (let t = s0.clock; t < s0.clock + 2 * 112 * 1440; t += 30) if (eventMatches(ev, loc, null, t + 5)) { clock = t; break; }
+			assert.ok(clock !== s0.clock, `${ev.id}：两年里找不到条件成立的时刻`);
+		}
+		const s = { ...s0, clock };
 		const r = applyAction(s, WORLD, { t: 'gps', lat: loc.lat, lon: loc.lon, acc: 10 }, GPS_NOW);
 		assert.ok(r.ok, `${ev.id}: ${r.msg}`);
 		assert.equal(getPendingEvent(r.state)?.id, ev.id, `${loc.name} 第一次抵达应该出「${ev.title}」`);

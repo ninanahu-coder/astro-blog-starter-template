@@ -2,7 +2,8 @@
 // 所有动作返回新的 PlayerState，不修改入参。
 import { keyOf, prf32, PRF_ROLL, secretSeed } from './prf.ts';
 import { activityClosed, outageBlocksCook, routeClosed, workStopped } from './disasters.ts';
-import { unit, weatherAt, weatherOn } from './weather.ts';
+import { realMonth, unit, weatherAt, weatherOn } from './weather.ts';
+import { moonPhase } from './moon.ts';
 import { ANIMALS, DEX_GROUPS, type AnimalDef } from '../data/wildlife.ts';
 import { FISH, FISHING, type FishDef } from '../data/fish.ts';
 import { getPetKind, homeAllowsPet } from '../data/pets.ts';
@@ -529,6 +530,8 @@ export function eventMatches(ev: GameEvent, loc: GameLocation, mode: TravelMode 
 	if (ev.seasons && !ev.seasons.includes(dateOf(clock).season)) return false;
 	if (ev.weather && !ev.weather.includes(weatherOn(loc.id, dayOf(clock)).id)) return false;
 	if (ev.periods && !ev.periods.includes(period(clock).id)) return false;
+	if (ev.fullMoon && !moonPhase(clock).full) return false;
+	if (ev.months && !ev.months.includes(realMonth(dayOf(clock)))) return false;
 	if (ev.hours && !isOpen(ev.hours, clock)) return false;
 	if (ev.arrivedBy && (!mode || !ev.arrivedBy.includes(mode))) return false;
 	const scoped = ev.locs || ev.tags || ev.kinds;
