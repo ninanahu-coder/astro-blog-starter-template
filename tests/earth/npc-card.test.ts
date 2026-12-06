@@ -5,11 +5,13 @@ import { createCharacter } from '../../src/game/core/character.ts';
 import { giftReaction, nextPresent, npcPresent, npcsAt, type NpcAvailability } from '../../src/game/core/engine.ts';
 import { leaveOn, sickOn, slotMatches } from '../../src/game/core/npc-behavior.ts';
 import { YEAR_DAYS } from '../../src/game/core/time.ts';
-import type { PlayerState } from '../../src/game/core/types.ts';
+import type { PlayerState, Relation } from '../../src/game/core/types.ts';
 import { NPCS } from '../../src/game/data/npcs.ts';
 import { NPC_ACT_COST } from '../../src/game/data/relations.ts';
 import { WA } from '../../src/game/data/wa.ts';
-import { durLabel, giftOptions, nextTier, npcAbsentHtml, npcCardHtml, whenLabel } from '../../src/game/ui/npc-card.ts';
+import { durLabel, giftOptions, heardSayKeys, newSayKeys, nextTier, npcAbsentHtml, npcCardHtml, whenLabel } from '../../src/game/ui/npc-card.ts';
+import { confideLine } from '../../src/game/core/relations.ts';
+import { CONFIDE_LINES, CONFIDE_PER_NPC } from '../../src/game/data/npc-confidants.ts';
 
 const esc = (v: unknown) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const mia = NPCS.find((n) => n.id === 'mia')!;
@@ -169,6 +171,37 @@ test('页面接线：卡片和不在场一行都用 ui/npc-card.ts；送讨厌�
 	assert.match(src, /absent\.map\(\(\{ n \}\) => npcAbsentHtml\(s, region, n, esc\)\)/);
 	// 确认在真正发送动作之前
 	const warn = src.indexOf('else if (d.npc && d.npcWarn && !confirm(d.npcWarn)) return;');
-	const send = src.indexOf("else if (d.npc && d.npcAct) act(");
+	const send = src.indexOf("else if (d.npc && d.npcAct) {");
 	assert.ok(warn > 0 && send > warn, '先确认再发送');
+});
+
+test('剧情 / 近况配音（v166）：新解锁的剧情和新听到的近况给出 key，近况轮换和 confideLine 一致', () => {
+	const rel = (o: Partial<Relation>): Relation => ({ score: 0, last: {}, seen: [], known: [], ...o });
+	assert.deepEqual(newSayKeys('mia', rel({ seen: [10] }), rel({ seen: [10, 30, 60] })), ['mia-s30', 'mia-s60']);
+	assert.deepEqual(newSayKeys('mia', undefined, rel({ seen: [10] })), ['mia-s10']);
+	assert.deepEqual(newSayKeys('mia', rel({ seen: [10] }), rel({ seen: [10] })), []);
+	assert.deepEqual(newSayKeys('mia', rel({}), undefined), []);
+	for (const day of [0, 3, 7, 8, 15, 40]) {
+		const keys = newSayKeys('mia', rel({ bond: 0 }), rel({ bond: 0, told: day }));
+		assert.equal(keys.length, 1);
+		const i = Number(keys[0].split('-c')[1]);
+		assert.equal(CONFIDE_LINES.mia[i], confideLine('mia', day), `第 ${day} 天的近况 key 对不上`);
+	}
+	for (const [id, lines] of Object.entries(CONFIDE_LINES)) assert.equal(lines.length, CONFIDE_PER_NPC, `${id} 的近况段数和 CONFIDE_PER_NPC 不一致`);
+	assert.deepEqual(newSayKeys('mia', rel({ bond: 0, told: 5 }), rel({ bond: 0, told: 5 })), [], '没有新讲近况');
+	assert.deepEqual(heardSayKeys('mia', rel({ seen: [30, 10] })), ['mia-s10', 'mia-s30']);
+	assert.deepEqual(heardSayKeys('mia', rel({ seen: [10], told: 3 })), ['mia-s10'], '解除知己后不列近况');
+	assert.equal(heardSayKeys('mia', rel({ seen: [], bond: 0, told: 3 })).length, 1);
+});
+
+test('NPC 卡「说过的话」：有配音才列，折叠，文字转义；不传语音清单就不显示', () => {
+	const s = base();	s.relations.mia = { score: 35, last: {}, seen: [10, 30], known: [] };
+	const a = miaAt(s);
+	const voice = { 'mia-s10': { src: '/earth/media/voice/mia-s10.mp3', text: '<b>那杯</b>' }, 'mia-s30': { src: '/earth/media/voice/mia-s30.mp3', text: '新豆子' } };
+	const html = npcCardHtml(s, a, { esc, portrait: '', greet: '', voice });
+	assert.match(html, /<details class="npc-memo"><summary class="muted">米娅说过的话（2）<\/summary>/);
+	assert.match(html, /data-voice="mia-s10"/);
+	assert.match(html, /&lt;b&gt;那杯&lt;\/b&gt;/);
+	assert.doesNotMatch(npcCardHtml(s, a, { esc, portrait: '', greet: '', voice: {} }), /npc-memo/);
+	assert.doesNotMatch(card(s, a), /npc-memo/);
 });

@@ -484,6 +484,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			#modal .ev-hero .ai-tag { position: absolute; top: 14px; left: 14px; bottom: auto; }
 			.greet { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: 14px; }
 			.greet button { min-height: 44px; padding: 4px 14px; }
+			.greet.say { margin-top: 6px; }
+			.npc-memo { margin-top: 8px; }
+			.npc-memo summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 			/* 界面配图（docs/earth-game/cg-screens.md）：行内缩略图、页头横幅、空状态插图 */
 			.thumb { width: 48px; height: 48px; border-radius: 12px; object-fit: cover; flex: none; background: var(--soft); }
 			.banner, .empty-art { height: 96px; border-radius: 16px; overflow: hidden; margin-bottom: 12px; background: var(--soft); }
@@ -1380,7 +1383,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { volunteerAt } from '../game/core/volunteer.ts';
 			import { volSummary, volunteerCard } from '../game/ui/volunteer-card.ts';
 			import { VISA_ROUTES } from '../game/data/visas.ts';
-			import { npcAbsentHtml, npcCardHtml } from '../game/ui/npc-card.ts';
+			import { newSayKeys, npcAbsentHtml, npcCardHtml } from '../game/ui/npc-card.ts';
 			import { coopBlocked, coopCost, coopCostLabel, coopsAt } from '../game/core/coop.ts';
 			import { getCoop } from '../game/data/coop.ts';
 			import { giveBlocked, saleRange, takeBlocked } from '../game/core/trade.ts';
@@ -1413,7 +1416,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { tomorrowWarnings, warningsAt } from '../game/core/disasters.ts';
 			import { disasterLossRows, hazardCoverRows, SKY_CARD_ID, warningChip, warningRows } from '../game/ui/disasters.ts';
 			import { portraitSvg, ringDash, sceneSvg } from '../game/ui/scene.ts';
-			import { EMPTY_MEDIA, greetHtml, heroHtml, parseMedia, type MediaManifest } from '../game/ui/media.ts';
+			import { EMPTY_MEDIA, greetHtml, heroHtml, parseMedia, sayHtml, type MediaManifest } from '../game/ui/media.ts';
 			import { addFireSeen, FIRE_SEEN_KEY, fireAgency, fireKey, fireToastText, parseFireSeen } from '../game/ui/alerts.ts';
 			import { fireDanger, fireSeason, hasTide, hhmm, phaseNote, realDateLabel, realDayOfYear, skyPhase, sunTimes, temps, tideNow, uvDay, uvLevel } from '../game/core/sky.ts';
 			import { WEATHERS } from '../game/data/weather.ts';
@@ -1509,6 +1512,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let tripPick: string | null = null;
 			const tripDays: Record<string, number> = {};
 			let lastOutcome: string | null = null;
+			/** 刚才和 NPC 互动新听到的话（剧情 / 知己近况）的语音：只在「刚才」还是那次互动时显示 */
+			let lastSay: { outcome: string; npc: string; keys: string[] } | null = null;
 			// 上一个成功动作带来的数值变化，显示在今天页（只在本机内存里）
 			let lastDelta: { text: string; up: boolean; gold?: boolean }[] = [];
 			// 成长节点的盖章结算卡（v116）：升级、升职、毕业、拿证、宠物更亲，排队一张张看；只在本机内存里
@@ -3452,7 +3457,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const absent = NPCS.filter((n) => !people.some((a) => a.npc.id === n.id)).map((n) => ({ n, plan: npcStatus(n, s.clock).plan }))
 					.filter(({ n, plan }) => plan.loc === loc.id || n.loc === loc.id);
 				// 这里的人（v123）：卡片和不在场的一行由 ui/npc-card.ts 拼
-				const peopleHtml = people.length || absent.length ? `<div class="card"><h3>这里的人</h3>${people.map((a) => npcCardHtml(s, a, { esc, portrait: portrait(a.npc.id), greet: greetHtml(esc, a.npc.id, a.npc.name, media.voice[a.npc.id]) })).join('')}
+				const peopleHtml = people.length || absent.length ? `<div class="card"><h3>这里的人</h3>${people.map((a) => npcCardHtml(s, a, { esc, portrait: portrait(a.npc.id), greet: greetHtml(esc, a.npc.id, a.npc.name, media.voice[a.npc.id]), voice: media.voice })).join('')}
 					${absent.length ? `<div class="list" style="margin-top:10px">${absent.map(({ n }) => npcAbsentHtml(s, region, n, esc)).join('')}</div>` : ''}</div>` : '';
 				const job = s.job;
 				const career = job ? getCareer(job.career) : undefined;
@@ -3678,7 +3683,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			/** 「刚才」：上一个成功动作的结果和数值变化，紧贴在状态环下面（以前在地点卡里，要往下翻才看得到） */
 			function resultStrip() {
 				if (!lastOutcome && !lastDelta.length) return '';
-				return `<div class="result-strip">${lastOutcome ? `<p>${esc(lastOutcome)}</p>` : ''}${lastDelta.length ? `<div class="pills" aria-label="刚才的变化">${lastDelta.map((x) => `<span class="pill ${x.text.startsWith('用时') ? '' : x.gold ? 'gold' : x.up ? 'up' : 'bad'}">${esc(x.text)}</span>`).join('')}</div>` : ''}</div>`;
+				const sayName = lastSay && lastSay.outcome === lastOutcome ? NPCS.find((n) => n.id === lastSay!.npc)?.name ?? '' : '';
+				const say = sayName ? lastSay!.keys.map((k) => sayHtml(esc, k, sayName, media.voice[k])).join('') : '';
+				return `<div class="result-strip">${lastOutcome ? `<p>${esc(lastOutcome)}</p>` : ''}${say}${lastDelta.length ? `<div class="pills" aria-label="刚才的变化">${lastDelta.map((x) => `<span class="pill ${x.text.startsWith('用时') ? '' : x.gold ? 'gold' : x.up ? 'up' : 'bad'}">${esc(x.text)}</span>`).join('')}</div>` : ''}</div>`;
 			}
 
 			/** 地点卡里的一行气候说明：气候区 + 参照的气象站（第 30 批） */
@@ -4863,7 +4870,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.npc && d.npcAct && d.npcAct === 'unbond' && !confirm('确定不再算知己？关系分数不变，但会重新开始变淡，7 天内不能再结。')) return;
 				// 送 TA 讨厌的东西前确认一下（v123）
 				else if (d.npc && d.npcWarn && !confirm(d.npcWarn)) return;
-				else if (d.npc && d.npcAct) act(d.npcItem ? { t: 'npc', npc: d.npc, act: 'gift', item: d.npcItem } : { t: 'npc', npc: d.npc, act: d.npcAct as NpcAction }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
+				else if (d.npc && d.npcAct) { const who = d.npc; const relBefore = state.relations[who] ? structuredClone(state.relations[who]) : undefined; act(d.npcItem ? { t: 'npc', npc: who, act: 'gift', item: d.npcItem } : { t: 'npc', npc: who, act: d.npcAct as NpcAction }).then((r) => { if (r) { lastOutcome = r.msg; const keys = state ? newSayKeys(who, relBefore, state.relations[who]) : []; lastSay = keys.length ? { outcome: r.msg, npc: who, keys } : null; toast(r.msg); render(); } }); }
 				else if (d.veh) {
 					if (d.veh === 'sell' && !confirm('确定把车卖掉？')) return;
 					if (d.veh === 'sleep' && !confirmShift('在车里睡一觉', SLEEP.fullMinutes)) return;

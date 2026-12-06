@@ -5,12 +5,13 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { AREAS } from '../../src/game/data/areas-base.ts';
 import { NPCS } from '../../src/game/data/npcs.ts';
-import { CLIP_MAX_BYTES, greetHtml, heroHtml, parseMedia, VOICE_MAX_BYTES } from '../../src/game/ui/media.ts';
+import { CONFIDE_LINES } from '../../src/game/data/npc-confidants.ts';
+import { CLIP_MAX_BYTES, greetHtml, heroHtml, parseMedia, sayHtml, VOICE_MAX_BYTES } from '../../src/game/ui/media.ts';
 
 const pub = new URL('../../public/', import.meta.url);
 const raw = JSON.parse(readFileSync(new URL('earth/media/manifest.json', pub), 'utf8'));
 const media = parseMedia(raw);
-const voices = JSON.parse(readFileSync(new URL('../../tools/earth/media/voices.json', import.meta.url), 'utf8')) as { lines: { npc: string; voice: string; text: string }[] };
+const voices = JSON.parse(readFileSync(new URL('../../tools/earth/media/voices.json', import.meta.url), 'utf8')) as { lines: { npc: string; voice: string; text: string }[]; scenes: { key: string; npc: string; voice: string; text: string; emotion: string }[] };
 const file = (url: string) => new URL(url.replace(/^\//, ''), pub);
 const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -74,10 +75,10 @@ test('地点短片验收记录：清单每一段都有测量且过线（tools/ea
 	}
 });
 
-test('NPC 语音：键是常驻 NPC，文件在、不超过 100KB，文字和台词表一致', () => {
-	const byNpc = new Map(voices.lines.map((l) => [l.npc, l]));
+test('NPC 语音：键是常驻 NPC 或剧情 / 近况 key，文件在、不超过 100KB，文字和台词表一致', () => {
+	const byNpc = new Map<string, { text: string }>([...voices.lines.map((l) => [l.npc, l] as const), ...voices.scenes.map((l) => [l.key, l] as const)]);
 	for (const [k, v] of Object.entries(media.voice)) {
-		assert.ok(NPCS.some((n) => n.id === k), `${k} 不是 NPC`);
+		assert.ok(byNpc.has(k), `${k} 不在台词表里`);
 		assert.ok(existsSync(file(v.src)), `${k} 的语音不存在`);
 		const size = statSync(file(v.src)).size;
 		assert.ok(size > 2_000 && size <= VOICE_MAX_BYTES, `${k} 语音体积不对：${size}`);
@@ -92,6 +93,30 @@ test('台词表：17 位常驻 NPC 各一条，1–2 句，都有音色', () => 
 		const sentences = l.text.split(/[。！？]/).filter((x) => x.trim()).length;
 		assert.ok(sentences >= 1 && sentences <= 3 && l.text.length <= 40, `${l.npc} 台词太长：${l.text}`);
 	}
+});
+
+test('剧情 / 知己近况台词表（v166）：每位 NPC 每段剧情、每段近况各一条，音色和打招呼同一个，长度能念完', () => {
+	const want = NPCS.flatMap((n) => [...n.stories.map((st) => `${n.id}-s${st.at}`), ...(CONFIDE_LINES[n.id] ?? []).map((_, i) => `${n.id}-c${i}`)]);
+	assert.deepEqual(voices.scenes.map((l) => l.key).sort(), want.sort());
+	const greet = new Map(voices.lines.map((l) => [l.npc, l.voice]));
+	for (const l of voices.scenes) {
+		assert.ok(l.key.startsWith(`${l.npc}-`), `${l.key} 的 npc 不对`);
+		assert.equal(l.voice, greet.get(l.npc), `${l.key} 音色和打招呼不一致`);
+		assert.ok(l.text.length >= 4 && l.text.length <= 60, `${l.key} 台词长度不对：${l.text}`);
+		assert.equal(l.emotion, /-c\d+$/.test(l.key) ? 'calm' : 'happy', `${l.key} 语气不对`);
+		assert.doesNotMatch(l.text, /TA|\{|\$/, `${l.key} 有占位符`);
+	}
+	// 上线时要全部生成：清单里每条剧情 / 近况都有语音
+	for (const k of want) assert.ok(media.voice[k], `${k} 还没有语音`);
+});
+
+test('sayHtml：文字转义、按钮点了才播；没有语音就什么都不加', () => {
+	const h = sayHtml(esc, 'mia-s30', '米娅', { src: '/earth/media/voice/mia-s30.mp3', text: '<i>小店</i>' });
+	assert.match(h, /&lt;i&gt;小店&lt;\/i&gt;/);
+	assert.match(h, /data-voice="mia-s30"/);
+	assert.match(h, /aria-label="听米娅说（AI 语音示意）"/);
+	assert.doesNotMatch(h, /<audio|autoplay/);
+	assert.equal(sayHtml(esc, 'mia-s30', '米娅', undefined), '');
 });
 
 test('parseMedia：外部地址、路径穿越、脚本地址、空文字都丢掉', () => {
@@ -136,7 +161,10 @@ test('页面：媒体清单异步拉取，地点主视觉和 NPC 卡片走 media
 	const page = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
 	assert.match(page, /fetch\('\/earth\/media\/manifest\.json'\)/);
 	assert.match(page, /heroHtml\(esc, fx\.clips \? media\.loc\[key\] : undefined/, '省电、省流量档不放短片（体验改造 P3）');
-	assert.match(page, /greetHtml\(esc, a\.npc\.id, a\.npc\.name, media\.voice\[a\.npc\.id\]\)/);
+	assert.match(page, /greetHtml\(esc, a\.npc\.id, a\.npc\.name, media\.voice\[a\.npc\.id\]\), voice: media\.voice \}/);
+	// 剧情 / 近况配音：「刚才」里只在还是那次互动时显示「听」按钮
+	assert.match(page, /newSayKeys\(who, relBefore, state\.relations\[who\]\)/);
+	assert.match(page, /lastSay && lastSay\.outcome === lastOutcome/);
 	assert.doesNotMatch(page, /import [^;]*media\/manifest\.json/);
 	// 重绘沿用正在播的短片；once 的播完（或这次到达已播过）不再 play
 	assert.match(page, /wireClips\(prevClip\)/);
