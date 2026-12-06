@@ -35,7 +35,11 @@ export const RENTAL = {
 	minorFixDays: 7,
 	/** 紧急故障没修好时住处舒适度减多少（待平衡） */
 	urgentComfort: 3,
-	/** 损坏增长：正常居住每周、故障不报修每周（待平衡） */
+	/**
+	 * 损坏增长：正常居住每周、故障不报修每周（待平衡）。
+	 * 第二十六轮 U6：正常居住的损耗（fair wear and tear）依法不能从押金扣 [WA8]，wearWeek 只留给旧字段 Lease.wear（旧代码还在用）；
+	 * 退房扣押金只看 Lease.dmg：故障不报修每周 +wearUnreported
+	 */
 	wearWeek: 1,
 	wearUnreported: 3,
 	/** 入住时原有损坏的上限（0–100 刻度，待平衡） */
@@ -47,9 +51,21 @@ export const RENTAL = {
 	/** 住满几天退房才算一条好的退租记录；记录条数上限（待平衡） */
 	cleanDays: 14,
 	recordMax: 9,
+	/**
+	 * 欠租宽限（第二十六轮 U5）：付不起房租先记欠租，再连续几个结算日还交不上才收房。
+	 * 真实规则：西澳欠租 1 天起房东可发 Form 1B，给 7 天补交，再不交要向法院申请收房令，房东不能自己赶人 [WA9]。
+	 * 游戏按结算期：2 期（≈ 14 天，含走法院的时间）（待平衡（交 Codex））
+	 */
+	arrearsGrace: 2,
+	/**
+	 * 被收房记录多少天后不再影响租房申请（第二十六轮 U5）。
+	 * 真实规则：西澳租客数据库的记录满 3 年必须删除（Residential Tenancies Act 1987 s 82K）[WA10]；3 年 × 112 天（游戏一年）= 336 天。
+	 * 换算来自真实规则，长短是否合适仍交 Codex 看（待平衡（交 Codex））
+	 */
+	markDays: 336,
 } as const;
 
-/** 申请成功率的权重（全部待平衡，见 rental.md §3.2） */
+/** 申请成功率的权重（全部待平衡，见 rental.md §3.2）。被收房记录只算 RENTAL.markDays 天内的（activeMarks） */
 export const ODDS = {
 	base: 0.6,
 	/** 房租 / 周收入的分档：≤ low 加 lowBonus，≤ high 加 midBonus，再高加 highPenalty */

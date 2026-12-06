@@ -425,7 +425,8 @@ export function applyAction(state: PlayerState, region: Region, a: GameAction, n
 		pruneMoodlets(r.state);
 		// 自己的店结算到昨天（没有店时什么也不做、不消耗随机数）；结算出的钱单独记成「工作与零工」，不算到这次动作头上（合并 main 后）
 		const bizCash = r.state.cash;
-		msg += settleBiz(r.state, region);
+		// 第二十六轮 U3：按动作开始前的签证结算（结算的都是这次动作之前或途中的日子）：刚续签的这次动作，补结的过期日子照样停业
+		msg += settleBiz(r.state, region, state.visa);
 		if (r.state.tally && r.state.cash !== bizCash) {
 			r.state.tally = copyTally(r.state.tally);
 			tallyCash(r.state, 'work', r.state.cash - bizCash);

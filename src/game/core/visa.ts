@@ -23,6 +23,16 @@ export function visaKindNow(s: PlayerState): VisaKindLike {
 /** 现在能不能合法工作。none（本地人等）和 PR 都能；过期不能 */
 export const canWork = (s: PlayerState) => visaKindNow(s) !== 'expired';
 
+/**
+ * 某个签证记录在第 d 天是否有效（第二十六轮 U3：店铺按天结算时用当时的签证，而不是结算那一刻的）。
+ * 过期记录（kind 为 expired）一律无效；临时签证过了到期日（until）无效；none、PR 和老存档没有签证记录的都有效
+ */
+export function visaValidOn(visa: PlayerState['visa'] | undefined, d: number): boolean {
+	if (!visa) return true;
+	if (visa.kind === 'expired') return false;
+	return !(isTemporary(visa.kind) && d > visa.until);
+}
+
 /** 签证过期时的提示（上班、零工、真实地点打卡、应聘都用这一句） */
 export const VISA_EXPIRED_MSG = '签证已过期，不能工作。去「我」页重新申请签证。';
 

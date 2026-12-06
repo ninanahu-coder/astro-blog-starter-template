@@ -1,11 +1,22 @@
 // 主线和支线共用的目标判定（第 28 批从 core/story.ts 抽出来）。纯函数，不用随机数。
 // 目标分两种：状态目标（看存档现在的样子）和动作目标（这次动作算不算一次，规则同心愿）。
-import type { StoryCheck, StoryStep } from '../data/story.ts';
+import { noVisaRoute, stepText, type StoryCheck, type StoryStep } from '../data/story.ts';
 import type { GameAction } from './actions.ts';
 import type { PlayerState } from './types.ts';
 import { wishMatches } from './wishes.ts';
+import { ORIGIN_CERTS } from '../data/origin-certs.ts';
+import { paperDone } from './paperwork.ts';
+import { visaKindNow } from './visa.ts';
 
 export const stepNeed = (step: StoryStep): number => step.n ?? 1;
+
+/** 来了以后新拿到的证书和学历（出身自带的不算，比如留学生带来的英语成绩） */
+export const earnedCerts = (state: PlayerState): number => {
+	const start = ORIGIN_CERTS[state.origin] ?? [];
+	return state.certs.filter((c) => !start.includes(c)).length;
+};
+
+export { noVisaRoute, stepText };
 
 /** 状态条件现在是否成立 */
 export function checkMet(state: PlayerState, c: StoryCheck): boolean {
@@ -22,6 +33,17 @@ export function checkMet(state: PlayerState, c: StoryCheck): boolean {
 		case 'checkins': return state.checkins.length >= c.n;
 		case 'dex': return state.dex.length >= c.n;
 		case 'fishKinds': return Object.keys(state.fish).length >= c.n;
+		case 'visa': {
+			if (noVisaRoute(state)) return c.alt ? checkMet(state, c.alt) : true;
+			const now = visaKindNow(state);
+			return c.kinds.includes(now) || c.kinds.some((k) => state.visa.had.includes(k));
+		}
+		case 'property': return state.properties.length >= c.n;
+		case 'cert': return (c.id === undefined || state.certs.includes(c.id)) && (c.n === undefined || earnedCerts(state) >= c.n);
+		case 'shop': return !!state.biz?.shop || !!state.biz?.opened;
+		case 'side-n': return state.side.done.length >= c.n;
+		case 'career': return Math.max(state.job?.level ?? -1, ...Object.values(state.careerLevels ?? {})) >= c.level;
+		case 'paper': return paperDone(state, c.id);
 	}
 }
 

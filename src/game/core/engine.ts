@@ -25,10 +25,11 @@ import { CAREERS, GOOD_BONUS, PROMOTE_GOOD, PROMOTE_SHIFTS, SHIFT_DC } from '../
 import { BOND_WEEKS, HOMES } from '../data/housing.ts';
 import { areaOf } from '../data/areas-base.ts';
 import { ODDS, RENTAL, RENTAL_BODIES, SCAM_TIP } from '../data/rental.ts';
-import { addRejected, applicantsFor, applyOdds, claimOutcome, endLease, leaseMatches, moveOutSplit, needsLease, oddsLabel, paidAhead, rejectReason, rejectedToday, renew, renewBlocked, rentalTick, rentalWeek, rentDue, scamAd, startLease, viewedOk, type OddsInput, type ScamAd } from './rental.ts';
+import { activeMarks, addRejected, applicantsFor, applyOdds, claimOutcome, endLease, leaseMatches, leaseOwed, moveOutSplit, needsLease, oddsLabel, paidAhead, rejectReason, rejectedToday, renew, renewBlocked, rentalTick, rentalWeek, rentDue, scamAd, startLease, viewedOk, type OddsInput, type ScamAd } from './rental.ts';
 import { PROPERTIES } from '../data/properties.ts';
 import { careerPayMult, fuelMult, hiringFrozen, loanRateMult, rentOn, type FareKind } from './world.ts';
-import { downPayment, FINANCE, loanCap, loanPayment, propertyEquity, repairRange, saleNote, saleProceeds, vehicleDuty, weeklyInterest, weeklyPrincipal } from './finance.ts';
+import { buyTerms, type BuyTerms } from './estate.ts';
+import { FINANCE, loanCap, loanPayment, propertyEquity, repairRange, saleNote, saleProceeds, vehicleDuty, weeklyInterest, weeklyPrincipal } from './finance.ts';
 import { bankDebt, inDefault, settleBank } from './credit.ts';
 import { BANK } from '../data/credit.ts';
 import { FURNITURE, FURNITURE_RESALE, FURNITURE_SLOTS, HOME_COOK, HOME_RELAX } from '../data/furniture.ts';
@@ -59,7 +60,7 @@ import { settleDisasters } from './disaster-loss.ts';
 import { applyCare, careAvailableAt, careOutcome, currentIllness, getCare, getCondition, illnessBlock, illnessTick, injure, loadOfActivity, loadOfEffect, startIllness, type CareOutcome } from './health.ts';
 import { CARE, type CareKind } from '../data/health.ts';
 import { modeNeeds, transitOptions, WALK_STAMINA_PER_KM, withRouteFare } from './transport.ts';
-import { drawSavings, holdingsValue, savingsAvailable } from './market.ts';
+import { drawSavings, holdingsValue, savingsAvailable, takeSavings } from './market.ts';
 import { bodyScaled, gainNeed, passTime } from './vitals.ts';
 import { NEED_KEYS, SKILL_KEYS } from './types.ts';
 import { activeMates, afterSleepFlat, emptyFlatshare, fillAutoMates, flatRentDue, homeKey, settleFlatWeek } from './flatmates.ts';
@@ -1307,23 +1308,44 @@ function weeklyTick(state: PlayerState, region: Region) {
 			const ahead = paidAhead(state); // 签约时预收的这周房租：先抵扣，多退少补
 			if (ahead) state.rental.lease!.paidAhead = undefined;
 			const rent = Math.max(0, owed - ahead), credit = Math.max(0, ahead - owed);
-			// 现金不够先从高息储蓄补（第二十六轮 A1）：以前只看现金，存了钱的人反而被收房、留坏记录。加上储蓄也凑不够就不动储蓄，照旧收房
-			const drawnRent = state.cash < rent && state.cash + savingsAvailable(state) >= rent ? drawSavings(state, rent) : 0;
-			c0 += drawnRent; // 取出的钱 drawSavings 已记成「其他」收入，这里不算进「住房」
-			if (state.cash >= rent) {
-				state.cash += credit - rent;
-				const fromSav = drawnRent ? `（其中 $${drawnRent} 从高息储蓄里取）` : '';
-				log(state, ahead
-					? `周结算：${place}${def.name}这周房租 $${owed}${owed !== full ? '（合租分摊或转租后）' : ''}已在签约时预收${credit ? `，多收的 $${credit} 退回` : ''}${rent ? `，补交 $${rent}${fromSav}` : ''}。`
-					: `周结算：支付${place}${def.name}房租 $${rent}${rent !== full ? '（合租分摊或转租后）' : ''}${fromSav}。`);
+			// 现金不够先从高息储蓄补（第二十六轮 A1）：以前只看现金，存了钱的人反而被收房、留坏记录。加上储蓄也凑不够就不动储蓄
+			// 第二十六轮 U5：有租约的，付不起先记欠租、给 RENTAL.arrearsGrace 个结算期宽限，宽限内补清就照常；营地没有租约，照旧当场退
+			const lease = leaseMatches(state) ? state.rental.lease! : null;
+			const owe = lease?.arrears?.owe ?? 0;
+			const pay = (need: number) => {
+				const got = state.cash < need && state.cash + savingsAvailable(state) >= need ? drawSavings(state, need) : 0;
+				c0 += got; // 取出的钱 drawSavings 已记成「其他」收入，这里不算进「住房」
+				return got;
+			};
+			const fromSav = (n: number) => (n ? `（其中 $${n} 从高息储蓄里取）` : '');
+			const drawnAll = pay(rent + owe);
+			if (state.cash >= rent + owe) {
+				state.cash += credit - rent - owe;
+				if (lease && owe) {
+					Reflect.deleteProperty(lease, 'arrears');
+					log(state, `周结算：补交了欠的房租 $${owe}，加上这周的 $${rent}${fromSav(drawnAll)}，宽限期内付清，租约照常。`);
+				} else log(state, ahead
+					? `周结算：${place}${def.name}这周房租 $${owed}${owed !== full ? '（合租分摊或转租后）' : ''}已在签约时预收${credit ? `，多收的 $${credit} 退回` : ''}${rent ? `，补交 $${rent}${fromSav(drawnAll)}` : ''}。`
+					: `周结算：支付${place}${def.name}房租 $${rent}${rent !== full ? '（合租分摊或转租后）' : ''}${fromSav(drawnAll)}。`);
+				for (const line of rentalWeek(state, dayOf(state.clock))) log(state, line);
+			} else if (lease && (lease.arrears?.missed ?? 0) < RENTAL.arrearsGrace) {
+				// 还在宽限内：这周房租付得起就先付这周的（欠租不再变多），付不起就一起记进欠租
+				const drawnWeek = pay(rent);
+				const paidWeek = state.cash >= rent;
+				if (paidWeek) state.cash += credit - rent;
+				const missed = (lease.arrears?.missed ?? 0) + 1;
+				const now = owe + (paidWeek ? 0 : rent);
+				lease.arrears = { owe: now, missed };
+				const left = RENTAL.arrearsGrace - missed;
+				log(state, `${paidWeek ? `周结算：付了这周房租 $${rent}${fromSav(drawnWeek)}，但之前欠的还没补上。` : `付不起${place}${def.name}这周的房租 $${rent}。`}房东发来欠租通知：共欠 $${now}，${left ? `还能宽限 ${left} 次结算` : '下次结算是最后期限'}，到时现金加储蓄够就自动补清；${left ? '宽限' : '期限'}过了还交不上就收房。`);
 				for (const line of rentalWeek(state, dayOf(state.clock))) log(state, line);
 			} else {
-				// 押金先抵这周房租，剩下的退回
-				const kept = Math.min(state.home.bond ?? 0, rent);
+				// 宽限用完（或营地没有租约）：押金先抵欠租和这周房租，剩下的退回
+				const kept = Math.min(state.home.bond ?? 0, rent + owe);
 				const back: MoveOut = { bond: 0 };
-				const got = vacate(state, kept, back, true);
+				const got = vacate(state, rent, back, true);
 				addMoodlet(state, 'evicted');
-				log(state, `付不起${place}${def.name}的房租，房东收回了房子${kept ? `，押金扣了 $${kept} 抵房租` : ''}${got ? `，家具折现 $${got}` : ''}${bondNote(back)}。`);
+				log(state, `${owe ? `欠租宽限期满还没交清（共欠 $${owe + rent}），` : `付不起${place}${def.name}的房租，`}房东收回了房子${kept ? `，押金扣了 $${kept} 抵房租` : ''}${got ? `，家具折现 $${got}` : ''}${bondNote(back)}。${lease ? `留了一条被收房记录，${RENTAL.markDays} 天内影响租房申请。` : ''}`);
 			}
 		}
 		if (state.home && !state.home.owned && state.flatshare.sublet) state.flatshare.subFrom = weekEnd; // 下一周的转租从这个结算日算起
@@ -1501,7 +1523,7 @@ export const weeklyIncome = (state: PlayerState) => (state.job ? careerPay(state
 export function oddsInput(state: PlayerState, home: HomeDef): OddsInput {
 	const day = dayOf(state.clock);
 	const v = viewedOk(state.rental, state.loc, home.id, day) ? state.rental.viewed! : null;
-	return { rent: rentOn(home.rentWeek, dayOf(state.clock)), income: weeklyIncome(state), cash: state.cash, refs: state.rental.refs, marks: state.rental.marks, applicants: v?.n ?? ODDS.crowdFree };
+	return { rent: rentOn(home.rentWeek, dayOf(state.clock)), income: weeklyIncome(state), cash: state.cash, refs: state.rental.refs, marks: activeMarks(state.rental, dayOf(state.clock)), applicants: v?.n ?? ODDS.crowdFree };
 }
 
 /** 看房：花时间，记下这次来了几组人；7 天内可以申请 */
@@ -2060,13 +2082,13 @@ export function relaxAtHome(prev: PlayerState, region: Region): ActionResult {
 export const getProperty = (id: string): PropertyDef | undefined => PROPERTIES.find((p) => p.id === id);
 export const ownedProperty = (state: PlayerState, id: string): OwnedProperty | undefined => state.properties.find((p) => p.id === id);
 
-/** 净资产 = 现金 + 车辆残值（按里程折旧）+ 住处家具折现 + 租房押金 + 各房产（按正常卖出到手价，已扣贷款）+ 金融资产（按今天价格卖出的到手价）− 欠银行的钱（信用卡、贷款、先买后付）− 欠税和没交的罚款（v117：以前不扣，欠着税身家和榜单照算） */
+/** 净资产 = 现金 + 车辆残值（按里程折旧）+ 住处家具折现 + 租房押金 − 欠的房租（U5）+ 各房产（按正常卖出到手价，已扣贷款）+ 金融资产（按今天价格卖出的到手价）− 欠银行的钱（信用卡、贷款、先买后付）− 欠税和没交的罚款（v117：以前不扣，欠着税身家和榜单照算） */
 export function netWorth(state: PlayerState): number {
 	const estate = state.properties.reduce((sum, p) => {
 		const def = getProperty(p.id);
 		return sum + (def ? propertyEquity(def, p.loan) : 0);
 	}, 0);
-	return state.cash + resaleValue(state.vehicle, state.car.km) + furnitureValue(state) + (state.home?.bond ?? 0) + paidAhead(state) + estate + holdingsValue(state) - bankDebt(state.bank) - (state.tax?.debt ?? 0) - (state.law?.owed ?? 0);
+	return state.cash + resaleValue(state.vehicle, state.car.km) + furnitureValue(state) + (state.home?.bond ?? 0) + paidAhead(state) - leaseOwed(state) + estate + holdingsValue(state) - bankDebt(state.bank) - (state.tax?.debt ?? 0) - (state.law?.owed ?? 0);
 }
 
 /** 每周结算里的房产部分。顺序：租金收入 → 维修 → 物业费与还款 → 断供处理 */
@@ -2145,6 +2167,15 @@ function settleBankWeek(state: PlayerState, before: { id: string; loan: number }
 			drawn += got;
 			return got;
 		},
+		// 第二十六轮 U4：违约满几周后从高息储蓄强制扣还；取出的钱直接还债，不进 settleBank 的现金（state.cash 在结算末尾被覆盖回去）
+		collect: {
+			left: () => savingsAvailable(state),
+			take: (n) => {
+				const got = takeSavings(state, n);
+				drawn += got;
+				return got;
+			},
+		},
 		day: dayOf(state.clock),
 		log: (text) => log(state, text),
 		before,
@@ -2172,7 +2203,9 @@ function removeProperty(state: PlayerState, id: string): number {
 export interface PropertyOffer {
 	property: PropertyDef;
 	owned?: OwnedProperty;
-	down: number; // 贷款买的首付
+	down: number; // 贷款买的首付（临时签证按更高的比例，不含 extra）
+	extra: number; // 另外要付的外国买家附加费 + FIRB 申请费（只有临时签证，第二十六轮 U7）；全款、贷款都要付
+	terms: BuyTerms; // 按签证身份的买房条件（core/estate.ts）
 	blockedCash?: string; // 全款买不了的原因
 	blockedLoan?: string; // 贷款买不了的原因
 }
@@ -2182,11 +2215,14 @@ export function propertiesAt(state: PlayerState, region: Region): PropertyOffer[
 	void region;
 	return PROPERTIES.filter((p) => p.loc === state.loc).map((property) => {
 		const owned = ownedProperty(state, property.id);
-		const down = downPayment(property);
+		// 签证身份（第二十六轮 U7）：过期不能买；临时签证只能买新房，另付附加费和申请费，首付比例更高
+		const terms = buyTerms(state, property);
+		const { down, extra } = terms;
+		const plus = extra ? `（含附加费和申请费 $${extra}）` : '';
 		return {
-			property, owned, down,
-			blockedCash: owned ? '已拥有' : state.cash < property.price ? `全款需要 $${property.price}` : undefined,
-			blockedLoan: owned ? '已拥有' : state.cash < down ? `首付需要 $${down}` : undefined,
+			property, owned, down, extra, terms,
+			blockedCash: owned ? '已拥有' : terms.blocked ?? (state.cash < property.price + extra ? `全款需要 $${property.price + extra}${plus}` : undefined),
+			blockedLoan: owned ? '已拥有' : terms.blocked ?? (state.cash < down + extra ? `首付需要 $${down + extra}${plus}` : undefined),
 		};
 	});
 }
@@ -2201,7 +2237,7 @@ export function buyProperty(prev: PlayerState, region: Region, id: string, withL
 	const def = offer.property;
 	const state = clone(prev);
 	const paid = withLoan ? offer.down : def.price;
-	state.cash -= paid;
+	state.cash -= paid + offer.extra; // 临时签证另付外国买家附加费和 FIRB 申请费（不进房价、不进贷款）
 	// 买房声望每套房只给一次：卖房不花时间也不扣声望，不记的话可以买了卖、卖了买反复刷。
 	// 记在存档顶层而不是 OwnedProperty 上，因为卖房会把那条记录整个删掉
 	const deeds = state.deeds ?? [];
@@ -2212,9 +2248,11 @@ export function buyProperty(prev: PlayerState, region: Region, id: string, withL
 		state.deeds = [...deeds, id];
 	}
 	if (advance(state, 120, region)) return collapsedResult(state);
-	const msg = withLoan
+	const t = offer.terms;
+	const foreign = offer.extra ? `持临时签证另付外国买家附加费 $${t.surcharge}、外国投资申请费 $${t.fee}。` : '';
+	const msg = (withLoan
 		? `付了 $${paid} 首付买下${def.name}，贷款 $${def.price - paid}，每周还款约 $${loanPayment(def, def.price - paid, loanRateMult(dayOf(prev.clock)))}。`
-		: `全款 $${paid} 买下了${def.name}。`;
+		: `全款 $${paid} 买下了${def.name}。`) + foreign;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
