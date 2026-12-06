@@ -5,7 +5,7 @@ import { cleanCooking, newCooking } from './cooking-save.ts';
 import { MIGRATIONS, migrateSave, SAVE_VERSION } from './save.ts';
 import { cleanBiz, emptyBiz } from './business-save.ts';
 import { cleanTally, newTally } from './tally.ts';
-import { cleanVisa, cleanVisaExp, newVisa } from './visa-save.ts';
+import { bindVisaCourse, cleanVisa, cleanVisaExp, newVisa } from './visa-save.ts';
 import { NEED_KEYS, SKILL_KEYS } from './types.ts';
 import type { HobbyState, Home, Job, OwnedProperty, Needs, Pet, PlayerState, Relation, Skills, Vehicle } from './types.ts';
 import { getPetKind, PET } from '../data/pets.ts';
@@ -242,6 +242,7 @@ export function createCharacter(opts: {
 		illness: null,
 		visa: newVisa(origin.id, Math.floor(START_CLOCK / 1440)),
 		visaExp: {},
+		visaCourseEnd: newVisa(origin.id, Math.floor(START_CLOCK / 1440)).course?.end ?? -1, // 新角色的签证课程一开始就绑定好（第二十六轮 U2）
 		rest: { wake: START_CLOCK - 60, debt: 0 }, // 第 1 天 07:00 醒来
 		journal: [{ t: START_CLOCK, text: `以「${origin.name}」的身份开始了新生活。` }],
 		biz: emptyBiz(),
@@ -415,6 +416,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		illness: cleanIllness(r.illness, num(r.clock, 0, CAPS.clock, START_CLOCK)),
 		visa,
 		visaExp: cleanVisaExp(r.visaExp, visa, knownCareers),
+		visaCourseEnd: -1, // 下面 bindVisaCourse 按 visa.course 重算（第二十六轮 U2）
 		...cleanEstate(r, knownLocs),
 		deeds: cleanDeeds(r.deeds, r.properties),
 		joyDay: cleanJoyDay(r.joyDay, num(r.clock, 0, CAPS.clock, START_CLOCK), r.moodlets),
@@ -618,6 +620,8 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 				places: Math.floor(num(own(y, 'places'), 0, places, 0)),
 			};
 	}
+	// 签证课程绑定学历课程（第二十六轮 U2）：旧存档按已过时间折算课次迁移一次；要在寄存和成长单之前，补记的学历才算得上
+	Object.assign(out, bindVisaCourse(r.visaCourseEnd, out, today));
 	// 被数据表筛掉的成就、打卡、物品、工作等 id 寄存起来，不丢（core/held.ts）
 	out.held = stash(r, out, (id) => knownCareers.has(id));
 	// 成长单（v122）：两份快照跟着上面的记号走；放在寄存之后，补记的快照才带得上寄存的证书和工作

@@ -345,7 +345,8 @@ test('第二十二轮 --visa：固定十部门留学生，输出逐种子路线�
 	const visa = JSON.parse(path.stdout).plans[0].visa;
 	assert.deepEqual(visa.finalKinds, { pr: 1 });
 	assert.deepEqual(visa.expiredDays, { mean: 0, max: 0 });
-	assert.ok(visa.routes.student && visa.routes.sponsored && visa.routes.ens);
+	// 第二十六轮 U2：机器人上满签证课程按时毕业走 485，不再靠过期后续读硕士（以前计时器到期发本科，这条路线里有 student）
+	assert.ok(visa.routes.graduate && visa.routes.sponsored && visa.routes.ens);
 	assert.equal(visa.routes.regional, undefined, '拿到 482 后不应再跳到更慢、更贵的 491');
 });
 

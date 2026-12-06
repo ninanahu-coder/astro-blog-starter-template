@@ -16,7 +16,7 @@ import type { PlayerState } from '../../src/game/core/types.ts';
 const LOCS = new Set(WA.locations.map((l) => l.id));
 const at = (hour: number, day = 0) => day * 1440 + hour * 60;
 const rested = { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 };
-const make = (over: Partial<PlayerState> = {}, origin = 'student'): PlayerState => ({
+const make = (over: Partial<PlayerState> = {}, origin = 'student'): PlayerState => withoutVisaCourse({
 	...createCharacter({ id: 'edu-player', name: '学', avatar: '🧑', origin, region: 'wa', spawn: 'perth', seed: 9 }),
 	loc: 'perth',
 	cash: 5000,
@@ -24,6 +24,13 @@ const make = (over: Partial<PlayerState> = {}, origin = 'student'): PlayerState 
 	certs: [], // v119 起留学生开局带英语学历；这里的用例从没有任何学历开始
 	...over,
 });
+/**
+ * 这里测学历课程自己的「学期内」判断：把留学生开局的签证课程拿掉（第二十六轮 U2 起签证课程没上完的整段都算学期内，
+ * 那部分规则在 r26-edu.test.ts）
+ */
+function withoutVisaCourse(s: PlayerState): PlayerState {
+	return s.visa.course ? { ...s, visa: { ...s.visa, course: null }, visaCourseEnd: -1 } : s;
+}
 const hourly = (minutes: number, pay: number) => pay / (minutes / 60);
 /** 正在读英语班（第 day 天上过一次课） */
 const enrolled = (day: number) => ({ 'english-class': { n: 1, day } });
@@ -43,7 +50,8 @@ test('学历课程数据自洽：id、学历唯一，前置条件和职业门槛
 	}
 	for (const c of CAREERS) for (const lv of c.levels) for (const id of lv.req?.certs ?? []) assert.ok(known.has(id), `${c.id}/${lv.title} 的门槛 ${id} 不存在`);
 	// 每个学历都有用：要么是职业门槛，要么是别的课程的前置
-	for (const id of AWARDS) assert.ok(CAREERS.some((c) => c.levels.some((lv) => lv.req?.certs?.includes(id))) || PROGRAMS.some((p) => p.needs?.includes(id)), `${id} 没有用处`);
+	// master（第二十六轮 U2，续读学生签的硕士课程）的用处是移民打分的学历分（immigration.ts degreeOf），不当职业门槛
+	for (const id of AWARDS) assert.ok(id === 'master' || CAREERS.some((c) => c.levels.some((lv) => lv.req?.certs?.includes(id))) || PROGRAMS.some((p) => p.needs?.includes(id)), `${id} 没有用处`);
 });
 
 test('第 33 批新职业：入行要证书或学历，每级时薪不低于 $20、逐级上涨', () => {

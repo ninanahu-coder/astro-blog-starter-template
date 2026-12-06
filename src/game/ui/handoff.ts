@@ -11,6 +11,7 @@ import type { GameLocation, PlayerState, Region, SkillKey, Where } from '../core
 import { CERTS } from '../data/certs.ts';
 import { COURSES } from '../data/courses.ts';
 import { PROGRAMS } from '../data/education.ts';
+import { programFee } from '../core/visa.ts';
 
 export interface HandoffGo {
 	/** 按钮上的字 */
@@ -118,7 +119,7 @@ export function handoffFor(reason: string | undefined, state: PlayerState, regio
 		if (!def) return null;
 		const { place, go } = goWhere(state, region, def.where, 'study', cert ? '去考证' : '去报名');
 		if (!place) return null;
-		const cost = cert ? `${money(cert.price)}，一次考完` : `${prog!.sessions} 次 × ${money(prog!.fee)}`;
+		const cost = cert ? `${money(cert.price)}，一次考完` : `${prog!.sessions} 次 × ${money(programFee(state, prog!))}`;
 		return { note: `${place.id === state.loc ? '这里就能' : `最近在${place.name}能`}${cert ? '考' : '上'}（${cost}）`, go };
 	}
 	return null;

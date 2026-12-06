@@ -7,7 +7,7 @@
 export type VisaKind = 'none' | 'student' | 'graduate' | 'graduate2' | 'sponsored' | 'regional' | 'pr' | 'expired';
 
 /** 申请的路线。几条 PR 路线结果相同，条件不同 */
-export type VisaRoute = 'student' | 'graduate' | 'graduate2' | 'sponsored' | 'ens' | 'skilled' | 'state' | 'regional' | 'regionalPr';
+export type VisaRoute = 'student' | 'studentExt' | 'graduate' | 'graduate2' | 'sponsored' | 'ens' | 'skilled' | 'state' | 'regional' | 'regionalPr';
 
 export interface VisaKindDef {
 	id: VisaKind;
@@ -29,7 +29,7 @@ export const VISA_KINDS: VisaKindDef[] = [
 	{ id: 'sponsored', sub: '482', name: '雇主担保工作签证（Skills in Demand）', icon: '🧑‍💼', desc: '跟着担保雇主做本行；做满两年可以转雇主担保永居。', years: 4 },
 	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', icon: '🌾', desc: '西澳或南澳州政府提名，在偏远地区住满三年、其中一半的日子做清单职业的工作，可以转永居。', years: 5 },
 	{ id: 'pr', sub: 'PR', name: '永久居民', icon: '🏡', desc: '不再有签证到期和打工限制。', years: 0 },
-	{ id: 'expired', sub: '', name: '签证已过期', icon: '⛔', desc: '不能工作。游戏里可以重新申请学生签证接着留下（现实中逾期滞留会被遣返，并可能被禁止入境）。', years: 0 },
+	{ id: 'expired', sub: '', name: '签证已过期', icon: '⛔', desc: '不能工作。课没上完可以申请延期接着读；游戏里也可以重新申请学生签证接着留下（现实中逾期滞留会被遣返，并可能被禁止入境）。', years: 0 },
 ];
 
 export interface VisaRouteDef {
@@ -47,6 +47,8 @@ export interface VisaRouteDef {
 
 export const VISA_ROUTES: VisaRouteDef[] = [
 	{ id: 'student', sub: '500', name: '续读：再申请学生签证', to: 'student', from: ['student', 'graduate', 'graduate2', 'expired'], fee: 1200, desc: '报一个两年的硕士课程（本科毕业后才能报），签证跟着新课程走。费用含首期学费押金。' },
+	// 第二十六轮 U2：签证课程要上满课次才毕业，到期前没上完可以再申请一份学生签证接着读（现实：向学校要新的 CoE、重新递 500，见 visa.md §2）
+	{ id: 'studentExt', sub: '500', name: '延期：再申请学生签证读完课程', to: 'student', from: ['student', 'expired'], fee: 600, desc: '课还没上完、签证快到期（或已过期）时申请，按剩下的课次延长课程和签证；已上的课次保留。' },
 	{ id: 'graduate', sub: '485', name: '毕业生工作签证', to: 'graduate', from: ['student'], fee: 650, desc: '毕业后申请，不限工时。' },
 	{ id: 'graduate2', sub: '485', name: '第二次毕业生签证', to: 'graduate2', from: ['graduate'], fee: 650, desc: '在偏远地区读书生活过才有；在珀斯、阿德莱德多 1 年，其他偏远地区多 2 年。' },
 	{ id: 'sponsored', sub: '482', name: '雇主担保工作签证', to: 'sponsored', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 750, desc: '现在的雇主为你担保。持 482 换到新的清单职业时，可以由新雇主重新担保。' },
@@ -71,6 +73,13 @@ export const VISA_RULES = {
 	masterCourseDays: 120,
 	/** 课程结束后学生签证还剩多少游戏日（待平衡；现实一般比课程结束晚几个月） */
 	courseTailDays: 15,
+	/**
+	 * 第二十六轮 U2 延期续签（studentExt）。待平衡（交 Codex）：
+	 * windowDays：签证到期前多少天内才能申请延期（现实建议到期前至少 8 周递，游戏取 30 天，和界面「快到期」变黄同一档）；
+	 * daysPerSession：按剩下的课次每次给几天（每天最多上一次课，给 2 天留出上班、生病的余地）。
+	 * 旧存档迁移（visa-save.ts bindVisaCourse）补时间也用 daysPerSession。
+	 */
+	extend: { windowDays: 30, daysPerSession: 2 },
 	/** 到期前几天提醒一次（待平衡） */
 	warnDays: 7,
 	/** 485：现实年龄上限 35 岁（不含研究型硕士、博士）；雅思 6.5 为第三方转述、未读到官方原文 */
@@ -164,3 +173,10 @@ export { VISA_GIGS } from './education.ts';
 /** 页面上显示的出处和免责声明 */
 export const VISA_SOURCE = { name: 'Home Affairs', url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing' };
 export const VISA_DISCLAIMER = '以官方为准、游戏简化，不是移民建议。';
+
+/**
+ * 第二十六轮 U9（按 A：只加提示，不开路线）：签证经验只在正式工作（清单职业、到够级别）上班时记，副业和开店都不算；游戏里也没有自雇或商业移民路线。
+ * 现实：商业创新与投资签证（188）的商业创新、投资者、重大投资者、创业者四类，2024-07-31 起不再接受新申请
+ * （legislation.gov.au F2024L00900 解释性说明，2026-12-06 查证；Home Affairs「BIIP closure and refunds」页对抓取返回 403，只读到搜索摘要）。
+ */
+export const SELF_EMPLOY_NOTE = '自雇（副业、开店）不计签证工作经验，游戏里也没有自雇移民路线（现实中商业创新签证 188 已于 2024 年 7 月 31 日停止接受新申请）。要攒移民经验，得保留一份清单职业的正式工作。';

@@ -4,7 +4,7 @@
 import { CATEGORY2_POSTCODES, OCCUPATIONS, POINTS, VISA_GIGS, VISA_KINDS, VISA_ROUTES, VISA_RULES, type OccupationDef, type VisaKind, type VisaRoute, type VisaRouteDef } from '../data/visas.ts';
 import { applyEffect, clone, collapsedResult, fail, getCareer, getLocation, log, roll } from './engine.ts';
 import { dayOf } from './time.ts';
-import { canWork, daysLeft, isTemporary, VISA_EXPIRED_MSG, visaKindNow } from './visa.ts';
+import { canWork, daysLeft, isTemporary, VISA_EXPIRED_MSG, visaCourse, visaKindNow } from './visa.ts';
 // 签证状态的判断在 core/visa.ts（engine 也要用），这里转出，保持原来的导入路径
 export { canWork, daysLeft, isTemporary, visaKindNow };
 import type { ActionResult, PlayerState, Region } from './types.ts';
@@ -14,9 +14,9 @@ export const getVisaKind = (id: VisaKind) => VISA_KINDS.find((k) => k.id === id)
 export const getRoute = (id: string) => VISA_ROUTES.find((r) => r.id === id);
 
 /** 临时签证（会到期） */
-/** 打分和资格用的学历：签证课程毕业的，和 main 学历课程考到的（certs 里的 'bachelor'），取较高的 */
+/** 打分和资格用的学历：签证课程毕业的，和学历课程考到的（certs 里的 'bachelor' / 'master'），取较高的 */
 export function degreeOf(s: PlayerState): 'none' | 'bachelor' | 'master' {
-	if (s.visa.degree === 'master') return 'master';
+	if (s.visa.degree === 'master' || s.certs.includes('master')) return 'master';
 	return s.visa.degree === 'bachelor' || s.certs.includes('bachelor') ? 'bachelor' : 'none';
 }
 
@@ -80,6 +80,16 @@ export interface RouteOffer {
 	points?: number;
 }
 
+/** 签证课程还差几次课（第二十六轮 U2）；没有签证课程为 0 */
+const courseLeft = (s: PlayerState) => visaCourse(s)?.left ?? 0;
+/** 「还差 N 次课」这句话，带上去哪上 */
+function courseLeftText(s: PlayerState): string {
+	const c = visaCourse(s);
+	return c ? `${c.program.name}还差 ${c.left} 次课（${c.done}/${c.program.sessions}）` : '';
+}
+/** 延期续签（studentExt）的时间窗：签证到期前 windowDays 天内，或已经过期 */
+const inExtendWindow = (s: PlayerState) => visaKindNow(s) === 'expired' || (daysLeft(s) ?? Infinity) <= R.extend.windowDays;
+
 /** 一条路线不满足的原因（第一条）；满足返回 undefined。不查钱和事件 */
 export function routeUnmet(s: PlayerState, region: Region, id: VisaRoute): string | undefined {
 	const v = s.visa;
@@ -92,9 +102,11 @@ export function routeUnmet(s: PlayerState, region: Region, id: VisaRoute): strin
 	const exp = (y: number, days = v.exp) => (days < y * R.daysPerYear ? `清单职业经验要 ${y} 年（现在 ${years(days)} 年）` : undefined);
 	switch (id) {
 		case 'student':
-			return v.course && v.course.end > today ? '现在的课程还没读完' : degreeOf(s) === 'none' ? '本科毕业后才能报硕士' : undefined;
+			return courseLeft(s) > 0 ? `现在的课程还没读完：${courseLeftText(s)}` : degreeOf(s) === 'none' ? '本科毕业后才能报硕士' : undefined;
+		case 'studentExt':
+			return courseLeft(s) === 0 ? '没有没上完的签证课程' : !inExtendWindow(s) ? `签证到期前 ${R.extend.windowDays} 天内才能申请延期（还有 ${daysLeft(s)} 天）` : undefined;
 		case 'graduate':
-			return v.course ? `${v.course.end - today} 天后毕业才能申请` : degreeOf(s) === 'none' ? '要先毕业' : age > R.graduate.maxAge ? `年龄要在 ${R.graduate.maxAge} 岁以下` : v.had.includes('graduate') ? '毕业生签证只能拿一次' : ielts(R.graduate.minIelts);
+			return courseLeft(s) > 0 ? `上满课次毕业才能申请：${courseLeftText(s)}` : degreeOf(s) === 'none' ? '要先毕业' : age > R.graduate.maxAge ? `年龄要在 ${R.graduate.maxAge} 岁以下` : v.had.includes('graduate') ? '毕业生签证只能拿一次' : ielts(R.graduate.minIelts);
 		case 'graduate2':
 			return v.had.includes('graduate2') ? '第二次毕业生签证只能拿一次' : age > R.graduate.maxAge ? `年龄要在 ${R.graduate.maxAge} 岁以下` : undefined;
 		case 'sponsored': {
@@ -174,12 +186,17 @@ export function routeChecklist(s: PlayerState, _region: Region, id: VisaRoute): 
 	switch (id) {
 		case 'student':
 			return [
-				{ label: '现在的课程读完', ok: !(v.course && v.course.end > today), now: v.course && v.course.end > today ? `还差 ${v.course.end - today} 天` : undefined, hint: '等课程读完' },
+				{ label: '现在的课程读完', ok: courseLeft(s) === 0, now: courseLeft(s) > 0 ? courseLeftText(s) : undefined, hint: '去城市上课，每天最多一次' },
 				{ label: '本科毕业', ok: degreeOf(s) !== 'none', hint: '先读完本科' },
+			];
+		case 'studentExt':
+			return [
+				{ label: '有没上完的签证课程', ok: courseLeft(s) > 0, now: courseLeft(s) > 0 ? courseLeftText(s) : undefined },
+				{ label: `签证到期前 ${R.extend.windowDays} 天内（或已过期）`, ok: inExtendWindow(s), now: inExtendWindow(s) ? undefined : `还有 ${daysLeft(s)} 天`, hint: '快到期时再申请' },
 			];
 		case 'graduate':
 			return [
-				{ label: '已经毕业', ok: !v.course && degreeOf(s) !== 'none', now: v.course ? `还差 ${Math.max(0, v.course.end - today)} 天` : undefined, hint: '等毕业' },
+				{ label: '已经毕业', ok: courseLeft(s) === 0 && degreeOf(s) !== 'none', now: courseLeft(s) > 0 ? courseLeftText(s) : undefined, hint: courseLeft(s) > 0 ? '去城市上课，上满课次才毕业' : '先读完本科' },
 				ageItem(R.graduate.maxAge, true),
 				{ label: '没拿过毕业生签证', ok: !v.had.includes('graduate') },
 				ieltsItem(R.graduate.minIelts),
@@ -240,11 +257,17 @@ export function visaGrantPreview(s: PlayerState, region: Region, id: string): { 
 	return { to: route.to, until: grantedUntil(s, region, route.id, dayOf(s.clock)) };
 }
 
+/** 延期续签后课程的新结课日：从今天（或原结课日，取晚的）起，按剩下的课次每次 daysPerSession 天 */
+function extendedEnd(s: PlayerState, today: number): number {
+	return Math.max(today, s.visa.course?.end ?? today) + Math.max(1, courseLeft(s)) * R.extend.daysPerSession;
+}
+
 /** 批下来的新签证有效期（游戏日）。学生签跟课程走 */
 function grantedUntil(s: PlayerState, region: Region, id: VisaRoute, today: number): number {
 	const d = R.daysPerYear;
 	switch (id) {
 		case 'student': return today + R.masterCourseDays + R.courseTailDays;
+		case 'studentExt': return extendedEnd(s, today) + R.courseTailDays;
 		case 'graduate2': return Math.max(today, s.visa.until) + (regionalCategory(s, region) === 2 ? R.graduate2.cat2Years : R.graduate2.cat3Years) * d;
 		default: {
 			const years = getVisaKind(getRoute(id)!.to).years;
@@ -270,7 +293,10 @@ export function applyVisa(prev: PlayerState, region: Region, id: string): Action
 	v.expAt = v.exp;
 	v.warned = false;
 	if (!v.had.includes(route.to)) v.had.push(route.to);
-	v.course = route.id === 'student' ? { end: today + R.masterCourseDays, award: 'master' } : null;
+	// 第二十六轮 U2：续读硕士开一门新的签证课程（绑定 PROGRAMS 的 master）；延期续签保留原课程和已上的课次，只推后结课日
+	v.course = route.id === 'student' ? { end: today + R.masterCourseDays, award: 'master' }
+		: route.id === 'studentExt' && prev.visa.course ? { end: extendedEnd(prev, today), award: prev.visa.course.award } : null;
+	s.visaCourseEnd = v.course ? v.course.end : -1;
 	v.sponsor = route.id === 'sponsored' && s.job ? { career: s.job.career, days: 0 } : null;
 	const kind = getVisaKind(route.to);
 	const msg = route.to === 'pr'
@@ -320,7 +346,7 @@ export function visaWorkBlocked(s: PlayerState, a: { t: string; op?: string; id?
 
 /**
  * 动作结算后的签证收尾（原地修改 after，after 是 applyAction 新建的存档）：
- * 上了一天清单职业的班就记一天经验（担保签证另记担保天数）；课程到期毕业；快到期提醒一次；过期改状态。
+ * 上了一天清单职业的班就记一天经验（担保签证另记担保天数）；签证课程上满课次毕业；快到期提醒一次；过期改状态。
  * 返回要追加到提示里的话（没有为空串）。
  * worked 为 false 表示这次动作途中晕倒、班没上完：不记经验和担保天数（workShift 在晕倒前就写了 workDay，光看 workDay 分不出来）；
  * 毕业、到期提醒、过期照常结算（晕倒住院会跨时间，可能正好跨过毕业日或到期日）。
@@ -339,12 +365,15 @@ export function settleVisa(before: PlayerState, after: PlayerState, worked = tru
 		if (v.kind === 'sponsored' && v.sponsor && v.sponsor.career === after.job.career) v.sponsor.days += 1;
 	}
 	const today = dayOf(after.clock);
-	if (v.course && today >= v.course.end) {
-		v.degree = v.course.award;
-		// main 的学历课程（PROGRAMS）和职业要求看 certs 里的 'bachelor'：签证课程毕业也记进去，两边不用重读（合并 main 后复核）
-		if (v.course.award === 'bachelor' && !after.certs.includes('bachelor')) after.certs = [...after.certs, 'bachelor'];
-		const name = v.course.award === 'master' ? '硕士' : '本科';
+	// 第二十六轮 U2：签证课程上满课次才毕业（以前到结课日自动发学历，不上课也拿本科）。学历课程在 studyProgram 里记进 certs，这里补签证这边
+	const vc = visaCourse(after);
+	if (v.course && vc && vc.left === 0) {
+		const award = v.course.award;
+		if (award === 'master' || v.degree !== 'master') v.degree = award;
+		if (!after.certs.includes(award)) after.certs = [...after.certs, award];
+		const name = award === 'master' ? '硕士' : '本科';
 		v.course = null;
+		after.visaCourseEnd = -1;
 		notes.push(`🎓 ${name}毕业了！`);
 		log(after, `${name}毕业了，可以申请下一步签证。`);
 	}
@@ -358,7 +387,10 @@ export function settleVisa(before: PlayerState, after: PlayerState, worked = tru
 		} else if (left <= R.warnDays && !v.warned) {
 			v.warned = true;
 			notes.push(`⏳ 签证还有 ${left} 天到期`);
-			log(after, `${getVisaKind(v.kind).name}还有 ${left} 天到期，记得申请下一步。`);
+			// 课没上完时说清楚能申请延期（第二十六轮 U2）
+			log(after, (vc?.left ?? 0) > 0 && v.kind === 'student'
+				? `${getVisaKind(v.kind).name}还有 ${left} 天到期，${vc!.program.name}还差 ${vc!.left} 次课：可以在「我」页申请延期接着读。`
+				: `${getVisaKind(v.kind).name}还有 ${left} 天到期，记得申请下一步。`);
 		}
 	}
 	return notes.join('；');

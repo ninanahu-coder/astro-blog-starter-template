@@ -1,8 +1,8 @@
 // 留学生签证工时：纯函数，只读数据和 PlayerState（logWork 原地修改调用方已经复制的存档）。
 // 规则和现实出处见 data/education.ts 的 VISA 注释和 docs/earth-game/education-career.md 第 3 节。
-import { PROGRAMS, VISA } from '../data/education.ts';
+import { PROGRAMS, VISA, VISA_COURSE } from '../data/education.ts';
 import { dayOf } from './time.ts';
-import type { PlayerState } from './types.ts';
+import type { PlayerState, ProgramDef } from './types.ts';
 
 // ---------- 签证状态（签证路线，第 43 批，合并 main 时从 core/immigration.ts 挪过来：engine 的上班、零工判断也要用） ----------
 type VisaKindLike = NonNullable<PlayerState['visa']>['kind'];
@@ -38,11 +38,40 @@ export function inSession(state: PlayerState): boolean {
 	});
 }
 
+// ---------- 签证课程（第二十六轮 U2）：学生签证在读的本科、硕士绑定 PROGRAMS 里 award 相同的那门学历课程 ----------
+export interface VisaCourseProgress {
+	program: ProgramDef;
+	/** 已上几次（不超过 sessions） */
+	done: number;
+	/** 还差几次；已经拿到这个学历（certs 里有）算 0 */
+	left: number;
+}
+
+/** 签证课程绑定的学历课程和进度；没有签证课程（或数据表里找不到对应课程）返回 null */
+export function visaCourse(s: PlayerState): VisaCourseProgress | null {
+	const c = s.visa?.course;
+	if (!c) return null;
+	const program = PROGRAMS.find((p) => p.award === c.award);
+	if (!program) return null;
+	const done = Math.min(program.sessions, Math.max(0, s.study?.[program.id]?.n ?? 0));
+	return { program, done, left: s.certs?.includes(c.award) ? 0 : program.sessions - done };
+}
+
+/** 签证课程还没上完（还差课次） */
+export const visaCourseOpen = (s: PlayerState) => (visaCourse(s)?.left ?? 0) > 0;
+
+/** 这门学历课程是不是签证课程（报名不另查前置学历、按 VISA_COURSE.fee 收学费） */
+export const isVisaCourse = (s: PlayerState, p: ProgramDef) => s.visa?.course?.award === p.award;
+
+/** 上一次这门学历课程要交的学费：签证课程的学费申请签证时交过 */
+export const programFee = (s: PlayerState, p: ProgramDef) => (isVisaCourse(s, p) ? VISA_COURSE.fee : p.fee);
+
 /**
  * 现在受不受签证工时限制：持学生签证、并且在读学历课程。
  * 合并签证路线（第 43 批，docs/earth-game/visa.md §3.7）后：拿到 485、482、永居之后不再限；老存档没有 visa 字段时按出身判断。
+ * 第二十六轮 U2：签证课程没上完的整段时间都算学期内（以前签证课程是计时器，不上课也不限工时）。
  */
-export const visaCapped = (state: PlayerState) => (state.visa ? visaKindNow(state) === 'student' : state.origin === VISA.origin) && inSession(state);
+export const visaCapped = (state: PlayerState) => (state.visa ? visaKindNow(state) === 'student' : state.origin === VISA.origin) && (inSession(state) || visaCourseOpen(state));
 
 /** 这两周已经算进签证工时的分钟数 */
 export const workedMinutes = (state: PlayerState) => (state.workLog.f === fortnightOf(state.clock) ? state.workLog.min : 0);

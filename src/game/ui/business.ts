@@ -9,6 +9,8 @@ import {
 	shopSummary, stateOf,
 } from '../core/business.ts';
 import { dayOf } from '../core/time.ts';
+import { visaKindNow } from '../core/visa.ts';
+import { SELF_EMPLOY_NOTE } from '../data/visas.ts';
 import { GST, SHOP_RULES } from '../data/business.ts';
 import type { PlayerState, Region } from '../core/types.ts';
 import type { ShopSiteDef, ShopTypeDef } from '../data/business.ts';
@@ -120,6 +122,16 @@ function licenseChecklist(s: PlayerState, ids: string[], esc: Esc): string {
 	return ids.map((id) => `${licenseValid(s, id) ? '✅' : '⬜'}${esc(getLicenseDef(id)?.name.split(' ')[0] ?? id)}`).join(' ');
 }
 
+/**
+ * 第二十六轮 U9：持临时签证（或签证过期）的人做副业、开店前要知道：自雇不计签证工作经验，也没有自雇移民路线。
+ * 本地人、永居不显示。返回 HTML（已过 esc），不显示时为空串
+ */
+export function selfEmployHtml(s: PlayerState, esc: Esc): string {
+	const k = visaKindNow(s);
+	if (k === 'none' || k === 'pr') return '';
+	return `<p class="muted warn-text" style="margin-top:6px">🛂 ${esc(SELF_EMPLOY_NOTE)}</p>`;
+}
+
 export function bizCard(s: PlayerState, region: Region, esc: Esc): string {
 	const gigs = gigsAt(s, region);
 	const sum = shopSummary(s);
@@ -190,7 +202,7 @@ export function bizCard(s: PlayerState, region: Region, esc: Esc): string {
 				const ids = shopLicenses(type, site);
 				const fix = blocked?.startsWith('要先办') ? licenseFix(s, ids, esc) : '';
 				return `<div class="row" style="margin-top:6px"><span class="ico">${type.icon}</span><span class="body">${esc(type.name)} · 开店 ${money(cost)}<small>${esc(type.desc)} 证照：${licenseChecklist(s, ids, esc)}</small><small>${esc(budgetNote(type, site, s.cash))}</small>${blocked && !fix ? `<small class="warn-text" style="display:block;margin-top:2px">${esc(blocked)}</small>` : ''}</span>
-				${fix || `<button data-biz="open" data-biz-shop="${esc(type.id)}" data-biz-site="${esc(site.id)}" data-biz-confirm="${esc(openConfirm(type, site))}" data-cash-cost="${cost}" data-cash-label="开店" ${blocked ? 'disabled' : ''}>开店</button>`}</div>`;
+				${fix || `<button data-biz="open" data-biz-shop="${esc(type.id)}" data-biz-site="${esc(site.id)}" data-biz-confirm="${esc(openConfirm(type, site) + (selfEmployHtml(s, esc) ? `\n\n${SELF_EMPLOY_NOTE}` : ''))}" data-cash-cost="${cost}" data-cash-label="开店" ${blocked ? 'disabled' : ''}>开店</button>`}</div>`;
 			}).join('')}`).join('')}</details>`;
 	}
 
@@ -207,5 +219,5 @@ export function bizCard(s: PlayerState, region: Region, esc: Esc): string {
 	const book = s.biz.book;
 	const gstLine = s.biz.gst ? '已登记 GST，营业额里的 1/11 要交给税局。' : `到 ${money(GST.threshold)} 要登记 GST（还差 ${money(Math.max(0, GST.threshold - book.gross))}）。`;
 	const bookHtml = `<p class="muted" style="margin-top:8px">今年生意营业额 ${money(book.gross)}，净 ${money(book.net)}。${gstLine}</p>`;
-	return `<div class="card"><h3>${lu('briefcase-business')}副业与生意</h3>${nextHtml}${gigHtml}${shopHtml}${licHtml}${bookHtml}</div>`;
+	return `<div class="card"><h3>${lu('briefcase-business')}副业与生意</h3>${selfEmployHtml(s, esc)}${nextHtml}${gigHtml}${shopHtml}${licHtml}${bookHtml}</div>`;
 }

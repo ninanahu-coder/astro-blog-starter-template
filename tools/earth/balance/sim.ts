@@ -63,6 +63,7 @@ import { clubSessionBlocked, formOf, getClub, racesSoon } from '../../../src/gam
 import { lbEntry, type LbEntry, type LbStatKey } from '../../../src/game/core/leaderboard.ts';
 import { LB_ANOMALY } from '../../../src/game/data/leaderboard.ts';
 import { canWork, ieltsAt, visaKindNow, visaOptions } from '../../../src/game/core/immigration.ts';
+import { programFee, visaCourse } from '../../../src/game/core/visa.ts';
 import { VISA_ROUTES, VISA_RULES } from '../../../src/game/data/visas.ts';
 import { birdingAt, gardenStatus, songsKnown, timesToday } from '../../../src/game/core/hobbies.ts';
 import { BIRDS, CRAFTS, INSTRUMENT, PHOTO_WORK, PLANTS, SONGS } from '../../../src/game/data/hobbies.ts';
@@ -642,6 +643,8 @@ const EDU_PLANS: Plan[] = [
 	eduClone('it-support', 'free-cert4', { pair: 'it-support', variant: 'free', item: 'program:cert4-it', freeAwards: ['cert4-it'] }),
 	eduClone('carer', 'free-cert3', { pair: 'carer', variant: 'free', item: 'program:cert3-support', freeAwards: ['cert3-support'] }),
 	eduClone('it-support', 'free-bachelor', { pair: 'it-support', variant: 'free', item: 'program:bachelor', freeAwards: ['bachelor'] }),
+	// 第二十六轮 U2：硕士是续读学生签证绑定的学历课程，只加移民打分；免费注入量它对签证路线的影响
+	eduClone('it-support', 'free-master', { pair: 'it-support', variant: 'free', item: 'program:master', freeAwards: ['master'] }),
 	// 七门技能课：禁用该课，保留活动与其他课，量机器人真实会不会用、用了是否有净收益。
 	eduClone('trucker', 'without-driving', { pair: 'trucker', variant: 'without', item: 'course:driving-school', blockCourseAfterHire: 'driving-school' }),
 	eduClone('lifeguard', 'without-surf', { pair: 'lifeguard', variant: 'without', item: 'course:surf-school', blockCourse: 'surf-school' }),
@@ -891,7 +894,7 @@ function recordEducationAction(b: Bot, before: PlayerState, after: PlayerState, 
 		if (x) { key = `course:${x.id}`; spend = coursePrice(before, x); minutes = x.minutes; }
 	} else if (a.t === 'study') {
 		const x = PROGRAMS.find((p) => p.id === a.id);
-		if (x) { key = `program:${x.id}`; spend = x.fee; minutes = x.minutes; }
+		if (x) { key = `program:${x.id}`; spend = programFee(before, x); minutes = x.minutes; }
 	} else if (a.t === 'activity' && a.id === b.plan.education?.replaceCourseWithActivity?.activity) {
 		const x = ACTIVITIES.find((v) => v.id === a.id);
 		if (x) { key = `activity:${x.id}`; spend = -(x.fx.cash ?? 0); minutes = x.minutes; }
@@ -926,7 +929,7 @@ function tryAct(b: Bot, a: GameAction, run?: (state: PlayerState) => ActionResul
 	recordEducationAction(b, before, b.s, a);
 	if (a.t === 'study' && a.id === b.plan.education?.refundProgram) {
 		const p = PROGRAMS.find((x) => x.id === a.id);
-		if (p) b.s = { ...b.s, cash: b.s.cash + p.fee };
+		if (p) b.s = { ...b.s, cash: b.s.cash + programFee(before, p) }; // 签证课程本来就不收学费（第二十六轮 U2）
 	}
 	// 签证毕业结算仍保留 visa.degree，只有职业证书里的“免费本科”被拿掉，逼机器人自己读 bachelor。
 	if (b.plan.education?.suppressVisaBachelor && before.visa.course?.award === 'bachelor' && !b.s.visa.course && !before.certs.includes('bachelor') && b.s.certs.includes('bachelor')) {
@@ -1383,9 +1386,9 @@ function shopForDish(b: Bot): boolean {
  * 毕业生签证只差雅思时在城市里考雅思，钱留够申请费 + $300。
  */
 // v111 起没有职业在 189 清单上，'skilled' 目前空转；留着是为了以后加了在列职业时机器人会自动走 189
-const VISA_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'graduate2', 'graduate', 'student'];
+const VISA_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'graduate2', 'graduate', 'studentExt', 'student'];
 /** --visa 使用最快拿 PR 的顺序：直接 PR 优先；同样满足 1 年经验时，482→186 比 491→191 少 60 个担保工作日且少 $350。 */
-const VISA_FOCUS_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'sponsored', 'regional', 'graduate2', 'graduate', 'student'];
+const VISA_FOCUS_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'sponsored', 'regional', 'graduate2', 'graduate', 'studentExt', 'student'];
 function stepVisa(b: Bot): boolean {
 	const s = b.s;
 	const now = visaKindNow(s);
@@ -1399,6 +1402,12 @@ function stepVisa(b: Bot): boolean {
 		if (id === 'graduate2' && (s.visa.until - dayOf(s.clock)) > 20) continue; // 第一次 485 快到期才续
 		const o = opts.find((x) => x.route.id === id && !x.blocked);
 		if (o && tryAct(b, { t: 'visa', op: 'apply', route: id })) return true;
+	}
+	// 第二十六轮 U2：签证课程要上满课次才毕业。人在开课的城市、课没上完、精力够就上一次（学费申请签证时交过）
+	const vc = visaCourse(s);
+	if (vc && vc.left > 0 && s.needs.energy > 40) {
+		const offer = programsAt(s, regionOf(b)).find((o) => o.program.id === vc.program.id);
+		if (offer && !offer.blocked && tryAct(b, { t: 'study', id: vc.program.id })) return true;
 	}
 	const grad = opts.find((x) => x.route.id === 'graduate');
 	const wantIelts = s.visa.ielts < VISA_RULES.graduate.minIelts && (grad?.blocked?.includes('雅思') || (s.visa.course && s.visa.course.end - dayOf(s.clock) < 30));

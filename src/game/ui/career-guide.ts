@@ -6,6 +6,7 @@ import { CAREERS } from '../data/careers.ts';
 import { CERTS } from '../data/certs.ts';
 import { COURSES } from '../data/courses.ts';
 import { PROGRAMS } from '../data/education.ts';
+import { programFee } from '../core/visa.ts';
 
 export interface CareerGuideRow {
 	id: string;
@@ -38,7 +39,7 @@ function programSteps(state: PlayerState, region: Region, award: string, seen = 
 	if (!p) return [];
 	return [
 		...(p.needs ?? []).flatMap((need) => programSteps(state, region, need, seen)),
-		`${p.name}：${p.sessions} 次 × $${p.fee}，每次 ${hours(p.minutes)}；去${trainingPlace(state, region, p.where)}`,
+		`${p.name}：${p.sessions} 次 × $${programFee(state, p)}，每次 ${hours(p.minutes)}；去${trainingPlace(state, region, p.where)}`,
 	];
 }
 

@@ -42,6 +42,9 @@ Home Affairs 网站对自动抓取一律返回 403（education-career 分支也�
 | 482 Skills in Demand（核心技能类） | 雇主担保；至少 1 年相关工作经验；2024-12-07 起取代 TSS；工资门槛 2026-07-01 起 AUD 79,423 | [Home Affairs：Core Skills stream](https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-visa-subclass-482/core-skills-stream)、[Salary requirements](https://immi.homeaffairs.gov.au/visas/employing-and-sponsoring-someone/sponsoring-workers/nominating-a-position/salary-requirements) | 官方搜索摘要；经验年限页较旧；**英语分数未核实** |
 | 186 过渡类（TRT） | 持 482 为担保雇主工作满 2 年转永居；45 岁以下；英语 competent | [Home Affairs：Salary requirements](https://immi.homeaffairs.gov.au/visas/employing-and-sponsoring-someone/sponsoring-workers/nominating-a-position/salary-requirements)（提到 TRT 两年经验） | 官方搜索摘要（两年）；年龄、英语为第三方 |
 | 491 → 191 | 491 是州或亲属提名的偏远地区临时签证（5 年）；持 491 满 3 年、提交 3 个收入年度的报税结果可申请 191 永居 | [Home Affairs：Permanent Residence (Skilled Regional) 191](https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-regional-191/regional-provisional) | 第三方；**191 的收入门槛各家说法冲突**（有说 $53,900，有说目前没有立法门槛），游戏不写金额 |
+| 学生签证延期（第二十六轮 U2，2026-12-06 查证） | 课程读不完、签证会在结课前到期时，向学校要新的 CoE，再递一份新的 500 申请（没有单独的「延期签证」）；学校建议到期前至少 8 周递 | [Curtin](https://www.curtin.edu.au/study/help-support/app/answers/detail/a-id/3164/)、[Monash：Extending your stay](https://www.monash.edu/students/support/international/visa/extend)、[Deakin](https://www.deakin.edu.au/students/study-support/international/compliance-visas/visas/how-to-apply-for-a-visa-extension) | 高校页面（搜索摘要），三家一致；Home Affairs 原文**未读到**（403） |
+| 学生签证申请费（同上） | 2025-07-01 起 AUD 2,000；多家报道 2026-07-01 起 AUD 2,500（ELICOS 等 AUD 2,050） | [议会预算办公室 PBO 成本测算](https://www.pbo.gov.au/sites/default/files/2025-06/PBO-ECR-2025-1891-Increasing%20student%20visa%20fees.pdf)；2026 年的数字只有第三方（如 [ICEF Monitor](https://monitor.icef.com/2026/07/surprise-hike-in-international-student-visa-application-fees-a-direct-hit-to-australias-competitiveness/)） | 2026 年数字**未核实**；游戏价不按它换算（见 §3.9） |
+| 商业创新签证 188 关闭（第二十六轮 U9，2026-12-06 查证） | 商业创新、投资者、重大投资者、创业者四类必须在 2024-07-31 前递交，之后不再接受新申请；已递交的按旧规定审；现有持有人的延期类和 888 永居照常 | [legislation.gov.au F2024L00900 解释性说明](https://legislation.gov.au/F2024L00900/asmade/2024-07-18/es/original/pdf)（已读原文）；[Home Affairs：BIIP closure and refunds](https://immi.homeaffairs.gov.au/visas/getting-a-visa/biip-closure-and-refunds)（403，只有搜索摘要，日期一致） | 已读原文（立法说明） |
 
 游戏里的职业对应（第 3.5 节）**不是**真实的职业清单，只是用来演示「要在清单职业里攒经验」这条规则。
 
@@ -97,8 +100,9 @@ stateDiagram-v2
 
 | 路线 | 从哪些状态 | 学历 | 年龄 | 雅思 | 经验 | 其他 | 有效期 | 游戏价 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 续读学生签（500） | 学生签（已毕业）、485、第二次 485、过期 | 至少本科毕业 | — | — | — | 现在的课程读完了 | 硕士课程 120 天 + 15 天 | $1,200（含首期学费押金；第十轮减半） |
-| 485 | 学生签 | 已毕业 | ≤ 35 | ≥ 6.5 | — | 只能拿一次 | 2 年（120 天） | $650 |
+| 续读学生签（500） | 学生签（已毕业）、485、第二次 485、过期 | 至少本科毕业 | — | — | — | 现在的签证课程上满了课次（第二十六轮 U2） | 硕士课程 120 天 + 15 天；要上满硕士 20 次课才毕业 | $1,200（含首期学费押金；第十轮减半） |
+| 延期学生签（500，第二十六轮 U2） | 学生签、过期 | — | — | — | — | 签证课程还没上满；签证 30 天内到期或已过期 | 结课日推到 max(今天, 原结课日) + 剩下课次 × 2 天，签证再加 15 天；已上的课次保留 | $600（待平衡） |
+| 485 | 学生签 | 已毕业（签证课程上满课次） | ≤ 35 | ≥ 6.5 | — | 只能拿一次 | 2 年（120 天） | $650 |
 | 第二次 485 | 485 | — | ≤ 35 | — | — | 只能一次；西澳、南澳全境都是偏远地区，所以都满足「在偏远地区读书生活」 | 原到期日 + 1 年（第二类）/ 2 年（第三类） | $650 |
 | 482 | 学生签、485、第二次 485、482 | — | — | ≥ 5 | 当前申请职业 ≥ 1 年 | 现在这份工作在担保职业里、等级够；换职业重新担保并清零担保年限 | 4 年（240 天） | $750 |
 | 186 | 482 | — | < 45 | ≥ 6 | — | 担保下工作满 2 年（担保的那个职业上班的天数） | 永久 | $1,300 |
@@ -228,12 +232,42 @@ export const visaCapped = (state) => state.visa.kind === 'student' && inSession(
 
 ### 3.8 签证到期和续签
 
-- 每个动作结算后（`applyAction` 收尾，`settleVisa`）：上了一天清单职业的班就记经验（上班途中晕倒、班没上完的不记经验也不记担保天数，毕业和到期照常结算）；课程到期当天毕业；到期前 7 天提醒一次；过了到期日改为 `expired`。
+- 每个动作结算后（`applyAction` 收尾，`settleVisa`）：上了一天清单职业的班就记经验（上班途中晕倒、班没上完的不记经验也不记担保天数，毕业和到期照常结算）；签证课程上满课次那次动作毕业（第二十六轮 U2 起；以前是结课日当天自动毕业）；到期前 7 天提醒一次（课没上完时提醒里说可以申请延期）；过了到期日改为 `expired`。
 - 过期判定不等结算：`visaKindNow` 按当前游戏日算，所以过期后的第一个动作就会被拦。
 - 副业与小生意合并后：副业和自己看店也算工作——签证过期不能做，学生签证在读期间算进 48 小时（`core/business.ts` `workRules`）。
 - 过期后不能：应聘、上班（`job` 的 apply / work）、雇佣性质的零工（`work-cafe`、`work-mine`、`work-farm`）、真实地点打卡上班（`venue` 的 work）。街头表演、捡瓶子之类照常。
-- 过期后的出路：重新申请学生签证（续读硕士，$1,200）。现实中逾期滞留会被遣返并可能被禁止入境，界面和日志都写明了。
+- 过期后的出路：课没上完的申请延期（$600，接着读）；读完了的重新申请学生签证（续读硕士，$1,200）。现实中逾期滞留会被遣返并可能被禁止入境，界面和日志都写明了。
 - 共同事件、玩家交易不走 `applyAction`，不在那里结算签证；下一个普通动作会补上（经验看 `workDay` 有没有涨，这两条路径都不写 `workDay`，不会漏记）。例外是上班途中晕倒：`workShift` 在晕倒前就写了 `workDay`（当天不能再上班），`applyAction` 给 `settleVisa` 传 `worked = false`，这一天不记经验，之后也不会补记。
+
+### 3.9 签证课程绑定学历课程（第二十六轮 U2，用户 2026-12-06 选 A）
+
+起因（loop-audit-r26.md D5）：签证课程原来是计时器，开局第 90 天自动把本科写进学历，不上课也拿本科；主动去读 `PROGRAMS` 的本科反而进入「在读」、被 48 小时上限卡住，教育线被反向激励。续读硕士同样只要等 120 天。
+
+现在的规则：
+
+- **绑定**：`visa.course.award` 是 `bachelor` 就绑定 `PROGRAMS` 的 `bachelor`（30 次课），`master` 绑定新加的 `master`（授课型硕士，20 次课，要先有本科）。`core/visa.ts` 的 `visaCourse()` 给出绑定的课程和进度（`certs` 里已经有这个学历时算 0 次没上）。
+- **毕业**：上满课次（`studyProgram` 第 30 次课把学历记进 `certs`），同一个动作的 `settleVisa` 把 `visa.degree` 改成对应学历、清掉 `visa.course`、提示「🎓 本科毕业了！」。`course.end` 只是预计结课日，学生签证跟着它走（到期日 = 结课日 + 15 天），到了这天不再自动毕业。
+- **学费、报名**：签证课程的学费在申请学生签证时交过（游戏简化），每次课按 `VISA_COURSE.fee`（初始 0，待平衡）收；拿到学生签证就算被录取，不再查前置学历（老存档的留学生开局没有英语证书也不会卡住）。别的出身上同一门课照原价、照查前置。
+- **学期内**：持学生签证、签证课程还没上满的整段时间都算学期内，受每两周 48 小时限制（`visaCapped` 里加 `visaCourseOpen`）；毕业后在 15 天尾巴里算假期，不限；换成 485、482、永居后不限。别的学历课程原来的「上过、没上完、14 天内上过课」照旧。
+- **没上完怎么办**（现实口径见 §2：向学校要新的 CoE、重新递 500）：签证 30 天内到期、或已经过期时，可以申请「延期：再申请学生签证读完课程」（路线 `studentExt`，$600）。结课日推到 max(今天, 原结课日) + 剩下课次 × 2 天，签证 = 新结课日 + 15 天；已上的课次保留，不算退学。续读硕士（`student`）在签证课程没上满时不能申请。
+- **毕业条件的两处**：`routeUnmet` 和 `routeChecklist` 里「现在的课程读完」「已经毕业」都改成看课次（还差 N 次课），新路线 `studentExt` 两边各有对应的两条（有没上完的签证课程；到期前 30 天内或已过期），`visa.test.ts` 的随机对应性测试覆盖在读本科、续读硕士、过期在读几种状态。
+- **转签提醒**（v120 的 `courseLossNote`）：改成「还差 N 次课」；延期续签不提醒（保留课程）。
+- **硕士进 `certs`**：硕士现在是一门学历课程，毕业记进 `certs`；`degreeOf` 也认 `certs` 里的 `master`。证件夹不再单独补一张「硕士学位（签证课程）」。
+- **机器人**（`tools/earth/balance/sim.ts`）：留学生机器人在签证步骤里，人在开课城市、课没上完、精力 > 40 时上一次签证课程；签证顺序在 485 和续读之间加了 `studentExt`。`--edu` 多一条 `edu-it-support-free-master`。
+
+旧存档迁移（`core/visa-save.ts` `bindVisaCourse`，按 save-sync.md §5.1 加新字段，没改 `SAVE_VERSION`、没改 `visa.course` 的形状）：
+
+- 新顶层字段 `visaCourseEnd`：绑定时记下的结课日（= `visa.course.end`），没有签证课程为 −1。
+- 清洗时 `visaCourseEnd` 和 `visa.course.end` 对不上（旧存档没有这个字段；或在旧代码上开了一门新课程）就迁移一次：按课程已过的时间折算课次（向上取整），和学历课程里已经上过的取较大的；折算满了当场毕业（记学历）；没满时结课日只往后推到「剩下课次 × 2 天」够用为止，签证到期日跟着推，不提前。
+- 计时器时代已经发下来的学历不动；只记在 `visa.degree` 的硕士补进 `certs`。幂等（第二次清洗对得上，不再折算），有测试。
+
+待平衡（交 Codex）：`VISA_COURSE.fee`（0）、`master` 课程的次数 20 / 每次 $90 / 声望 10、`VISA_RULES.extend`（windowDays 30、daysPerSession 2）、`studentExt` 游戏价 $600。
+
+### 3.10 自雇不计签证经验（第二十六轮 U9，用户 2026-12-06 选 A：只加提示，不开路线）
+
+- 规则不变：签证经验只在正式工作（清单职业、到够级别）上班时记，副业和开店都不算（`settleVisa`）。现实里商业创新签证 188 已于 2024-07-31 停止接受新申请（§2），游戏不开自雇或商业移民路线。
+- 提示（`data/visas.ts` `SELF_EMPLOY_NOTE`）：持临时签证或签证过期的人，在「副业与生意」卡片顶上一行（`ui/business.ts` `selfEmployHtml`）、开店确认框末尾、签证卡的关键数字下面都能看到；本地人（不走签证）和永居不显示。
+- 简化：现实里技术移民打分的「澳洲工作经验」在一些情况下认自雇（在提名职业上自己经营），本批没有逐条核对，游戏统一按「不算」处理。
 
 ## 4. 存档字段（按 save-sync.md §5）
 
@@ -246,7 +280,7 @@ export const visaCapped = (state) => state.visa.kind === 'student' && inSession(
 | `since` | 当前签证批下来的游戏日 |
 | `age0` | 第 0 天的年龄 |
 | `ielts` | 雅思 0–9，半分一档 |
-| `degree`、`course` | 最高学历；正在读的课程（结束日、毕业拿什么） |
+| `degree`、`course` | 最高学历；正在读的签证课程（预计结课日、毕业拿什么）。第二十六轮 U2 起要上满绑定的学历课程才毕业，结课日只决定签证到期 |
 | `exp`、`occ` | 所有清单职业经验总天数；最近算经验的职业（191 的工作比例继续用总数） |
 | `sponsor` | 482 的担保职业和在担保下上班的天数 |
 | `expAt` | 当前签证批下来时的 `exp`（191 用） |
@@ -256,6 +290,8 @@ export const visaCapped = (state) => state.visa.kind === 'student' && inSession(
 - 清洗：`sanitizeState` 里加一行 `visa: cleanVisa(...)`（`core/visa-save.ts`）。**旧存档没有 `visa`**：留学生按「今天」补一张开局学生签（不会一读档就过期），其他出身补 `none`。
   坏值钳到范围、职业 id 按已知清单过滤、`had` 去重限 16 条、`expAt ≤ exp`，幂等，有测试。
 - 大小：序列化约 250 字节。没改 `SAVE_VERSION`、没有删字段。
+
+顶层另有 `visaCourseEnd: number`（第二十六轮 U2，见 §3.9）：签证课程绑定学历课程时记下的结课日，没有为 −1；清洗时对不上就迁移一次。
 
 顶层另有 `visaExp: Record<string, number>`，按职业保存经验。189 / 190 / 491 会选择符合该路线且经验最多的职业；482 只认当前担保职业。旧档缺字段时，清洗器把既有 `visa.exp` 全部记到 `visa.occ`，不会追溯削弱资格；坏键和值会过滤、钳制，重复清洗幂等。该字段不含秘密，照常进入 `publicState()`。
 

@@ -1,7 +1,8 @@
 // 签证存档字段（第 43 批）：新建角色的初始值和不可信存档的清洗。
 // 只依赖数据表，不依赖 engine.ts（character.ts 要用它，避免循环引用）。规范见 docs/earth-game/save-sync.md §5。
+import { PROGRAMS } from '../data/education.ts';
 import { OCCUPATIONS, VISA_KINDS, VISA_RULES, type VisaKind } from '../data/visas.ts';
-import type { VisaState } from './types.ts';
+import type { PlayerState, VisaState } from './types.ts';
 
 const KINDS = new Set<VisaKind>(VISA_KINDS.map((k) => k.id));
 const DEGREES = ['none', 'bachelor', 'master'] as const;
@@ -83,4 +84,38 @@ export function cleanVisaExp(raw: unknown, visa: VisaState, careers: ReadonlySet
 	if (sum < visa.exp && occ) out[occ] = (out[occ] ?? 0) + visa.exp - sum;
 	sum = Object.values(out).reduce((a, b) => a + b, 0);
 	return sum === visa.exp ? out : occ && visa.exp ? { [occ]: visa.exp } : {};
+}
+
+/**
+ * 签证课程绑定学历课程（第二十六轮 U2）的清洗和旧存档迁移。sanitizeState 在 out 建好之后调用，返回要覆盖的四个字段（不改入参）。
+ * - visaCourseEnd 和 visa.course.end 对得上：已经绑定过，原样返回（幂等）。
+ * - 对不上（旧存档没有这个字段，或旧代码开了一门新课程）：按课程已过的时间折算已上课次（向上取整，不让玩家吃亏），
+ *   和学历课程里已经上过的取较大的；折算满了当场毕业（记学历）；没满时，剩下的课按每次 extend.daysPerSession 天留够时间，
+ *   结课日和签证到期日只往后推、不提前，避免一读档就因为课上不完而过期。
+ * - 计时器时代已经发下来的学历（visa.degree、certs 里的 bachelor）不动。
+ * day：存档的游戏日（dayOf(clock)）。
+ */
+export function bindVisaCourse(raw: unknown, s: Pick<PlayerState, 'visa' | 'study' | 'certs'>, day: number): Pick<PlayerState, 'visa' | 'study' | 'certs' | 'visaCourseEnd'> {
+	// 计时器时代签证课程读出来的硕士只记在 visa.degree：补进 certs（本科当时就补过），证件夹和学历判断两边一致。幂等
+	if (s.visa.degree === 'master' && !s.certs.includes('master')) s = { ...s, certs: [...s.certs, 'master'] };
+	const c = s.visa.course;
+	if (!c) return { visa: s.visa, study: s.study, certs: s.certs, visaCourseEnd: -1 };
+	if (raw === c.end) return { visa: s.visa, study: s.study, certs: s.certs, visaCourseEnd: c.end };
+	const p = PROGRAMS.find((x) => x.award === c.award);
+	if (!p) return { visa: s.visa, study: s.study, certs: s.certs, visaCourseEnd: c.end };
+	const R = VISA_RULES;
+	const total = c.award === 'master' ? R.masterCourseDays : R.startCourseDays;
+	const elapsed = Math.max(0, Math.min(total, day - (c.end - total)));
+	const had = s.study[p.id];
+	const n = Math.min(p.sessions, Math.max(had?.n ?? 0, Math.ceil((elapsed / total) * p.sessions)));
+	const study = { ...s.study, [p.id]: { n, day: had?.day ?? -1 } };
+	if (n >= p.sessions || s.certs.includes(c.award)) {
+		const certs = s.certs.includes(c.award) ? s.certs : [...s.certs, c.award];
+		const degree = c.award === 'master' || s.visa.degree !== 'master' ? c.award : s.visa.degree;
+		return { visa: { ...s.visa, degree, course: null }, study, certs, visaCourseEnd: -1 };
+	}
+	const end = Math.max(c.end, day + (p.sessions - n) * R.extend.daysPerSession);
+	const temp = s.visa.kind === 'student';
+	const visa: VisaState = { ...s.visa, course: { end, award: c.award }, until: temp ? Math.max(s.visa.until, end + R.courseTailDays) : s.visa.until };
+	return { visa, study, certs: s.certs, visaCourseEnd: end };
 }
