@@ -1,8 +1,9 @@
 // 声望等级加成（第二十六轮体检 U11，方案 A）：纯函数，不改入参。
-// 声望到某一级后：租房申请更容易通过、在常去的地方买东西有熟客折扣、几项高阶体验只接待够等级的人。
+// 声望到某一级后：租房申请更容易通过、在常去的地方买东西有熟客折扣、几项高价体验给熟人价。
+// 体验只打折、不设门槛：最初版本让等级不够的人做不了，等于把开局就能做的内容收回去，和「给声望加用途」相反（主控验收时改）。
 // 每档数值在 data/perks.ts（待平衡，交 Codex）；设计见 docs/earth-game/level-perks.md。
 import { level, levelInfo } from './attributes.ts';
-import { PERK_TIERS, REGULAR_VISITS, type PerkTier } from '../data/perks.ts';
+import { PERK_TIERS, REGULAR_VISITS, VIP_EXP_DISCOUNT, type PerkTier } from '../data/perks.ts';
 import { EXPERIENCES } from '../data/experiences.ts';
 import type { ExperienceDef, PlayerState } from './types.ts';
 
@@ -13,8 +14,8 @@ export interface LevelPerks {
 	rentOdds: number;
 	/** 熟客折扣比例（只在常去的地方生效，见 regularDiscount） */
 	regular: number;
-	/** 到这一级已经能参加的限等级体验 */
-	unlocked: ExperienceDef[];
+	/** 到这一级已经有熟人价的体验 */
+	vip: ExperienceDef[];
 }
 
 /** 第 lv 级适用的那一档：不超过 lv 的最高一档 */
@@ -24,13 +25,13 @@ export function tierAt(lv: number): PerkTier {
 	return t;
 }
 
-const gated = () => EXPERIENCES.filter((e) => (e.minLevel ?? 0) > 1);
+const vipExps = () => EXPERIENCES.filter((e) => (e.vipLevel ?? 0) > 1);
 
 /** 某一级的全部加成（UI、测试用；lv 按 1–10 钳） */
 export function perksAtLevel(lv: number): LevelPerks {
 	const n = Math.max(1, Math.min(10, Math.floor(lv) || 1));
 	const t = tierAt(n);
-	return { lv: n, title: levelInfo(n)?.title ?? '', rentOdds: t.rentOdds, regular: t.regular, unlocked: gated().filter((e) => (e.minLevel ?? 0) <= n) };
+	return { lv: n, title: levelInfo(n)?.title ?? '', rentOdds: t.rentOdds, regular: t.regular, vip: vipExps().filter((e) => (e.vipLevel ?? 0) <= n) };
 }
 
 /** 现在的声望等级给的加成 */
@@ -46,16 +47,16 @@ export function regularDiscount(state: PlayerState, loc = state.loc): number {
 	return isRegularAt(state, loc) ? levelPerks(state).regular : 0;
 }
 
-/** 体验的等级门槛：够了返回 undefined，不够返回给玩家看的原因 */
-export function expLevelBlocked(state: PlayerState, exp: ExperienceDef): string | undefined {
-	const need = exp.minLevel ?? 0;
-	if (need <= 1 || level(state.respect).lv >= need) return undefined;
-	return `位子先留给熟人：声望到 Lv${need}「${levelInfo(need)?.title ?? ''}」才接待`;
-}
+/** 这项体验现在给不给熟人价 */
+export const expVip = (state: PlayerState, exp: ExperienceDef): boolean => (exp.vipLevel ?? 0) > 1 && level(state.respect).lv >= exp.vipLevel!;
 
-/** 收藏册里给还没体验、等级又不够的项目标一句「（Lv4 起）」，免得大老远跑过去才发现不接待；够了或没门槛返回空串 */
+/** 这项体验按现在的声望要付多少：够熟人价的等级打折，否则原价 */
+export const expPrice = (state: PlayerState, exp: ExperienceDef): number => (expVip(state, exp) ? Math.round(exp.price * (1 - VIP_EXP_DISCOUNT)) : exp.price);
+
+/** 收藏册里给有熟人价、还没到等级的项目标一句「（Lv4 起熟人价）」；已经是熟人价写「（熟人价）」；没有熟人价的返回空串 */
 export function expLevelTag(state: PlayerState, exp: ExperienceDef): string {
-	return expLevelBlocked(state, exp) ? `（Lv${exp.minLevel} 起）` : '';
+	if (!((exp.vipLevel ?? 0) > 1)) return '';
+	return expVip(state, exp) ? '（熟人价）' : `（Lv${exp.vipLevel} 起熟人价）`;
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -65,7 +66,7 @@ export function perkLines(p: LevelPerks): string[] {
 	const out: string[] = [];
 	if (p.rentOdds > 0) out.push(`租房申请更容易通过（成功率 +${pct(p.rentOdds)}）`);
 	if (p.regular > 0) out.push(`熟客折扣：在去过 ${REGULAR_VISITS} 次以上的地方买东西便宜 ${pct(p.regular)}`);
-	if (p.unlocked.length) out.push(`能参加：${p.unlocked.map((e) => e.name).join('、')}`);
+	if (p.vip.length) out.push(`熟人价（便宜 ${pct(VIP_EXP_DISCOUNT)}）：${p.vip.map((e) => e.name).join('、')}`);
 	return out;
 }
 
@@ -74,8 +75,8 @@ export function perkGain(a: LevelPerks, b: LevelPerks): string[] {
 	const lines: string[] = [];
 	if (b.rentOdds > a.rentOdds) lines.push(`租房申请成功率 +${pct(b.rentOdds)}`);
 	if (b.regular > a.regular) lines.push(`熟客折扣 ${pct(b.regular)}`);
-	const fresh = b.unlocked.filter((e) => !a.unlocked.includes(e));
-	if (fresh.length) lines.push(`解锁${fresh.map((e) => `「${e.name}」`).join('')}`);
+	const fresh = b.vip.filter((e) => !a.vip.includes(e));
+	if (fresh.length) lines.push(`${fresh.map((e) => `「${e.name}」`).join('')}熟人价`);
 	return lines;
 }
 

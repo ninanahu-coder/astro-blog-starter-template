@@ -3510,8 +3510,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const flatAwayHtml = flatAway ? `<div class="card"><h3>你的住处</h3>${flatAway}</div>` : '';
 				const myVeh = getVehicle(s.vehicle);
 				const exps = experiencesAt(s, region);
-				const expHtml = exps.length ? `<div class="card"><h3>体验</h3>${exps.map(({ exp, first, blocked }) => `
-					<div class="row" style="margin-top:8px">${thumb('exp:' + exp.id)}<span class="body">${first ? '✨ ' : '✅ '}${esc(exp.name)} · $${exp.price}<small>${esc(blocked ?? (first ? `${exp.desc} 首次：声望 +${exp.respect}，进收藏册` : '已收藏，再来一次只加心情'))}</small></span><button data-exp="${exp.id}" ${blocked ? 'disabled' : ''}>去</button></div>${fx(blocked, 'fun')}`).join('')}</div>` : '';
+				const expHtml = exps.length ? `<div class="card"><h3>体验</h3>${exps.map(({ exp, first, price, blocked }) => `
+					<div class="row" style="margin-top:8px">${thumb('exp:' + exp.id)}<span class="body">${first ? '✨ ' : '✅ '}${esc(exp.name)} · $${price}${price < exp.price ? `<s class="muted">$${exp.price}</s> 熟人价` : ''}<small>${esc(blocked ?? (first ? `${exp.desc} 首次：声望 +${exp.respect}，进收藏册` : '已收藏，再来一次只加心情'))}</small></span><button data-exp="${exp.id}" ${blocked ? 'disabled' : ''}>去</button></div>${fx(blocked, 'fun')}`).join('')}</div>` : '';
 				const vols = volunteerAt(s, region, srvNow()); // 现实日上限按服务端校正过的时间算，和服务端的判断一致（合并 main 后复核）
 				const volHtml = volunteerCard(s, region, vols, srvNow(), esc, (m) => timeConflict(s, m)); // 卡片拆到 ui/volunteer-card.ts
 				const certs = certsAt(s, region);
@@ -5007,7 +5007,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}
 				else if (d.exp) {
 					const offer = experiencesAt(state, region).find((x) => x.exp.id === d.exp);
-					if (offer && !confirmLowCash(`参加${offer.exp.name}`, offer.exp.price)) return;
+					if (offer && !confirmLowCash(`参加${offer.exp.name}`, offer.price)) return;
 					act({ t: 'experience', id: d.exp }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if (d.tripdest) { tripPick = tripPick === d.tripdest ? null : d.tripdest; renderPanel(); }

@@ -54,7 +54,7 @@ import { COMMUNITY_SERVICE } from '../data/law.ts';
 import { GPS_FIX_RULES } from '../data/venues.ts';
 import { efficiency, moodletGainMult } from './formulas.ts';
 import { refRespect } from './respect.ts';
-import { expLevelBlocked, levelPerks } from './perks.ts';
+import { expPrice, levelPerks } from './perks.ts';
 import { settleLoss } from './insurance.ts';
 import { applyCare, careAvailableAt, careOutcome, currentIllness, getCare, getCondition, illnessBlock, illnessTick, injure, loadOfActivity, loadOfEffect, startIllness, type CareOutcome } from './health.ts';
 import { CARE, type CareKind } from '../data/health.ts';
@@ -1920,16 +1920,22 @@ export function takeCert(prev: PlayerState, region: Region, id: string): ActionR
 export interface ExperienceOffer {
 	exp: ExperienceDef;
 	first: boolean;
+	/** 这次要付多少（声望够了有熟人价，U11） */
+	price: number;
 	blocked?: string;
 }
 
 export function experiencesAt(state: PlayerState, region: Region): ExperienceOffer[] {
 	void region;
-	return EXPERIENCES.filter((e) => e.loc === state.loc && (!e.festival || festivalActive(e.festival, state.clock))).map((exp) => ({
-		exp,
-		first: !state.collected.includes(exp.id),
-		blocked: expLevelBlocked(state, exp) ?? (!isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : exp.exposed === 'sea' && weatherAt(state).closesSea ? '今天有风暴，出海的项目取消了' : state.cash < exp.price ? `需要 $${exp.price}` : undefined),
-	}));
+	return EXPERIENCES.filter((e) => e.loc === state.loc && (!e.festival || festivalActive(e.festival, state.clock))).map((exp) => {
+		const price = expPrice(state, exp);
+		return {
+			exp,
+			first: !state.collected.includes(exp.id),
+			price,
+			blocked: !isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : exp.exposed === 'sea' && weatherAt(state).closesSea ? '今天有风暴，出海的项目取消了' : state.cash < price ? `需要 $${price}` : undefined,
+		};
+	});
 }
 
 /** 按现在的体验清单已经集齐的片区 */
@@ -1953,7 +1959,7 @@ export function doExperience(prev: PlayerState, region: Region, id: string): Act
 	if (offer.blocked) return fail(prev, offer.blocked);
 	const e = offer.exp;
 	const state = clone(prev);
-	state.cash -= e.price;
+	state.cash -= offer.price;
 	if (offer.first) {
 		// 没体验完不收进收藏册
 		if (applyEffect(state, { ...e.fx, minutes: e.minutes, respect: e.respect, moodlet: 'experience' }, region)) return collapsedResult(state);

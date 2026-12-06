@@ -22,5 +22,8 @@ export const PERK_TIERS: PerkTier[] = [
 	{ lv: 7, rentOdds: 0.1, regular: 0.08 },
 ];
 
+/** 熟人价：声望到体验的 vipLevel 起，这项体验少付的比例。待平衡（交 Codex） */
+export const VIP_EXP_DISCOUNT = 0.25;
+
 /** 到过几次算「常去的地方」（state.visited 里的到访次数）。待平衡（交 Codex） */
 export const REGULAR_VISITS = 5;

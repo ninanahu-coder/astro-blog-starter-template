@@ -3,7 +3,6 @@
 // 只认下面列出的几种原因写法（白名单，和 core 里拼原因的地方一一对应，tests/earth/handoff.test.ts 用真实原因核对）；认不出的原样显示，不猜。
 // 纯函数：只读存档和地图数据，不改存档、不读时钟。
 import { SKILL_META } from '../core/character.ts';
-import { levelInfo } from '../core/attributes.ts';
 import { haversineKm } from '../core/geo.ts';
 import { matches, travelOptions } from '../core/engine.ts';
 import { evacuationTarget } from '../core/disasters.ts';
@@ -64,9 +63,6 @@ const RE_STORM = /^今天有风暴，海上的活动取消了$/;
 /** 灾害（v143，core/disasters.ts 的 activityClosed）：`山火注意并行动，户外活动暂停；按预报明天恢复`。哪天恢复原因里已经写了，这里只补「去哪能做」 */
 const RE_OUTDOOR_CLOSED = /^.+(?:提示|注意并行动|紧急警告)，户外活动暂停；按预报.+$/;
 
-/** 限等级的体验（U11，core/perks.ts 的 expLevelBlocked）：`位子先留给熟人：声望到 Lv4「熟面孔」才接待` */
-const RE_LEVEL = /^位子先留给熟人：声望到 Lv(\d+)「.+」才接待$/;
-
 function hoursNote(state: PlayerState, m: RegExpMatchArray): string {
 	const open = Number(m[2]) * 60 + Number(m[3]);
 	const now = ((state.clock % 1440) + 1440) % 1440;
@@ -90,10 +86,6 @@ export function handoffFor(reason: string | undefined, state: PlayerState, regio
 	if (m) return { note: hoursNote(state, m) };
 	if ((m = reason.match(RE_NEED))) return cashNote(state, num(m[1]));
 	if ((m = reason.match(RE_RENT))) return cashNote(state, num(m[1]) + num(m[2] ?? '0') + num(m[3] ?? '0'));
-	if ((m = reason.match(RE_LEVEL))) {
-		const gap = (levelInfo(Number(m[1]))?.floor ?? 0) - state.respect;
-		return gap > 0 ? { note: `声望还差 ${Math.round(gap * 2) / 2}；成长页能看到各级的优待` } : null;
-	}
 	if (RE_STORM.test(reason)) {
 		const tomorrow = weatherOn(state.loc, Math.floor(state.clock / 1440) + 1);
 		return { note: tomorrow.closesSea ? '明天还是风暴，过两天再看' : `明天${tomorrow.icon}${tomorrow.name}，可以再来` };

@@ -4,12 +4,11 @@ import { test } from 'node:test';
 import { createCharacter } from '../../src/game/core/character.ts';
 import { doExperience, experiencesAt, oddsInput, shopAt } from '../../src/game/core/engine.ts';
 import { costMult, level, levelInfo } from '../../src/game/core/attributes.ts';
-import { expLevelBlocked, expLevelTag, isRegularAt, levelPerks, nextPerkStep, perkLines, perksAtLevel, regularDiscount, tierAt } from '../../src/game/core/perks.ts';
+import { expLevelTag, expPrice, expVip, isRegularAt, levelPerks, nextPerkStep, perkLines, perksAtLevel, regularDiscount, tierAt } from '../../src/game/core/perks.ts';
 import { applyOdds, oddsFactors, type OddsInput } from '../../src/game/core/rental.ts';
 import { buyPrice } from '../../src/game/core/shop.ts';
 import { groceryPrice } from '../../src/game/core/cooking.ts';
 import { perkCard, stampsBetween } from '../../src/game/ui/growth.ts';
-import { handoffFor } from '../../src/game/ui/handoff.ts';
 import { PERK_TIERS, REGULAR_VISITS } from '../../src/game/data/perks.ts';
 import { EXPERIENCES } from '../../src/game/data/experiences.ts';
 import { INGREDIENTS } from '../../src/game/data/cooking.ts';
@@ -33,9 +32,9 @@ test('数据：档位按等级递增、加成不降；限等级的体验门槛�
 	}
 	assert.equal(PERK_TIERS[0].lv, 1);
 	for (const t of PERK_TIERS) assert.ok(t.regular < 0.2 && t.rentOdds < 0.2, '每档加成都要小');
-	const gated = EXPERIENCES.filter((e) => e.minLevel);
+	const gated = EXPERIENCES.filter((e) => e.vipLevel);
 	assert.deepEqual(gated.map((e) => e.id).sort(), ['bungle-flight', 'margaret-dinner']);
-	for (const e of gated) assert.ok(e.minLevel! >= 2 && e.minLevel! <= 10);
+	for (const e of gated) assert.ok(e.vipLevel! >= 2 && e.vipLevel! <= 10);
 });
 
 test('levelPerks：各档生效、档间沿用下面最近的一档、边界正好在升级那一点', () => {
@@ -51,9 +50,9 @@ test('levelPerks：各档生效、档间沿用下面最近的一档、边界正�
 	assert.equal(perksAtLevel(0).lv, 1, '钳到 1');
 	assert.equal(perksAtLevel(99).lv, 10, '钳到 10');
 	assert.equal(perksAtLevel(Number.NaN).lv, 1);
-	assert.deepEqual(perksAtLevel(3).unlocked, []);
-	assert.deepEqual(perksAtLevel(4).unlocked.map((e) => e.id), ['margaret-dinner']);
-	assert.deepEqual(perksAtLevel(5).unlocked.map((e) => e.id).sort(), ['bungle-flight', 'margaret-dinner']);
+	assert.deepEqual(perksAtLevel(3).vip, []);
+	assert.deepEqual(perksAtLevel(4).vip.map((e) => e.id), ['margaret-dinner']);
+	assert.deepEqual(perksAtLevel(5).vip.map((e) => e.id).sort(), ['bungle-flight', 'margaret-dinner']);
 });
 
 test('不改入参', () => {
@@ -101,24 +100,31 @@ test('熟客折扣：要等级够、又是常去的地方；商店和超市的�
 	for (const it of ITEMS) assert.ok(buyPrice(regular, it) >= 1, '至少 $1');
 });
 
-test('限等级体验：等级不够写明要几级，做不了；够了就能做', () => {
+test('熟人价体验：等级不够也能做、按原价；够了按熟人价收钱，不设门槛', () => {
 	const dinner = EXPERIENCES.find((e) => e.id === 'margaret-dinner')!;
 	const lowS = make({ loc: 'margaret-river', clock: at(18), cash: 5000, respect: rep(4) - 1 });
-	const why = expLevelBlocked(lowS, dinner)!;
-	assert.match(why, /Lv4「熟面孔」/);
-	assert.equal(experiencesAt(lowS, WA).find((o) => o.exp.id === 'margaret-dinner')!.blocked, why);
+	const low = experiencesAt(lowS, WA).find((o) => o.exp.id === 'margaret-dinner')!;
+	assert.equal(low.blocked, undefined, '等级不够不挡');
+	assert.equal(low.price, dinner.price);
 	const r0 = doExperience(lowS, WA, 'margaret-dinner');
-	assert.equal(r0.ok, false);
-	assert.equal(r0.msg, why);
+	assert.ok(r0.ok, r0.msg);
+	assert.equal(r0.state.cash, lowS.cash - dinner.price);
 	const okS = { ...lowS, respect: rep(4) };
-	assert.equal(expLevelBlocked(okS, dinner), undefined);
+	assert.ok(expVip(okS, dinner));
+	const vipPrice = expPrice(okS, dinner);
+	assert.ok(vipPrice < dinner.price);
+	assert.equal(experiencesAt(okS, WA).find((o) => o.exp.id === 'margaret-dinner')!.price, vipPrice);
 	const r1 = doExperience(okS, WA, 'margaret-dinner');
 	assert.ok(r1.ok, r1.msg);
+	assert.equal(r1.state.cash, okS.cash - vipPrice, '按熟人价扣钱');
 	assert.ok(r1.state.collected.includes('margaret-dinner'));
-	// 没有门槛的体验不受影响
-	assert.equal(expLevelBlocked(make({ respect: 0 }), EXPERIENCES.find((e) => e.id === 'swan-cruise')!), undefined);
-	// 等级门槛先于营业时间说
-	assert.equal(experiencesAt({ ...lowS, clock: at(10) }, WA).find((o) => o.exp.id === 'margaret-dinner')!.blocked, why);
+	// 钱只够熟人价时：够等级能做，不够等级说需要原价
+	const tight = { ...okS, cash: vipPrice };
+	assert.equal(experiencesAt(tight, WA).find((o) => o.exp.id === 'margaret-dinner')!.blocked, undefined);
+	assert.equal(experiencesAt({ ...tight, respect: rep(4) - 1 }, WA).find((o) => o.exp.id === 'margaret-dinner')!.blocked, `需要 $${dinner.price}`);
+	// 没有熟人价的体验不受影响
+	const cruise = EXPERIENCES.find((e) => e.id === 'swan-cruise')!;
+	assert.equal(expPrice(make({ respect: rep(7) }), cruise), cruise.price);
 });
 
 test('成长页加成卡：写这一级有什么、下一档加什么；最高档写不再加', () => {
@@ -127,7 +133,7 @@ test('成长页加成卡：写这一级有什么、下一档加什么；最高�
 	assert.match(c0, /Lv2「过客」/);
 	const c4 = perkCard(make({ respect: rep(4) }), esc);
 	assert.match(c4, /熟客折扣/);
-	assert.match(c4, /酒庄晚宴/);
+	assert.match(c4, /熟人价.*酒庄晚宴/);
 	assert.match(c4, /Lv5「本地通」（还差 40 声望）/);
 	assert.match(c4, /邦格尔邦格尔观光飞行/);
 	const cTop = perkCard(make({ respect: rep(7) }), esc);
@@ -143,19 +149,12 @@ test('升级结算卡写出新加成', () => {
 	const a = make({ respect: rep(4) - 1 });
 	const b = { ...a, respect: rep(4) };
 	const card = stampsBetween(a, b).find((c) => c.kind === 'level')!;
-	assert.match(card.got, /新加成：.*熟客折扣 3%.*解锁「酒庄晚宴」/);
+	assert.match(card.got, /新加成：.*熟客折扣 3%.*「酒庄晚宴」熟人价/);
 	assert.equal(level(b.respect).lv, 4);
 	// 升到不加新优待的一级时不写
 	const c = make({ respect: rep(8) - 1 });
 	const card8 = stampsBetween(c, { ...c, respect: rep(8) }).find((x) => x.kind === 'level')!;
 	assert.doesNotMatch(card8.got, /新加成/);
-});
-
-test('做不了的下一步：认得等级门槛，说还差多少声望', () => {
-	const dinner = EXPERIENCES.find((e) => e.id === 'margaret-dinner')!;
-	const s = make({ respect: rep(4) - 7.5 });
-	assert.equal(handoffFor(expLevelBlocked(s, dinner), s, WA)?.note, '声望还差 7.5；成长页能看到各级的优待');
-	assert.equal(handoffFor(expLevelBlocked(s, dinner), { ...s, respect: rep(4) }, WA), null, '已经够了不补话');
 });
 
 // ---------- 对抗审查补的 ----------
@@ -165,10 +164,10 @@ test('租房：standing 是坏值（NaN）时按 0 算，成功率不变成 NaN�
 	assert.ok(!oddsFactors({ ...base, standing: Number.NaN }).good.some((x) => x.includes('声望')));
 });
 
-test('收藏册标签：没体验过、等级不够的限等级项目写「（LvN 起）」；够了或没门槛不写', () => {
+test('收藏册标签：有熟人价的项目，没到等级写「（LvN 起熟人价）」，到了写「（熟人价）」；普通项目不写', () => {
 	const flight = EXPERIENCES.find((e) => e.id === 'bungle-flight')!;
 	const cruise = EXPERIENCES.find((e) => e.id === 'swan-cruise')!;
-	assert.equal(expLevelTag(make({ respect: rep(5) - 0.5 }), flight), '（Lv5 起）');
-	assert.equal(expLevelTag(make({ respect: rep(5) }), flight), '');
+	assert.equal(expLevelTag(make({ respect: rep(5) - 0.5 }), flight), '（Lv5 起熟人价）');
+	assert.equal(expLevelTag(make({ respect: rep(5) }), flight), '（熟人价）');
 	assert.equal(expLevelTag(make({ respect: 0 }), cruise), '');
 });
