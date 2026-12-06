@@ -5,9 +5,11 @@ import { BANK, type DebtKind } from '../data/credit.ts';
 import { weeklyCosts } from './attributes.ts';
 import { addEnquiry, bankWeekly, bnplBlocked, bnplSplit, capacity, cardOffer, carOffer, cashFee, homeOffer, newBnpl, newLoan, personalOffer, repayDebt } from './credit.ts';
 import { buyFurniture, buyProperty, buyVehicle, careerPay, clone, dealerAt, fail, furnitureAt, getProperty, log, propertiesAt } from './engine.ts';
-import { downPayment, FINANCE, loanPayment } from './finance.ts';
+import { FINANCE, loanPayment } from './finance.ts';
+import { buyTerms, visaLendBlocked } from './estate.ts';
 import { dayOf } from './time.ts';
 import { loanRateMult, rentOn } from './world.ts';
+import { leaseOwed } from './rental.ts';
 import { shopDailyCost } from './business.ts';
 import { TAX_GAME } from '../data/tax.ts';
 import type { ActionResult, PlayerState, Region } from './types.ts';
@@ -38,7 +40,8 @@ export function weeklyDue(s: PlayerState) {
 	const wc = weeklyCosts(s);
 	const bank = bankWeekly(s.bank);
 	const tax = taxPlanWeekly(s);
-	return { ...wc, bank, tax, total: wc.total + bank + tax };
+	const arrears = leaseOwed(s); // 第二十六轮 U5：欠的房租下个结算日要和这周房租一起交清
+	return { ...wc, bank, tax, arrears, total: wc.total + bank + tax + arrears };
 }
 
 export function bankCapacity(s: PlayerState, dropRent = false, extraRent = 0): number {
@@ -65,6 +68,8 @@ export function openAccount(prev: PlayerState): ActionResult {
 
 export function applyCard(prev: PlayerState): ActionResult {
 	if (prev.pending) return fail(prev, '先处理眼前的事件。');
+	const visa = visaLendBlocked(prev); // 第二十六轮 U7：签证过期不受理
+	if (visa) return fail(prev, `${visa}。`);
 	const offer = cardOffer(prev.bank, today(prev), bankCapacity(prev));
 	if ('blocked' in offer) return fail(prev, offer.blocked);
 	const state = clone(prev);
@@ -90,6 +95,8 @@ export function cashAdvance(prev: PlayerState, amount: number): ActionResult {
 
 export function personalLoan(prev: PlayerState, amount: number): ActionResult {
 	if (prev.pending) return fail(prev, '先处理眼前的事件。');
+	const visa = visaLendBlocked(prev); // 第二十六轮 U7：签证过期不受理
+	if (visa) return fail(prev, `${visa}。`);
 	const amt = Math.floor(amount);
 	const offer = personalOffer(prev.bank, today(prev), bankCapacity(prev), amt);
 	if ('blocked' in offer) return fail(prev, offer.blocked);
@@ -106,6 +113,8 @@ export function buyVehicleWithLoan(prev: PlayerState, region: Region, id: string
 	const deal = dealerAt(prev, region).find((o) => o.vehicle.id === id);
 	if (!deal) return fail(prev, '这里没有车行。');
 	if (prev.bank.loans.some((l) => l.kind === 'car')) return fail(prev, '已有一笔车贷，先还清。'); // 换车要先还清旧车贷
+	const visa = visaLendBlocked(prev); // 第二十六轮 U7：签证过期不受理
+	if (visa) return fail(prev, `${visa}。`);
 	const offer = carOffer(prev.bank, today(prev), bankCapacity(prev), deal.net);
 	if ('blocked' in offer) return fail(prev, offer.blocked);
 	if (prev.cash < offer.down) return fail(prev, `首付需要 $${offer.down}`);
@@ -132,10 +141,15 @@ export function carLoanBlocks(s: PlayerState): string | undefined {
 export function homeLoanOffer(s: PlayerState, id: string, use: 'home' | 'invest' = 'home') {
 	const def = getProperty(id);
 	if (!def) return { blocked: '没有这套房。' } as const;
+	// 第二十六轮 U7：签证过期不受理；临时签证只能买新房、首付比例更高（core/estate.ts）
+	const visa = visaLendBlocked(s);
+	if (visa) return { blocked: visa } as const;
+	const terms = buyTerms(s, def);
+	if (terms.blocked) return { blocked: terms.blocked } as const;
 	const cap = use === 'invest'
 		? bankCapacity(s, false, rentOn(def.rentIncome, today(s)))
 		: bankCapacity(s, true);
-	return homeOffer(s.bank, today(s), cap, def.price, downPayment(def), Math.round(def.price * FINANCE.weeklyPrincipal), FINANCE.weeklyRate * loanRateMult(today(s))); // 按今天的利率指数测算，和实际扣的利息一致（合并 main 后）
+	return homeOffer(s.bank, today(s), cap, def.price, terms.down, Math.round(def.price * FINANCE.weeklyPrincipal), FINANCE.weeklyRate * loanRateMult(today(s))); // 按今天的利率指数测算，和实际扣的利息一致（合并 main 后）
 }
 
 /** 按揭买房：先过审批，再走原来的买房流程；首付不足 20% 的加贷款保险，并进贷款 */

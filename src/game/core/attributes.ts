@@ -175,6 +175,12 @@ export function level(respect: number): { lv: number; title: string; next: numbe
 	return { lv: lv + 1, title: TITLES[lv], next: LEVELS[lv + 1] ?? null, floor: LEVELS[lv] };
 }
 
+/** 第 lv 级（1–10）的称号和起点声望；超出范围返回 undefined */
+export function levelInfo(lv: number): { title: string; floor: number } | undefined {
+	const i = Math.floor(lv) - 1;
+	return i >= 0 && i < LEVELS.length ? { title: TITLES[i], floor: LEVELS[i] } : undefined;
+}
+
 /** 特质组合是否合法：数量、去重、存在、互斥 */
 export function validTraits(ids: string[], max: number): boolean {
 	if (ids.length > max || new Set(ids).size !== ids.length) return false;

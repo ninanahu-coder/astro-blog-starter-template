@@ -93,8 +93,11 @@ test('租房：首周租金、按周扣租、付不起被收回', () => {
 	const later = performActivity({ ...r.state, clock: at(20, 6) }, WA, 'sleep-shelter').state;
 	assert.equal(later.nextWeek, 14);
 	assert.equal(later.cash, 640 - 120 - 25, '房租 + 轿车保险');
-	// 没钱：被收回
-	const broke = performActivity({ ...r.state, cash: 10, clock: at(20, 6) }, WA, 'sleep-shelter').state;
+	// 没钱：先记欠租（第二十六轮 U5），宽限用完还没钱才被收回
+	const owing = performActivity({ ...r.state, cash: 10, clock: at(20, 6) }, WA, 'sleep-shelter').state;
+	assert.ok(owing.home, '第一次付不起不收房');
+	assert.deepEqual(owing.rental.lease!.arrears, { owe: 120, missed: 1 });
+	const broke = performActivity({ ...owing, clock: at(20, 21) }, WA, 'sleep-shelter').state;
 	assert.equal(broke.home, null);
 	assert.ok(broke.journal.some((j) => j.text.includes('收回')));
 });

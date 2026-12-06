@@ -7,6 +7,7 @@ import { NPCS } from '../data/npcs.ts';
 import { costMult, furnitureSets } from './attributes.ts';
 import { applyEffect, clone, collapsedResult, fail, getFurniture, getLocation, getRelation, log } from './engine.ts';
 import { moodletGainMult } from './formulas.ts';
+import { regularDiscount } from './perks.ts';
 import { outageBlocksCook } from './disasters.ts';
 import { planFor } from './npc-behavior.ts';
 import { dayOf, isOpen } from './time.ts';
@@ -77,7 +78,8 @@ export function hasStore(s: PlayerState, region: Region, store: IngredientDef['s
 	return store === 'super' || ASIAN_GROCER_LOCS.includes(s.loc);
 }
 
-export const groceryPrice = (s: PlayerState, item: IngredientDef) => Math.max(1, Math.round(item.price * costMult(s)));
+/** 一份食材的价钱：标价 × 特质折扣 × 熟客折扣（声望等级，在常去的地方，见 core/perks.ts） */
+export const groceryPrice = (s: PlayerState, item: IngredientDef) => Math.max(1, Math.round(item.price * costMult(s) * (1 - regularDiscount(s))));
 
 /** 此地能买的食材；一家店都没有时返回空 */
 export function groceriesAt(s: PlayerState, region: Region): GroceryOffer[] {

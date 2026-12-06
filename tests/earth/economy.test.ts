@@ -1,3 +1,4 @@
+import { RENTAL } from '../../src/game/data/rental.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { energyCap } from '../../src/game/core/vitals.ts';
@@ -264,9 +265,11 @@ test('搬走或被收房：家具半价折现', () => {
 	assert.equal(s.home!.bond, 240, '合租房间押金 = 2 周房租（第 26 批）');
 	const left = leaveHome(s);
 	assert.equal(left.state.cash, s.cash + 275 + 240, '家具折现 + 押金全退');
-	const evicted = applyAction({ ...s, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
+	const due = structuredClone(s);
+	due.rental.lease!.arrears = { owe: 60, missed: RENTAL.arrearsGrace }; // 第二十六轮 U5：宽限用完才收房
+	const evicted = applyAction({ ...due, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(evicted.home, null);
-	assert.equal(evicted.cash, 10 + 275 + 120, '押金先扣一周房租 $120，剩下 $120 退回');
+	assert.equal(evicted.cash, 10 + 275 + 60, '押金先扣欠租 $60 和这周房租 $120，剩下 $60 退回');
 });
 
 test('每周结算：房租 + 车辆保险；没钱续保记麻烦值', () => {

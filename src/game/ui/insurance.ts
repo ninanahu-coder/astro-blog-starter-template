@@ -3,7 +3,7 @@
 // - insuranceReminder：今天页的到期提醒，只在有保单 3 天内到期、或刚过期 2 天内时出现，按钮直接续保
 // - lossPills：事件选项上的小标签，这一项可能造成的损失有没有保险兜着（不报损失金额，只说有没有、免赔额多少）
 import { LOSS_LABEL, POLICIES, type PolicyDef } from '../data/insurance.ts';
-import { coverActive, insureBlocked, premiumFor, recentClaims } from '../core/insurance.ts';
+import { coverActive, disasterCoverFrom, insureBlocked, premiumFor, recentClaims } from '../core/insurance.ts';
 import { dayOf } from '../core/time.ts';
 import type { EventChoice, LossKind, PlayerState } from '../core/types.ts';
 
@@ -59,6 +59,15 @@ function needsMissing(s: PlayerState, p: PolicyDef, hasVehicle: boolean): string
 	return undefined;
 }
 
+/** 灾害等待期（第二十六轮 U10）：没买时说新买几天内开始的灾害不赔；买了还没过等待期时说几天后才赔 */
+function disasterPill(s: PlayerState, p: PolicyDef, st: PolicyStatus): string {
+	if (!p.disasterWait) return '';
+	if (st.kind === 'none' || st.kind === 'lapsed') return `<span class="pill">新买 ${p.disasterWait} 天内开始的自然灾害不赔</span>`;
+	const day = dayOf(s.clock);
+	const left = disasterCoverFrom(s.cover[p.id], p) - day;
+	return left > 0 ? `<span class="pill gold">${left} 天后才赔自然灾害</span>` : '';
+}
+
 function policyRow(s: PlayerState, p: PolicyDef, st: PolicyStatus, esc: Esc): string {
 	const weekly = Math.round((st.price / p.days) * 7);
 	const pills = [
@@ -67,6 +76,7 @@ function policyRow(s: PlayerState, p: PolicyDef, st: PolicyStatus, esc: Esc): st
 		p.excess ? `<span class="pill">免赔 $${p.excess}</span>` : '<span class="pill">不用自付</span>',
 		st.loading > 0 ? `<span class="pill bad">出险加价 +${st.loading}%</span>` : '',
 		p.wait && (st.kind === 'none' || st.kind === 'lapsed') ? `<span class="pill">买后 ${p.wait} 天生效</span>` : '',
+		disasterPill(s, p, st),
 	].join('');
 	const n = recentClaims(Object.hasOwn(s.cover, p.id) ? s.cover[p.id] : undefined, dayOf(s.clock));
 	const covers = p.covers.map((k) => LOSS_LABEL[k]).join('、');

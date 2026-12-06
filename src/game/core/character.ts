@@ -64,6 +64,7 @@ import { cleanVolunteer, emptyVolunteer } from './respect.ts';
 import { SWAP } from '../data/secondhand.ts';
 import { BIRDS, CRAFTS, HOBBY, HOBBY_IDS, PLANTS } from '../data/hobbies.ts';
 import { CLUBS, RACES, SPORT_IDS, SPORT_RULES } from '../data/sports.ts';
+import { cleanDisasterDay } from './disaster-loss.ts';
 import { cleanCover } from './insurance.ts';
 import { cleanBlocked } from './safety.ts';
 
@@ -201,6 +202,7 @@ export function createCharacter(opts: {
 		rngDay: 0,
 		held: {},
 		nextWeek: 7,
+		disasterDay: Math.floor(START_CLOCK / 1440), // 灾害损失结算到哪天（第二十六轮 U10）：开局那天不回头算
 		cover: {}, // 保单（第 43 批）：开局没有；看病的保障跟签证走（core/health.ts coverOf）
 		moodlets: [],
 		mind: { day: Math.floor(START_CLOCK / 1440), low: 0 },
@@ -424,6 +426,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		tax: cleanTax(r.tax, num(r.clock, 0, CAPS.clock, START_CLOCK)),
 		rental: cleanRental(r.rental, cleanEstate(r, knownLocs).home, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440), knownLocs, cleanNextWeek(r) - 7), // 上一个结算日（和下面存下的 nextWeek 同一个值）：判断签约预收的房租是否已抵扣
 		cover: cleanCover(r.cover, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440)),
+		disasterDay: cleanDisasterDay(r.disasterDay, Math.floor(num(r.clock, 0, CAPS.clock, START_CLOCK) / 1440)),
 		holdings: (() => {
 			const out: Record<string, { units: number; cost: number }> = {};
 			for (const def of ASSETS) {

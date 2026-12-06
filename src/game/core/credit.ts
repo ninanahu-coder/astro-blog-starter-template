@@ -196,6 +196,11 @@ export interface SettleHooks {
 	 * 加上储蓄也凑不够时应返回 0、不动储蓄（这一期不能只付一部分）。没给就只看现金（旧行为）
 	 */
 	draw?: (cash: number, due: number) => number;
+	/**
+	 * 违约满 BANK.collectAfterWeeks 周后的强制扣还（第二十六轮 U4，引擎实现）：left 是高息储蓄现在能取多少，
+	 * take(n) 从储蓄取出最多 n（不进现金，直接还债），返回实取。没给就不追讨（旧行为）
+	 */
+	collect?: { left: () => number; take: (n: number) => number };
 	/** 收车：把车收走并返回到手价（引擎实现，这里不碰车辆数据） */
 	repossess: (vehicle: string) => number;
 	/** 结算前各套房的贷款和欠款次数（用来认出本周被强制卖掉的房） */
@@ -206,7 +211,7 @@ export interface SettleHooks {
 }
 
 /** 一笔欠款这周没还上：记欠款次数，到 14 天记逾期，到 60 天且够 $30 记违约。返回本周新记的标记 */
-function missOnce(x: { missed: number; def?: true }, bal: number, b: BankState, day: number): 'late' | 'default' | undefined {
+function missOnce(x: { missed: number; def?: true; defAt?: number }, bal: number, b: BankState, day: number): 'late' | 'default' | undefined {
 	x.missed++;
 	if (x.missed === BANK.lateMissed) {
 		addLate(b, day);
@@ -214,6 +219,7 @@ function missOnce(x: { missed: number; def?: true }, bal: number, b: BankState, 
 	}
 	if (x.missed >= BANK.defaultMissed && !x.def && bal >= BANK.defaultMin) {
 		x.def = true;
+		x.defAt = day;
 		addDefault(b, day);
 		return 'default';
 	}
@@ -243,6 +249,34 @@ export function settleBank(b: BankState, cash: number, h: SettleHooks): number {
 		}
 	};
 
+	/**
+	 * 违约满 BANK.collectAfterWeeks 周后的强制扣还（第二十六轮 U4）：从高息储蓄里取最多 want，返回实取（调用方减欠款）。
+	 * 只取储蓄，不动现金：现金这周已经按期扣过（不够才违约），储蓄是「放着不用的钱」。储蓄空了就什么都不发生
+	 */
+	const forced = (x: { def?: true; defAt?: number }, want: number): number => {
+		if (!x.def || !h.collect || x.defAt === undefined || day - x.defAt < BANK.collectAfterWeeks * 7) return 0;
+		const n = Math.floor(Math.min(want, h.collect.left()));
+		return n > 0 ? Math.max(0, Math.min(n, h.collect.take(n))) : 0;
+	};
+	const collectLine = (what: string, got: number, left: number) =>
+		`${what}违约已满 ${BANK.collectAfterWeeks} 周，银行从你的高息储蓄里强制扣了 $${got} 还债${left > 0 ? `（还欠 $${left}）` : '，这笔欠款还清了，催收停止'}。`;
+	/** 先买后付按整期扣：先扣欠着的逾期费，再按每期金额扣整期 */
+	const collectBnpl = (p: BnplPlan) => {
+		if (!b.bnpl.includes(p) || !p.def || !h.collect || p.defAt === undefined || day - p.defAt < BANK.collectAfterWeeks * 7) return;
+		const budget = Math.floor(Math.min(h.collect.left(), p.amt * BANK.collectDues));
+		const fee = Math.min(p.owe, budget);
+		const parts = p.amt > 0 ? Math.min(p.left, Math.floor((budget - fee) / p.amt)) : 0;
+		const want = fee + parts * p.amt;
+		if (!(want > 0)) return;
+		const got = forced(p, want);
+		if (got < want) return; // 储蓄在这期间变了（不该发生）：不按半期记
+		p.owe -= fee;
+		p.left -= parts;
+		const left = p.amt * p.left + p.owe;
+		log(collectLine('先买后付', got, left));
+		if (left <= 0) b.bnpl = b.bnpl.filter((x) => x !== p);
+	};
+
 	// 信用卡：全部是取现，按天计息（游戏按周），没有免息期
 	const c = b.card;
 	if (c && c.bal > 0) {
@@ -263,16 +297,30 @@ export function settleBank(b: BankState, cash: number, h: SettleHooks): number {
 			log(`没钱还信用卡最低 $${due}${fee ? `，收了 $${fee} 罚金` : ''}（第 ${c.missed} 次）。`);
 			note('信用卡', mark);
 		}
+		const got = forced(c, Math.min(c.bal, cardMinPay(c.bal) * BANK.collectDues));
+		if (got) {
+			c.bal -= got;
+			log(collectLine('信用卡', got, c.bal));
+		}
 		if (c.bal <= 0) {
 			c.bal = 0;
 			c.missed = 0;
 			delete c.def;
+			delete c.defAt;
 		}
 	}
 
-	// 贷款：等额本息；违约后停止计息（游戏简化），但每周照样尝试扣款
+	// 贷款：等额本息；违约后停止计息（游戏简化），但每周照样尝试扣款；违约满几周起再从储蓄强制扣还（U4）
 	for (const l of [...b.loans]) {
 		const name = l.kind === 'car' ? '车贷' : '个人贷款';
+		const collectLoan = () => {
+			if (!b.loans.includes(l)) return;
+			const got = forced(l, Math.min(l.bal, l.pay * BANK.collectDues));
+			if (!got) return;
+			l.bal -= got;
+			log(collectLine(name, got, l.bal));
+			if (l.bal <= 0) b.loans = b.loans.filter((x) => x !== l);
+		};
 		const interest = l.def ? 0 : Math.round(l.bal * l.rate);
 		const due = Math.min(l.pay, l.bal + interest);
 		topUp(due, name);
@@ -285,6 +333,7 @@ export function settleBank(b: BankState, cash: number, h: SettleHooks): number {
 				b.loans = b.loans.filter((x) => x !== l);
 				log(`周结算：${name}还清了！`);
 			} else log(`周结算：${name}还款 $${due}（还欠 $${l.bal}）。`);
+			collectLoan();
 			continue;
 		}
 		const fee = l.def ? 0 : BANK.lateFee;
@@ -306,6 +355,7 @@ export function settleBank(b: BankState, cash: number, h: SettleHooks): number {
 			}
 		}
 		note(name, mark);
+		collectLoan();
 	}
 
 	// 先买后付：每期固定金额，不计利息；逾期费另记，随下一期一起扣，合计有上限
@@ -322,6 +372,7 @@ export function settleBank(b: BankState, cash: number, h: SettleHooks): number {
 				b.bnpl = b.bnpl.filter((x) => x !== p);
 				log(`周结算：先买后付最后一期 $${due} 付清了。`);
 			} else log(`周结算：先买后付付了一期 $${due}（还剩 ${p.left} 期）。`);
+			collectBnpl(p);
 			continue;
 		}
 		const fee = Math.min(BANK.bnplLateFee, Math.max(0, Math.floor(p.amt * BANK.bnplParts * BANK.bnplFeeCap) - p.fees));
@@ -331,6 +382,7 @@ export function settleBank(b: BankState, cash: number, h: SettleHooks): number {
 		const mark = missOnce(p, p.amt * p.left + p.owe, b, day);
 		log(`先买后付这期 $${due} 没付上${fee ? `，收了 $${fee} 逾期费` : ''}（第 ${p.missed} 次）。`);
 		note('先买后付', mark);
+		collectBnpl(p);
 	}
 
 	// 房贷：现有规则在 engine 的 settleProperties 里结算，这里只记信用记录
@@ -361,7 +413,7 @@ export function settleBank(b: BankState, cash: number, h: SettleHooks): number {
 
 /** 还款：把现金还进一种欠款，不超过欠款和现金。返回实还金额；kind 不存在返回 0 */
 export function repayDebt(b: BankState, kind: DebtKind, amount: number, cash: number): number {
-	const target: { bal: number; missed: number; def?: true; pay?: number } | undefined = kind === 'card' ? b.card ?? undefined : b.loans.find((l) => l.kind === kind);
+	const target: { bal: number; missed: number; def?: true; defAt?: number; pay?: number } | undefined = kind === 'card' ? b.card ?? undefined : b.loans.find((l) => l.kind === kind);
 	if (!target || target.bal <= 0) return 0;
 	const pay = Math.floor(Math.min(amount, target.bal, cash));
 	if (!(pay > 0)) return 0;
@@ -372,6 +424,7 @@ export function repayDebt(b: BankState, kind: DebtKind, amount: number, cash: nu
 		target.bal = 0;
 		target.missed = 0;
 		delete target.def;
+		delete target.defAt;
 		if (kind !== 'card') b.loans = b.loans.filter((l) => l !== target);
 	} else if (target.missed) target.missed = Math.max(0, target.missed - Math.floor(pay / unit)); // 补上了几期就少算几次拖欠，补齐才清零（已记的逾期、违约记录不撤销）
 	return pay;
@@ -385,6 +438,8 @@ export const newBnpl = (item: string, amt: number): BnplPlan => ({ item, amt, le
 const int = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.floor(Math.min(hi, Math.max(lo, v))) : d);
 const days = (v: unknown, today: number) => (Array.isArray(v) ? v.slice(-HIST_MAX).filter((d): d is number => typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= today).sort((a, b) => a - b) : []);
 const DEBT_MAX = 1e6;
+/** 记违约的日子（U4）：旧存档没有时按今天算，强制扣还从读档起才开始计时，不追溯 */
+const defDay = (v: unknown, today: number) => int(v, 0, today, today);
 
 /**
  * 清洗存档里的 bank 字段：任何输入都不抛异常；旧存档没有这个字段时，有房贷的人视为已开户（房贷本来就是银行给的）。
@@ -410,7 +465,7 @@ export function cleanBank(raw: unknown, today: number, hasMortgage: boolean, veh
 		if (tier) {
 			const missed = int(c.missed, 0, 520, 0);
 			b.card = { limit: tier.limit, bal: int(c.bal, 0, DEBT_MAX, 0), missed };
-			if (c.def === true && b.card.bal > 0) b.card.def = true;
+			if (c.def === true && b.card.bal > 0) Object.assign(b.card, { def: true, defAt: defDay(c.defAt, today) });
 		}
 	}
 	if (Array.isArray(r.loans)) {
@@ -423,7 +478,7 @@ export function cleanBank(raw: unknown, today: number, hasMortgage: boolean, veh
 			const rate = table.some((t) => t.rate === l.rate) ? (l.rate as number) : table[table.length - 1].rate;
 			const loan = newLoan(kind, bal, rate, int(l.pay, 1, DEBT_MAX, Math.max(1, amortized(bal, rate, kind === 'car' ? BANK.car.weeks : BANK.personal.weeks))), kind === 'car' && typeof l.vehicle === 'string' && vehicles.has(l.vehicle) ? l.vehicle : undefined);
 			loan.missed = int(l.missed, 0, 520, 0);
-			if (l.def === true) loan.def = true;
+			if (l.def === true) Object.assign(loan, { def: true, defAt: defDay(l.defAt, today) });
 			b.loans.push(loan);
 		}
 	}
@@ -435,7 +490,7 @@ export function cleanBank(raw: unknown, today: number, hasMortgage: boolean, veh
 			if (!amt || !left) continue;
 			const fees = int(p.fees, 0, DEBT_MAX, 0);
 			const plan: BnplPlan = { item: p.item, amt, left, missed: int(p.missed, 0, 520, 0), fees, owe: int(p.owe, 0, fees, 0) };
-			if (p.def === true) plan.def = true;
+			if (p.def === true) Object.assign(plan, { def: true, defAt: defDay(p.defAt, today) });
 			b.bnpl.push(plan);
 		}
 	}
