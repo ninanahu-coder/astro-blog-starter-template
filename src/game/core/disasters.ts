@@ -198,7 +198,7 @@ export function warningsAt(state: PlayerState, region: Region): Warning[] {
 	return loc ? warningsOn(loc, dayOf(state.clock)) : [];
 }
 
-// ---------- 保险理赔接口（只提供数据，不改存档；保险分支来接） ----------
+// ---------- 保险理赔接口（只提供数据，不改存档）。第二十六轮 U10 起由 core/disaster-loss.ts 按 emergencyStarts 逐日结算 ----------
 export interface DisasterIncident {
 	hazard: HazardId;
 	level: WarnLevel;
@@ -231,6 +231,17 @@ export function incidentsFor(state: PlayerState, region: Region, fromDay: number
 		}
 	}
 	return out.sort((a, b) => a.day - b.day || a.loc.localeCompare(b.loc) || a.hazard.localeCompare(b.hazard));
+}
+
+/**
+ * 这天在这里「开始」的可报案灾害（第二十六轮 U10）：今天是紧急警告、前一天不是（同一场灾害连着几天紧急警告只算第一天）。
+ * 灾害结算按「这一天开始时住处和车在哪」逐日调用，一场灾害对同一样财产只结算一次。
+ */
+export function emergencyStarts(loc: GameLocation, day: number): HazardId[] {
+	const today = warningsOn(loc, day).filter((w) => w.level === 3 && CLAIMABLE.includes(w.hazard)).map((w) => w.hazard);
+	if (!today.length) return today;
+	const before = new Set(warningsOn(loc, day - 1).filter((w) => w.level === 3).map((w) => w.hazard));
+	return today.filter((h) => !before.has(h));
 }
 
 /**

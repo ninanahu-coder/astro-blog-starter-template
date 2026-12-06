@@ -1408,7 +1408,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { dailyStrip, growthDelta, petStageBar, progressRow, skillBar, stampsBetween, stampSheet, STAMP_QUEUE_MAX, type StampCard } from '../game/ui/growth.ts';
 			import { climateOf, forecast, weatherAt, weatherOn } from '../game/core/weather.ts';
 			import { tomorrowWarnings, warningsAt } from '../game/core/disasters.ts';
-			import { SKY_CARD_ID, warningChip, warningRows } from '../game/ui/disasters.ts';
+			import { disasterLossRows, hazardCoverRows, SKY_CARD_ID, warningChip, warningRows } from '../game/ui/disasters.ts';
 			import { portraitSvg, ringDash, sceneSvg } from '../game/ui/scene.ts';
 			import { EMPTY_MEDIA, greetHtml, heroHtml, parseMedia, type MediaManifest } from '../game/ui/media.ts';
 			import { addFireSeen, FIRE_SEEN_KEY, fireAgency, fireKey, fireToastText, parseFireSeen } from '../game/ui/alerts.ts';
@@ -3359,6 +3359,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const sun = sunTimes(loc, s.clock);
 				const rows = [
 					...warningRows(warningsAt(s, region), region, loc, dayOf(s.clock), curArea().id, esc, new Set(travelOptions(s, region).filter((o) => o.available).map((o) => o.to)), { tomorrow: tomorrowWarnings(loc, dayOf(s.clock)), hasKit: (s.inventory['emergency-kit'] ?? 0) > 0 }),
+					...hazardCoverRows(s, region, esc), // 第二十六轮 U10：会受灾的住处、车有没有对口保险、是不是还在等待期
+					...disasterLossRows(s, esc), // 最近一天的灾害损失和理赔
 					`<div class="row"><span class="ico" aria-hidden="true">🌡️</span><span class="body">气温 ${t.min}–${t.max}°C<small>${esc(w.name)}</small></span></div>`,
 					`<div class="row"><span class="ico" aria-hidden="true">🌅</span><span class="body">日出 ${hhmm(sun.rise)} · 日落 ${hhmm(sun.set)}<small>白天 ${Math.floor((sun.set - sun.rise) / 60)} 小时 ${(sun.set - sun.rise) % 60} 分；画面明暗跟着日出日落走</small></span></div>`,
 				];

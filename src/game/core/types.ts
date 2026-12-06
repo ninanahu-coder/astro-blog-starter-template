@@ -37,7 +37,8 @@ export interface Effect {
 }
 
 /** 保险能赔的损失种类 */
-export type LossKind = 'collision' | 'tpp' | 'car-theft' | 'car-storm' | 'contents-theft' | 'contents-storm' | 'luggage';
+// car-hazard、contents-hazard：自然灾害（气旋、山火、洪水紧急警告）造成的损失，只由灾害结算产生，不写进事件（第二十六轮 U10）
+export type LossKind = 'collision' | 'tpp' | 'car-theft' | 'car-storm' | 'contents-theft' | 'contents-storm' | 'luggage' | 'car-hazard' | 'contents-hazard';
 export interface Loss {
 	kind: LossKind;
 	amount: number; // 损失金额（元）
@@ -911,6 +912,7 @@ export interface PlayerState {
 	flatshare: Flatshare; // 室友与合租（见 docs/earth-game/flatmates.md）；没有住处或住自有房时 mates 为空
 	nextWeek: number; // 下一次周结算的游戏日（房租、车辆保险等）
 	cover: Record<string, Cover>; // 保单：保单 id（data/insurance.ts）-> 生效期和理赔记录
+	disasterDay: number; // 灾害损失已经结算到哪个游戏日（含）；每天只结算一次，离线补算也不重复（第二十六轮 U10，core/disaster-loss.ts）
 	moodlets: Moodlet[]; // 带时限的心情状态
 	mind: { day: number; low: number }; // 心事结算：最近结算到哪个游戏日；连续几天心情低落（0–30）。见 core/mind.ts
 	wishes: string[]; // 今天还没完成的心愿 id

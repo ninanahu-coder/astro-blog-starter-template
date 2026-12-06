@@ -55,6 +55,7 @@ import { GPS_FIX_RULES } from '../data/venues.ts';
 import { efficiency, moodletGainMult } from './formulas.ts';
 import { refRespect } from './respect.ts';
 import { settleLoss } from './insurance.ts';
+import { settleDisasters } from './disaster-loss.ts';
 import { applyCare, careAvailableAt, careOutcome, currentIllness, getCare, getCondition, illnessBlock, illnessTick, injure, loadOfActivity, loadOfEffect, startIllness, type CareOutcome } from './health.ts';
 import { CARE, type CareKind } from '../data/health.ts';
 import { modeNeeds, transitOptions, WALK_STAMINA_PER_KM, withRouteFare } from './transport.ts';
@@ -1281,6 +1282,8 @@ const bondNote = (n: number | MoveOut) => {
  * 1. 房租（住自有房不交）：付不起则被收房  2. 房产：租金收入、维修、物业费、还款、断供  3. 车辆保险：付不起则记麻烦值
  */
 function weeklyTick(state: PlayerState, region: Region) {
+	// 自然灾害的财产损失（第二十六轮 U10）：逐日、每天只算一次，按这天开始时住处和车在哪算；有对口保险就理赔
+	for (const h of settleDisasters(state, region, resaleValue(state.vehicle, state.car.km), () => roll(state))) log(state, h.text);
 	// 租约：对不上住处的丢掉（住处没了、换成自有房）；按日期的变化（报告过期、修好、涨租生效、转周期）每次推进都查
 	if (state.rental.lease && !leaseMatches(state)) state.rental.lease = null;
 	for (const line of rentalTick(state, dayOf(state.clock))) log(state, line);
