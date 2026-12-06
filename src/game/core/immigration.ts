@@ -108,6 +108,16 @@ function courseLeftText(s: PlayerState): string {
 	const c = visaCourse(s);
 	return c ? `${c.program.name}还差 ${c.left} 次课（${c.done}/${c.program.sessions}）` : '';
 }
+/** 打工度假签证的出路（第二十六轮 U8）：持着打工度假签证，或它过期不到 WHM_RULES.lapseDays 天 */
+export function whmLapseOk(s: PlayerState): boolean {
+	const now = visaKindNow(s);
+	if (now === 'whm') return true;
+	return now === 'expired' && whmOpen(s) && dayOf(s.clock) - whmOf(s).end <= WHM_RULES.lapseDays;
+}
+/** 过期后申请 482 / 491 的那一条额外条件：只有刚过期的打工度假签证能直接申请 */
+const lapseNeeded = (s: PlayerState, id: VisaRoute) => visaKindNow(s) === 'expired' && (id === 'sponsored' || id === 'regional');
+const LAPSE_WHY = `签证过期后只有打工度假签证过期不到 ${WHM_RULES.lapseDays} 天才能直接申请这一类`;
+
 /** 延期续签（studentExt）的时间窗：签证到期前 windowDays 天内，或已经过期 */
 const inExtendWindow = (s: PlayerState) => visaKindNow(s) === 'expired' || (daysLeft(s) ?? Infinity) <= R.extend.windowDays;
 
@@ -121,6 +131,7 @@ export function routeUnmet(s: PlayerState, region: Region, id: VisaRoute): strin
 	if (!route.from.includes(now)) return `现在的签证（${getVisaKind(now).name}）不能申请这一类`;
 	const ielts = (min: number) => (v.ielts < min ? `雅思要 ${min} 分（现在 ${v.ielts || '未考'}）` : undefined);
 	const exp = (y: number, days = v.exp) => (days < y * R.daysPerYear ? `清单职业经验要 ${y} 年（现在 ${years(days)} 年）` : undefined);
+	if (lapseNeeded(s, id) && !whmLapseOk(s)) return LAPSE_WHY;
 	switch (id) {
 		case 'whm': {
 			if (!whmOpen(s)) return '只有打工度假签证（或它刚过期）才能续签';
@@ -132,6 +143,8 @@ export function routeUnmet(s: PlayerState, region: Region, id: VisaRoute): strin
 		}
 		case 'student':
 			return courseLeft(s) > 0 ? `现在的课程还没读完：${courseLeftText(s)}` : degreeOf(s) === 'none' ? '本科毕业后才能报硕士' : undefined;
+		case 'studentWhm':
+			return !whmLapseOk(s) ? `只有打工度假签证持有人（或它过期不到 ${WHM_RULES.lapseDays} 天）能这样申请` : undefined;
 		case 'studentExt':
 			return courseLeft(s) === 0 ? '没有没上完的签证课程' : !inExtendWindow(s) ? `签证到期前 ${R.extend.windowDays} 天内才能申请延期（还有 ${daysLeft(s)} 天）` : undefined;
 		case 'graduate':
@@ -181,7 +194,8 @@ export function visaOptions(s: PlayerState, region: Region): RouteOffer[] {
 	const now = visaKindNow(s);
 	if (now === 'none' || now === 'pr') return [];
 	// 打工度假续签只给拿过打工度假签证的人看（留学生签证过期时不列这一行）
-	return VISA_ROUTES.filter((r) => r.from.includes(now) && (r.id !== 'whm' || (s.whm?.year ?? 0) > 0)).map((route) => {
+	// 读本科的 500 也只给拿过打工度假签证的人看；482 / 491 从过期申请的那一行只给刚过期的打工度假签证持有人看
+	return VISA_ROUTES.filter((r) => r.from.includes(now) && ((r.id !== 'whm' && r.id !== 'studentWhm') || (s.whm?.year ?? 0) > 0) && (!lapseNeeded(s, r.id) || (s.whm?.year ?? 0) > 0)).map((route) => {
 		const blocked = routeUnmet(s, region, route.id) ?? (s.cash < route.fee ? `需要 $${route.fee}` : undefined);
 		const scored = route.id === 'skilled' || route.id === 'state' || route.id === 'regional' ? bestOccupation(s, route.id) : undefined;
 		const points = route.id === 'skilled' ? visaPoints(s, undefined, scored?.days ?? 0).total
@@ -205,6 +219,12 @@ export interface CheckItem {
  * 让玩家一次看清还差几项。不含「现在的签证能不能申请这一类」（列表本来只列能申请的类别）和钱（另外显示）。
  * 约定：routeUnmet 为 undefined ⇔ 全部 ok（测试逐条路线、随机状态核对）。
  */
+function lapseItem(s: PlayerState): CheckItem {
+	const ok = whmLapseOk(s);
+	const gone = visaKindNow(s) === 'expired' && whmOpen(s) ? dayOf(s.clock) - whmOf(s).end : 0;
+	return { label: `持打工度假签证，或它过期不到 ${WHM_RULES.lapseDays} 天`, ok, now: gone > 0 ? `已过期 ${gone} 天` : undefined };
+}
+
 export function routeChecklist(s: PlayerState, _region: Region, id: VisaRoute): CheckItem[] {
 	const v = s.visa;
 	const today = dayOf(s.clock);
@@ -229,6 +249,8 @@ export function routeChecklist(s: PlayerState, _region: Region, id: VisaRoute): 
 				{ label: '现在的课程读完', ok: courseLeft(s) === 0, now: courseLeft(s) > 0 ? courseLeftText(s) : undefined, hint: '去城市上课，每天最多一次' },
 				{ label: '本科毕业', ok: degreeOf(s) !== 'none', hint: '先读完本科' },
 			];
+		case 'studentWhm':
+			return [lapseItem(s)];
 		case 'studentExt':
 			return [
 				{ label: '有没上完的签证课程', ok: courseLeft(s) > 0, now: courseLeft(s) > 0 ? courseLeftText(s) : undefined },
@@ -249,6 +271,7 @@ export function routeChecklist(s: PlayerState, _region: Region, id: VisaRoute): 
 			const listed = OCCUPATIONS.find((x) => x.career === s.job?.career && x.sponsor);
 			const minTitle = listed ? getCareer(listed.career)?.levels[listed.minLevel]?.title ?? '' : '';
 			return [
+				...(lapseNeeded(s, id) ? [lapseItem(s)] : []),
 				{ label: '有一份工作（雇主担保）', ok: !!s.job, hint: '先应聘一份工作' },
 				{ label: '这份工作在担保职业里、级别够', ok: !!o?.sponsor, now: s.job ? title : undefined, hint: listed ? `升到「${minTitle}」` : '换一份在担保清单上的职业' },
 				...(now === 'sponsored' && v.sponsor?.career === s.job?.career ? [{ label: '不是已经在这份职业的担保下', ok: false }] : []),
@@ -271,6 +294,7 @@ export function routeChecklist(s: PlayerState, _region: Region, id: VisaRoute): 
 			const list = id === 'regional' ? '州担保偏远地区清单' : id === 'state' ? '州担保（190）清单' : '技术移民（189）清单';
 			const pts = visaPoints(s, id === 'skilled' ? undefined : id, days).total;
 			return [
+				...(lapseNeeded(s, id) ? [lapseItem(s)] : []),
 				{ label: `做过${list}上的职业`, ok: days > 0, now: best && days > 0 ? best.occupation.title : undefined, hint: `找一份${list}上的职业` },
 				ageItem(R.points.maxAge, false),
 				expItem(R.points.minExpYears, days, '本行'),
@@ -307,6 +331,7 @@ function grantedUntil(s: PlayerState, region: Region, id: VisaRoute, today: numb
 	const d = R.daysPerYear;
 	switch (id) {
 		case 'student': return today + R.masterCourseDays + R.courseTailDays;
+		case 'studentWhm': return today + (degreeOf(s) === 'none' ? R.startCourseDays : R.masterCourseDays) + R.courseTailDays;
 		case 'studentExt': return extendedEnd(s, today) + R.courseTailDays;
 		case 'whm': return Math.max(today, s.visa.until) + d; // 签证还没到期就续：新的一年接在旧签证后面（游戏简化，不让早申请的人吃亏）
 		case 'graduate2': return Math.max(today, s.visa.until) + (regionalCategory(s, region) === 2 ? R.graduate2.cat2Years : R.graduate2.cat3Years) * d;
@@ -336,6 +361,7 @@ export function applyVisa(prev: PlayerState, region: Region, id: string): Action
 	if (!v.had.includes(route.to)) v.had.push(route.to);
 	// 第二十六轮 U2：续读硕士开一门新的签证课程（绑定 PROGRAMS 的 master）；延期续签保留原课程和已上的课次，只推后结课日
 	v.course = route.id === 'student' ? { end: today + R.masterCourseDays, award: 'master' }
+		: route.id === 'studentWhm' ? (degreeOf(prev) === 'none' ? { end: today + R.startCourseDays, award: 'bachelor' } : { end: today + R.masterCourseDays, award: 'master' })
 		: route.id === 'studentExt' && prev.visa.course ? { end: extendedEnd(prev, today), award: prev.visa.course.award } : null;
 	s.visaCourseEnd = v.course ? v.course.end : -1;
 	v.sponsor = route.id === 'sponsored' && s.job ? { career: s.job.career, days: 0 } : null;

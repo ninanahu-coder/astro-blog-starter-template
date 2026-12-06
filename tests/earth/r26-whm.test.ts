@@ -255,3 +255,42 @@ test('签证卡：显示指定工作天数进度和这里做什么算；文字�
 	const ready = make({ clock: at(10, 20) }, {}, { days: 15 });
 	assert.equal(visaNextStep(ready, WA).route?.route.id, 'whm');
 });
+
+test('出路：打工度假签证过期 28 天内能申请 482 / 491 / 读本科的 500；过了就不行；留学生过期不能这样走', () => {
+	const end = make().whm.end;
+	const lapsed = (d: number, over: Partial<PlayerState> = {}) => make({ clock: at(10, end + d), ...over }, {}, { days: 0 });
+	// 第 28 天还行，第 29 天不行
+	const ok = lapsed(WHM_RULES.lapseDays, { job: job('barista', 2, 'perth'), visaExp: { barista: Y } } as Partial<PlayerState>);
+	assert.equal(visaKindNow(ok), 'expired');
+	const okS = { ...ok, visa: { ...ok.visa, exp: Y, occ: 'barista', ielts: 5 } };
+	assert.equal(routeUnmet(okS, WA, 'sponsored'), undefined, '过期 28 天内能找雇主担保');
+	const r482 = applyVisa(okS, WA, 'sponsored');
+	assert.ok(r482.ok, r482.msg);
+	assert.ok(canWork(r482.state));
+	const late = { ...okS, clock: at(10, end + WHM_RULES.lapseDays + 1) };
+	assert.match(routeUnmet(late, WA, 'sponsored')!, /过期不到 28 天/);
+	assert.match(routeUnmet(late, WA, 'regional')!, /过期不到 28 天/);
+	assert.ok(routeChecklist(late, WA, 'sponsored').some((c) => !c.ok && /过期不到 28 天/.test(c.label)));
+	// 读本科：没学历给本科课程，签证跟课程走；能上班（受学期工时上限）
+	const stu = lapsed(10);
+	assert.equal(routeUnmet(stu, WA, 'studentWhm'), undefined);
+	assert.ok(visaOptions(stu, WA).some((o) => o.route.id === 'studentWhm' && !o.blocked));
+	const r500 = applyVisa(stu, WA, 'studentWhm');
+	assert.ok(r500.ok, r500.msg);
+	assert.equal(r500.state.visa.kind, 'student');
+	assert.equal(r500.state.visa.course?.award, 'bachelor');
+	assert.equal(r500.state.visa.until, end + 10 + VISA_RULES.startCourseDays + VISA_RULES.courseTailDays);
+	assert.ok(canWork(r500.state));
+	assert.equal(r500.state.whm.end, -1, '换了学生签就不能再续打工度假');
+	assert.match(routeUnmet(lapsed(WHM_RULES.lapseDays + 1), WA, 'studentWhm')!, /过期不到 28 天/);
+	// 持着打工度假签证时也能报
+	assert.equal(routeUnmet(make({ clock: at(10, 30) }), WA, 'studentWhm'), undefined);
+	// 留学生签证过期：看不到 482 / 491 / studentWhm 这几行，原因写明
+	const stuExp = make({ clock: at(10, 500) }, {}, {}, 'student');
+	assert.equal(visaKindNow(stuExp), 'expired');
+	assert.ok(!visaOptions(stuExp, WA).some((o) => ['sponsored', 'regional', 'studentWhm'].includes(o.route.id)));
+	assert.match(routeUnmet(stuExp, WA, 'sponsored')!, /打工度假签证过期不到/);
+	// 过期提示说实话：宽限内写还剩几天，过了就不说「都能恢复」
+	assert.match(visaNextStep(stu, WA).urgent!, /还剩 18 天/);
+	assert.doesNotMatch(visaNextStep(lapsed(60), WA).urgent!, /都能恢复/);
+});

@@ -12,7 +12,7 @@ export const escHtml = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '
 export const VISA_UI = { soonDays: 30 };
 
 /** 「下一步」挑路线的顺序：越靠前越先推荐（离永居越近的越前）；续读硕士只在过期或快到期时才推荐 */
-export const ROUTE_PRIORITY: VisaRoute[] = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'whm', 'graduate2', 'graduate', 'studentExt', 'student'];
+export const ROUTE_PRIORITY: VisaRoute[] = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'whm', 'graduate2', 'graduate', 'studentExt', 'student', 'studentWhm'];
 
 /**
  * 申请这条路线会不会丢掉在读的课程（v120）：core/immigration.ts 的 applyVisa 里，除了续读硕士和延期续签，换任何签证都会把 visa.course 清空，
@@ -106,12 +106,13 @@ export function visaNextStep(s: PlayerState, region: Region): NextStep {
 	const whmTip = whmOpen(s) && w.year < WHM_RULES.maxYears
 		? (w.days >= whmNeed(w.year) ? '指定工作天数够了，可以续签打工度假签证。' : `续签打工度假签证还差 ${whmNeed(w.year) - w.days} 天指定工作（偏远地区的农场、工地等），也可以找雇主担保（482）。`)
 		: '趁现在申请下一步。';
-	const urgent = kind === 'expired' ? '签证已过期，不能上班和打零工。申请任何一条能申请的签证都能恢复。'
+	const lapse = whmOpen(s) ? WHM_RULES.lapseDays - (dayOf(s.clock) - w.end) : -1;
+	const urgent = kind === 'expired' ? `签证已过期，不能上班和打零工。${lapse >= 0 ? `打工度假签证过期 ${WHM_RULES.lapseDays} 天内还能直接申请雇主担保（482）、偏远地区（491）或读书的学生签证（500），还剩 ${lapse} 天。` : '下面列出还能申请的签证；条件都不满足时，只能等以后满足了再申请。'}`
 		: hurry ? `签证 ${left === 0 ? '今天' : `${left} 天后`}到期，到期后不能工作。${kind === 'whm' ? whmTip : (visaCourse(s)?.left ?? 0) > 0 ? '课还没上完的话，可以申请延期接着读。' : '趁现在申请下一步，实在来不及可以续读硕士（本科毕业后才能报）。'}` : undefined;
 	const rank = (id: VisaRoute) => ROUTE_PRIORITY.indexOf(id);
 	const offers = visaOptions(s, region)
 		.filter((o) => o.route.id !== 'skilled' || OCCUPATIONS.some((x) => x.skilled)) // 没有职业能走 189 时不推荐它（卡片末尾另有说明）
-		.filter((o) => (o.route.id !== 'student' && o.route.id !== 'studentExt') || hurry) // 续读硕士、延期只在要到期或过期时推荐，平时不把人往回读书引
+		.filter((o) => (o.route.id !== 'student' && o.route.id !== 'studentExt' && o.route.id !== 'studentWhm') || hurry) // 续读硕士、延期只在要到期或过期时推荐，平时不把人往回读书引
 		.sort((a, b) => rank(a.route.id) - rank(b.route.id));
 	const go = offers.find((o) => !o.blocked);
 	if (go) return { kind: 'go', route: go, urgent };

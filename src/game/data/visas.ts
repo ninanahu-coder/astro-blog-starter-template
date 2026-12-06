@@ -7,7 +7,7 @@
 export type VisaKind = 'none' | 'whm' | 'student' | 'graduate' | 'graduate2' | 'sponsored' | 'regional' | 'pr' | 'expired';
 
 /** 申请的路线。几条 PR 路线结果相同，条件不同 */
-export type VisaRoute = 'whm' | 'student' | 'studentExt' | 'graduate' | 'graduate2' | 'sponsored' | 'ens' | 'skilled' | 'state' | 'regional' | 'regionalPr';
+export type VisaRoute = 'whm' | 'student' | 'studentExt' | 'studentWhm' | 'graduate' | 'graduate2' | 'sponsored' | 'ens' | 'skilled' | 'state' | 'regional' | 'regionalPr';
 
 export interface VisaKindDef {
 	id: VisaKind;
@@ -54,11 +54,13 @@ export const VISA_ROUTES: VisaRouteDef[] = [
 	{ id: 'studentExt', sub: '500', name: '延期：再申请学生签证读完课程', to: 'student', from: ['student', 'expired'], fee: 600, desc: '课还没上完、签证快到期（或已过期）时申请，按剩下的课次延长课程和签证；已上的课次保留。' },
 	{ id: 'graduate', sub: '485', name: '毕业生工作签证', to: 'graduate', from: ['student'], fee: 650, desc: '毕业后申请，不限工时。' },
 	{ id: 'graduate2', sub: '485', name: '第二次毕业生签证', to: 'graduate2', from: ['graduate'], fee: 650, desc: '在偏远地区读书生活过才有；在珀斯、阿德莱德多 1 年，其他偏远地区多 2 年。' },
-	{ id: 'sponsored', sub: '482', name: '雇主担保工作签证', to: 'sponsored', from: ['student', 'graduate', 'graduate2', 'sponsored', 'whm'], fee: 750, desc: '现在的雇主为你担保。持 482 换到新的清单职业时，可以由新雇主重新担保。' },
+	// 第二十六轮 U8 出路：打工度假签证到期后 WHM_RULES.lapseDays 天内，482 / 491 / 读本科的 500 还能直接申请（routeUnmet 里限定只给刚过期的打工度假签证持有人），免得背包客断签后再也没有路
+	{ id: 'studentWhm', sub: '500', name: '申请学生签证读本科', to: 'student', from: ['whm', 'expired'], fee: 1200, desc: '持打工度假签证（或它过期不到 28 天）时报一个本科课程（已有本科就报硕士），签证跟着课程走，学期内每两周最多工作 48 小时。费用含首期学费押金。' },
+	{ id: 'sponsored', sub: '482', name: '雇主担保工作签证', to: 'sponsored', from: ['student', 'graduate', 'graduate2', 'sponsored', 'whm', 'expired'], fee: 750, desc: '现在的雇主为你担保。持 482 换到新的清单职业时，可以由新雇主重新担保。' },
 	{ id: 'ens', sub: '186', name: '雇主担保永居（过渡类）', to: 'pr', from: ['sponsored'], fee: 1300, desc: '为担保雇主做满两年后，雇主提名你转永居。' },
 	{ id: 'skilled', sub: '189', name: '独立技术移民', to: 'pr', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1300, desc: '按打分，不需要提名。' },
 	{ id: 'state', sub: '190', name: '州担保技术移民', to: 'pr', from: ['student', 'graduate', 'graduate2', 'sponsored'], fee: 1300, desc: '西澳或南澳州政府提名，加 5 分。' },
-	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', to: 'regional', from: ['student', 'graduate', 'graduate2', 'sponsored', 'whm'], fee: 1100, desc: '州政府提名到偏远地区，加 15 分；先拿 5 年临时签证。' },
+	{ id: 'regional', sub: '491', name: '偏远地区技术移民临时签证', to: 'regional', from: ['student', 'graduate', 'graduate2', 'sponsored', 'whm', 'expired'], fee: 1100, desc: '州政府提名到偏远地区，加 15 分；先拿 5 年临时签证。' },
 	{ id: 'regionalPr', sub: '191', name: '偏远地区永居', to: 'pr', from: ['regional'], fee: 1300, desc: '持 491 在偏远地区住满 3 年、期间有一半的日子在做清单职业的工作。' },
 ];
 
@@ -258,4 +260,4 @@ export const WHM_AREA_POSTCODES: Record<WhmArea, [number, number][]> = {
  * - startAge：背包客开局年龄（游戏自定），startIelts：开局雅思（现实中国护照要「functional English」，约雅思 4.5，游戏自定）。
  * - migrateMinDays：老存档迁移时，背包客至少还剩这么多天（见 visa-save.ts bindWhm）。
  */
-export const WHM_RULES = { need: [15, 30], maxYears: 3, maxAge: 30, startAge: 24, startIelts: 4.5, migrateMinDays: 30 };
+export const WHM_RULES = { need: [15, 30], maxYears: 3, maxAge: 30, startAge: 24, startIelts: 4.5, migrateMinDays: 30, lapseDays: 28 /* 打工度假签证过期后多少天内还能直接申请 482 / 491 / 500（游戏宽限，待平衡，交 Codex）；见 visa.md §3.11 */ };

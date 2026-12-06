@@ -1387,9 +1387,9 @@ function shopForDish(b: Bot): boolean {
  * 毕业生签证只差雅思时在城市里考雅思，钱留够申请费 + $300。
  */
 // v111 起没有职业在 189 清单上，'skilled' 目前空转；留着是为了以后加了在列职业时机器人会自动走 189
-const VISA_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'whm', 'graduate2', 'graduate', 'studentExt', 'student'];
+const VISA_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'whm', 'graduate2', 'graduate', 'studentExt', 'student', 'studentWhm'];
 /** --visa 使用最快拿 PR 的顺序：直接 PR 优先；同样满足 1 年经验时，482→186 比 491→191 少 60 个担保工作日且少 $350。 */
-const VISA_FOCUS_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'sponsored', 'regional', 'whm', 'graduate2', 'graduate', 'studentExt', 'student'];
+const VISA_FOCUS_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'sponsored', 'regional', 'whm', 'graduate2', 'graduate', 'studentExt', 'student', 'studentWhm'];
 function stepVisa(b: Bot): boolean {
 	const s = b.s;
 	const now = visaKindNow(s);
@@ -1398,6 +1398,8 @@ function stepVisa(b: Bot): boolean {
 	for (const id of VISA_FOCUS ? VISA_FOCUS_ORDER : VISA_ORDER) {
 		// 默认机器人沿用旧口径；专项机器人在到期前 1 天仍无别路时续读，给随机事件留出余量，避免人为制造失去工作权。
 		if (id === 'student' && now !== 'expired' && !(VISA_FOCUS && now === 'student' && !s.visa.course && s.visa.until - dayOf(s.clock) <= 1)) continue;
+		// 第二十六轮 U8 出路：背包客打工度假签证续不了时，到期前 3 天内（或刚过期）还没别的路就报本科学生签
+		if (id === 'studentWhm' && now === 'whm' && (s.visa.until - dayOf(s.clock) > 3 || opts.some((x) => x.route.id === 'whm' && !x.blocked))) continue;
 		// 已拿到 482 就留在担保路线等 186；否则下一次决策会立刻改申 491，反而更慢、更贵。
 		if (VISA_FOCUS && now === 'sponsored' && id === 'regional') continue;
 		if (id === 'graduate2' && (s.visa.until - dayOf(s.clock)) > 20) continue; // 第一次 485 快到期才续

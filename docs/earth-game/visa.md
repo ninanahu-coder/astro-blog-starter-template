@@ -90,7 +90,7 @@ stateDiagram-v2
 ```
 
 矿区轮班工、冲浪手的 `kind` 是 `'none'`：不走签证路线，没有任何限制，界面不显示签证卡片。
-背包客第二十六轮 U8 起持打工度假签证 `whm`（462），见 §3.11：`whm → whm`（续第二、三年）、`whm → sponsored`（482）、`whm → regional`（491）、`whm → expired`，过期后还能凭指定工作续签。
+背包客第二十六轮 U8 起持打工度假签证 `whm`（462），见 §3.11：`whm → whm`（续第二、三年）、`whm → sponsored`（482）、`whm → regional`（491）、`whm → expired`，过期后还能凭指定工作续签；`whm / 刚过期（≤ 28 天）→ sponsored / regional / student（studentWhm，读本科）`。
 
 ### 3.3 每一步的条件（游戏版）
 
@@ -317,6 +317,17 @@ export const visaCapped = (state) => state.visa.kind === 'student' && inSession(
 **待平衡（交 Codex）**：`WHM_RULES.need`（15 / 30，按 88 / 179 天 ÷ 365 × 60 折算）、`maxAge`（30）、`startAge`（24）、`startIelts`（4.5）、`migrateMinDays`（30）、续签游戏价 $320（现实收费以 Home Affairs 为准；按其他路线减半的口径定）。
 
 **旧存档**（`core/visa-save.ts` `bindWhm`）：没有 `whm` 字段、签证还是 `none` 的背包客迁移成打工度假第一年。不知道老玩家什么时候「落地」，按第 0 天落地折算：还剩 `60 − 今天` 天，至少 30 天（`migrateMinDays`），不会一迁移就过期；以前做的农场活不补记（当时没有按地点记录）。来回部署（旧代码把 `kind: 'whm'` 当坏数据换成 `none`、`whm` 字段原样带回）时按 `whm.end` 恢复。幂等，有测试。
+
+#### 3.11.x 签证到期后的出路（2026-12-06 用户选「按推荐做」）
+
+U8 第一版审查（240 天 × 20 种子）发现：背包客过期后攒不到指定工作天数，482 / 491 又不能从 expired 申请，student 要本科学历，**过期等于永久失去工作权**（5 种背包客策略 100/100 期末都是 expired）。改为：
+
+- 持 `whm`，或 `expired` 且最近一张是打工度假签证（`whmOpen`）、过期不到 `WHM_RULES.lapseDays`（28 天，待平衡）时（`whmLapseOk()`），可以申请：
+  - `sponsored`（482）、`regional`（491）：两条路线的 `from` 加了 `expired`，`routeUnmet` 对 expired 额外要求 `whmLapseOk`（原因「签证过期后只有打工度假签证过期不到 28 天才能直接申请这一类」）；`routeChecklist` 同步加一项「持打工度假签证，或它过期不到 28 天」。留学生、482 等别的签证过期时这两行不列出来。
+  - 新路线 `studentWhm`（500，$1,200）：没本科的报本科（`startCourseDays`，绑定 PROGRAMS 的 bachelor），有本科的报硕士；签证跟课程走，学期内受 48 小时 / 两周上限。
+- 过期提示说实话：宽限内写「还剩 N 天」，过了宽限写「条件都不满足时，只能等以后满足了再申请」，不再写「申请任何一条都能恢复」。
+- 现实依据：打工度假签证持有人可以在境内申请学生签证（500）和雇主担保（482）；签证过期后的境内申请受 Schedule 3 限制，现实里通常只有很短的窗口——游戏用 28 天宽限近似，**未逐条核实**，属于游戏简化。
+- 模拟器：`stepVisa` 的顺序末尾加 `studentWhm`，持 whm 的机器人在到期前 3 天内、续签不了时报本科。240 天 × 20 种子（`--only=drifter,farmhand,guide,it-support-backpacker,idle`）：农场工、导游期末 20/20 持学生签、过期 0 天（第一版是第 180 天断签）；珀斯 IT 背包客 7/20 拿到 PR，13/20 仍过期（平均 117 天，机器人没给 $1,200 申请费留钱）；打零工的背包客 20/20 仍过期（现金长期在 $500 以下，付不起申请费）。机器人存钱策略、申请费和宽限天数交 Codex。
 
 ## 4. 存档字段（按 save-sync.md §5）
 
