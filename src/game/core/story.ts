@@ -3,21 +3,21 @@ import { STORY, type StoryChapter, type StoryStep } from '../data/story.ts';
 import type { GameAction } from './actions.ts';
 import { addLog, addMoodlet } from './engine.ts';
 import type { PlayerState } from './types.ts';
-import { advanceSteps, stepNeed, stepsDone } from './steps.ts';
+import { advanceSteps, stepNeed, stepsDone, stepText } from './steps.ts';
 
 /** 当前章；全部写完返回 null */
 export const currentChapter = (state: PlayerState): StoryChapter | null => STORY[state.story.ch] ?? null;
 
 export { stepNeed };
 
-/** 当前章每个目标的进度（界面用） */
+/** 当前章每个目标的进度（界面用）。step.text 已按出身换好说法（不走签证的出身看 noVisa） */
 export function storyProgress(state: PlayerState): { chapter: StoryChapter; index: number; steps: { step: StoryStep; got: number; need: number }[] } | null {
 	const chapter = currentChapter(state);
 	if (!chapter) return null;
 	return {
 		chapter,
 		index: state.story.ch,
-		steps: chapter.steps.map((step) => ({ step, got: Math.min(stepNeed(step), state.story.done[step.id] ?? 0), need: stepNeed(step) })),
+		steps: chapter.steps.map((step) => ({ step: { ...step, text: stepText(state, step) }, got: Math.min(stepNeed(step), state.story.done[step.id] ?? 0), need: stepNeed(step) })),
 	};
 }
 

@@ -130,7 +130,7 @@ test('第二章：进章时已经满足的状态目标马上记下；结束上�
 	assert.equal(t.story.done.shifts, 5, '上满 5 个就封顶');
 });
 
-test('第二章全部做到：发奖励，主线全部写完', () => {
+test('第二章全部做到：发奖励，进第三章', () => {
 	const ch = STORY.findIndex((c) => c.id === 'steady');
 	const job = { career: 'barista', loc: 'perth', level: 0, shifts: 0, good: 0, lastDay: -1 };
 	let s = make({ story: { ch, done: { shifts: 5, sleep: 1 } }, job, cash: 600 });
@@ -143,5 +143,5 @@ test('第二章全部做到：发奖励，主线全部写完', () => {
 	assert.equal(r.after.cash, before + (STORY[ch].reward.cash ?? 0));
 	assert.equal(r.after.story.ch, ch + 1);
 	s = r.after;
-	assert.equal(s.story.ch, STORY.length, '目前一共两章');
+	assert.equal(STORY[s.story.ch].id, 'roots', '第二章之后是第三章（第二十六轮 U1）');
 });
