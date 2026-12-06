@@ -8,7 +8,7 @@ import { createCharacter } from '../../src/game/core/character.ts';
 import { buyerStatus, buyTerms, ESTATE, firbFee, visaLendBlocked } from '../../src/game/core/estate.ts';
 import { propertiesAt } from '../../src/game/core/engine.ts';
 import { FINANCE } from '../../src/game/core/finance.ts';
-import { settleBiz, settleShopDay, shopDailyCost } from '../../src/game/core/business.ts';
+import { settleBiz, settleShopDay, shopDailyCost, shopOffersAt } from '../../src/game/core/business.ts';
 import { visaValidOn } from '../../src/game/core/visa.ts';
 import { dayOf } from '../../src/game/core/time.ts';
 import type { PlayerState, ShopState } from '../../src/game/core/types.ts';
@@ -246,4 +246,19 @@ test('U3 settleBiz 默认按存档现在的签证；传入别的签证记录时�
 	const b = structuredClone(s);
 	settleBiz(b, WA, student().visa);
 	assert.ok(b.biz.shop!.hist.some((h) => h.sold > 0));
+});
+
+test('U3 复核：签证过期不能开新店（开了只会停业白交房租）；签证有效时不拦', () => {
+	const perth = { loc: 'perth', cash: 500_000 } as Partial<PlayerState>;
+	const bad = shopOffersAt(expired(perth));
+	assert.ok(bad.length > 0);
+	assert.ok(bad.every((o) => /签证已过期/.test(o.blocked ?? '')), JSON.stringify(bad.map((o) => o.blocked)));
+	const lapsed = shopOffersAt(withVisa(make('student', perth), 'student', 2)); // 存档还写着 student，但已过到期日
+	assert.ok(lapsed.every((o) => /签证已过期/.test(o.blocked ?? '')));
+	for (const s of [student(perth), local(perth), pr(perth)]) {
+		assert.ok(shopOffersAt(s).every((o) => !/签证/.test(o.blocked ?? '')));
+	}
+	const r = applyAction(expired(perth), WA, { t: 'biz', op: 'open', shop: bad[0].type.id, site: bad[0].site.id });
+	assert.equal(r.ok, false);
+	assert.match(r.msg, /签证已过期/);
 });

@@ -150,6 +150,7 @@ biz: {
 - **按那一天的签证判断**：店是隔天补结算的，`settleShopDay(state, d, visa)` 用 `visaValidOn(visa, d)` 判断第 d 天签证有没有效。`applyAction` 传的是**动作开始前**的签证记录：补结的都是这次动作之前或途中的日子，所以续签那一次补结的过期日子照样停业，续签后的日子才恢复。其余调用（关店、出远门途中）用存档现在的签证。
 - **固定开销照付**：租约还在，房租照交。店员工资也照付：Fair Work 的无薪停工（stand down）只适用于「雇主不能被合理地认为要负责」的停工，店主自己签证过期不属于这一种，所以不能让店员无薪停工；不想付就辞退（过期时辞退照常可以）。来源：Fair Work Ombudsman「National Employment Standards and stand down」https://www.fairwork.gov.au/tools-and-resources/library/K600634_National-Employment-Standards-and-stand-down （2026-12-06 查证搜索摘要，没打开原文全文）。
 - **界面**：店铺卡和「工作」抽屉摘要的第一条警示是「签证过期，暂停营业：不进账，房租和店员工资照付；续签后自动恢复」；结算提示写「签证过期停业 N 天」。
+- **签证过期不能开新店**（独立审查补上）：开了店当天就停业、也不能进货雇人，只会白交装修、押金和房租；`shopOffersAt` 在签证过期（`canWork` 为 false）时把所有铺面锁住，原因写「签证已过期，不能开店」。
 - 没做「强制关店退押金」（U3 的 B 方案）。停业期间欠款照样累积，到 3 周租金照样倒闭。
 
 ## 6. 和经济、税务、声望的关系

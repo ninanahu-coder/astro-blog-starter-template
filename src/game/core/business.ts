@@ -227,6 +227,8 @@ export function shopOffersAt(state: PlayerState): ShopOffer[] {
 		const missing = shopLicenses(type, site).find((id) => !licenseValid(state, id));
 		const blocked = state.pending ? '先处理眼前的事件'
 			: state.biz.shop ? '你已经有一家店了（第 1 版每人一家）'
+				// 第二十六轮 U3 复核：签证过期的日子店停业、也不能进货雇人，开了只会白交房租，开店也一起拦
+				: !canWork(state) ? '签证已过期，不能开店。去「我」页重新申请签证'
 				: missing ? `要先办${getLicenseDef(missing)?.name ?? missing}`
 					: state.cash < cost ? `需要 $${cost.toLocaleString('en-US')}（装修 $${type.fitout.toLocaleString('en-US')} + 押金 ${SHOP_RULES.bondWeeks} 周租金）`
 						: undefined;

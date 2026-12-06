@@ -1866,10 +1866,11 @@ function step(b: Bot) {
 		if (plan.housing && stepHousingPurchase(b)) return;
 		// 买房：首付之外还留 $3,000 周转；买了就搬进去。按揭要先开银行账户（banking.md），开户不花钱不花时间
 		// 有到顶后升级租房计划的路线忽略新增联排，保留原来的租房 / 海边木屋策略；--housing 仍会显式选择联排。
-		const house = propertiesAt(s, regionOf(b)).find((o) => !o.owned && s.cash >= o.down + 3000
+		// 第二十六轮 U7 复核：临时签证不能买的二手房跳过，首付之外还要付附加费和申请费
+		const house = propertiesAt(s, regionOf(b)).find((o) => !o.owned && !o.terms.blocked && s.cash >= o.down + o.extra + 3000
 			&& !(plan.postTopHome && o.property.id === 'margaret-townhouse'));
 		if (house && !plan.invest && !plan.housing && !s.bank.open && s.properties.length === 0) tryAct(b, { t: 'bank', op: 'open' });
-		if (house && !plan.invest && !plan.housing && s.properties.length === 0 && tryAct(b, { t: 'property', op: 'buy', id: house.property.id, loan: s.cash < house.property.price + 3000 })) {
+		if (house && !plan.invest && !plan.housing && s.properties.length === 0 && tryAct(b, { t: 'property', op: 'buy', id: house.property.id, loan: s.cash < house.property.price + house.extra + 3000 })) {
 			tryAct(b, { t: 'property', op: 'movein', id: house.property.id });
 			b.stats.homeDay = dayOf(b.s.clock) + 1;
 			return;
