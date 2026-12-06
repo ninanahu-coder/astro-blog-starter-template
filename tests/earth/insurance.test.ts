@@ -5,7 +5,7 @@ import { applyAction, parseAction } from '../../src/game/core/actions.ts';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import { applyEffect, atOwnHome, getLocation, getPendingEvent, resaleValue, travelOptions } from '../../src/game/core/engine.ts';
 import { assessClaim, cleanCover, coverActive, extendCover, insureBlocked, premiumFor, recentClaims, settleLoss } from '../../src/game/core/insurance.ts';
-import { CLAIM_LOADING, CLAIM_WINDOW, CLAIMS_MAX, COVER_AHEAD_MAX, getPolicy, LOSS_LABEL, POLICIES } from '../../src/game/data/insurance.ts';
+import { CLAIM_LOADING, CLAIM_WINDOW, CLAIMS_MAX, COVER_AHEAD_MAX, DISASTER_LOSS_KINDS, getPolicy, LOSS_LABEL, POLICIES } from '../../src/game/data/insurance.ts';
 import { EVENTS } from '../../src/game/data/events.ts';
 import { validateEvents } from '../../src/game/core/event-rules.ts';
 import { WA } from '../../src/game/data/wa.ts';
@@ -46,7 +46,8 @@ test('出险事件：每种损失都有保单能赔，也都有事件会触发�
 		assert.ok(l.amount > 0, `${e.id} 损失金额要为正`);
 		used.add(l.kind);
 	}
-	for (const k of kinds) assert.ok(used.has(k), `没有事件会造成 ${k}`);
+	// 自然灾害的两种损失只由灾害结算产生（core/disaster-loss.ts，第二十六轮 U10），事件里不许写
+	for (const k of kinds) assert.equal(used.has(k), !DISASTER_LOSS_KINDS.includes(k), DISASTER_LOSS_KINDS.includes(k) ? `事件不该造成 ${k}` : `没有事件会造成 ${k}`);
 	for (const e of EVENTS.filter((x) => x.id.startsWith('ins-'))) assert.ok(e.weight > 0 && !e.breakdown && !e.venueTypes, e.id);
 	// 车的损失只出现在自己开车才有的事件里（合并 main 后改用法律分支的 driving），坐巴士不会被扣修车钱
 	for (const e of EVENTS) if (e.choices.some((c) => [c.ok, c.fail].some((o) => o?.fx.loss?.some((l) => ['collision', 'tpp', 'car-theft', 'car-storm'].includes(l.kind))))) assert.ok(e.driving, `${e.id} 要写 driving: true`);
