@@ -33,7 +33,7 @@ import {
 	activitiesAt, careAt, careerPay, careersAt, certsAt, coursesAt, coursePrice, dealerAt, DECAY, fishingAt, netWorth, propertiesAt, furnitureAt, getHome, getLocation, getProperty, homeActionBlocked, experiencesAt, getCareer, getPendingEvent, homesAt, leaseBlocked, moveInCost, npcsAt, shiftBlocked, shopAt, travelOptions, CASH_CUSHION,
 } from '../../../src/game/core/engine.ts';
 import { buyPropertyWithLoan, homeLoanOffer } from '../../../src/game/core/bank.ts';
-import { downPayment } from '../../../src/game/core/finance.ts';
+import { buyCash, buyTerms } from '../../../src/game/core/estate.ts';
 import { getProgram, programsAt } from '../../../src/game/core/education.ts';
 import { dayOf, hourOf } from '../../../src/game/core/time.ts';
 import { assess, taxStatus, tfnState } from '../../../src/game/core/tax.ts';
@@ -1156,7 +1156,8 @@ function buyHousingProperty(b: Bot, id: string, use: 'self' | 'rental', loan: bo
 	}
 	// 断供后不反复买同一套房；每个策略只检验一次进入路径。
 	if (b.stats.propertyBuys.some((x) => x.id === id)) return false;
-	const need = (loan ? downPayment(def) : def.price) + reserve;
+	if (buyTerms(b.s, def).blocked) return false; // 临时签证不能买二手房、过期签证不能买
+	const need = buyCash(b.s, def, loan) + reserve; // 第二十六轮 U7：临时签证首付更高、另付附加费和申请费
 	if (b.s.cash < need) return false;
 	if (loan && !b.s.bank.open) return tryAct(b, { t: 'bank', op: 'open' });
 	if (loan && 'blocked' in homeLoanOffer(b.s, id, use === 'rental' ? 'invest' : 'home')) return false;
@@ -1187,7 +1188,7 @@ function stepHousingTrip(b: Bot): boolean {
 	if (!b.housingTrip) {
 		if (b.s.properties.some((p) => p.id === h.second)) return false;
 		if (dayOf(b.s.clock) % 7 !== 6 || b.s.loc !== b.plan.job?.loc) return false;
-		if (b.s.cash < downPayment(secondDef) + 3000 || 'blocked' in homeLoanOffer(b.s, h.second, 'invest')) return false;
+		if (b.s.cash < buyCash(b.s, secondDef, true) + 3000 || 'blocked' in homeLoanOffer(b.s, h.second, 'invest')) return false;
 		b.housingTrip = { property: h.second, returnLoc: b.plan.job.loc };
 	}
 	const trip = b.housingTrip;

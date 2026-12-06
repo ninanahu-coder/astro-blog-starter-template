@@ -259,6 +259,8 @@ export interface PropertyDef {
 	desc: string;
 	/** 降过价的房子写以前最高的房价：存档清洗、欠款计息给贷款封顶时按它，旧存档按原价贷的款不会被抹掉（第十一轮 9 万 → 7 万） */
 	priceWas?: number;
+	/** 新建、没人住过的房（第二十六轮 U7）：临时签证持有人只能买这种。没写的按二手房（core/estate.ts） */
+	isNew?: boolean;
 }
 
 export interface OwnedProperty {

@@ -100,6 +100,34 @@
 - **存物**：现在背包没有容量上限，所以「存物」没有意义。要做就先加背包上限（比如 20 件），家里放一个储物柜槽位。改动面大（物品、交易、二手摊都要跟着改），建议单独一批。
 - **招待访客**（请 NPC 的部分已做，见 [cooking.md](cooking.md) §7；请玩家的还没做）：在家时邀请同城的 NPC 或好友玩家，消耗食材和时间，涨社交需求和关系；效果随住处舒适度提高，凑齐「待客之家」更多。和玩家互动分支（节日实时性）重叠，要等那边定了协议再做。
 
+### 1.7 签证与买房、贷款（第二十六轮 U7，按 A 实现，分支 `claude/earth-u7-estate`）
+
+**【现状】**（`core/estate.ts`，房源的 `isNew` 在 `data/properties.ts`）
+
+| 身份（`buyerStatus`） | 能买哪种房 | 另外要付 | 贷款首付 | 信用卡、个人贷款、车贷 |
+| --- | --- | --- | --- | --- |
+| 本地（本地出身 `none`、永居 `pr`） | 新房、二手房 | 无 | 10%（`FINANCE.minDown`，不到 20% 加贷款保险） | 照常 |
+| 临时签证（500、485、482、491） | **只有新房**（`isNew`） | 外国买家附加费 = 房价 × 7% + FIRB 申请费 | **20%**（`ESTATE.tempMinDown`，不用贷款保险） | 照常 |
+| 签证过期 | 都不能买 | — | 不批 | **都不受理**（`visaLendBlocked`） |
+
+- 附加费和申请费全款、贷款都要另外付现金，不进房价、不进贷款、卖房不退。买房卡上临时签证持有人能看到「永居后无附加费、无申请费，首付 10% 起」；二手房的按钮锁住，原因写「拿到永居后就能买」。
+- FIRB 申请费按现实价位查表：游戏房价约为现实的 1/5，所以先 × 5 查 2026-27 年费率表（新房 / 空地：低于 $75,000 为 $4,600，$100 万以下 $15,600，$200 万以下 $31,300），再除以 5。河景公寓 $70,000 → 现实 $35 万 → $15,600 → 游戏 $3,120。
+- 8 套房里 3 套是新房：珀斯河景公寓、玛格丽特河镇中心联排、格莱内尔格海滨公寓（西澳、南澳都有能买的）。其余是老矿工房、百年联排、青石屋、地下屋、海边木屋，算二手房。
+- 已经买下的房不受之后签证变化影响（签证过期也不收回）；本批没做「签证到期离境要卖房」。
+- 车贷、个人贷款、信用卡对临时签证照常（现实里很多银行对临时签证另有限制，没有官方口径，不做）。先买后付不查签证。
+
+**现实口径（2026-12-06 查证）**
+
+- 联邦：外国人（含临时签证持有人）2025-04-01 至 2027-03-31 一般禁止购买已有住宅；例外只有加建 20 套以上、商业规模住房、PALM 雇主给工人住房、存量 Build to Rent。新房（没卖过、没人住过）可以买，要先拿外国投资批准、交申请费。来源：FIRB Guidance Note 6 Residential Land v3（2025-03-14）https://foreigninvestment.gov.au/sites/foreigninvestment.gov.au/files/2025-03/guidance-note-6-residential-land-v3.pdf 。游戏没有日历年份，一直按禁令期处理（最保守）；禁令到期后是否延长**未核实**。
+- 旧规则下临时居民可以买一套二手房自住；GN6 v3 的例外清单里没有这一条，按禁令覆盖临时居民处理。
+- FIRB 申请费：Schedule of fees v8（2026-07-01，2026-27 财年）Table 2 https://foreigninvestment.gov.au/sites/foreigninvestment.gov.au/files/2026-06/schedule-of-fees-v8.pdf 。
+- 西澳 foreign transfer duty：外国人买住宅加征 7%；外国人 = 不是澳洲公民、也不持永久签证或特别类签证的人，临时签证算外国人。来源：https://www.wa.gov.au/government/publications/foreign-transfer-duty-fact-sheet 。
+- 南澳 foreign ownership surcharge：7%，临时签证算外国人、永久签证不算。来源：https://www.revenuesa.sa.gov.au/stamp-duty/foreign-ownership-surcharge 、https://www.revenuesa.sa.gov.au/stamp-duty/foreign-ownership-surcharge/foreign-person 。南澳「12 个月内转永居可退附加费」没做。
+- 银行贷款成数：临时签证通常封顶 80%（首付 20%）。**未核实官方**：只查到贷款中介网站（如 homeloanexperts.com.au、finder.com.au）的说法，各银行从 70% 到 95% 不等，按常见的 80% 做。
+- 游戏里普通买房不收印花税（现状），所以附加费是唯一的「税」；这让临时签证和本地身份的差距比现实小一截（现实里两边都要交普通印花税）。
+
+**待平衡（交 Codex）**：`ESTATE.surcharge` 0.07、`ESTATE.tempMinDown` 0.2、`ESTATE.priceScale` 5、新房分布（3/8）。
+
 ## 2. 车辆
 
 ### 2.1 车型梯度

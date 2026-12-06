@@ -18,8 +18,8 @@ export const FINANCE = {
 /** 存档里一套房的贷款最多能是多少：房价，降过价的按以前最高的房价（旧存档按原价贷的款不抹掉） */
 export const loanCap = (def: PropertyDef) => Math.max(def.price, def.priceWas ?? 0);
 
-/** 贷款买房的首付金额 */
-export const downPayment = (def: PropertyDef) => Math.round(def.price * FINANCE.minDown);
+/** 贷款买房的首付金额。share：首付比例，默认 FINANCE.minDown（临时签证按 core/estate.ts 的更高比例，第二十六轮 U7） */
+export const downPayment = (def: PropertyDef, share: number = FINANCE.minDown) => Math.round(def.price * share);
 
 /** 本周利息。rateMult：世界事件的利率系数（core/world.ts 的 loanRateMult），不传为 1 */
 export const weeklyInterest = (loan: number, rateMult = 1) => Math.round(loan * FINANCE.weeklyRate * rateMult);

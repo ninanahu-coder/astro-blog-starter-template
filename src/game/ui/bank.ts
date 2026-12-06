@@ -6,12 +6,18 @@ import { bankCapacity, homeLoanOffer } from '../core/bank.ts';
 import type { GameAction } from '../core/actions.ts';
 import { bankDebt, bankWeekly, bnplBlocked, bnplSplit, cardMinPay, cardOffer, carOffer, cashFee, creditScore, personalOffer, scoreBand, scoreParts } from '../core/credit.ts';
 import { dayOf } from '../core/time.ts';
+import { visaLendBlocked } from '../core/estate.ts';
 import type { PlayerState } from '../core/types.ts';
 import { BANK, BNPL_WARNING, type DebtKind } from '../data/credit.ts';
 import { FURNITURE } from '../data/furniture.ts';
 import { lowCashConfirm } from './cash-confirm.ts';
 
 type Esc = (s: unknown) => string;
+
+// 第二十六轮 U7：签证过期时银行不受理新的信用卡和贷款。界面上的测算和服务端（core/bank.ts）同一个判断
+const cardFor = (s: PlayerState, day: number, cap: number) => { const v = visaLendBlocked(s); return v ? { blocked: v } as const : cardOffer(s.bank, day, cap); };
+const personalFor = (s: PlayerState, day: number, cap: number, amt: number) => { const v = visaLendBlocked(s); return v ? { blocked: v } as const : personalOffer(s.bank, day, cap, amt); };
+const carFor = (s: PlayerState, day: number, cap: number, net: number) => { const v = visaLendBlocked(s); return v ? { blocked: v } as const : carOffer(s.bank, day, cap, net); };
 
 const KIND_NAME = { card: '信用卡', personal: '个人贷款', car: '车贷' } as const;
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
@@ -64,7 +70,7 @@ export function maxPersonal(s: PlayerState): number {
 	const day = dayOf(s.clock);
 	const cap = bankCapacity(s);
 	const P = BANK.personal;
-	const ok = (n: number) => !('blocked' in personalOffer(s.bank, day, cap, n));
+	const ok = (n: number) => !('blocked' in personalFor(s, day, cap, n));
 	if (!ok(P.min)) return 0;
 	let lo: number = P.min;
 	let hi: number = P.max;
@@ -149,7 +155,7 @@ export function bankPreview(s: PlayerState, f: BankForm, rent = 0): BankPreview 
 	const enq = `申请会记一次查询，信用分 −${BANK.enqPenalty}（半年后消失）。`;
 	const amt = Math.floor(f.amount);
 	if (f.op === 'card') {
-		const o = cardOffer(b, day, bankCapacity(s));
+		const o = cardFor(s, day, bankCapacity(s));
 		if ('blocked' in o) return { lines: [], warn: [], why: o.blocked, go: '' };
 		return {
 			lines: [`能批额度 ${money(o.limit)}（按 ${BANK.cardYears} 年内还清整个额度评估）。`, `游戏里信用卡只能取现：手续费 ${pct(BANK.cashFee)}（最低 $${BANK.cashFeeMin}），从当天起计息，每周 ${pct(BANK.cardWeeklyRate)}。`, `有欠款时，每周结算自动扣最低还款（欠款的 ${pct(BANK.cardMinPay)}，最少 $${BANK.cardMinFloor}）。`],
@@ -178,7 +184,7 @@ export function bankPreview(s: PlayerState, f: BankForm, rent = 0): BankPreview 
 	}
 	if (f.op === 'loan') {
 		if (!(amt >= 1)) return { lines: [], warn: [], why: '填一个金额。', go: '' };
-		const o = personalOffer(b, day, bankCapacity(s), amt);
+		const o = personalFor(s, day, bankCapacity(s), amt);
 		if ('blocked' in o) {
 			const top = maxPersonal(s);
 			return { lines: [], warn: [], why: top && top !== amt ? `${o.blocked}。按你现在的收入和开销，最多能借 ${money(top)}。` : `${o.blocked}。`, go: '' };
@@ -220,7 +226,7 @@ export function bankPreview(s: PlayerState, f: BankForm, rent = 0): BankPreview 
 	}
 	if (f.op === 'carloan' && f.id) {
 		const net = Math.max(0, Math.floor(f.net ?? 0));
-		const o = carOffer(b, day, bankCapacity(s), net);
+		const o = carFor(s, day, bankCapacity(s), net);
 		if ('blocked' in o) return { lines: [], warn: [], why: `车贷不批：${o.blocked}。`, go: '' };
 		if (s.cash < o.down) return { lines: [], warn: [], why: `首付要 ${money(o.down)}，现金还差 ${money(o.down - s.cash)}。`, go: '' };
 		const p = payoff(o.loan, o.rate, o.pay);
@@ -344,14 +350,14 @@ export function bankCardHtml(s: PlayerState, esc: Esc, form: BankForm | null = n
 		rows.push(`<div class="row" style="margin-top:8px"><span class="body">💳 信用卡 · 额度 ${money(c.limit)}<small>欠款 ${money(c.bal)}${c.bal ? `，每周最低还 ${money(cardMinPay(c.bal))}` : ''}${warn(c)} · 还能取 ${money(top)}；取现手续费 ${BANK.cashFee * 100}%（至少 $${BANK.cashFeeMin}）、当天起计息</small></span></div>
 			<div class="inline" style="margin-top:6px"><button ${formAttrs(form, 'draw')} ${drawWhy ? `disabled title="${esc(drawWhy)}"` : ''}>取现</button>${c.bal ? `<button ${formAttrs(form, 'repay', { kind: 'card' })}>还款</button>` : ''}</div>${panel('draw')}${panel('repay', 'card')}`);
 	} else {
-		const o = cardOffer(b, day, cap);
+		const o = cardFor(s, day, cap);
 		rows.push(`<div class="row" style="margin-top:8px"><span class="body">💳 信用卡<small>${esc('blocked' in o ? o.blocked : `可以批 ${money(o.limit)} 额度，点「申请」先看条件`)}</small></span><button ${formAttrs(form, 'card')} ${'blocked' in o ? 'disabled' : ''}>申请</button></div>${panel('card')}`);
 	}
 	for (const l of b.loans) {
 		rows.push(`<div class="row" style="margin-top:8px"><span class="body">${l.kind === 'car' ? '🚗' : '💵'} ${KIND_NAME[l.kind]} · 欠 ${money(l.bal)}<small>每周还 ${money(l.pay)}${l.kind === 'car' ? (l.vehicle ? ' · 车是抵押物' : ' · 车已被收走') : ''}${warn(l)}</small></span><button ${formAttrs(form, 'repay', { kind: l.kind })}>还款</button></div>${panel('repay', l.kind)}`);
 	}
 	if (!b.loans.some((l) => l.kind === 'personal')) {
-		const o = personalOffer(b, day, cap, BANK.personal.min);
+		const o = personalFor(s, day, cap, BANK.personal.min);
 		const top = 'blocked' in o ? 0 : maxPersonal(s);
 		rows.push(`<div class="row" style="margin-top:8px"><span class="body">💵 个人贷款（无抵押）<small>${esc('blocked' in o ? o.blocked : `最多能借 ${money(top)}，${BANK.personal.weeks} 周还清；每周还款能力 ${money(cap)}`)}</small></span><button ${formAttrs(form, 'loan')} ${'blocked' in o ? 'disabled' : ''}>申请</button></div>${panel('loan')}`);
 	}
@@ -375,7 +381,7 @@ export function homeLoanNote(s: PlayerState, id: string): { ok: boolean; text: s
 /** 车行每辆车的「车贷」按钮（没开户不显示；批不了禁用并说原因）。点了展开 bankDealPanel */
 export function carLoanButton(s: PlayerState, id: string, net: number, esc: Esc, form: BankForm | null = null): string {
 	if (!s.bank.open || net <= 0) return '';
-	const o = carOffer(s.bank, dayOf(s.clock), bankCapacity(s), net);
+	const o = carFor(s, dayOf(s.clock), bankCapacity(s), net);
 	const why = 'blocked' in o ? o.blocked : s.cash < o.down ? `首付需要 $${o.down}` : '';
 	const open = isOpen(form, 'carloan', undefined, id);
 	return `<button data-bank="form" data-bank-op="carloan" data-bank-id="${esc(id)}" data-bank-net="${Math.floor(net)}" aria-expanded="${open}" ${why ? `disabled title="${esc(why)}"` : ''}>${'blocked' in o ? '车贷' : `车贷 · 首付 $${o.down}，每周 $${o.pay}`}</button>${why ? `<small class="btn-why">${esc(why)}</small>` : ''}`;
