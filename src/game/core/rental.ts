@@ -46,6 +46,8 @@ export interface OddsInput {
 	refs: number;
 	marks: number;
 	applicants: number;
+	/** 声望等级给的加成（U11，core/perks.ts 的 levelPerks().rentOdds）；不写按 0 */
+	standing?: number;
 }
 
 /** 申请成功率（0.05–0.95），权重见 data/rental.ts ODDS */
@@ -60,6 +62,7 @@ export function applyOdds(o: OddsInput): number {
 	p += Math.min(ODDS.refMax, Math.max(0, o.refs) * ODDS.refEach);
 	p += Math.max(0, o.marks) * ODDS.markEach;
 	p += Math.max(0, o.applicants - ODDS.crowdFree) * ODDS.crowdEach;
+	p += Number.isFinite(o.standing) ? Math.max(0, o.standing!) : 0; // 坏值（NaN、缺省）按 0，免得成功率变成 NaN
 	return Math.min(ODDS.max, Math.max(ODDS.min, p));
 }
 
@@ -453,6 +456,7 @@ export function oddsFactors(o: OddsInput): { good: string[]; bad: string[] } {
 	if (o.cash >= o.rent * ODDS.savingsWeeks) good.push(`存款够 ${ODDS.savingsWeeks} 周房租`);
 	else bad.push(`存款不到 ${ODDS.savingsWeeks} 周房租`);
 	if (o.refs > 0) good.push(`${o.refs} 份好的退租记录`);
+	if (Number.isFinite(o.standing) && o.standing! > 0) good.push('在本地小有名气（声望等级）');
 	if (o.applicants > ODDS.crowdFree) bad.push(`${o.applicants} 组人在抢`);
 	return { good, bad };
 }

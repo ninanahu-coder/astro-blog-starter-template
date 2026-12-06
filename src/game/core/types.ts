@@ -465,6 +465,7 @@ export interface ExperienceDef {
 	festival?: string; // 只在这个节日期间开放
 	hours?: Hours;
 	exposed?: 'sea'; // 要出海或坐船：风暴天取消（v117）
+	vipLevel?: number; // 声望到这一级起给「熟人价」（U11，见 docs/earth-game/level-perks.md）；不到也能做，只是按原价
 	fx: Effect;
 	desc: string;
 }
