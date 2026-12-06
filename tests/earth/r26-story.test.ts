@@ -181,3 +181,24 @@ test('最近的目标：走签证的人有「拿到永居」，不走签证的�
 	assert.equal(goalState(make('student', { story: { ch: 1, done: {} }, side: { done: [side.id.split(':')[1]], cur: {} } }), WORLD, side.id), 'done');
 	assert.ok(!goalCandidates(make('student', { loc: 'perth' }), WORLD).some((g) => g.kind === 'side'), '第一章没写完：还没有接下的支线');
 });
+
+// 对抗审查补充（第二十六轮 U1 复核）
+test('判定 visa：老存档没有 visa.had（清洗成空），现在持有的签证照样算', () => {
+	const b = make('student');
+	const raw = { ...b, visa: { ...b.visa, kind: 'graduate', until: 99999, had: undefined } } as unknown as Record<string, unknown>;
+	const s = sanitizeState(raw)!;
+	assert.equal(s.visa.kind, 'graduate');
+	assert.deepEqual(s.visa.had, [], '清洗后没有拿过的记录');
+	assert.equal(met(s, { t: 'visa', kinds: ['graduate', 'sponsored', 'pr'] }), true, '现在持有 485 就算');
+	const r = settle({ ...s, story: { ch: CH3, done: {} } });
+	assert.equal(r.after.story.done['visa-work'], 1);
+	// PR 也一样：老存档只记了 kind
+	assert.equal(met({ ...s, visa: { ...s.visa, kind: 'pr', had: [] } }, { t: 'visa', kinds: ['pr'] }), true);
+});
+
+test('第三、四章文案不写死「西澳」：住在南澳的玩家也走这两章', () => {
+	for (const c of [STORY[CH3], STORY[CH4]]) {
+		const text = [c.title, c.intro, c.outro, ...c.steps.flatMap((s) => [s.text, s.noVisa ?? ''])].join('\n');
+		assert.ok(!/西澳|南澳|珀斯|阿德莱德/.test(text), `${c.id} 文案里有具体州名或城市`);
+	}
+});
