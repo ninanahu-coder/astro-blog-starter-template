@@ -2,6 +2,7 @@
 // 防刷的不变量（测试会查）：任何物品、任何特质组合下，回收价 < 最低买价，且回收价 < 二手摊最低价（trade.ts 的 SALE_MIN）。
 import { costMult } from './attributes.ts';
 import { hourOf } from './time.ts';
+import { regularDiscount } from './perks.ts';
 import { SHOP_RULES, STORE_TYPES } from '../data/shops.ts';
 import type { GameLocation, ItemCat, ItemDef, PlayerState, StoreTypeDef } from './types.ts';
 
@@ -17,10 +18,10 @@ export function markdownNow(state: PlayerState, item: ItemDef): boolean {
 	return !!item.perish && hourOf(state.clock) >= SHOP_RULES.markdown.fromHour;
 }
 
-/** 买价 = 标价 × 特质折扣 × 打折贴，四舍五入，至少 $1 */
+/** 买价 = 标价 × 特质折扣 × 打折贴 × 熟客折扣（声望等级，在常去的地方，见 core/perks.ts），四舍五入，至少 $1 */
 export function buyPrice(state: PlayerState, item: ItemDef): number {
 	const md = markdownNow(state, item) ? SHOP_RULES.markdown.mult : 1;
-	return Math.max(1, Math.round(item.price * costMult(state) * md));
+	return Math.max(1, Math.round(item.price * costMult(state) * md * (1 - regularDiscount(state))));
 }
 
 /** 二手店回收价（向下取整）；这一类不收时返回 null */

@@ -23,7 +23,7 @@ export const EXPERIENCES: ExperienceDef[] = [
 	{ id: 'rottnest-cycle', name: '环岛骑行', loc: 'rottnest', area: 'perth', price: 60, minutes: 180, respect: 3, fx: { needs: { fun: 30, energy: -15 }, skills: { stamina: 1 } }, desc: '租一辆单车，绕岛一圈，见 20 个海湾。' },
 	{ id: 'prison-night', name: '老监狱夜游', loc: 'fremantle', area: 'perth', price: 45, minutes: 90, respect: 3, hours: [18, 22], fx: { needs: { fun: 28, social: 8 } }, desc: '打着手电走过 19 世纪的牢房。' },
 	{ id: 'swan-cruise', name: '天鹅河日落游船', loc: 'perth', area: 'perth', price: 80, minutes: 120, respect: 3, hours: [16, 20], exposed: 'sea', fx: { needs: { fun: 30, social: 15 } }, desc: '看着城市天际线被夕阳点亮。' },
-	{ id: 'margaret-dinner', name: '酒庄晚宴', loc: 'margaret-river', area: 'southwest', price: 180, minutes: 180, respect: 4, hours: [17, 22], fx: { needs: { fun: 40, social: 25, hunger: 60 } }, desc: '葡萄园里的长桌晚餐，七道菜配七款酒。' },
+	{ id: 'margaret-dinner', name: '酒庄晚宴', loc: 'margaret-river', area: 'southwest', price: 180, minutes: 180, respect: 4, hours: [17, 22], minLevel: 4 /* 待平衡（交 Codex） */, fx: { needs: { fun: 40, social: 25, hunger: 60 } }, desc: '葡萄园里的长桌晚餐，七道菜配七款酒。' },
 	{ id: 'albany-whales', name: '观鲸船', loc: 'albany', area: 'southwest', price: 110, minutes: 180, respect: 4, hours: [8, 15], exposed: 'sea', fx: { needs: { fun: 38 } }, desc: '座头鲸在船边跃出水面。' },
 	{ id: 'lucky-bay', name: '幸运湾四驱一日游', loc: 'esperance', area: 'southwest', price: 90, minutes: 300, respect: 4, hours: [8, 12], fx: { needs: { fun: 35, energy: -10 } }, desc: '开上白沙滩，和袋鼠一起晒太阳。' },
 	{ id: 'pinnacles-stars', name: '尖峰石阵观星', loc: 'pinnacles', area: 'midwest', price: 70, minutes: 150, respect: 4, hours: [19, 24], fx: { needs: { fun: 35 } }, desc: '没有光污染的银河，石柱在星光下像一片森林。' },
@@ -34,7 +34,7 @@ export const EXPERIENCES: ExperienceDef[] = [
 	{ id: 'whale-shark-swim', name: '与鲸鲨同游', loc: 'exmouth', area: 'north', price: 400, minutes: 480, respect: 8, hours: [7, 10], exposed: 'sea', fx: { needs: { fun: 55, energy: -25 }, skills: { swimming: 2 } }, desc: '宁格鲁礁外，和地球上最大的鱼并肩游。' },
 	{ id: 'karijini-canyon', name: '峡谷探险', loc: 'karijini', area: 'north', price: 150, minutes: 360, respect: 6, hours: [7, 11], fx: { needs: { fun: 45, energy: -30 }, skills: { stamina: 2, survival: 1 } }, desc: '攀岩、溯溪、跳进天然泳池。' },
 	{ id: 'broome-camels', name: '骆驼骑行看日落', loc: 'broome', area: 'north', price: 120, minutes: 90, respect: 4, hours: [16, 19], fx: { needs: { fun: 35 } }, desc: '凯布尔海滩上的经典驼队剪影。' },
-	{ id: 'bungle-flight', name: '邦格尔邦格尔观光飞行', loc: 'kununurra', area: 'north', price: 550, minutes: 240, respect: 8, hours: [6, 14], fx: { needs: { fun: 55 } }, desc: '从空中看蜂巢一样的橙黑条纹圆顶。' },
+	{ id: 'bungle-flight', name: '邦格尔邦格尔观光飞行', loc: 'kununurra', area: 'north', price: 550, minutes: 240, respect: 8, minLevel: 5 /* 待平衡（交 Codex） */, hours: [6, 14], fx: { needs: { fun: 55 } }, desc: '从空中看蜂巢一样的橙黑条纹圆顶。' },
 	// 节日专属：只在对应节日期间开放（data/festivals.ts）
 	{ id: 'fest-wildflower-walk', name: '野花节导览徒步', loc: 'kalbarri', area: 'festival', festival: 'wildflower', price: 25, minutes: 180, respect: 5, hours: [7, 16], fx: { needs: { fun: 40, energy: -12 }, skills: { survival: 1 } }, desc: '植物学家带队，认识二十种只在这里开的花。' },
 	{ id: 'fest-race-day', name: '赛马日', loc: 'kalgoorlie', area: 'festival', festival: 'goldfields-cup', price: 60, minutes: 240, respect: 5, hours: [11, 18], fx: { needs: { fun: 40, social: 30 } }, desc: '看台、礼帽和冰镇香槟。' },

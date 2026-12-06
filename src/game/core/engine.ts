@@ -54,6 +54,7 @@ import { COMMUNITY_SERVICE } from '../data/law.ts';
 import { GPS_FIX_RULES } from '../data/venues.ts';
 import { efficiency, moodletGainMult } from './formulas.ts';
 import { refRespect } from './respect.ts';
+import { expLevelBlocked, levelPerks } from './perks.ts';
 import { settleLoss } from './insurance.ts';
 import { applyCare, careAvailableAt, careOutcome, currentIllness, getCare, getCondition, illnessBlock, illnessTick, injure, loadOfActivity, loadOfEffect, startIllness, type CareOutcome } from './health.ts';
 import { CARE, type CareKind } from '../data/health.ts';
@@ -1498,7 +1499,7 @@ export const weeklyIncome = (state: PlayerState) => (state.job ? careerPay(state
 export function oddsInput(state: PlayerState, home: HomeDef): OddsInput {
 	const day = dayOf(state.clock);
 	const v = viewedOk(state.rental, state.loc, home.id, day) ? state.rental.viewed! : null;
-	return { rent: rentOn(home.rentWeek, dayOf(state.clock)), income: weeklyIncome(state), cash: state.cash, refs: state.rental.refs, marks: state.rental.marks, applicants: v?.n ?? ODDS.crowdFree };
+	return { rent: rentOn(home.rentWeek, dayOf(state.clock)), income: weeklyIncome(state), cash: state.cash, refs: state.rental.refs, marks: state.rental.marks, applicants: v?.n ?? ODDS.crowdFree, standing: levelPerks(state).rentOdds };
 }
 
 /** 看房：花时间，记下这次来了几组人；7 天内可以申请 */
@@ -1927,7 +1928,7 @@ export function experiencesAt(state: PlayerState, region: Region): ExperienceOff
 	return EXPERIENCES.filter((e) => e.loc === state.loc && (!e.festival || festivalActive(e.festival, state.clock))).map((exp) => ({
 		exp,
 		first: !state.collected.includes(exp.id),
-		blocked: !isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : exp.exposed === 'sea' && weatherAt(state).closesSea ? '今天有风暴，出海的项目取消了' : state.cash < exp.price ? `需要 $${exp.price}` : undefined,
+		blocked: expLevelBlocked(state, exp) ?? (!isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : exp.exposed === 'sea' && weatherAt(state).closesSea ? '今天有风暴，出海的项目取消了' : state.cash < exp.price ? `需要 $${exp.price}` : undefined),
 	}));
 }
 

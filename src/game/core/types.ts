@@ -457,6 +457,7 @@ export interface ExperienceDef {
 	festival?: string; // 只在这个节日期间开放
 	hours?: Hours;
 	exposed?: 'sea'; // 要出海或坐船：风暴天取消（v117）
+	minLevel?: number; // 声望等级（level().lv）到这一级才接待（U11，见 docs/earth-game/level-perks.md）
 	fx: Effect;
 	desc: string;
 }

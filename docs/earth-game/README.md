@@ -52,6 +52,7 @@ src/game/
   data/leaderboard.ts 排行榜与赛季的数值（赛季长度、复核线、比赛积分、奖励档位，均待平衡）
   core/achievements.ts 成就：由存档现算的里程碑（不进存档、不发奖励）
   core/volunteer.ts   志愿活动：volunteerAt / doVolunteer（设计见 volunteer.md）
+  core/perks.ts       声望等级加成：levelPerks / regularDiscount / expLevelBlocked（设计见 level-perks.md）
   core/respect.ts     社区信誉、推荐信抵声望门槛、志愿存档清洗
   core/weather.ts     天气：由地点和游戏日确定（人人一样），风暴天取消海上的活动
   core/sky.ts         天象：气温、日出日落（含南澳夏令时）、潮汐、山火季、紫外线，只做显示
