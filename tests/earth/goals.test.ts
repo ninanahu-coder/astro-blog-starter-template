@@ -127,9 +127,9 @@ test('挑三个：钉住的排第一，主线一定在，其余按完成度从�
 	assert.deepEqual(nextGoals(s, WORLD, 'no-such-goal').map((g) => g.id), top.map((g) => g.id));
 	assert.deepEqual(nextGoals(s, WORLD, 'skill:nonsense:5').map((g) => g.id), top.map((g) => g.id));
 	// 候选不足三个：有几个出几个
-	// 长线目标（第二十六轮 U1）也都做完了：有房、开过店、支线全部做完（背包客不走签证）
+	// 长线目标（第二十六轮 U1）也都做完了：有房、开过店、支线全部做完、已拿到永居（背包客 U8 起持打工度假签证，也有签证目标）
 	const done = make();
-	const few = nextGoals(make({ respect: 9999, story: { ch: STORY.length, done: {} } as never, ...settled(), properties: [{ id: 'perth-apartment', loan: 0, rented: false, missed: 0 }], biz: { ...done.biz, opened: true }, side: { done: SIDE_QUESTS.map((q) => q.id), cur: {} } }), WORLD);
+	const few = nextGoals(make({ respect: 9999, story: { ch: STORY.length, done: {} } as never, ...settled(), properties: [{ id: 'perth-apartment', loan: 0, rented: false, missed: 0 }], biz: { ...done.biz, opened: true }, side: { done: SIDE_QUESTS.map((q) => q.id), cur: {} }, visa: { ...done.visa, kind: 'pr', until: -1 } }), WORLD);
 	assert.ok(few.length < GOALS_SHOWN);
 });
 

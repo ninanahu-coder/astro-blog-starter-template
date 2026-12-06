@@ -17,7 +17,7 @@ import type { PlayerState } from '../../src/game/core/types.ts';
 
 const at = (hour: number, day = 0) => day * 1440 + hour * 60;
 const make = (over: Partial<PlayerState> = {}): PlayerState => ({
-	...createCharacter({ id: 'prop-player', name: '测', avatar: '🧑', origin: 'backpacker', region: 'wa', spawn: WA.spawn, seed: 21 }),
+	...createCharacter({ id: 'prop-player', name: '测', avatar: '🧑', origin: 'fifo', region: 'wa', spawn: WA.spawn, seed: 21 }),
 	...over,
 });
 const flat = PROPERTIES.find((p) => p.id === 'perth-apartment')!;
