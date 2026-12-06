@@ -1,0 +1,605 @@
+{
+	"batch": "b4-wa-thin",
+	"checked_on": "2026-12-07",
+	"locations": [
+		{
+			"id": "rottnest",
+			"experiences": [
+				{
+					"name_en": "Rottnest Island Bayseeker Tour",
+					"name_zh": null,
+					"what": "坐有解说的观光巴士环岛1.75小时，途经珍妮瞭望台、Wadjemup灯塔、Mabel Cove与Henrietta Rocks等主要景点",
+					"operator": "Quokka Coaches",
+					"price_aud": 59,
+					"price_note": "成人常规价，2026/4/1–2027/3/31 官网价目表；9点场另有限时促销$40（至2026-12-24）；另有每人$1临时燃油附加费",
+					"minutes": 105,
+					"hours": "每日 09:00/11:15/13:45 发车",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.quokkacoaches.com.au/rottnest-tours/rottnest-island-bayseeker-tour",
+					"note": "已含已有玩法「环岛骑行」之外的观光巴士品类"
+				},
+				{
+					"name_en": "Rottnest Island Grand Island Tour",
+					"name_zh": null,
+					"what": "4小时有解说的环岛导览，乘小火车穿越二战历史遗迹，听海事、殖民与军事往事",
+					"operator": "Quokka Coaches",
+					"price_aud": null,
+					"price_note": "未在官网页面查到常规成人价",
+					"minutes": 240,
+					"hours": "每日发车（具体时刻未查到）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.quokkacoaches.com.au/",
+					"note": "官网首页列出「Grand Island Tour 4-Hour Guided Tour」，未列价格"
+				},
+				{
+					"name_en": "Island Explorer Hop-On Hop-Off Bus",
+					"name_zh": null,
+					"what": "19个站点自由上下车的环岛巴士，串联海湾、沙滩与景点，按自己节奏游玩",
+					"operator": "Quokka Coaches",
+					"price_aud": null,
+					"price_note": "未在官网查到成人票价",
+					"minutes": null,
+					"hours": "日间运营",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.quokkacoaches.com.au/",
+					"note": "官网首页列出该服务，未列价格"
+				},
+				{
+					"name_en": "Wadjemup Lighthouse",
+					"name_zh": null,
+					"what": "登上岛上历史灯塔看海景与周边海湾，是岛上标志性的登高观景点",
+					"operator": "Rottnest Island Authority",
+					"price_aud": null,
+					"price_note": "未查到收费信息",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.quokkacoaches.com.au/rottnest-tours/rottnest-island-bayseeker-tour",
+					"note": "该灯塔为Bayseeker导览停靠点之一，单点开放时间与收费未查到"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Swim Thru Rottnest",
+					"name_zh": null,
+					"what": "全澳历史最悠久的家庭友好型公开水域游泳赛，选手从Rottnest海峡起点游向终点海滩",
+					"operator": "Swim Thru Rottnest",
+					"months": "12月",
+					"typical_start": "12月第一个星期六",
+					"days": 1,
+					"last_held": "2026-12-05",
+					"source_url": "https://www.rottnestisland.com/see-do/whats-on"
+				},
+				{
+					"name_en": "Little Quokkas Big Birthday",
+					"name_zh": null,
+					"what": "Rottnest岛每年为岛上的矮袋鼠（quokka）庆生的两天庆典，游客可参加",
+					"operator": "Rottnest Island",
+					"months": "10月",
+					"typical_start": "10月中旬周末",
+					"days": 2,
+					"last_held": null,
+					"source_url": "https://www.facebook.com/rottnestexpress/posts/1534467925395025/",
+					"note": "仅在运营方社媒帖文确认「10月16–17日」这一届的档期，官方What's On页面被Cloudflare拦截，未能核对完整官方页"
+				}
+			],
+			"local": [
+				{
+					"fact": "岛上「quokka」是特有的小型有袋动物，被游客亲切称为「世界上最快乐的小动物」，也是岛屿的吉祥物。",
+					"source_url": "https://www.quokkacoaches.com.au/"
+				},
+				{
+					"fact": "Rottnest岛名称源自荷兰语「Rattennest」（鼠巢），早期欧洲水手因岛上大量袋鼠状动物得名。",
+					"source_url": "https://www.quokkacoaches.com.au/rottnest-tours/rottnest-island-bayseeker-tour"
+				},
+				{
+					"fact": "岛上有63处僻静海滩、20个海湾，岛屿约在7000年前与大陆分离，是珀斯外海群岛链中最大的一个。",
+					"source_url": "https://www.quokkacoaches.com.au/rottnest-tours/rottnest-island-bayseeker-tour"
+				}
+			]
+		},
+		{
+			"id": "pinnacles",
+			"experiences": [
+				{
+					"name_en": "Pinnacles Desert Discovery Centre",
+					"name_zh": null,
+					"what": "在沙漠边缘的游客中心看展廊、了解当地自然与文化，中心后方即是尖峰石阵观景台",
+					"operator": "Department of Biodiversity, Conservation and Attractions (DBCA)",
+					"price_aud": null,
+					"price_note": "未在官方页面查到收费信息",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://exploreparks.dbca.wa.gov.au/site/pinnacles-desert-discovery",
+					"note": "官方列明设施为游客中心、厕所、观景台；活动为Bushwalking"
+				},
+				{
+					"name_en": "Desert View Walk Trail",
+					"name_zh": null,
+					"what": "先走300米无障碍路面到观景平台，再接1.2公里沙地小径穿行沙漠边缘看石阵",
+					"operator": "DBCA (Nambung National Park)",
+					"price_aud": 0,
+					"price_note": "步行进入不收公园入园费（DBCA入园费仅对车辆/大型车辆/摩托车收取）",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://exploreparks.dbca.wa.gov.au/site/pinnacles-desert-discovery",
+					"note": "官方描述：300m Class 1 步道接1.2km Class 3 沙地步道；总长未查到"
+				},
+				{
+					"name_en": "Pinnacles Drive Trail",
+					"name_zh": null,
+					"what": "自驾约4.5公里穿越石灰岩柱群的单向车道，两侧尽是奇特石柱地貌",
+					"operator": "DBCA (Nambung National Park)",
+					"price_aud": 17,
+					"price_note": "标准车辆入园费 $17/车（DBCA官网入园费表，Nambung National Park 适用）；优惠票 $10/车",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://exploreparks.dbca.wa.gov.au/park-entry-fees",
+					"note": "步道长度来自trailswa.com.au的步道描述页（DBCA页面只列Desert View Walk Trail）"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "尖峰石阵所在Nambung国家公园的传统守护者为Yued族原住民，DBCA官方页面明确致意与承认。",
+					"source_url": "https://exploreparks.dbca.wa.gov.au/site/pinnacles-desert-discovery"
+				},
+				{
+					"fact": "Pinnacles Desert Discovery游客中心采用太阳能、被动式太阳能建筑设计与雨水收集，并刻意与周边低矮灌木环境融为一体。",
+					"source_url": "https://exploreparks.dbca.wa.gov.au/site/pinnacles-desert-discovery"
+				}
+			]
+		},
+		{
+			"id": "esperance",
+			"experiences": [
+				{
+					"name_en": "Great Ocean Drive + Lucky Bay Brewery",
+					"name_zh": null,
+					"what": "从住宿点免费接送到海岸线自驾观景，途中停Lucky Bay沙滩和Lucky Bay Brewing啤酒厂品酒",
+					"operator": "Tour Esperance",
+					"price_aud": 179,
+					"price_note": "官网标注 Price: $179 Per Person（2026年页面）",
+					"minutes": 210,
+					"hours": "上午出发（具体时刻未查到）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.touresperance.com/great-ocean",
+					"note": "官方写 Duration 3.5-4 hours；页面同时提示冬季恶劣天气时部分线路调整"
+				},
+				{
+					"name_en": "Esperance Wildflower Trail",
+					"name_zh": null,
+					"what": "自驾串联7处最佳野花点，从镇区一直延伸到荒野，沿途看兰花、班克花与哈克花",
+					"operator": "Esperance Tourism (visitesperance.com)",
+					"price_aud": 0,
+					"price_note": "自驾步道本身免费",
+					"minutes": null,
+					"hours": "日间",
+					"season": "8-11月",
+					"outdoor_sea": false,
+					"source_url": "https://www.visitesperance.com/attractions/wildflowers/",
+					"note": "官方称野花主季为8月至11月，春季为高峰"
+				},
+				{
+					"name_en": "Dempster Head and Rotary Lookout Walking Tracks",
+					"name_zh": null,
+					"what": "走四条颜色标识的短步道俯瞰Esperance镇与 Recherche群岛，春季可见兰花群落",
+					"operator": "Esperance Tourism / Shire of Esperance",
+					"price_aud": 0,
+					"price_note": "免费步道",
+					"minutes": null,
+					"hours": "日间",
+					"season": "全年（兰花为晚春）",
+					"outdoor_sea": false,
+					"source_url": "https://www.visitesperance.com/attractions/wildflowers/",
+					"note": "官方原文说明四条色彩编码步道与兰花群落时段"
+				},
+				{
+					"name_en": "Helms Arboretum",
+					"name_zh": null,
+					"what": "参观1970年代种下的412种本地与引进树木的树木园，春季散落着兰花",
+					"operator": "Helms Arboretum / Shire of Esperance",
+					"price_aud": null,
+					"price_note": "未查到收费信息",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.visitesperance.com/attractions/wildflowers/",
+					"note": "官网描述：412种树木、距Esperance 17km"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Djilba Wildflower Festival",
+					"name_zh": null,
+					"what": "全澳唯一由原住民主导的野花节，结合Wudjari Nyungar文化知识、野花讲习、艺术与环保研究",
+					"operator": "Esperance Wildflower Festival / Shire of Esperance",
+					"months": "9月",
+					"typical_start": "9月中旬",
+					"days": 5,
+					"last_held": "2023-09-19",
+					"source_url": "https://www.visitesperance.com/attractions/wildflowers/",
+					"note": "官网确认「每年9月」，但 festival 官网只显示2023年（19–23日）档期；2024年及以后的准确届次未在官方页查到，故 last_held 取官网可查到的最近一届"
+				},
+				{
+					"name_en": "Ravensthorpe Wildflower Show",
+					"name_zh": null,
+					"what": "每年9月在Ravensthorpe举办的野花展，游客可沿Fitzgerald河前往参加",
+					"operator": "Ravensthorpe",
+					"months": "9月",
+					"typical_start": "9月（具体周末未查到）",
+					"days": null,
+					"last_held": null,
+					"source_url": "https://www.visitesperance.com/attractions/wildflowers/",
+					"note": "官网野花节列表中提及，但未给具体日期与最近届次"
+				}
+			],
+			"local": [
+				{
+					"fact": "Esperance所在的西南澳植物区（Southwest Australian Floristic Region）是全球公认的生物多样性热点之一，本地植物多样性为地球最丰富之列。",
+					"source_url": "https://www.visitesperance.com/attractions/wildflowers/"
+				},
+				{
+					"fact": "Esperance是山龙眼科植物（banksia）热点，区域内外共生长29种banksia，多数在9月至次年1月开花。",
+					"source_url": "https://www.visitesperance.com/attractions/wildflowers/"
+				},
+				{
+					"fact": "特有种showy banksia（Banksia speciosa）于1801年由植物学家Robert Brown首次在Lucky Bay采集。",
+					"source_url": "https://www.visitesperance.com/attractions/wildflowers/"
+				}
+			]
+		},
+		{
+			"id": "wave-rock",
+			"experiences": [
+				{
+					"name_en": "Wave Rock and Hippo's Yawn",
+					"name_zh": null,
+					"what": "环着15米高、100多米长的彩色花岗岩巨浪走一圈，再沿约1公里环形步道走到「河马打哈」花岗岩塔",
+					"operator": "Shire of Hyden / Wave Rock",
+					"price_aud": 12,
+					"price_note": "每车 $12，入口处自助缴票机或售票亭支付（waverock.com.au 与 waverockshortstay.com.au 一致）",
+					"minutes": 60,
+					"hours": "全天（开放时段未查到）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://waverock.com.au/things-to-see-and-do-near-wave-rock/wave-rock-and-hippos-yawn/",
+					"note": "Hippo's Yawn 环形步道约1公里，可驱车抵达；入口设有厕所与垃圾箱"
+				},
+				{
+					"name_en": "Mulka's Cave and The Humps",
+					"name_zh": null,
+					"what": "在波浪岩周边的小丘与洞穴间步行，春天可见岩脚雪松树丛里开出的兰花等野花",
+					"operator": "Shire of Hyden / Wave Rock",
+					"price_aud": 12,
+					"price_note": "与波浪岩共用每车 $12 入口费",
+					"minutes": null,
+					"hours": null,
+					"season": "全年（野花为春季）",
+					"outdoor_sea": false,
+					"source_url": "https://waverock.com.au/things-to-see-and-do-near-wave-rock/wave-rock-and-hippos-yawn/",
+					"note": "官网描述岩脚春季有兰花等花卉；「The Humps」名称见于同站 whats-on 页"
+				},
+				{
+					"name_en": "Wave Rock Bush Walk",
+					"name_zh": null,
+					"what": "在花岗岩巨浪周围的灌木丛中徒步，观察本地花卉与鸟类",
+					"operator": "Shire of Hyden / Wave Rock",
+					"price_aud": null,
+					"price_note": "未查到单独收费信息",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://waverock.com.au/things-to-see-and-do-near-wave-rock/wave-rock-and-hippos-yawn/",
+					"note": "官网建议绕岩徒步看本地花卉与鸟类，时长未给出"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Wave Rock Weekender",
+					"name_zh": null,
+					"what": "在波浪岩旁Wave Rock Caravan Park举办的长周末音乐与电影节，含主舞台演出、装置艺术、骑牛赛与盐池漂浮，另设Noongar长老主持的Welcome to Country与烟熏仪式",
+					"operator": "Wave Rock Weekender",
+					"months": "9月",
+					"typical_start": "9月最后一个周末（周五至周一）",
+					"days": 4,
+					"last_held": "2026-09-25",
+					"source_url": "https://www.waverockweekender.com.au/festival-pack",
+					"note": "官方festival pack：2026年9月25日(五)14:00至9月28日(一)10:00，共70小时；18岁以上、禁止自带酒水、仅限帐篷露营"
+				}
+			],
+			"local": [
+				{
+					"fact": "Wave Rock高出地面15米、长逾100米，被认为历经约2.7亿年（官方另处表述为2.7亿年花岗岩）才形成。",
+					"source_url": "https://waverock.com.au/things-to-see-and-do-near-wave-rock/wave-rock-and-hippos-yawn/"
+				},
+				{
+					"fact": "波浪岩距珀斯东南340公里，车程约四小时，沿途为农田风光；也可走Pathways to Wave Rock自驾线路或从珀斯乘长途客车一日游。",
+					"source_url": "https://waverock.com.au/things-to-see-and-do-near-wave-rock/wave-rock-and-hippos-yawn/"
+				},
+				{
+					"fact": "Hippo's Yawn是一块形状奇特的独立花岗岩塔，原属更大的露头，是Hyden境内第二受欢迎的景点。",
+					"source_url": "https://waverock.com.au/things-to-see-and-do-near-wave-rock/wave-rock-and-hippos-yawn/"
+				}
+			]
+		},
+		{
+			"id": "monkey-mia",
+			"experiences": [
+				{
+					"name_en": "Monkey Mia Dolphin Feeding",
+					"name_zh": null,
+					"what": "在护林员监督下亲手喂食野生宽吻海豚，管理员只给少量本地鱼，保证它们仍能自行觅食",
+					"operator": "DBCA – Monkey Mia Conservation Park",
+					"price_aud": null,
+					"price_note": "官方确认公园入口收单独日票（不含Park Pass），但具体金额未在官方页查到",
+					"minutes": null,
+					"hours": "每日最多喂食3次（具体时刻未查到）",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://exploreparks.dbca.wa.gov.au/park/monkey-mia-conservation-park",
+					"note": "原有玩法已有「海豚喂食」，此处补充其官方规则细节：喂食每日最多三次、须护林员监督"
+				},
+				{
+					"name_en": "Hamelin Pool Stromatolites",
+					"name_zh": null,
+					"what": "沿木栈道看「活化石」叠层石（stromatolites），这是地球上最古老、且仍存活的生物体之一",
+					"operator": "DBCA – Shark Bay World Heritage Area",
+					"price_aud": 0,
+					"price_note": "官方未标注收费（属世界遗产区无入园费区域）",
+					"minutes": null,
+					"hours": null,
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.wavisitorcentre.com.au/shark-bay",
+					"note": "WA官方游客中心称其为「world's oldest living organismsdating back 3.5 billion years」"
+				},
+				{
+					"name_en": "Ocean Park Aquarium",
+					"name_zh": null,
+					"what": "由海洋生物学家带路45–60分钟导览，近距离看鲨鱼、鳐鱼和本地海洋鱼类",
+					"operator": "Ocean Park Group (Shark Bay)",
+					"price_aud": null,
+					"price_note": "官网注明门票含入园与导览，但未列成人价",
+					"minutes": 60,
+					"hours": "每日 09:00–17:00（导览 09:00–15:30）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://oceanpark.com.au/your-adventure/",
+					"note": "导览时长45–60分钟，无需预约随时到场"
+				},
+				{
+					"name_en": "Ocean Park Eco Tours (Steep Point Marine Safari, François Peron 4x4, Scenic Whale Watching)",
+					"name_zh": null,
+					"what": "多条小型团出海/越野项目：迪尔克哈托格岛附近浮潜看海牛与鲨鱼、François Peron红沙丘4x4、7–10月季节性观鲸、12–2月潜水",
+					"operator": "Ocean Park Group (Shark Bay)",
+					"price_aud": null,
+					"price_note": "官网未列成人价；线上预订可用WELCOME10享9折",
+					"minutes": null,
+					"hours": "出海时段随季节与项目而定",
+					"season": "观鲸7-10月；潜水12-2月；Steep Point出海秋冬",
+					"outdoor_sea": true,
+					"source_url": "https://oceanpark.com.au/your-adventure/",
+					"note": "官网标注各项目最佳季节与说明"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "Monkey Mia的标志性动物是宽吻海豚，不是猴子——它们每天早晨游入浅滩与游客打招呼并享用少量早餐。",
+					"source_url": "https://www.wavisitorcentre.com.au/shark-bay"
+				},
+				{
+					"fact": "Shark Bay世界遗产区占地220万公顷、其中约65%为海域，1991年12月13日列入世界遗产，是西澳唯一同时满足全部四项自然标准的世界遗产地。",
+					"source_url": "https://www.dbca.wa.gov.au/management/world-heritage-areas/shark-bay-world-heritage-area"
+				},
+				{
+					"fact": "区内生活着世界约10%的儒艮（dugong）种群，以及大量海草床和全球最丰富多样的活体叠层石。",
+					"source_url": "https://www.dbca.wa.gov.au/management/world-heritage-areas/shark-bay-world-heritage-area"
+				}
+			]
+		},
+		{
+			"id": "karijini",
+			"experiences": [
+				{
+					"name_en": "Karijini National Park Entry",
+					"name_zh": null,
+					"what": "驾车进入卡瑞吉尼国家公园，沿途停靠Joffre Gorge、Hamersley Gorge、Kalamina Gorge等峡谷与瀑布点",
+					"operator": "DBCA – Karijini National Park",
+					"price_aud": 17,
+					"price_note": "标准车辆入园费 $17/车（DBCA官网入园费表，Karijini National Park 在列）；优惠票 $10/车",
+					"minutes": null,
+					"hours": "日间",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://exploreparks.dbca.wa.gov.au/park-entry-fees",
+					"note": "步行或骑车进入不收入园费；同日进入多个公园只付一次"
+				},
+				{
+					"name_en": "Colours of Karijini: Joffre Gorge Sunrise or Sunset Walk",
+					"name_zh": null,
+					"what": "从卡瑞吉尼生态度假村出发沿Joffre Gorge崖顶徒步2.8公里，经两处观景点看峡谷、瀑布与瀑布潭，配讲解当地地质与动植物",
+					"operator": "Karijini Eco Retreat",
+					"price_aud": 59,
+					"price_note": "成人 $59、儿童 $25、5岁及以下免费（官方成本说明）",
+					"minutes": 120,
+					"hours": "日出或日落场次（具体时刻需入住时领取日历）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://destinationpilbara.com.au/features/tours/karijini-eco-retreat-tours",
+					"note": "难度Class 4，往返约1.5–2小时；须向前台预订"
+				},
+				{
+					"name_en": "Joffre Explorer (Jijngunha) Walk",
+					"name_zh": null,
+					"what": "下到Joffre Gorge谷底走3公里，看弧形峡谷壁围成的天然圆形剧场与雨后的大瀑布，途中可下水游泳",
+					"operator": "Karijini Eco Retreat",
+					"price_aud": 59,
+					"price_note": "成人 $59、儿童 $25、5岁及以下免费（官方成本说明）",
+					"minutes": 120,
+					"hours": "按入住日历安排",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://destinationpilbara.com.au/features/tours/karijini-eco-retreat-tours",
+					"note": "难度Class 4-5；游泳视天气而定；Joffre瀑布常年干涸，大水后才壮观"
+				},
+				{
+					"name_en": "Night Sky Tour",
+					"name_zh": null,
+					"what": "远离城市灯光，用望远镜观测卡瑞吉尼的星空、行星与星座",
+					"operator": "Karijini Eco Retreat",
+					"price_aud": 59,
+					"price_note": "成人 $59、儿童 $25、5岁及以下免费（官方成本说明）",
+					"minutes": 90,
+					"hours": "夜间场次（按入住日历安排）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://destinationpilbara.com.au/features/tours/karijini-eco-retreat-tours",
+					"note": "官方标注「All abilities」，1.5小时"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "卡瑞吉尼国家公园是西澳第二大国家公园，园内峡谷、红崖、瀑布与翠绿水潭形成于二十多亿年前。",
+					"source_url": "https://karijiniecoretreat.com.au/"
+				},
+				{
+					"fact": "卡瑞吉尼所在土地的传统守护者为Banjima、Kurrama与Innawonga三族原住民。",
+					"source_url": "https://karijiniecoretreat.com.au/"
+				},
+				{
+					"fact": "Karijini Eco Retreat坐落在Joffre Gorge边缘的原生灌丛中，提供生态帐篷、木屋、营地，以及内陆餐厅酒吧。",
+					"source_url": "https://karijiniecoretreat.com.au/"
+				}
+			]
+		},
+		{
+			"id": "kununurra",
+			"experiences": [
+				{
+					"name_en": "Bungle Bungle Guided Walking Tours",
+					"name_zh": null,
+					"what": "由本地原住民向导带领在普纳鲁卢国家公园内徒步看邦格尔邦格尔石阵、大教堂峡谷、Echidna Chasm与Piccaninny Gorge，听四万年 bush-tucker 与传统习俗",
+					"operator": "Bungle Bungle Guided Tours",
+					"price_aud": null,
+					"price_note": "官网未在可访问页面列出成人常规价",
+					"minutes": null,
+					"hours": "一日游／徒步／过夜多种",
+					"season": "全年（旱季5-9月更舒适）",
+					"outdoor_sea": false,
+					"source_url": "https://www.bunglebungleguidedtours.com.au/",
+					"note": "2024年珀斯机场西澳旅游奖「文化旅游」金奖；官网为Daily Tours／Walks／Overnight Tours三类产品"
+				},
+				{
+					"name_en": "Elizabeth Junction & Bungle Bungle Domes",
+					"name_zh": null,
+					"what": "走邦格尔邦格尔石阵峡谷网络，在蜂巢状岩石与清水潭之间徒步，并有带本地原住民视角的导览",
+					"operator": "Walkabout Australia / Bungle Bungle Guided Tours",
+					"price_aud": null,
+					"price_note": "未在官方页查到成人价",
+					"minutes": null,
+					"hours": "日间",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.bunglebungleguidedtours.com.au/",
+					"note": "由官方站点链接结构与澳洲西北旅游局收录条目佐证；具体价格未取得"
+				},
+				{
+					"name_en": "Kununurra Ord River / Lake Argyle Cruise",
+					"name_zh": null,
+					"what": "在镜面般的阿盖尔湖或奥德河上乘船，看东金伯利地貌、两岸自然与野生动物",
+					"operator": "Lake Argyle Resort / local cruise operators",
+					"price_aud": null,
+					"price_note": "未在官方页查到成人价",
+					"minutes": null,
+					"hours": "日落与午间航次（具体时刻未查到）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.australia.com/en-us/places/broome-and-surrounds/guide-to-kununurra.html",
+					"note": "澳洲官方旅游网记载可在Lake Argyle Resort预订午餐与日落游船"
+				},
+				{
+					"name_en": "Mitchell Falls / Mertens Gorge Helicopter Transfer",
+					"name_zh": null,
+					"what": "直升机往返接驳米切尔瀑布与Mertens峡谷营地上空，俯瞰瀑布与峡谷",
+					"operator": "HeliSpirit",
+					"price_aud": null,
+					"price_note": "未在官方页查到成人价",
+					"minutes": null,
+					"hours": "日间短程（具体时刻未查到）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.australiasnorthwest.com/listing/helispirit/343/",
+					"note": "澳洲西北旅游局官方目录收录"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Ord Valley Muster",
+					"name_zh": null,
+					"what": "西澳最具代表性的区域节庆，为期约十天，含音乐、艺术、喜剧、美食、骑牛赛与原住民文化演出，含Kimberley Moon Experience与免费家庭活动Party in the Park",
+					"operator": "Boab Metals Ord Valley Muster",
+					"months": "5月",
+					"typical_start": "5月第三个周末（周五起）",
+					"days": 10,
+					"last_held": "2026-05-15",
+					"source_url": "https://www.kimberleyexperiences.com.au/experience-the-2025-ord-valley-muster/",
+					"note": "2026年为第25届，5月15日（周五）至5月24日（周日）；官方页早前称「九天」，2026宣传称「十天」"
+				},
+				{
+					"name_en": "Kununurra Agricultural Show",
+					"name_zh": null,
+					"what": "库努纳拉年度农业展，含主舞台娱乐、侧show与showbag、西瓜奥运会与吃瓜比赛、儿童Strongman、烟花、Show'n'Shine老爷车评选与家畜展品",
+					"operator": "Kununurra Show (SWEK)",
+					"months": "7月",
+					"typical_start": "7月第一个周末",
+					"days": 2,
+					"last_held": null,
+					"source_url": "https://www.knxshowtime.org.au/whatson.html",
+					"note": "官方页面标题标注「KUNUNURRA AGRICULTURAL SHOW 9-10 JULY 2027」，说明下一届为2027年7月9–10日；2026届具体日期未在页面确认"
+				},
+				{
+					"name_en": "Kimberley Moon Experience",
+					"name_zh": null,
+					"what": "Ord Valley Muster的头号夜间演出，在星空下的大现场呈现大型音乐演出",
+					"operator": "Ord Valley Muster",
+					"months": "5月",
+					"typical_start": "5月第三个周末（随Muster）",
+					"days": null,
+					"last_held": "2026-05-24",
+					"source_url": "https://www.kimberleyexperiences.com.au/experience-the-2025-ord-valley-muster/",
+					"note": "作为Muster子活动列出，独立届次日期未单独公布"
+				}
+			],
+			"local": [
+				{
+					"fact": "普纳鲁卢国家公园是澳大利亚16处UNESCO自然世界遗产之一，面积近24万公顷，邦格尔邦格尔山脉以砂岩巨石阵闻名。",
+					"source_url": "https://www.bunglebungleguidedtours.com.au/"
+				},
+				{
+					"fact": "邦格尔邦格尔地区原住民在此生活了约四万年，向导导览会讲述bush-tucker采集与传统习俗。",
+					"source_url": "https://www.bunglebungleguidedtours.com.au/"
+				},
+				{
+					"fact": "库努纳拉与Wyndham所在的东金伯利是西澳重要农业区，Kununurra游客中心可提供标注兴趣点的地图。",
+					"source_url": "https://www.visitkununurra.com/"
+				}
+			]
+		}
+	]
+}

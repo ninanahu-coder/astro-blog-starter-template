@@ -3619,7 +3619,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const go = here ? `data-drawer="${dr}" aria-haspopup="dialog"` : 'data-tab="go"';
 					return `<button class="wish" ${go}><span class="wico" aria-hidden="true">${ico}</span><span>${esc(w?.text ?? '')}${seaClosed && seaWish(id) ? '（这里今天有风暴，换个海边）' : ''}<small>${here ? '在这里能做' : '去出行'}</small></span></button>`;
 				}).join('')}</div><p style="margin-top:6px" class="muted">做到了加心情和声望，过了今天会换一批。</p></div>` : '';
-				const { here: festHere, soon: festSoon } = festivalsSoon(s.clock, loc.id);
+				const { here: festHere, soon: festSoon } = festivalsSoon(s.clock, loc.id, region);
 				const festHtml = `<div class="card">${festHere ? cover('fest:' + festHere.festival.id) : ''}<h3>${festHere ? `🎉 ${esc(festHere.festival.name)}进行中` : '节日'}</h3>${festHere ? `<p>${esc(festHere.festival.desc)} 节日专属体验在「在这里 · 体验和爱好」里。</p>` : ''}
 					${festSoon.map((c) => cgi['fest:' + c.festival.id]
 						? `<div class="row" style="margin-top:8px">${thumb('fest:' + c.festival.id)}<span class="body">${esc(c.festival.name)}<small>${c.active ? '正在举行' : `${c.startsIn} 天后`} · ${esc(getLocation(region, c.festival.loc)!.name)}</small></span></div>`

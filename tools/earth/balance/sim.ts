@@ -1408,7 +1408,26 @@ function stepVisa(b: Bot): boolean {
 	const s = b.s;
 	const now = visaKindNow(s);
 	if (now === 'none' || now === 'pr') return false;
-	const opts = visaOptions(s, regionOf(b));
+	const region = regionOf(b);
+	const opts = visaOptions(s, region);
+	// 签证课程优先于续课申请；在校区时等到开课并连续读完，再赴异地工作，避免每天在学校和工作地之间往返。
+	const vc = visaCourse(s);
+	if (vc && vc.left > 0) {
+		const offer = programsAt(s, region).find((o) => o.program.id === vc.program.id);
+		if (s.needs.energy > 40 && offer && !offer.blocked && tryAct(b, { t: 'study', id: vc.program.id })) return true;
+		const here = region.locations.find((l) => l.id === s.loc);
+		if (here && !matchesWhere(here, vc.program.where)) {
+			const campus = region.locations.find((l) => matchesWhere(l, vc.program.where));
+			if (campus && headTo(b, campus.id)) return true;
+		} else {
+			// 目标工作地没有校区时，在上课城市顺手做咖啡零工，付生活费和毕业后的路费；工时仍走学生签上限。
+			const jobLoc = b.plan.job && region.locations.find((l) => l.id === b.plan.job!.loc);
+			if (jobLoc && !matchesWhere(jobLoc, vc.program.where)) {
+				if (tryGigs(b, ['work-cafe'])) return true;
+				if (act(b, 'rest')) return true;
+			}
+		}
+	}
 	for (const id of VISA_FOCUS ? VISA_FOCUS_ORDER : VISA_ORDER) {
 		// 默认机器人沿用旧口径；专项机器人在到期前 1 天仍无别路时续读，给随机事件留出余量，避免人为制造失去工作权。
 		if (id === 'student' && now !== 'expired' && !(VISA_FOCUS && now === 'student' && !s.visa.course && s.visa.until - dayOf(s.clock) <= 1)) continue;
@@ -1431,17 +1450,11 @@ function stepVisa(b: Bot): boolean {
 		const gig = activitiesAt(s, regionOf(b)).find((o) => !o.blocked && whmCounts(WHM_ACTIVITY_WORK[o.act.id], s.loc));
 		if (gig && tryAct(b, { t: 'activity', id: gig.act.id })) return true;
 	}
-	// 第二十六轮 U2：签证课程要上满课次才毕业。人在开课的城市、课没上完、精力够就上一次（学费申请签证时交过）
-	const vc = visaCourse(s);
-	if (vc && vc.left > 0 && s.needs.energy > 40) {
-		const offer = programsAt(s, regionOf(b)).find((o) => o.program.id === vc.program.id);
-		if (offer && !offer.blocked && tryAct(b, { t: 'study', id: vc.program.id })) return true;
-	}
 	const grad = opts.find((x) => x.route.id === 'graduate');
 	// 第二十六轮 U8：背包客开局雅思 4.5，482 要 5 分：在城市里顺路考（不专门跑去城市）
 	const sponsorIelts = now === 'whm' && !!opts.find((x) => x.route.id === 'sponsored')?.blocked?.includes('雅思');
 	const wantIelts = sponsorIelts || (s.visa.ielts < VISA_RULES.graduate.minIelts && (grad?.blocked?.includes('雅思') || (s.visa.course && s.visa.course.end - dayOf(s.clock) < 30)));
-	const t = wantIelts ? ieltsAt(s, regionOf(b)) : null;
+	const t = wantIelts ? ieltsAt(s, region) : null;
 	if (t && !t.blocked && s.cash > t.fee + (VISA_ROUTES.find((r) => r.id === 'graduate')?.fee ?? 0) + 300 && s.needs.energy > 40 && tryAct(b, { t: 'visa', op: 'ielts' })) {
 		b.stats.ielts++;
 		return true;
@@ -1593,7 +1606,9 @@ function careerPrepPending(b: Bot, phase: 'entry' | 'promotion'): boolean {
 		if ((cfg.entryCerts ?? []).some((id) => !b.s.certs.includes(id))) return true;
 	}
 	const nextCerts = b.s.job ? getCareer(b.s.job.career)?.levels[b.s.job.level + 1]?.req?.certs ?? [] : [];
-	const ids = phase === 'entry' ? cfg.entryPrograms ?? [] : (cfg.promotionPrograms ?? []).filter((id) => { const p = getProgram(id); return !!p && nextCerts.includes(p.award); });
+	// WHM 到期转学生签会绑定同一门本科；不要让机器人提前自费重复读，留出申请费。
+	const ids = (phase === 'entry' ? cfg.entryPrograms ?? [] : (cfg.promotionPrograms ?? []).filter((id) => { const p = getProgram(id); return !!p && nextCerts.includes(p.award); }))
+		.filter((id) => !(id === 'bachelor' && whmOpen(b.s)));
 	return ids.some((id) => { const p = getProgram(id); return !!p && !b.s.certs.includes(p.award); });
 }
 

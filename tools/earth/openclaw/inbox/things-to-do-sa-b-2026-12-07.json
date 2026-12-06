@@ -1,0 +1,630 @@
+{
+	"batch": "b2-sa-b",
+	"checked_on": "2026-12-07",
+	"locations": [
+		{
+			"id": "cape-jervis",
+			"experiences": [
+				{
+					"name_en": "Fleurieu Fishing Charters",
+					"name_zh": null,
+					"what": "从杰维斯角出海参加包船钓鱼，钓东南蓝鳍金枪鱼、鲷鱼、King George Whiting 等",
+					"operator": "Fleurieu Fishing Charters",
+					"price_aud": null,
+					"price_note": "官网首页未公布价格，未查到",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://www.gocharterfishing.com.au/",
+					"note": "官网说明由 Brad & Krystle Towler 经营，同时在 Marina St Vincent Wirrina Cove 与 Cape Jervis 出船；自备渔具饵料由船家提供"
+				},
+				{
+					"name_en": "Southern Ocean Walk (Wild South Coast Way)",
+					"name_zh": null,
+					"what": "跟随专业向导徒步走 Heysen Trail 的 Wild South Coast Way 段落，沿海岸线走进国家公园",
+					"operator": "Southern Ocean Walking Tours",
+					"price_aud": null,
+					"price_note": "未查到官网公布成人价",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://fleurieupeninsula.com.au/places-to-go/cape-jervis",
+					"note": ""
+				},
+				{
+					"name_en": "Deep Creek National Park",
+					"name_zh": null,
+					"what": "在杰维斯角附近的 Deep Creek 国家公园徒步看海崖、石滩与本地野生动物",
+					"operator": "National Parks and Wildlife Service South Australia",
+					"price_aud": null,
+					"price_note": "未在所抓页面看到成人入园价",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.parks.sa.gov.au/parks/deep-creek-national-park",
+					"note": "由 Fleurieu Peninsula 旅游局页面链接至公园官网"
+				},
+				{
+					"name_en": "SeaLink Ferry",
+					"name_zh": null,
+					"what": "从杰维斯角码头乘渡轮45-60 分钟到袋鼠岛 Penneshaw，途中观景",
+					"operator": "SeaLink",
+					"price_aud": null,
+					"price_note": "未在所抓页面看到成人票价",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://www.sealink.com.au/kangaroo-island/things-to-do/explore-cape-jervis-on-route-to-kangaroo-island/",
+					"note": "杰维斯角是袋鼠岛渡轮门户，日班船"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "杰维斯角是袋鼠岛 SeaLink 渡轮的出发门户，从阿德莱德开车约 1.5-2 小时到镇上",
+					"source_url": "https://southaustralia.com/destinations/kangaroo-island"
+				},
+				{
+					"fact": "镇上设有船坡道、栈桥和优质沙滩钓点，是本地渔民常驻的渔港",
+					"source_url": "https://fleurieupeninsula.com.au/places-to-go/cape-jervis"
+				},
+				{
+					"fact": "附近的 Morgan Beach 面向开阔南大洋，冬季山丘会变成鲜绿色",
+					"source_url": "https://fleurieupeninsula.com.au/places-to-go/cape-jervis"
+				}
+			]
+		},
+		{
+			"id": "kangaroo-island",
+			"experiences": [
+				{
+					"name_en": "Seal Bay Boardwalk Self-Guided Tour",
+					"name_zh": null,
+					"what": "走木栈道下到海滩，近距离看野生澳洲海狮群落",
+					"operator": "National Parks and Wildlife Service South Australia",
+					"price_aud": 20.7,
+					"price_note": "2026 官网票价，成人价；优惠 16.60 / 儿童 12.40 / 家庭 56.50；费用有效至 2027-06-30",
+					"minutes": 45,
+					"hours": "公园开放时间内（最后入场 16:00）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.parks.sa.gov.au/experiences/seal-bay/plan-your-visit/tour-prices-times",
+					"note": "官网称旺季限时 45 分钟，宽松体验约需半小时；建议 11 点前或 13 点后避开人群"
+				},
+				{
+					"name_en": "Flinders Chase National Park",
+					"name_zh": null,
+					"what": "自驾进入 Flinders Chase 国家公园，走 Remarkable Rocks、Admirals Arch、Weirs Cove 等地标",
+					"operator": "National Parks and Wildlife Service South Australia",
+					"price_aud": null,
+					"price_note": "入园费随袋鼠岛 Tour Pass 95美元（成人）打包，未单独查到入园价",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.parks.sa.gov.au/experiences/seal-bay/plan-your-visit/tour-prices-times",
+					"note": "官方 Tour Pass 12 个月内可进 Seal Bay 导览、Flinders Chase、Cape Borda 与 Cape Willoughby 灯塔、Kelly Hill 洞穴导览；另有 Flinders Chase 国家公园游客中心"
+				},
+				{
+					"name_en": "Flinders Chase Tour",
+					"name_zh": null,
+					"what": "跟团走 Remarkable Rocks、Admirals Arch 和 Weirs Cove，含野餐午餐",
+					"operator": "Kangaroo Island Touring Company",
+					"price_aud": null,
+					"price_note": "未查到官网公布成人价",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://kangarooislandtouring.com.au/flinders-chase-tour/",
+					"note": "SA 旅游局亦有同款产品页：https://southaustralia.com/products/kangaroo-island/tour/kangaroo-island-touring-company/flinders-chase-tour"
+				},
+				{
+					"name_en": "Seal Bay and Flinders Chase Guided Wildlife Tour",
+					"name_zh": null,
+					"what": "跟本地向导看 Remarkable Rocks 地貌，并在 Seal Bay 与海狮群落同行",
+					"operator": "Exceptional Kangaroo Island",
+					"price_aud": 652,
+					"price_note": "官网公布成人价 AUD$652（Island Life 一日野生动物团）",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://exceptionalkangarooisland.com/kangaroo-island-tour/island-life/",
+					"note": "官网注明每日出发（圣诞日除外），小团或私人"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "SeaLink Kangaroo Island Racing Carnival",
+					"name_zh": null,
+					"what": "在 Cygnet River 赛马场举行的年度乡村赛马嘉年华，含现场时装赛、本地酒与农产品",
+					"operator": "Kangaroo Island Racing Club",
+					"months": "2月",
+					"typical_start": "2月中旬的周四与周六",
+					"days": 2,
+					"last_held": "2027-02-18 至 2027-02-20（官方页公布下一届日期）",
+					"source_url": "https://countryracingsa.com.au/racing-club/kangaroo-island",
+					"note": "官方称吸引三千多名观众，是岛上年度活动的重头戏；2026 届具体日期本次未查实"
+				},
+				{
+					"name_en": "Kangaroo Island Run Festival",
+					"name_zh": null,
+					"what": "在 Flinders Chase 国家公园举行的年度公路耐力跑，选手与观众在袋鼠岛景观中跑步",
+					"operator": "Kangaroo Island Run Festival",
+					"months": "8月",
+					"typical_start": "8月下旬的周日",
+					"days": 1,
+					"last_held": "2026-08-23（SeaLink 页面公布）",
+					"source_url": "https://www.sealink.com.au/kangaroo-island/things-to-do/top-reasons-you-cant-miss-the-kangaroo-island-run-festival-in-2026/",
+					"note": "另有 KI Marathon 固定在 9 月 1 日于 Flinders Chase 国家公园举行（来源：runkangarooisland 官方 Facebook 帖），日期口径本次未用官方站核实"
+				}
+			],
+			"local": [
+				{
+					"fact": "岛上约住着 4500 人，多数以农牧业和渔业为生，是与世隔绝养出的世代",
+					"source_url": "https://www.tourkangarooisland.com.au/what-to-do/experiences"
+				},
+				{
+					"fact": "岛上野生动物比人还多，被称为「没有围墙的动物园」，常见袋鼠、考拉、蜥蜴、蜜蜂",
+					"source_url": "https://southaustralia.com/destinations/kangaroo-island"
+				},
+				{
+					"fact": "American River 的生蚝是当地招牌特产，岛上有多家酒庄、蜂蜜厂与手工奶酪作坊",
+					"source_url": "https://southaustralia.com/destinations/kangaroo-island"
+				}
+			]
+		},
+		{
+			"id": "port-lincoln",
+			"experiences": [
+				{
+					"name_en": "Shark Cage Diving One Day Tour",
+					"name_zh": null,
+					"what": "乘船出海到 Neptune Islands 保护区，在笼中和大白鲨同游，无需潜水经验",
+					"operator": "Calypso Star Charters",
+					"price_aud": null,
+					"price_note": "Port Lincoln 官方旅游产品页未列价格，仅说明含餐饮与潜水装备并另收 marine park 使用费",
+					"minutes": null,
+					"hours": "清晨出发（登船时间随季节）",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://portlincoln.com.au/products/adventure-and-outdoors-tours/calypso-star-charters/",
+					"note": "Calypso 是全澳唯一持天然鱼饵诱鲨许可的一日团运营方；船上有陀螺稳定器减晕；另设 12-1 月的黄昏场次与海狮+鲨鱼组合团"
+				},
+				{
+					"name_en": "Swim with the Sealions",
+					"name_zh": null,
+					"what": "跳进海里和野生澳洲海狮一起游泳，看它们主动围过来",
+					"operator": "Calypso Star Charters",
+					"price_aud": null,
+					"price_note": "未查到官网公布成人价",
+					"minutes": 60,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://portlincoln.com.au/products/adventure-and-outdoors-tours/calypso-star-charters/",
+					"note": "官网称行程约 1.5 小时到 Hopkins/Grindal Island，游泳约 1 小时；提供潜水衣、脚蹼与呼吸管，无需经验"
+				},
+				{
+					"name_en": "Seafood Bay Cruise",
+					"name_zh": null,
+					"what": "坐船出海，听本地向导讲捕鱼、养殖与港口历史，现场尝当季海鲜",
+					"operator": "Calypso Star Charters",
+					"price_aud": null,
+					"price_note": "未查到官网公布成人价",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://portlincoln.com.au/products/adventure-and-outdoors-tours/calypso-star-charters/",
+					"note": "含品鉴（不是正餐）：当季对虾、青口和鲹鱼，视当季渔获而定"
+				},
+				{
+					"name_en": "Pope's Honey Farm & Eyre Honey Tour",
+					"name_zh": null,
+					"what": "参观本地养蜂场，看蜂蜜生产流程并现场试吃",
+					"operator": "Pope's Honey Farm & Eyre Honey",
+					"price_aud": null,
+					"price_note": "仅预约制，未公布价格",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://portlincoln.com.au/inspiration/best-things-to-do-port-lincoln/",
+					"note": "官网注明仅接受预约，参观含互动讲解、演示与品鉴"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Tunarama Festival",
+					"name_zh": null,
+					"what": "在 Boston Bay 海岸举行的年度金枪鱼节，有金枪鱼投掷比赛、现场音乐、烟花、街头巡游与海鲜市集",
+					"operator": "Tunarama Festival",
+					"months": "1月",
+					"typical_start": "1月中旬的周末",
+					"days": 3,
+					"last_held": "2026-01-16 至 2026-01-18",
+					"source_url": "https://www.tunaramafestival.com.au/",
+					"note": "起源于庆祝当地南方蓝鳍金枪鱼产业，2026 年为停办后新管理团队回归的首届（官方站与 Port Lincoln Chamber 均确认 1 月 16-18 日）；官方 Eyre Peninsula 旅游页：https://discovereyrepeninsula.com.au/events/tunarama-festival"
+				}
+			],
+			"local": [
+				{
+					"fact": "林肯港被称为「澳大利亚海鲜之都」，本地盛产蓝鳍金枪鱼与科芬湾生蚝",
+					"source_url": "https://portlincoln.com.au/inspiration/best-things-to-do-port-lincoln/"
+				},
+				{
+					"fact": "这里是全澳大利亚唯一被允许进行大白鲨笼潜（笼中潜水）的地方，指定海域在 Neptune Islands",
+					"source_url": "https://portlincoln.com.au/inspiration/best-things-to-do-port-lincoln/"
+				},
+				{
+					"fact": "南澳约 75% 的澳洲海狮种群在艾尔半岛一带活动，林肯港有海狮与鲨鱼同游的组合行程",
+					"source_url": "https://portlincoln.com.au/inspiration/best-things-to-do-port-lincoln/"
+				}
+			]
+		},
+		{
+			"id": "coober-pedy",
+			"experiences": [
+				{
+					"name_en": "Guided Opal Mine Tour Experience",
+					"name_zh": null,
+					"what": "戴矿工头盔和黑光进地下老矿洞，听向导讲欧泊怎么形成、怎么挖，孩子还能沿途寻宝",
+					"operator": "Tom's Opal Mine",
+					"price_aud": 40,
+					"price_note": "官网成人价 $40；优惠 $34、儿童 $15、家庭 $100",
+					"minutes": 90,
+					"hours": "旺季（4 月至 10 月中）10:00 与 13:30",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.tomsopalmine.com/",
+					"note": "含 Blower 与 Bosun Chair 现场演示，结束后供应司康配奶油果酱和现磨咖啡；旺季之外13:30 场需达到人数才开"
+				},
+				{
+					"name_en": "Umoona Underground Museum",
+					"name_zh": null,
+					"what": "免费逛地下博物馆，看欧泊开采史、原住民文化遗产、欧泊成因地质，并看《Story of Opal》纪录片",
+					"operator": "Umoona Opal Mine & Museum",
+					"price_aud": 0,
+					"price_note": "官网标注完全免费",
+					"minutes": null,
+					"hours": "08:30-17:30",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://umoonaopalmine.com.au/",
+					"note": "官网说明1920 年代起运营，是库伯佩迪最大的地下旅游景点"
+				},
+				{
+					"name_en": "Underground Opal Mine Tour",
+					"name_zh": null,
+					"what": "跟本地向导下到 1920 年代的原始矿道，看欧泊如何被开采出来",
+					"operator": "Umoona Opal Mine & Museum",
+					"price_aud": null,
+					"price_note": "搜索摘要显示「起价 $8.50」，官网主页未列出具体票价；官方门票页在 book-tour",
+					"minutes": null,
+					"hours": "每日 10:00、14:00、16:00",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://umoonaopalmine.com.au/",
+					"note": "地下常年保持 22-24°C，恒温舒适"
+				},
+				{
+					"name_en": "Riba's Underground Opal Mine Tour",
+					"name_zh": null,
+					"what": "晚上参加矿场地下导览，看矿工如何用绞盘和滑轮下井挖欧泊",
+					"operator": "Riba's (Camp Underground)",
+					"price_aud": null,
+					"price_note": "未查到公布价格",
+					"minutes": null,
+					"hours": "每晚 19:00 起",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.cooberpedy.com/ribas-underground-tours/",
+					"note": "每晚固定开团，联系电话 (08) 8672 5614"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Coober Pedy Opal Festival",
+					"name_zh": null,
+					"what": "库伯佩迪一年一度的盛大欧泊节，主题每年不同，摊位、展览与地下活动",
+					"operator": "Coober Pedy Opal Festival",
+					"months": "6月",
+					"typical_start": "6月中旬的三天周末",
+					"days": 3,
+					"last_held": "2026-06-19 至 2026-06-20（另有来源称 2026 年 6 月 13 日为官方 afterparty）",
+					"source_url": "https://news.cooberpedy.info/story/178/opal-festival-dates-locked-in-but-what-s-beginning-to-show",
+					"note": "官方报纸 Bush Telegraph 于 2026-11-04 确认下一届为 2027-06-18 至 2027-06-20；SA 旅游局亦将其列为库伯佩迪最大年度活动"
+				}
+			],
+			"local": [
+				{
+					"fact": "库伯佩edy被称为「世界欧泊之都」，产出全球超过 70% 的宝石级欧泊",
+					"source_url": "https://umoonaopalmine.com.au/"
+				},
+				{
+					"fact": "镇上居民大多住在地下「掘洞屋」里，靠地下矿道避暑，地下常年恒温 22-24°C",
+					"source_url": "https://umoonaopalmine.com.au/"
+				},
+				{
+					"fact": "Umoona 地下宿舍一次可接待 102 名住客，游客可以真的睡在地下体验掘洞生活",
+					"source_url": "https://umoonaopalmine.com.au/group-accommodation"
+				}
+			]
+		},
+		{
+			"id": "flinders-ranges",
+			"experiences": [
+				{
+					"name_en": "Brachina Gorge Geological Trail",
+					"name_zh": null,
+					"what": "徒步走 20 公里地质步道，一路穿过 1.3 亿年的地层，看古海底抬升成山脉的痕迹",
+					"operator": "National Parks and Wildlife Service South Australia",
+					"price_aud": null,
+					"price_note": "未查到单独成人价；国家公园车辆入园费需在 parks.sa.gov.au 在线购买",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://southaustralia.com/products/flinders-ranges-and-outback/attraction/brachina-gorge-geological-trail",
+					"note": "SA 旅游局标注为 20 公里自助步道，沿途有地质解说标牌；Bunyeroo Gorge 可见 5 亿年前沉积岩里的波浪痕迹，Brachina Gorge 有埃迪卡拉纪化石"
+				},
+				{
+					"name_en": "Wangara Lookout Walk (Wilpena Pound)",
+					"name_zh": null,
+					"what": "从游客中心搭接驳车进 Wilpena Pound，走两小时往返到 Wangara 观景台，看整个环形山内景",
+					"operator": "National Parks and Wildlife Service South Australia",
+					"price_aud": null,
+					"price_note": "未查到成人价",
+					"minutes": 120,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.rawnsleypark.com.au/location-and-facilities/itineries/",
+					"note": "由 Rawnsley Park Station 官方行程页给出；沿途可参观 Hill's Homestead 了解早期定居者种小麦的历史"
+				},
+				{
+					"name_en": "Rawnsley Bluff Summit Walk",
+					"name_zh": null,
+					"what": "登顶 Rawnsley Bluff（海拔 930 米），俯瞰 Wilpena Pound 和整片山脉",
+					"operator": "Rawnsley Park Station",
+					"price_aud": null,
+					"price_note": "未查到公布价格",
+					"minutes": 240,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.rawnsleypark.com.au/location-and-facilities/itineries/",
+					"note": "官方称单程往返约 4 小时；也可参加向导带领的日出早餐步行"
+				},
+				{
+					"name_en": "Blinman Underground Mine Tour",
+					"name_zh": null,
+					"what": "下到 1860 年代的老铜矿坑里，看当年矿工怎么挖铜",
+					"operator": "Blinman Underground Mine",
+					"price_aud": null,
+					"price_note": "未查到官网公布成人价",
+					"minutes": null,
+					"hours": "每日 10:00、12:00、14:00",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.rawnsleypark.com.au/location-and-facilities/itineries/",
+					"note": "Rawnsley Park 官方行程页建议提前预约；Blinman 是 1860 年代开始产铜的老镇"
+				},
+				{
+					"name_en": "Arkaroo Rock Aboriginal Rock Carvings Walk",
+					"name_zh": null,
+					"what": "沿3 公里环线走到 Wilpena Pound 山脚，观看古老的原住民岩画",
+					"operator": "Rawnsley Park Station",
+					"price_aud": null,
+					"price_note": "未查到公布价格",
+					"minutes": 180,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.rawnsleypark.com.au/location-and-facilities/itineries/",
+					"note": "官方行程建议日落前到达 Station Hill 观景台看 Rawnsley Bluff 日落"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "弗林德斯山脉的山体本身就是 6.3 亿年前古海床被抬升并折叠形成的",
+					"source_url": "https://www.rawnsleypark.com.au/location-and-facilities/itineries/"
+				},
+				{
+					"fact": "Wilpena Pound 是一个直径约 17 公里的巨型环形山谷，形状近似人的眼睛",
+					"source_url": "https://www.rawnsleypark.com.au/location-and-facilities/itineries/"
+				},
+				{
+					"fact": "画家 Hans Heysen 常住在 Aroona Valley 写生，Hawker 还有他的 Wilpena Panorama 画廊",
+					"source_url": "https://www.rawnsleypark.com.au/location-and-facilities/itineries/"
+				}
+			]
+		},
+		{
+			"id": "mount-gambier",
+			"experiences": [
+				{
+					"name_en": "Mount Gambier Thugi / Cave Garden",
+					"name_zh": null,
+					"what": "沿阶梯走下一个石灰岩天坑（约 25 米宽、18 米深）到观景平台，看洞内瀑布和投影影像",
+					"operator": "City of Mount Gambier",
+					"price_aud": null,
+					"price_note": "公园未公布收费信息，未查到成人价",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.environment.sa.gov.au/goodliving/posts/2025/07/mt-gambier-state-heritage-areas",
+					"note": "2022 年起在「Thugi / Cave Garden」名中加入 Boandik 语 thugi（意为「牛蛙」）；每晚在园内把历史照片投影到建筑背面"
+				},
+				{
+					"name_en": "Blue Lake (Warwar) Walk",
+					"name_zh": null,
+					"what": "沿 3.6 公里环湖步道散步，看火山口湖随季节由灰变蓝",
+					"operator": "National Parks and Wildlife Service South Australia",
+					"price_aud": null,
+					"price_note": "未查到成人价",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.environment.sa.gov.au/goodliving/posts/2025/07/mt-gambier-state-heritage-areas",
+					"note": "官方说最佳观赏期为 11 月至次年 3 月；「Warwar」在 Boandik 语中意为「群鸦之声」；湖边有 Blue Lake 泵站导览"
+				},
+				{
+					"name_en": "Umpherston Sinkhole / Balumbul",
+					"name_zh": null,
+					"what": "走进石灰岩天坑里的地下花园，看蕨类和藤蔓攀附岩壁",
+					"operator": "City of Mount Gambier",
+					"price_aud": null,
+					"price_note": "未查到成人价",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://southaustralia.com/destinations/limestone-coast/places/mount-gambier",
+					"note": "SA 旅游局称这里是「伊甸园」般的地下花园；邻近还有 Little Blue Lake 与 Kilsby Sinkhole"
+				},
+				{
+					"name_en": "Volcano (Riddoch Arts and Cultural Centre)",
+					"name_zh": null,
+					"what": "免费看一部讲甘比尔山怎么形成的影片，从原住民 Dreamtime 故事讲到八次火山喷发",
+					"operator": "Riddoch Arts and Cultural Centre",
+					"price_aud": 0,
+					"price_note": "官方注明 free daily screening",
+					"minutes": null,
+					"hours": "每日放映（具体场次未查到）",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.environment.sa.gov.au/goodliving/posts/2025/07/mt-gambier-state-heritage-areas",
+					"note": "影片《Volcano》以原住民故事 Craitbul 与他的巨型烤炉开场；Riddoch 建筑前身是 1868 年的 Institute 与 1907 年的 King's Theatre"
+				},
+				{
+					"name_en": "Mount Schank Summit",
+					"name_zh": null,
+					"what": "登到 500 米宽的火山口边缘，俯瞰方圆景色",
+					"operator": "National Parks and Wildlife Service South Australia",
+					"price_aud": null,
+					"price_note": "未查到成人价",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.environment.sa.gov.au/goodliving/posts/2025/07/mt-gambier-state-heritage-areas",
+					"note": "Mount Schank 位于甘比尔山以南约 12 公里，约 4300-5000 年前喷发，锥形完整，南澳地质纪念地"
+				}
+			],
+			"festivals": [
+				{
+					"name_en": "Mount Gambier Spring Show",
+					"name_zh": null,
+					"what": "甘比尔山一年一度的农业与园艺展，含马术比赛、展馆展品、美食与游乐设施",
+					"operator": "Mount Gambier Agricultural and Horticultural Society",
+					"months": "10月",
+					"typical_start": "10月下旬的周五至周六",
+					"days": 2,
+					"last_held": null,
+					"source_url": "https://www.tonarama.com.au/",
+					"note": ""
+				}
+			],
+			"local": [
+				{
+					"fact": "甘比尔山是澳大利亚最近一次有火山活动的地方，火山群形成的火山口湖群包括 Blue Lake、Valley Lake、Leg of Mutton Lake 和 Browne Lake",
+					"source_url": "https://www.environment.sa.gov.au/goodliving/posts/2025/07/mt-gambier-state-heritage-areas"
+				},
+				{
+					"fact": "约 4000-5000 年前的火山活动加热地下水引发蒸汽爆炸，形成今天这些「maar」火山口湖",
+					"source_url": "https://www.environment.sa.gov.au/goodliving/posts/2025/07/mt-gambier-state-heritage-areas"
+				},
+				{
+					"fact": "Cave Garden 天坑属 cenote 类型，约为 5000 年前火山岩与火山灰下的洞穴坍塌形成，甘比尔山的城镇布局就围绕这处地下淡水水源展开",
+					"source_url": "https://www.environment.sa.gov.au/goodliving/posts/2025/07/mt-gambier-state-heritage-areas"
+				}
+			]
+		},
+		{
+			"id": "ceduna",
+			"experiences": [
+				{
+					"name_en": "Oyster Deck Tour",
+					"name_zh": null,
+					"what": "乘驳船去 3 公里外的养殖区，跟着养蚝人学怎么养蚝和开蚝，在海上平台吃半打生蚝配红酒",
+					"operator": "SA Premium Oysters",
+					"price_aud": 120,
+					"price_note": "运营方官网公布每人 $120.00",
+					"minutes": 120,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": true,
+					"source_url": "https://sapremiumoysters.com.au/tours/",
+					"note": "官网注明时长 1.5-2 小时，需穿保暖衣物和包住脚趾的鞋；提供防晒霜和免洗洗手液"
+				},
+				{
+					"name_en": "Oyster Shed Tour",
+					"name_zh": null,
+					"what": "在生蚝加工厂看分拣分级流程，学开蚝并试吃半打生蚝配一杯酒",
+					"operator": "SA Premium Oysters",
+					"price_aud": 55,
+					"price_note": "运营方官网公布每人 $55.00",
+					"minutes": 60,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://sapremiumoysters.com.au/tours/",
+					"note": "SA Premium Oysters 自 1990 年起在 Smoky Bay 家族经营"
+				},
+				{
+					"name_en": "Chinta Air Scenic Flight (Far West Coast)",
+					"name_zh": null,
+					"what": "乘小飞机从空中俯瞰 Nullarbor 与 Far West Coast 海岸线",
+					"operator": "Chinta Air",
+					"price_aud": 220,
+					"price_note": "Eyre Peninsula 官方旅游产品页列出 scenic flight $220，另有 Nullarbor and Cliffs Explorer $220",
+					"minutes": null,
+					"hours": "",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.eyrepeninsula.com/products/eyre-peninsula/tour/chinta-air-ceduna",
+					"note": "运营方官网另列4WD 挑战与 Deniliquin/Smoky Bay 生蚝行程，总价 $1840 起；Ceduna 旅游局首页也把 Chinta Air 作为主推体验"
+				},
+				{
+					"name_en": "Ceduna Jetty and Pinky Point",
+					"name_zh": null,
+					"what": "走上老栈桥钓鱼、撬牡蛎，再到 Pinky Point 观景台看穆拉特湾日落",
+					"operator": "District Council of Ceduna",
+					"price_aud": 0,
+					"price_note": "免费公共设施",
+					"minutes": null,
+					"hours": "日落时段",
+					"season": "全年",
+					"outdoor_sea": false,
+					"source_url": "https://www.cedunatourism.com.au/",
+					"note": "Ceduna 旅游局官网把 Pinky Point 日落列为主要体验，并提供前往 Head of Bight 等沿岸点的自驾路线"
+				}
+			],
+			"festivals": [],
+			"local": [
+				{
+					"fact": "锡杜纳自称「澳大利亚生蚝之都」，是横穿纳拉伯时的门户小镇",
+					"source_url": "https://www.cedunatourism.com.au/town-based-attractions"
+				},
+				{
+					"fact": "锡杜纳一带也是矿业、石膏、盐业和航天产业的基地，靠近 Woomera 航天发射区",
+					"source_url": "https://www.cedunatourism.com.au/town-based-attractions"
+				},
+				{
+					"fact": "锡杜纳所在的 Far West Coast 传统领地属于 Mirning、Kokatha 与 Wirangu 三族人民",
+					"source_url": "https://www.cedunatourism.com.au/tours-charters"
+				}
+			]
+		}
+	]
+}

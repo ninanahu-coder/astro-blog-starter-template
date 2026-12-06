@@ -940,10 +940,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "mia-m1aibgig",
+			"key": "mia-mcnpahu",
 			"npc": "mia",
 			"voice": "Chinese (Mandarin)_Warm_Bestie",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -967,10 +967,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "mia-m1v68xw0",
+			"key": "mia-mtnkfq4",
 			"npc": "mia",
 			"voice": "Chinese (Mandarin)_Warm_Bestie",
-			"text": "这小雨天，真烦人。",
+			"text": "这小雨天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -1201,10 +1201,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "jack-m1aibgig",
+			"key": "jack-mcnpahu",
 			"npc": "jack",
 			"voice": "Chinese (Mandarin)_Humorous_Elder",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -1228,10 +1228,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "jack-migygpr",
+			"key": "jack-mcunbt",
 			"npc": "jack",
 			"voice": "Chinese (Mandarin)_Humorous_Elder",
-			"text": "这风暴天，真烦人。",
+			"text": "这风暴天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -1462,10 +1462,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "linda-m1aibgig",
+			"key": "linda-mcnpahu",
 			"npc": "linda",
 			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -1489,10 +1489,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "linda-mry3862",
+			"key": "linda-m1mhpewq",
 			"npc": "linda",
 			"voice": "Chinese (Mandarin)_Warm_HeartedGirl",
-			"text": "这炎热天，真烦人。",
+			"text": "这炎热天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -1606,6 +1606,15 @@
 			"cause": "festival"
 		},
 		{
+			"key": "leo-m146arl9",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "西南日本文化节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
 			"key": "leo-m1mgbc7j",
 			"npc": "leo",
 			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
@@ -1687,6 +1696,15 @@
 			"cause": "festival"
 		},
 		{
+			"key": "leo-m109k5we",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "西南日本文化节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
 			"key": "leo-m7ahw07",
 			"npc": "leo",
 			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
@@ -1700,6 +1718,15 @@
 			"npc": "leo",
 			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
 			"text": "来凑美食季的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m1a0x5gf",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "来凑西南日本文化节的热闹？",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -1750,10 +1777,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "leo-m1aibgig",
+			"key": "leo-mcnpahu",
 			"npc": "leo",
 			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -1777,10 +1804,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "leo-migygpr",
+			"key": "leo-mcunbt",
 			"npc": "leo",
 			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
-			"text": "这风暴天，真烦人。",
+			"text": "这风暴天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -2011,10 +2038,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "nan-m1aibgig",
+			"key": "nan-mcnpahu",
 			"npc": "nan",
 			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -2218,10 +2245,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "bill-m1aibgig",
+			"key": "bill-mcnpahu",
 			"npc": "bill",
 			"voice": "Chinese (Mandarin)_Stubborn_Friend",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -2245,10 +2272,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "bill-mry3862",
+			"key": "bill-m1mhpewq",
 			"npc": "bill",
 			"voice": "Chinese (Mandarin)_Stubborn_Friend",
-			"text": "这炎热天，真烦人。",
+			"text": "这炎热天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -2479,10 +2506,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "sam-m1aibgig",
+			"key": "sam-mcnpahu",
 			"npc": "sam",
 			"voice": "Chinese (Mandarin)_Straightforward_Boy",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -2506,10 +2533,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "sam-migygpr",
+			"key": "sam-mcunbt",
 			"npc": "sam",
 			"voice": "Chinese (Mandarin)_Straightforward_Boy",
-			"text": "这风暴天，真烦人。",
+			"text": "这风暴天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -2713,10 +2740,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "dave-m1aibgig",
+			"key": "dave-mcnpahu",
 			"npc": "dave",
 			"voice": "Chinese (Mandarin)_Lyrical_Voice",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -2740,19 +2767,19 @@
 			"cause": "tired"
 		},
 		{
-			"key": "dave-m1v68xw0",
+			"key": "dave-mtnkfq4",
 			"npc": "dave",
 			"voice": "Chinese (Mandarin)_Lyrical_Voice",
-			"text": "这小雨天，真烦人。",
+			"text": "这小雨天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
 		},
 		{
-			"key": "dave-migygpr",
+			"key": "dave-mcunbt",
 			"npc": "dave",
 			"voice": "Chinese (Mandarin)_Lyrical_Voice",
-			"text": "这风暴天，真烦人。",
+			"text": "这风暴天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -2965,10 +2992,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "yuki-m1aibgig",
+			"key": "yuki-mcnpahu",
 			"npc": "yuki",
 			"voice": "Chinese (Mandarin)_Mature_Woman",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -2992,10 +3019,11 @@
 			"cause": "tired"
 		},
 		{
-			"key": "yuki-mry3862",
+			"key": "yuki-m1mhpewq",
 			"npc": "yuki",
 			"voice": "Chinese (Mandarin)_Mature_Woman",
-			"text": "这炎热天，真烦人。",
+			"text": "这炎热天气，真烦人。",
+			"say": "这么热的天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -3100,6 +3128,15 @@
 			"cause": "festival"
 		},
 		{
+			"key": "tom-m15v85gr",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "阳光节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
 			"key": "tom-m1mgbc7j",
 			"npc": "tom",
 			"voice": "Chinese (Mandarin)_Reliable_Executive",
@@ -3172,10 +3209,28 @@
 			"cause": "festival"
 		},
 		{
+			"key": "tom-mp5iv6g",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "阳光节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
 			"key": "tom-my3yics",
 			"npc": "tom",
 			"voice": "Chinese (Mandarin)_Reliable_Executive",
 			"text": "来凑野花节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "tom-mi1r905",
+			"npc": "tom",
+			"voice": "Chinese (Mandarin)_Reliable_Executive",
+			"text": "来凑阳光节的热闹？",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -3226,10 +3281,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "tom-m1aibgig",
+			"key": "tom-mcnpahu",
 			"npc": "tom",
 			"voice": "Chinese (Mandarin)_Reliable_Executive",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -3253,10 +3308,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "tom-migygpr",
+			"key": "tom-mcunbt",
 			"npc": "tom",
 			"voice": "Chinese (Mandarin)_Reliable_Executive",
-			"text": "这风暴天，真烦人。",
+			"text": "这风暴天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -3505,10 +3560,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "harry-m1aibgig",
+			"key": "harry-mcnpahu",
 			"npc": "harry",
 			"voice": "Chinese (Mandarin)_Gentleman",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -3703,10 +3758,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "ruby-m1aibgig",
+			"key": "ruby-mcnpahu",
 			"npc": "ruby",
 			"voice": "Chinese (Mandarin)_Crisp_Girl",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -3730,10 +3785,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "ruby-mry3862",
+			"key": "ruby-m1mhpewq",
 			"npc": "ruby",
 			"voice": "Chinese (Mandarin)_Crisp_Girl",
-			"text": "这炎热天，真烦人。",
+			"text": "这炎热天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -3847,6 +3902,15 @@
 			"cause": "festival"
 		},
 		{
+			"key": "rosa-m146arl9",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "西南日本文化节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
 			"key": "rosa-m1mgbc7j",
 			"npc": "rosa",
 			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
@@ -3910,6 +3974,15 @@
 			"cause": "festival"
 		},
 		{
+			"key": "rosa-m109k5we",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "西南日本文化节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
 			"key": "rosa-m7ahw07",
 			"npc": "rosa",
 			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
@@ -3923,6 +3996,15 @@
 			"npc": "rosa",
 			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
 			"text": "来凑美食季的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m1a0x5gf",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "来凑西南日本文化节的热闹？",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -3964,10 +4046,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "rosa-m1aibgig",
+			"key": "rosa-mcnpahu",
 			"npc": "rosa",
 			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -3991,10 +4073,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "rosa-migygpr",
+			"key": "rosa-mcunbt",
 			"npc": "rosa",
 			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
-			"text": "这风暴天，真烦人。",
+			"text": "这风暴天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -4099,6 +4181,15 @@
 			"cause": "festival"
 		},
 		{
+			"key": "mack-m8pcsmk",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "奥德谷集会！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
 			"key": "mack-m1mgbc7j",
 			"npc": "mack",
 			"voice": "Chinese (Mandarin)_Southern_Young_Man",
@@ -4171,10 +4262,28 @@
 			"cause": "festival"
 		},
 		{
+			"key": "mack-mcoaz2x",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "奥德谷集会这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
 			"key": "mack-maez36c",
 			"npc": "mack",
 			"voice": "Chinese (Mandarin)_Southern_Young_Man",
 			"text": "来凑珍珠节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "mack-m1gg1dh8",
+			"npc": "mack",
+			"voice": "Chinese (Mandarin)_Southern_Young_Man",
+			"text": "来凑奥德谷集会的热闹？",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -4225,10 +4334,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "mack-m1aibgig",
+			"key": "mack-mcnpahu",
 			"npc": "mack",
 			"voice": "Chinese (Mandarin)_Southern_Young_Man",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -4252,10 +4361,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "mack-mry3862",
+			"key": "mack-m1mhpewq",
 			"npc": "mack",
 			"voice": "Chinese (Mandarin)_Southern_Young_Man",
-			"text": "这炎热天，真烦人。",
+			"text": "这炎热天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -4351,6 +4460,24 @@
 			"cause": "calm"
 		},
 		{
+			"key": "greta-mn11wg",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "汉多夫圣诞市集！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "greta-m1mgbc7j",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
 			"key": "greta-m15x9jq",
 			"npc": "greta",
 			"voice": "Chinese (Mandarin)_Wise_Women",
@@ -4405,6 +4532,24 @@
 			"cause": "calm"
 		},
 		{
+			"key": "greta-mf6kkth",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "汉多夫圣诞市集这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "greta-m11y9dwg",
+			"npc": "greta",
+			"voice": "Chinese (Mandarin)_Wise_Women",
+			"text": "来凑汉多夫圣诞市集的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
 			"key": "greta-m1op4tva",
 			"npc": "greta",
 			"voice": "Chinese (Mandarin)_Wise_Women",
@@ -4450,10 +4595,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "greta-m1aibgig",
+			"key": "greta-mcnpahu",
 			"npc": "greta",
 			"voice": "Chinese (Mandarin)_Wise_Women",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -4477,10 +4622,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "greta-m1v68xw0",
+			"key": "greta-mtnkfq4",
 			"npc": "greta",
 			"voice": "Chinese (Mandarin)_Wise_Women",
-			"text": "这小雨天，真烦人。",
+			"text": "这小雨天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"
@@ -4576,6 +4721,24 @@
 			"cause": "calm"
 		},
 		{
+			"key": "kev-m1mekaho",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "欧泊节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "kev-m1mgbc7j",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
 			"key": "kev-m1n2r5eb",
 			"npc": "kev",
 			"voice": "Chinese (Mandarin)_Sincere_Adult",
@@ -4630,6 +4793,24 @@
 			"cause": "calm"
 		},
 		{
+			"key": "kev-m1jayx5",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "欧泊节这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "kev-m15bmjmo",
+			"npc": "kev",
+			"voice": "Chinese (Mandarin)_Sincere_Adult",
+			"text": "来凑欧泊节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
 			"key": "kev-m15otlzj",
 			"npc": "kev",
 			"voice": "Chinese (Mandarin)_Sincere_Adult",
@@ -4675,10 +4856,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "kev-m1aibgig",
+			"key": "kev-mcnpahu",
 			"npc": "kev",
 			"voice": "Chinese (Mandarin)_Sincere_Adult",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -4774,6 +4955,25 @@
 			"cause": "calm"
 		},
 		{
+			"key": "ayla-maemhsf",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "袋鼠岛赛马嘉年华！今天谁都别想让我板着脸。",
+			"say": "袋鼠岛<#0.2#>赛马嘉年华！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "ayla-m1mgbc7j",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "这几天镇上热闹，你来得正好。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
 			"key": "ayla-m1mjmxmd",
 			"npc": "ayla",
 			"voice": "Chinese (Mandarin)_ExplorativeGirl",
@@ -4808,6 +5008,26 @@
 			"emotion": "happy",
 			"level": "great",
 			"cause": "calm"
+		},
+		{
+			"key": "ayla-mxnod8k",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "袋鼠岛赛马嘉年华这几天，人比平时多一倍。",
+			"say": "袋鼠岛<#0.2#>赛马嘉年华这几天，人比平时多一倍。",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "ayla-m8kyub9",
+			"npc": "ayla",
+			"voice": "Chinese (Mandarin)_ExplorativeGirl",
+			"text": "来凑袋鼠岛赛马嘉年华的热闹？",
+			"say": "来凑<#0.1#>袋鼠岛<#0.2#>赛马嘉年华的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
 		},
 		{
 			"key": "ayla-m1uu4n8i",
@@ -4846,10 +5066,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "ayla-m1aibgig",
+			"key": "ayla-mcnpahu",
 			"npc": "ayla",
 			"voice": "Chinese (Mandarin)_ExplorativeGirl",
-			"text": "坐，坐。",
+			"text": "坐吧，坐吧。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "calm"
@@ -4873,10 +5093,10 @@
 			"cause": "tired"
 		},
 		{
-			"key": "ayla-migygpr",
+			"key": "ayla-mcunbt",
 			"npc": "ayla",
 			"voice": "Chinese (Mandarin)_ExplorativeGirl",
-			"text": "这风暴天，真烦人。",
+			"text": "这风暴天气，真烦人。",
 			"emotion": "angry",
 			"level": "meh",
 			"cause": "weather"

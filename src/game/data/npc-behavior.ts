@@ -116,11 +116,11 @@ export const NPC_LINES: Record<NpcMoodLevel, Partial<Record<NpcMoodCause, string
 		weather: ['「{weather}，还行。」'],
 		company: ['「刚跟老朋友聊完，正好你也来了。」'],
 		weekend: ['「周末人多，不过我不急。」'],
-		calm: ['「你好呀。」', '「又见面了。」', '「坐，坐。」'],
+		calm: ['「你好呀。」', '「又见面了。」', '「坐吧，坐吧。」'],
 	},
 	meh: {
 		tired: ['「忙了一天，腿都软了。」', '「等我喘口气。」'],
-		weather: ['「这{weather}天，真烦人。」'],
+		weather: ['「这{weather}天气，真烦人。」'],
 		lonely: ['「今天一个熟人都没碰到。」'],
 		calm: ['「嗯，你说。」', '「今天有点闷。」'],
 	},

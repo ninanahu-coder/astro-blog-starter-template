@@ -122,9 +122,9 @@
 			"src": "/earth/media/voice/ayla-m13s05zd.mp3",
 			"text": "哟，你来啦！"
 		},
-		"ayla-m1aibgig": {
-			"src": "/earth/media/voice/ayla-m1aibgig.mp3",
-			"text": "坐，坐。"
+		"ayla-m1mgbc7j": {
+			"src": "/earth/media/voice/ayla-m1mgbc7j.mp3",
+			"text": "这几天镇上热闹，你来得正好。"
 		},
 		"ayla-m1mjmxmd": {
 			"src": "/earth/media/voice/ayla-m1mjmxmd.mp3",
@@ -166,13 +166,29 @@
 			"src": "/earth/media/voice/ayla-m7y52v0.mp3",
 			"text": "风暴，什么都干不成。"
 		},
+		"ayla-m8kyub9": {
+			"src": "/earth/media/voice/ayla-m8kyub9.mp3",
+			"text": "来凑袋鼠岛赛马嘉年华的热闹？"
+		},
 		"ayla-m9mmwwt": {
 			"src": "/earth/media/voice/ayla-m9mmwwt.mp3",
 			"text": "别问了，累得说不出话。"
 		},
+		"ayla-maemhsf": {
+			"src": "/earth/media/voice/ayla-maemhsf.mp3",
+			"text": "袋鼠岛赛马嘉年华！今天谁都别想让我板着脸。"
+		},
 		"ayla-mb8qiop": {
 			"src": "/earth/media/voice/ayla-mb8qiop.mp3",
 			"text": "等我喘口气。"
+		},
+		"ayla-mcnpahu": {
+			"src": "/earth/media/voice/ayla-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
+		"ayla-mcunbt": {
+			"src": "/earth/media/voice/ayla-mcunbt.mp3",
+			"text": "这风暴天气，真烦人。"
 		},
 		"ayla-mfz20ta": {
 			"src": "/earth/media/voice/ayla-mfz20ta.mp3",
@@ -181,10 +197,6 @@
 		"ayla-mhhftj1": {
 			"src": "/earth/media/voice/ayla-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
-		},
-		"ayla-migygpr": {
-			"src": "/earth/media/voice/ayla-migygpr.mp3",
-			"text": "这风暴天，真烦人。"
 		},
 		"ayla-mon28z0": {
 			"src": "/earth/media/voice/ayla-mon28z0.mp3",
@@ -197,6 +209,10 @@
 		"ayla-mrgibdx": {
 			"src": "/earth/media/voice/ayla-mrgibdx.mp3",
 			"text": "忙了一天，腿都软了。"
+		},
+		"ayla-mxnod8k": {
+			"src": "/earth/media/voice/ayla-mxnod8k.mp3",
+			"text": "袋鼠岛赛马嘉年华这几天，人比平时多一倍。"
 		},
 		"ayla-myb1ih0": {
 			"src": "/earth/media/voice/ayla-myb1ih0.mp3",
@@ -238,10 +254,6 @@
 			"src": "/earth/media/voice/bill-m13s05zd.mp3",
 			"text": "哟，你来啦！"
 		},
-		"bill-m1aibgig": {
-			"src": "/earth/media/voice/bill-m1aibgig.mp3",
-			"text": "坐，坐。"
-		},
 		"bill-m1g0wdtv": {
 			"src": "/earth/media/voice/bill-m1g0wdtv.mp3",
 			"text": "来凑金矿杯赛马周的热闹？"
@@ -249,6 +261,10 @@
 		"bill-m1mgbc7j": {
 			"src": "/earth/media/voice/bill-m1mgbc7j.mp3",
 			"text": "这几天镇上热闹，你来得正好。"
+		},
+		"bill-m1mhpewq": {
+			"src": "/earth/media/voice/bill-m1mhpewq.mp3",
+			"text": "这炎热天气，真烦人。"
 		},
 		"bill-m1mjmxmd": {
 			"src": "/earth/media/voice/bill-m1mjmxmd.mp3",
@@ -302,6 +318,10 @@
 			"src": "/earth/media/voice/bill-mb8qiop.mp3",
 			"text": "等我喘口气。"
 		},
+		"bill-mcnpahu": {
+			"src": "/earth/media/voice/bill-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
 		"bill-mfz20ta": {
 			"src": "/earth/media/voice/bill-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
@@ -321,10 +341,6 @@
 		"bill-mrgibdx": {
 			"src": "/earth/media/voice/bill-mrgibdx.mp3",
 			"text": "忙了一天，腿都软了。"
-		},
-		"bill-mry3862": {
-			"src": "/earth/media/voice/bill-mry3862.mp3",
-			"text": "这炎热天，真烦人。"
 		},
 		"bill-mszo8bi": {
 			"src": "/earth/media/voice/bill-mszo8bi.mp3",
@@ -374,10 +390,6 @@
 			"src": "/earth/media/voice/dave-m19qssel.mp3",
 			"text": "珍珠节这几天，人比平时多一倍。"
 		},
-		"dave-m1aibgig": {
-			"src": "/earth/media/voice/dave-m1aibgig.mp3",
-			"text": "坐，坐。"
-		},
 		"dave-m1mgbc7j": {
 			"src": "/earth/media/voice/dave-m1mgbc7j.mp3",
 			"text": "这几天镇上热闹，你来得正好。"
@@ -410,10 +422,6 @@
 			"src": "/earth/media/voice/dave-m1uu4n8i.mp3",
 			"text": "刚跟老朋友聊完，正好你也来了。"
 		},
-		"dave-m1v68xw0": {
-			"src": "/earth/media/voice/dave-m1v68xw0.mp3",
-			"text": "这小雨天，真烦人。"
-		},
 		"dave-m1wf2c5b": {
 			"src": "/earth/media/voice/dave-m1wf2c5b.mp3",
 			"text": "小雨，什么都干不成。"
@@ -442,6 +450,14 @@
 			"src": "/earth/media/voice/dave-mb8qiop.mp3",
 			"text": "等我喘口气。"
 		},
+		"dave-mcnpahu": {
+			"src": "/earth/media/voice/dave-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
+		"dave-mcunbt": {
+			"src": "/earth/media/voice/dave-mcunbt.mp3",
+			"text": "这风暴天气，真烦人。"
+		},
 		"dave-mfz20ta": {
 			"src": "/earth/media/voice/dave-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
@@ -449,10 +465,6 @@
 		"dave-mhhftj1": {
 			"src": "/earth/media/voice/dave-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
-		},
-		"dave-migygpr": {
-			"src": "/earth/media/voice/dave-migygpr.mp3",
-			"text": "这风暴天，真烦人。"
 		},
 		"dave-mon28z0": {
 			"src": "/earth/media/voice/dave-mon28z0.mp3",
@@ -465,6 +477,10 @@
 		"dave-mrgibdx": {
 			"src": "/earth/media/voice/dave-mrgibdx.mp3",
 			"text": "忙了一天，腿都软了。"
+		},
+		"dave-mtnkfq4": {
+			"src": "/earth/media/voice/dave-mtnkfq4.mp3",
+			"text": "这小雨天气，真烦人。"
 		},
 		"dave-mvhbqaw": {
 			"src": "/earth/media/voice/dave-mvhbqaw.mp3",
@@ -506,6 +522,10 @@
 			"src": "/earth/media/voice/greta-c1.mp3",
 			"text": "我在考虑把酒庄交给侄女。说实话，放手比酿酒难多了。"
 		},
+		"greta-m11y9dwg": {
+			"src": "/earth/media/voice/greta-m11y9dwg.mp3",
+			"text": "来凑汉多夫圣诞市集的热闹？"
+		},
 		"greta-m12v9t70": {
 			"src": "/earth/media/voice/greta-m12v9t70.mp3",
 			"text": "天这么好，你还站着干嘛？"
@@ -518,9 +538,9 @@
 			"src": "/earth/media/voice/greta-m15x9jq.mp3",
 			"text": "这种晴天，干什么都顺。"
 		},
-		"greta-m1aibgig": {
-			"src": "/earth/media/voice/greta-m1aibgig.mp3",
-			"text": "坐，坐。"
+		"greta-m1mgbc7j": {
+			"src": "/earth/media/voice/greta-m1mgbc7j.mp3",
+			"text": "这几天镇上热闹，你来得正好。"
 		},
 		"greta-m1mjmxmd": {
 			"src": "/earth/media/voice/greta-m1mjmxmd.mp3",
@@ -554,10 +574,6 @@
 			"src": "/earth/media/voice/greta-m1uu4n8i.mp3",
 			"text": "刚跟老朋友聊完，正好你也来了。"
 		},
-		"greta-m1v68xw0": {
-			"src": "/earth/media/voice/greta-m1v68xw0.mp3",
-			"text": "这小雨天，真烦人。"
-		},
 		"greta-m1wf2c5b": {
 			"src": "/earth/media/voice/greta-m1wf2c5b.mp3",
 			"text": "小雨，什么都干不成。"
@@ -578,6 +594,14 @@
 			"src": "/earth/media/voice/greta-mb8qiop.mp3",
 			"text": "等我喘口气。"
 		},
+		"greta-mcnpahu": {
+			"src": "/earth/media/voice/greta-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
+		"greta-mf6kkth": {
+			"src": "/earth/media/voice/greta-mf6kkth.mp3",
+			"text": "汉多夫圣诞市集这几天，人比平时多一倍。"
+		},
 		"greta-mfz20ta": {
 			"src": "/earth/media/voice/greta-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
@@ -585,6 +609,10 @@
 		"greta-mhhftj1": {
 			"src": "/earth/media/voice/greta-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
+		},
+		"greta-mn11wg": {
+			"src": "/earth/media/voice/greta-mn11wg.mp3",
+			"text": "汉多夫圣诞市集！今天谁都别想让我板着脸。"
 		},
 		"greta-mon28z0": {
 			"src": "/earth/media/voice/greta-mon28z0.mp3",
@@ -597,6 +625,10 @@
 		"greta-mrgibdx": {
 			"src": "/earth/media/voice/greta-mrgibdx.mp3",
 			"text": "忙了一天，腿都软了。"
+		},
+		"greta-mtnkfq4": {
+			"src": "/earth/media/voice/greta-mtnkfq4.mp3",
+			"text": "这小雨天气，真烦人。"
 		},
 		"greta-myb1ih0": {
 			"src": "/earth/media/voice/greta-myb1ih0.mp3",
@@ -645,10 +677,6 @@
 		"harry-m17o2v0h": {
 			"src": "/earth/media/voice/harry-m17o2v0h.mp3",
 			"text": "观鲸季开幕！今天谁都别想让我板着脸。"
-		},
-		"harry-m1aibgig": {
-			"src": "/earth/media/voice/harry-m1aibgig.mp3",
-			"text": "坐，坐。"
 		},
 		"harry-m1czl2ei": {
 			"src": "/earth/media/voice/harry-m1czl2ei.mp3",
@@ -709,6 +737,10 @@
 		"harry-mb8qiop": {
 			"src": "/earth/media/voice/harry-mb8qiop.mp3",
 			"text": "等我喘口气。"
+		},
+		"harry-mcnpahu": {
+			"src": "/earth/media/voice/harry-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
 		},
 		"harry-mfz20ta": {
 			"src": "/earth/media/voice/harry-mfz20ta.mp3",
@@ -786,10 +818,6 @@
 			"src": "/earth/media/voice/jack-m15x9jq.mp3",
 			"text": "这种晴天，干什么都顺。"
 		},
-		"jack-m1aibgig": {
-			"src": "/earth/media/voice/jack-m1aibgig.mp3",
-			"text": "坐，坐。"
-		},
 		"jack-m1mgbc7j": {
 			"src": "/earth/media/voice/jack-m1mgbc7j.mp3",
 			"text": "这几天镇上热闹，你来得正好。"
@@ -854,6 +882,14 @@
 			"src": "/earth/media/voice/jack-mb8qiop.mp3",
 			"text": "等我喘口气。"
 		},
+		"jack-mcnpahu": {
+			"src": "/earth/media/voice/jack-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
+		"jack-mcunbt": {
+			"src": "/earth/media/voice/jack-mcunbt.mp3",
+			"text": "这风暴天气，真烦人。"
+		},
 		"jack-mfz20ta": {
 			"src": "/earth/media/voice/jack-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
@@ -861,10 +897,6 @@
 		"jack-mhhftj1": {
 			"src": "/earth/media/voice/jack-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
-		},
-		"jack-migygpr": {
-			"src": "/earth/media/voice/jack-migygpr.mp3",
-			"text": "这风暴天，真烦人。"
 		},
 		"jack-mon28z0": {
 			"src": "/earth/media/voice/jack-mon28z0.mp3",
@@ -926,13 +958,25 @@
 			"src": "/earth/media/voice/kev-m13s05zd.mp3",
 			"text": "哟，你来啦！"
 		},
+		"kev-m15bmjmo": {
+			"src": "/earth/media/voice/kev-m15bmjmo.mp3",
+			"text": "来凑欧泊节的热闹？"
+		},
 		"kev-m15otlzj": {
 			"src": "/earth/media/voice/kev-m15otlzj.mp3",
 			"text": "炎热，还行。"
 		},
-		"kev-m1aibgig": {
-			"src": "/earth/media/voice/kev-m1aibgig.mp3",
-			"text": "坐，坐。"
+		"kev-m1jayx5": {
+			"src": "/earth/media/voice/kev-m1jayx5.mp3",
+			"text": "欧泊节这几天，人比平时多一倍。"
+		},
+		"kev-m1mekaho": {
+			"src": "/earth/media/voice/kev-m1mekaho.mp3",
+			"text": "欧泊节！今天谁都别想让我板着脸。"
+		},
+		"kev-m1mgbc7j": {
+			"src": "/earth/media/voice/kev-m1mgbc7j.mp3",
+			"text": "这几天镇上热闹，你来得正好。"
 		},
 		"kev-m1mjmxmd": {
 			"src": "/earth/media/voice/kev-m1mjmxmd.mp3",
@@ -977,6 +1021,10 @@
 		"kev-mb8qiop": {
 			"src": "/earth/media/voice/kev-mb8qiop.mp3",
 			"text": "等我喘口气。"
+		},
+		"kev-mcnpahu": {
+			"src": "/earth/media/voice/kev-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
 		},
 		"kev-mfz20ta": {
 			"src": "/earth/media/voice/kev-mfz20ta.mp3",
@@ -1034,6 +1082,10 @@
 			"src": "/earth/media/voice/leo-c1.mp3",
 			"text": "我最近在教一个盲人学员冲浪。他是我教过最勇敢的人。"
 		},
+		"leo-m109k5we": {
+			"src": "/earth/media/voice/leo-m109k5we.mp3",
+			"text": "西南日本文化节这几天，人比平时多一倍。"
+		},
 		"leo-m12v9t70": {
 			"src": "/earth/media/voice/leo-m12v9t70.mp3",
 			"text": "天这么好，你还站着干嘛？"
@@ -1041,6 +1093,10 @@
 		"leo-m13s05zd": {
 			"src": "/earth/media/voice/leo-m13s05zd.mp3",
 			"text": "哟，你来啦！"
+		},
+		"leo-m146arl9": {
+			"src": "/earth/media/voice/leo-m146arl9.mp3",
+			"text": "西南日本文化节！今天谁都别想让我板着脸。"
 		},
 		"leo-m15x9jq": {
 			"src": "/earth/media/voice/leo-m15x9jq.mp3",
@@ -1050,9 +1106,9 @@
 			"src": "/earth/media/voice/leo-m17ia16h.mp3",
 			"text": "冲浪大师赛！今天谁都别想让我板着脸。"
 		},
-		"leo-m1aibgig": {
-			"src": "/earth/media/voice/leo-m1aibgig.mp3",
-			"text": "坐，坐。"
+		"leo-m1a0x5gf": {
+			"src": "/earth/media/voice/leo-m1a0x5gf.mp3",
+			"text": "来凑西南日本文化节的热闹？"
 		},
 		"leo-m1mgbc7j": {
 			"src": "/earth/media/voice/leo-m1mgbc7j.mp3",
@@ -1126,6 +1182,14 @@
 			"src": "/earth/media/voice/leo-mb8qiop.mp3",
 			"text": "等我喘口气。"
 		},
+		"leo-mcnpahu": {
+			"src": "/earth/media/voice/leo-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
+		"leo-mcunbt": {
+			"src": "/earth/media/voice/leo-mcunbt.mp3",
+			"text": "这风暴天气，真烦人。"
+		},
 		"leo-me6zv0y": {
 			"src": "/earth/media/voice/leo-me6zv0y.mp3",
 			"text": "冲浪大师赛这几天，人比平时多一倍。"
@@ -1137,10 +1201,6 @@
 		"leo-mhhftj1": {
 			"src": "/earth/media/voice/leo-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
-		},
-		"leo-migygpr": {
-			"src": "/earth/media/voice/leo-migygpr.mp3",
-			"text": "这风暴天，真烦人。"
 		},
 		"leo-mon28z0": {
 			"src": "/earth/media/voice/leo-mon28z0.mp3",
@@ -1202,13 +1262,13 @@
 			"src": "/earth/media/voice/linda-m13s05zd.mp3",
 			"text": "哟，你来啦！"
 		},
-		"linda-m1aibgig": {
-			"src": "/earth/media/voice/linda-m1aibgig.mp3",
-			"text": "坐，坐。"
-		},
 		"linda-m1mgbc7j": {
 			"src": "/earth/media/voice/linda-m1mgbc7j.mp3",
 			"text": "这几天镇上热闹，你来得正好。"
+		},
+		"linda-m1mhpewq": {
+			"src": "/earth/media/voice/linda-m1mhpewq.mp3",
+			"text": "这炎热天气，真烦人。"
 		},
 		"linda-m1mjmxmd": {
 			"src": "/earth/media/voice/linda-m1mjmxmd.mp3",
@@ -1266,6 +1326,10 @@
 			"src": "/earth/media/voice/linda-mb8qiop.mp3",
 			"text": "等我喘口气。"
 		},
+		"linda-mcnpahu": {
+			"src": "/earth/media/voice/linda-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
 		"linda-mfz20ta": {
 			"src": "/earth/media/voice/linda-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
@@ -1285,10 +1349,6 @@
 		"linda-mrgibdx": {
 			"src": "/earth/media/voice/linda-mrgibdx.mp3",
 			"text": "忙了一天，腿都软了。"
-		},
-		"linda-mry3862": {
-			"src": "/earth/media/voice/linda-mry3862.mp3",
-			"text": "这炎热天，真烦人。"
 		},
 		"linda-mt2e11p": {
 			"src": "/earth/media/voice/linda-mt2e11p.mp3",
@@ -1346,13 +1406,17 @@
 			"src": "/earth/media/voice/mack-m19qssel.mp3",
 			"text": "珍珠节这几天，人比平时多一倍。"
 		},
-		"mack-m1aibgig": {
-			"src": "/earth/media/voice/mack-m1aibgig.mp3",
-			"text": "坐，坐。"
+		"mack-m1gg1dh8": {
+			"src": "/earth/media/voice/mack-m1gg1dh8.mp3",
+			"text": "来凑奥德谷集会的热闹？"
 		},
 		"mack-m1mgbc7j": {
 			"src": "/earth/media/voice/mack-m1mgbc7j.mp3",
 			"text": "这几天镇上热闹，你来得正好。"
+		},
+		"mack-m1mhpewq": {
+			"src": "/earth/media/voice/mack-m1mhpewq.mp3",
+			"text": "这炎热天气，真烦人。"
 		},
 		"mack-m1mjmxmd": {
 			"src": "/earth/media/voice/mack-m1mjmxmd.mp3",
@@ -1398,6 +1462,10 @@
 			"src": "/earth/media/voice/mack-m853dg1.mp3",
 			"text": "这种小雨天，干什么都顺。"
 		},
+		"mack-m8pcsmk": {
+			"src": "/earth/media/voice/mack-m8pcsmk.mp3",
+			"text": "奥德谷集会！今天谁都别想让我板着脸。"
+		},
 		"mack-m9cxhl1": {
 			"src": "/earth/media/voice/mack-m9cxhl1.mp3",
 			"text": "小雨，还行。"
@@ -1413,6 +1481,14 @@
 		"mack-mb8qiop": {
 			"src": "/earth/media/voice/mack-mb8qiop.mp3",
 			"text": "等我喘口气。"
+		},
+		"mack-mcnpahu": {
+			"src": "/earth/media/voice/mack-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
+		"mack-mcoaz2x": {
+			"src": "/earth/media/voice/mack-mcoaz2x.mp3",
+			"text": "奥德谷集会这几天，人比平时多一倍。"
 		},
 		"mack-mfz20ta": {
 			"src": "/earth/media/voice/mack-mfz20ta.mp3",
@@ -1433,10 +1509,6 @@
 		"mack-mrgibdx": {
 			"src": "/earth/media/voice/mack-mrgibdx.mp3",
 			"text": "忙了一天，腿都软了。"
-		},
-		"mack-mry3862": {
-			"src": "/earth/media/voice/mack-mry3862.mp3",
-			"text": "这炎热天，真烦人。"
 		},
 		"mack-mvhbqaw": {
 			"src": "/earth/media/voice/mack-mvhbqaw.mp3",
@@ -1486,10 +1558,6 @@
 			"src": "/earth/media/voice/mia-m13s05zd.mp3",
 			"text": "哟，你来啦！"
 		},
-		"mia-m1aibgig": {
-			"src": "/earth/media/voice/mia-m1aibgig.mp3",
-			"text": "坐，坐。"
-		},
 		"mia-m1mgbc7j": {
 			"src": "/earth/media/voice/mia-m1mgbc7j.mp3",
 			"text": "这几天镇上热闹，你来得正好。"
@@ -1526,10 +1594,6 @@
 			"src": "/earth/media/voice/mia-m1uu4n8i.mp3",
 			"text": "刚跟老朋友聊完，正好你也来了。"
 		},
-		"mia-m1v68xw0": {
-			"src": "/earth/media/voice/mia-m1v68xw0.mp3",
-			"text": "这小雨天，真烦人。"
-		},
 		"mia-m1wf2c5b": {
 			"src": "/earth/media/voice/mia-m1wf2c5b.mp3",
 			"text": "小雨，什么都干不成。"
@@ -1553,6 +1617,10 @@
 		"mia-mb8qiop": {
 			"src": "/earth/media/voice/mia-mb8qiop.mp3",
 			"text": "等我喘口气。"
+		},
+		"mia-mcnpahu": {
+			"src": "/earth/media/voice/mia-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
 		},
 		"mia-mfz20ta": {
 			"src": "/earth/media/voice/mia-mfz20ta.mp3",
@@ -1581,6 +1649,10 @@
 		"mia-mt2e11p": {
 			"src": "/earth/media/voice/mia-mt2e11p.mp3",
 			"text": "天鹅河烟火夜这几天，人比平时多一倍。"
+		},
+		"mia-mtnkfq4": {
+			"src": "/earth/media/voice/mia-mtnkfq4.mp3",
+			"text": "这小雨天气，真烦人。"
 		},
 		"mia-myb1ih0": {
 			"src": "/earth/media/voice/mia-myb1ih0.mp3",
@@ -1634,10 +1706,6 @@
 			"src": "/earth/media/voice/nan-m17o2v0h.mp3",
 			"text": "观鲸季开幕！今天谁都别想让我板着脸。"
 		},
-		"nan-m1aibgig": {
-			"src": "/earth/media/voice/nan-m1aibgig.mp3",
-			"text": "坐，坐。"
-		},
 		"nan-m1mgbc7j": {
 			"src": "/earth/media/voice/nan-m1mgbc7j.mp3",
 			"text": "这几天镇上热闹，你来得正好。"
@@ -1689,6 +1757,10 @@
 		"nan-mb8qiop": {
 			"src": "/earth/media/voice/nan-mb8qiop.mp3",
 			"text": "等我喘口气。"
+		},
+		"nan-mcnpahu": {
+			"src": "/earth/media/voice/nan-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
 		},
 		"nan-mfz20ta": {
 			"src": "/earth/media/voice/nan-mfz20ta.mp3",
@@ -1754,17 +1826,25 @@
 			"src": "/earth/media/voice/rosa-c1.mp3",
 			"text": "我外孙说，长大了要来海豚中心工作。我高兴得一晚上没睡着。"
 		},
+		"rosa-m109k5we": {
+			"src": "/earth/media/voice/rosa-m109k5we.mp3",
+			"text": "西南日本文化节这几天，人比平时多一倍。"
+		},
 		"rosa-m13s05zd": {
 			"src": "/earth/media/voice/rosa-m13s05zd.mp3",
 			"text": "哟，你来啦！"
+		},
+		"rosa-m146arl9": {
+			"src": "/earth/media/voice/rosa-m146arl9.mp3",
+			"text": "西南日本文化节！今天谁都别想让我板着脸。"
 		},
 		"rosa-m17ia16h": {
 			"src": "/earth/media/voice/rosa-m17ia16h.mp3",
 			"text": "冲浪大师赛！今天谁都别想让我板着脸。"
 		},
-		"rosa-m1aibgig": {
-			"src": "/earth/media/voice/rosa-m1aibgig.mp3",
-			"text": "坐，坐。"
+		"rosa-m1a0x5gf": {
+			"src": "/earth/media/voice/rosa-m1a0x5gf.mp3",
+			"text": "来凑西南日本文化节的热闹？"
 		},
 		"rosa-m1mgbc7j": {
 			"src": "/earth/media/voice/rosa-m1mgbc7j.mp3",
@@ -1834,6 +1914,14 @@
 			"src": "/earth/media/voice/rosa-mb8qiop.mp3",
 			"text": "等我喘口气。"
 		},
+		"rosa-mcnpahu": {
+			"src": "/earth/media/voice/rosa-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
+		"rosa-mcunbt": {
+			"src": "/earth/media/voice/rosa-mcunbt.mp3",
+			"text": "这风暴天气，真烦人。"
+		},
 		"rosa-me6zv0y": {
 			"src": "/earth/media/voice/rosa-me6zv0y.mp3",
 			"text": "冲浪大师赛这几天，人比平时多一倍。"
@@ -1845,10 +1933,6 @@
 		"rosa-mhhftj1": {
 			"src": "/earth/media/voice/rosa-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
-		},
-		"rosa-migygpr": {
-			"src": "/earth/media/voice/rosa-migygpr.mp3",
-			"text": "这风暴天，真烦人。"
 		},
 		"rosa-mon28z0": {
 			"src": "/earth/media/voice/rosa-mon28z0.mp3",
@@ -1906,9 +1990,9 @@
 			"src": "/earth/media/voice/ruby-m13s05zd.mp3",
 			"text": "哟，你来啦！"
 		},
-		"ruby-m1aibgig": {
-			"src": "/earth/media/voice/ruby-m1aibgig.mp3",
-			"text": "坐，坐。"
+		"ruby-m1mhpewq": {
+			"src": "/earth/media/voice/ruby-m1mhpewq.mp3",
+			"text": "这炎热天气，真烦人。"
 		},
 		"ruby-m1mjmxmd": {
 			"src": "/earth/media/voice/ruby-m1mjmxmd.mp3",
@@ -1966,6 +2050,10 @@
 			"src": "/earth/media/voice/ruby-mb8qiop.mp3",
 			"text": "等我喘口气。"
 		},
+		"ruby-mcnpahu": {
+			"src": "/earth/media/voice/ruby-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
 		"ruby-mfz20ta": {
 			"src": "/earth/media/voice/ruby-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
@@ -1985,10 +2073,6 @@
 		"ruby-mrgibdx": {
 			"src": "/earth/media/voice/ruby-mrgibdx.mp3",
 			"text": "忙了一天，腿都软了。"
-		},
-		"ruby-mry3862": {
-			"src": "/earth/media/voice/ruby-mry3862.mp3",
-			"text": "这炎热天，真烦人。"
 		},
 		"ruby-myb1ih0": {
 			"src": "/earth/media/voice/ruby-myb1ih0.mp3",
@@ -2037,10 +2121,6 @@
 		"sam-m15x9jq": {
 			"src": "/earth/media/voice/sam-m15x9jq.mp3",
 			"text": "这种晴天，干什么都顺。"
-		},
-		"sam-m1aibgig": {
-			"src": "/earth/media/voice/sam-m1aibgig.mp3",
-			"text": "坐，坐。"
 		},
 		"sam-m1d31uf5": {
 			"src": "/earth/media/voice/sam-m1d31uf5.mp3",
@@ -2102,6 +2182,14 @@
 			"src": "/earth/media/voice/sam-mb8qiop.mp3",
 			"text": "等我喘口气。"
 		},
+		"sam-mcnpahu": {
+			"src": "/earth/media/voice/sam-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
+		"sam-mcunbt": {
+			"src": "/earth/media/voice/sam-mcunbt.mp3",
+			"text": "这风暴天气，真烦人。"
+		},
 		"sam-mfz20ta": {
 			"src": "/earth/media/voice/sam-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
@@ -2109,10 +2197,6 @@
 		"sam-mhhftj1": {
 			"src": "/earth/media/voice/sam-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
-		},
-		"sam-migygpr": {
-			"src": "/earth/media/voice/sam-migygpr.mp3",
-			"text": "这风暴天，真烦人。"
 		},
 		"sam-mon28z0": {
 			"src": "/earth/media/voice/sam-mon28z0.mp3",
@@ -2178,9 +2262,9 @@
 			"src": "/earth/media/voice/tom-m13s05zd.mp3",
 			"text": "哟，你来啦！"
 		},
-		"tom-m1aibgig": {
-			"src": "/earth/media/voice/tom-m1aibgig.mp3",
-			"text": "坐，坐。"
+		"tom-m15v85gr": {
+			"src": "/earth/media/voice/tom-m15v85gr.mp3",
+			"text": "阳光节！今天谁都别想让我板着脸。"
 		},
 		"tom-m1mgbc7j": {
 			"src": "/earth/media/voice/tom-m1mgbc7j.mp3",
@@ -2242,6 +2326,14 @@
 			"src": "/earth/media/voice/tom-mb8qiop.mp3",
 			"text": "等我喘口气。"
 		},
+		"tom-mcnpahu": {
+			"src": "/earth/media/voice/tom-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
+		"tom-mcunbt": {
+			"src": "/earth/media/voice/tom-mcunbt.mp3",
+			"text": "这风暴天气，真烦人。"
+		},
 		"tom-mfz20ta": {
 			"src": "/earth/media/voice/tom-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
@@ -2250,9 +2342,9 @@
 			"src": "/earth/media/voice/tom-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
 		},
-		"tom-migygpr": {
-			"src": "/earth/media/voice/tom-migygpr.mp3",
-			"text": "这风暴天，真烦人。"
+		"tom-mi1r905": {
+			"src": "/earth/media/voice/tom-mi1r905.mp3",
+			"text": "来凑阳光节的热闹？"
 		},
 		"tom-mk1esqb": {
 			"src": "/earth/media/voice/tom-mk1esqb.mp3",
@@ -2261,6 +2353,10 @@
 		"tom-mon28z0": {
 			"src": "/earth/media/voice/tom-mon28z0.mp3",
 			"text": "我快收工了，长话短说。"
+		},
+		"tom-mp5iv6g": {
+			"src": "/earth/media/voice/tom-mp5iv6g.mp3",
+			"text": "阳光节这几天，人比平时多一倍。"
 		},
 		"tom-mqrkc89": {
 			"src": "/earth/media/voice/tom-mqrkc89.mp3",
@@ -2322,13 +2418,13 @@
 			"src": "/earth/media/voice/yuki-m19qssel.mp3",
 			"text": "珍珠节这几天，人比平时多一倍。"
 		},
-		"yuki-m1aibgig": {
-			"src": "/earth/media/voice/yuki-m1aibgig.mp3",
-			"text": "坐，坐。"
-		},
 		"yuki-m1mgbc7j": {
 			"src": "/earth/media/voice/yuki-m1mgbc7j.mp3",
 			"text": "这几天镇上热闹，你来得正好。"
+		},
+		"yuki-m1mhpewq": {
+			"src": "/earth/media/voice/yuki-m1mhpewq.mp3",
+			"text": "这炎热天气，真烦人。"
 		},
 		"yuki-m1mjmxmd": {
 			"src": "/earth/media/voice/yuki-m1mjmxmd.mp3",
@@ -2382,6 +2478,10 @@
 			"src": "/earth/media/voice/yuki-mb8qiop.mp3",
 			"text": "等我喘口气。"
 		},
+		"yuki-mcnpahu": {
+			"src": "/earth/media/voice/yuki-mcnpahu.mp3",
+			"text": "坐吧，坐吧。"
+		},
 		"yuki-mfz20ta": {
 			"src": "/earth/media/voice/yuki-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
@@ -2401,10 +2501,6 @@
 		"yuki-mrgibdx": {
 			"src": "/earth/media/voice/yuki-mrgibdx.mp3",
 			"text": "忙了一天，腿都软了。"
-		},
-		"yuki-mry3862": {
-			"src": "/earth/media/voice/yuki-mry3862.mp3",
-			"text": "这炎热天，真烦人。"
 		},
 		"yuki-mvhbqaw": {
 			"src": "/earth/media/voice/yuki-mvhbqaw.mp3",

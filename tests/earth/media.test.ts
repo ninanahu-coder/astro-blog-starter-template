@@ -1,7 +1,7 @@
 // AIGC 媒体（docs/earth-game/aigc-media.md）：清单里每项文件都在、体积在上限内、语音有对应文字；
 // 清单当不可信数据过滤；拼出来的 HTML 转义、不自动播放、短片不预载。
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { AREAS } from '../../src/game/data/areas-base.ts';
 import { NPCS } from '../../src/game/data/npcs.ts';
@@ -84,6 +84,19 @@ test('NPC 语音：键是常驻 NPC 或剧情 / 近况 key，文件在、不超�
 		const size = statSync(file(v.src)).size;
 		assert.ok(size > 2_000 && size <= VOICE_MAX_BYTES, `${k} 语音体积不对：${size}`);
 		assert.equal(v.text, byNpc.get(k)?.text, `${k} 的文字和台词表不一致`);
+	}
+});
+
+test('NPC 语音：台词表里每条都有录音，录音目录里没有清单以外的旧文件（generate-voice.mjs 会删掉台词表里没有了的键）', () => {
+	const keys = [...voices.lines.map((l) => l.npc), ...voices.scenes.map((l) => l.key), ...voices.moods.map((l) => l.key)];
+	for (const k of keys) assert.ok(media.voice[k], `${k} 没有录音`);
+	const dir = new URL('earth/media/voice/', pub);
+	for (const f of readdirSync(dir)) assert.ok(f.endsWith('.mp3') && media.voice[f.slice(0, -4)], `录音目录里多了 ${f}`);
+	// say 只改念法：念的字和字幕不能差太多（停顿标记去掉后，至少一半的字相同）
+	for (const m of voices.moods as { key: string; text: string; say?: string }[]) if (m.say) {
+		const said = m.say.replace(/<#[\d.]+#>/g, '');
+		const same = [...m.text].filter((c) => said.includes(c)).length;
+		assert.ok(same >= m.text.length / 2, `${m.key} 的念法和字幕差太多：${m.say}`);
 	}
 });
 

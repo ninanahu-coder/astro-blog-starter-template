@@ -277,6 +277,8 @@ test('出路：打工度假签证过期 28 天内能申请 482 / 491 / 读本科
 	assert.ok(visaOptions(stu, WA).some((o) => o.route.id === 'studentWhm' && !o.blocked));
 	const r500 = applyVisa(stu, WA, 'studentWhm');
 	assert.ok(r500.ok, r500.msg);
+	assert.equal(stu.cash - r500.state.cash, VISA_ROUTES.find((r) => r.id === 'studentWhm')!.fee);
+	assert.equal(VISA_ROUTES.find((r) => r.id === 'studentWhm')!.fee, 800);
 	assert.equal(r500.state.visa.kind, 'student');
 	assert.equal(r500.state.visa.course?.award, 'bachelor');
 	assert.equal(r500.state.visa.until, end + 10 + VISA_RULES.startCourseDays + VISA_RULES.courseTailDays);

@@ -12,6 +12,14 @@ const FILE = new URL('voices.json', import.meta.url);
 const v = JSON.parse(readFileSync(FILE, 'utf8'));
 const voiceOf = new Map<string, string>(v.lines.map((l: { npc: string; voice: string }) => [l.npc, l.voice]));
 
+/** 只改念法、不改字幕：按录音键覆盖送给 TTS 的文本。语音识别核对时两个模型都听错、重录也没好的才写在这里（<#秒#> 是 MiniMax 的停顿标记） */
+const SAY: Record<string, string> = {
+	'ayla-m8kyub9': '来凑<#0.1#>袋鼠岛<#0.2#>赛马嘉年华的热闹？',
+	'ayla-maemhsf': '袋鼠岛<#0.2#>赛马嘉年华！今天谁都别想让我板着脸。',
+	'ayla-mxnod8k': '袋鼠岛<#0.2#>赛马嘉年华这几天，人比平时多一倍。',
+	'yuki-m1mhpewq': '这么热的天气，真烦人。',
+};
+
 /** 语气：好心情开心；一般平静；心情不好时天气和「别惹我」是烦躁，累和孤单是低落 */
 function emotion(level: string, cause: string, text: string): string {
 	if (level === 'great' || level === 'good') return 'happy';
@@ -20,7 +28,7 @@ function emotion(level: string, cause: string, text: string): string {
 }
 
 export function moodLines() {
-	const out: { key: string; npc: string; voice: string; text: string; emotion: string; level: string; cause: string }[] = [];
+	const out: { key: string; npc: string; voice: string; text: string; say?: string; emotion: string; level: string; cause: string }[] = [];
 	for (const npc of NPCS) {
 		const temper = NPC_TEMPER[npc.id]?.weather ?? {};
 		const locs = new Set([npc.loc, ...(npc.schedule ?? []).map((s) => s.loc)]);
@@ -41,7 +49,7 @@ export function moodLines() {
 						if (seen.has(key)) continue;
 						seen.add(key);
 						const text = line.replace(/^「|」$/g, '');
-						out.push({ key, npc: npc.id, voice: voiceOf.get(npc.id)!, text, emotion: emotion(level, cause, text), level, cause });
+						out.push({ key, npc: npc.id, voice: voiceOf.get(npc.id)!, text, ...(SAY[key] ? { say: SAY[key] } : {}), emotion: emotion(level, cause, text), level, cause });
 					}
 				}
 			}
@@ -51,6 +59,7 @@ export function moodLines() {
 }
 
 const moods = moodLines();
+for (const k of Object.keys(SAY)) if (!moods.some((m) => m.key === k)) throw new Error(`SAY 里的 ${k} 已经不在台词表里`);
 if (process.argv.includes('--check')) {
 	const same = JSON.stringify(moods) === JSON.stringify(v.moods ?? []);
 	console.log(same ? `moods 一致：${moods.length} 条` : 'moods 和台词表不一致，重跑 node tools/earth/media/mood-lines.ts');

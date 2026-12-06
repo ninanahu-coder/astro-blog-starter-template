@@ -35,6 +35,7 @@ export const MOODLETS: MoodletDef[] = [
 	{ id: 'talked-it-out', name: '说出来好多了', icon: '💬', value: 4, hours: 24, relieves: ['lonely', 'stressed', 'homesick'] },
 	// 第二十六轮 U12：身边没有熟人时「找人聊聊」只能找陌生人或网上倾诉，只缓解压力（待平衡（交 Codex））
 	{ id: 'vented', name: '倾诉了一下', icon: '🍃', value: 2, hours: 12, relieves: ['stressed'] },
+	{ id: 'shelter-relief', name: '今晚有个安稳去处', icon: '🛏️', value: 2, hours: 12 },
 	// 第二十六轮 U14：陪宠物玩不再直接化解孤单（孤单改由「好感高 + 独居」在心事分数里减，见 core/mind.ts），只缓解压力。待平衡（交 Codex）
 	{ id: 'pet-cuddle', name: '陪宠物玩了一会儿', icon: '🐾', value: 5, hours: 8, relieves: ['stressed'] }, // v31 宠物，数值待平衡
 	{ id: 'dog-walk', name: '遛完狗神清气爽', icon: '🦮', value: 5, hours: 8, relieves: ['stressed'] }, // v31 宠物，数值待平衡
