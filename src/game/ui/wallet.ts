@@ -3,7 +3,7 @@
 import { matches } from '../core/engine.ts';
 import { CAREERS } from '../data/careers.ts';
 import { CERTS } from '../data/certs.ts';
-import { PROGRAMS, credentialName } from '../data/education.ts';
+import { PROGRAMS, VISA_COURSE, credentialName } from '../data/education.ts';
 import type { PlayerState, Region, Where } from '../core/types.ts';
 import { hoursLabel } from '../core/time.ts';
 
@@ -43,7 +43,7 @@ function jobsNeeding(id: string): string[] {
 
 /**
  * 证件夹里的每一张：数据表里所有的学历和证书，拿到的排前面（各自保持数据表里的先后）。
- * 学历按 award 去重；签证课程读出来的硕士不在 certs 里，单独补一张（只在读着或读完时出现）
+ * 学历按 award 去重。第二十六轮 U2 起硕士也是一门学历课程（PROGRAMS 的 master），和别的学历一样列出
  */
 export function walletEntries(s: PlayerState, region: Region): WalletEntry[] {
 	const out: WalletEntry[] = [];
@@ -53,22 +53,20 @@ export function walletEntries(s: PlayerState, region: Region): WalletEntry[] {
 		seen.add(p.award);
 		const held = s.certs.includes(p.award);
 		const opens = [...jobsNeeding(p.award), ...PROGRAMS.filter((q) => q.needs?.includes(p.award)).map((q) => `报读${q.name}`)];
+		// 硕士只用在移民打分：本地人（不走签证）没有这一项，不写（第二十六轮 U2 复核）
+		if (!opens.length && p.award === 'master' && s.visa?.kind !== 'none') opens.push('移民打分的学历分');
 		let how = '';
 		if (!held) {
 			const n = s.study?.[p.id]?.n ?? 0;
-			const course = s.visa.course?.award === p.award ? s.visa.course : null;
+			const course = s.visa.course?.award === p.award ? s.visa.course : null; // 签证课程（第二十六轮 U2：绑定这门课，上满课次才毕业）
 			const miss = p.needs?.find((id) => !s.certs.includes(id));
 			const where = placesText(region, p.where);
-			if (course) how = `签证课程在读，第 ${course.end + 1} 天毕业`;
+			if (course) how = `签证课程在读，已上 ${Math.min(n, p.sessions)}/${p.sessions} 次课，上满才毕业（${VISA_COURSE.fee ? `每次 $${VISA_COURSE.fee}` : '学费已含在签证里'}）`;
 			else if (n > 0) how = `在读，已上 ${Math.min(n, p.sessions)}/${p.sessions} 次课`;
 			else how = `${p.sessions} 次课，每次 $${p.fee}，每天最多上一次${p.hours ? `（${hoursLabel(p.hours)}）` : ''}${miss ? `，要先有${credentialName(miss)}` : ''}`;
-			if (!course && where) how += ` · 在${where}上课`;
+			if (where) how += ` · 在${where}上课`;
 		}
 		out.push({ id: p.award, name: p.name, kind: 'degree', held, opens, how });
-	}
-	const v = s.visa;
-	if (v.degree === 'master' || v.course?.award === 'master') {
-		out.push({ id: 'master', name: '硕士学位（签证课程）', kind: 'degree', held: v.degree === 'master', opens: ['移民打分的学历分'], how: v.degree === 'master' ? '' : `签证课程在读，第 ${(v.course?.end ?? 0) + 1} 天毕业` });
 	}
 	for (const c of CERTS) {
 		if (seen.has(c.id)) continue;

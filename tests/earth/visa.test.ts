@@ -26,6 +26,8 @@ const make = (over: Partial<PlayerState> = {}, visa: Partial<VisaState> = {}): P
 	const s = createCharacter({ id: 'visa-player', name: '签', avatar: '🧑', origin: 'student', region: 'wa', spawn: WA.spawn, seed: 11 });
 	return { ...s, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 }, cash: 20000, ...over, visa: { ...s.visa, ...visa } };
 };
+/** 签证课程（第二十六轮 U2）上了 n 次的学历课程进度 */
+const studied = (n: number, award: 'bachelor' | 'master' = 'bachelor') => ({ [award]: { n, day: -1 } });
 /** 毕业了、还持学生签的留学生 */
 const graduate = (over: Partial<PlayerState> = {}, visa: Partial<VisaState> = {}) => make({ clock: at(10, 95), ...over }, { degree: 'bachelor', course: null, ...visa });
 
@@ -61,14 +63,18 @@ test('地区类别：表里的地点都存在、邮编都在第二类范围；�
 	assert.equal(regionalCategory(make({ loc: 'broome' })), 3);
 });
 
-test('开局：留学生持学生签、在读本科，签证比课程晚到期；其他出身不走签证路线', () => {
+test('开局：留学生持学生签、在读本科，签证比课程晚到期；背包客持打工度假签证（第二十六轮 U8）；其他出身不走签证路线', () => {
 	const s = make();
 	assert.equal(s.visa.kind, 'student');
 	assert.equal(s.visa.course!.award, 'bachelor');
 	assert.equal(s.visa.course!.end, R.startCourseDays);
 	assert.equal(s.visa.until, R.startCourseDays + R.courseTailDays);
 	assert.equal(visaAge(s), R.startAge);
-	for (const o of ['backpacker', 'fifo', 'surfer']) {
+	const bp = createCharacter({ id: 'visa-bp', name: 'x', avatar: '🧑', origin: 'backpacker', region: 'wa', spawn: WA.spawn, seed: 1 });
+	assert.equal(bp.visa.kind, 'whm');
+	assert.equal(bp.whm.year, 1);
+	assert.ok(canWork(bp));
+	for (const o of ['fifo', 'surfer']) {
 		const c = createCharacter({ id: 'visa-other', name: 'x', avatar: '🧑', origin: o, region: 'wa', spawn: WA.spawn, seed: 1 });
 		assert.equal(c.visa.kind, 'none', o);
 		assert.equal(visaOptions(c, WA).length, 0);
@@ -121,8 +127,13 @@ test('打分：刚毕业的留学生 60 分；190 加 5、491 加 15；年龄、
 	assert.equal(visaPoints(make()).total, 25 + 10, '没毕业：只有年龄和单身');
 });
 
-test('毕业和到期：课程结束那天毕业；过了到期日改为过期，不能打工、应聘、上班；之前提醒一次', () => {
-	const s = make({ clock: at(23, R.startCourseDays - 1), loc: 'perth' });
+test('毕业和到期：签证课程上满课次那次动作结算毕业；过了到期日改为过期，不能打工、应聘、上班；之前提醒一次', () => {
+	// 第二十六轮 U2：到了结课日、课没上满不毕业（以前是计时器，到日子自动发本科）
+	const idle = applyAction(make({ clock: at(23, R.startCourseDays - 1), loc: 'perth' }), WA, { t: 'activity', id: 'rest' });
+	assert.ok(idle.ok, idle.msg);
+	assert.equal(idle.state.visa.degree, 'none', '不上课不毕业');
+	assert.ok(idle.state.visa.course && !idle.state.certs.includes('bachelor'));
+	const s = make({ clock: at(23, R.startCourseDays - 1), loc: 'perth', study: studied(30) });
 	const r = applyAction(s, WA, { t: 'activity', id: 'rest' });
 	assert.ok(r.ok, r.msg);
 	assert.equal(r.state.visa.degree, 'bachelor');
@@ -161,7 +172,7 @@ test('毕业和到期：课程结束那天毕业；过了到期日改为过期�
 });
 
 test('485：要毕业、35 岁以下、雅思 6.5；只能拿一次；批下来有效 2 个签证年', () => {
-	assert.match(routeUnmet(make({ clock: at(10, 20) }), WA, 'graduate')!, /天后毕业/);
+	assert.match(routeUnmet(make({ clock: at(10, 20) }), WA, 'graduate')!, /还差 30 次课/);
 	assert.match(routeUnmet(graduate(), WA, 'graduate')!, /雅思要 6.5/);
 	assert.match(routeUnmet(graduate({}, { ielts: 7, age0: 40 }), WA, 'graduate')!, /35 岁以下/);
 	const g35 = (age: number) => graduate({}, { ielts: 6.5, age0: age - Math.floor(95 / Y) });
@@ -287,7 +298,7 @@ test('settleVisa 的 worked 参数：false 不记经验和担保天数，默认�
 	assert.equal(on.visaExp.barista, 1);
 	assert.equal(on.visa.sponsor!.days, 1);
 	// worked 为 false 只挡经验：课程到期照常毕业、签证过了到期日照常改状态
-	const stu = make({ clock: at(7, 3) }, { kind: 'student', course: { end: 3, award: 'bachelor' }, degree: 'none', until: 2 });
+	const stu = make({ clock: at(7, 3), study: studied(30) }, { kind: 'student', course: { end: 3, award: 'bachelor' }, degree: 'none', until: 2 });
 	const g = structuredClone(stu);
 	const note = settleVisa(stu, g, false);
 	assert.equal(g.visa.degree, 'bachelor');
@@ -475,7 +486,7 @@ test('签证过期（合并 main 后）：上班、雇佣零工、真实地点�
 });
 
 test('学历两边同步（合并 main 后）：签证课程毕业记进 certs；main 学历课程考到的学位也算进打分和申请资格', () => {
-	const s = make({ clock: at(10, 95) }, { course: { end: 90, award: 'bachelor' }, degree: 'none' });
+	const s = make({ clock: at(10, 95), study: studied(30) }, { course: { end: 90, award: 'bachelor' }, degree: 'none' });
 	const after = structuredClone(s);
 	settleVisa(s, after);
 	assert.equal(after.visa.degree, 'bachelor');
@@ -539,19 +550,20 @@ test('及格线和 186 年龄上限（v114 补）：打分 60 被拒、65 通过
 
 // ---------- v120：转签证前提醒在读课程会作废 ----------
 
-test('转签提醒（v120）：在读时能申请的路线写明课程作废和还差几天；点不了的行、续读硕士、已毕业都不提醒', () => {
+test('转签提醒（v120；第二十六轮 U2 改成还差几次课）：在读时能申请的路线写明课程作废和还差几次课；点不了的行、续读硕士、已毕业都不提醒', () => {
 	// 在读本科、IT 公司上班满 1 年清单经验、雅思够：雇主担保能申请，毕业生签证还不能
 	const end = 95;
-	const s = make({ loc: 'perth', clock: at(10, 90), job: { loc: 'perth', career: 'it-support', level: 1 } as never, visaExp: { 'it-support': 60 } }, { ielts: 6, exp: 60, occ: 'it-support', course: { end, award: 'bachelor' } });
+	const s = make({ loc: 'perth', clock: at(10, 90), job: { loc: 'perth', career: 'it-support', level: 1 } as never, visaExp: { 'it-support': 60 }, study: studied(25) }, { ielts: 6, exp: 60, occ: 'it-support', course: { end, award: 'bachelor' } });
 	const offers = visaOptions(s, WA);
 	const open = offers.filter((o) => !o.blocked);
-	assert.deepEqual(open.map((o) => o.route.id), ['sponsored'], '前提：这个状态下只有雇主担保能申请');
+	// 第二十六轮 U2：签证 15 天后到期、课没上完，延期续签也能申请（它保留课程，不提醒）
+	assert.deepEqual(open.map((o) => o.route.id), ['studentExt', 'sponsored'], '前提：这个状态下只有延期和雇主担保能申请');
 	const note = courseLossNote(s, 'sponsored')!;
-	assert.equal(note, '现在申请会退学：在读的本科作废，拿不到学历（还差 5 天毕业）');
+	assert.equal(note, '现在申请会退学：在读的本科作废，拿不到学历（还差 5 次课）');
 	const marks: string[] = [];
 	const html = visaCardHtml(s, WA, (x) => { marks.push(String(x)); return escHtmlForTest(x); });
 	assert.ok(marks.includes(note), '提醒文字过 esc');
-	assert.equal(html.split('现在申请会退学').length - 1, open.length, '只有能申请的行有提醒，点不了的行没有');
+	assert.equal(html.split('现在申请会退学').length - 1, open.filter((o) => o.route.id !== 'studentExt').length, '只有能申请、会丢课程的行有提醒，点不了的行和延期没有');
 	// v135：「下一步」框里也有一个雇主担保的按钮（只点一句「会中断在读的课程」），整句提醒在「全部路线」那一行，用最后一个按钮定位；行里多了条件清单，窗口放宽到 1500 字
 	const row = html.slice(html.lastIndexOf('data-visa="sponsored"') - 1500, html.lastIndexOf('data-visa="sponsored"'));
 	assert.match(row, /<small><span class="warn-text">⚠️ 现在申请会退学/, '红字在雇主担保那一行；类名放在 small 里面的 span 上，直接放在 small 上会被 .row .body small 的灰色盖掉');
@@ -563,17 +575,14 @@ test('转签提醒（v120）：在读时能申请的路线写明课程作废和�
 	assert.equal(r.state.visa.degree, 'none');
 	assert.ok(!r.state.certs.includes('bachelor'));
 
-	// 到了毕业日课程还挂着 = 毕业还没结算：这时申请照样清空（下面实测），所以照样提醒，并告诉玩家怎么避开
-	const due = { ...s, clock: at(10, end) };
-	assert.match(courseLossNote(due, 'sponsored')!, /今天毕业，还没结算；先做一件别的事再来申请/);
-	const lost = applyAction(due, WA, { t: 'visa', op: 'apply', route: 'sponsored' });
-	assert.equal(lost.ok, true);
-	assert.ok(lost.state.visa.course === null && lost.state.visa.degree === 'none' && !lost.state.certs.includes('bachelor'), '毕业日没结算就申请：学历真的没了');
+	// 第二十六轮 U2：到了结课日课没上满，照样在读、照样提醒（不再「到日子就毕业」）
+	assert.match(courseLossNote({ ...s, clock: at(10, end + 3) }, 'sponsored')!, /还差 5 次课/);
+	assert.match(courseLossNote({ ...s, study: studied(29) }, 'sponsored')!, /还差 1 次课/);
 	// 本科已经另外读出来的人，签证课程清掉不少什么：不吓人
 	assert.equal(courseLossNote({ ...s, certs: [...s.certs, 'bachelor'] }, 'sponsored'), undefined);
 	assert.match(courseLossNote({ ...s, certs: [...s.certs, 'bachelor'], visa: { ...s.visa, course: { end, award: 'master' } } }, 'sponsored')!, /在读的硕士作废/, '硕士在读不受本科证书影响');
-	assert.match(courseLossNote({ ...s, clock: at(10, end - 1) }, 'sponsored')!, /还差 1 天毕业/);
 	assert.match(courseLossNote({ ...s, visa: { ...s.visa, course: { end, award: 'master' } } }, 'sponsored')!, /在读的硕士作废/);
+	assert.equal(courseLossNote(s, 'studentExt'), undefined, '延期保留课程，不提醒');
 	const done = graduate({ loc: 'perth' }, { ielts: 7 });
 	assert.equal(courseLossNote(done, 'graduate'), undefined);
 	assert.doesNotMatch(visaCardHtml(done, WA), /现在申请会退学/, '已毕业的人看不到提醒');
@@ -595,25 +604,52 @@ function visaStates(): PlayerState[] {
 		const job = jobs[rnd(jobs.length)];
 		const exp = [0, 30, 59, 60, 120, 200][rnd(6)];
 		const career = job?.career ?? (rnd(2) ? 'it-support' : 'barista');
-		const inCourse = kind === 'student' && rnd(2) === 0;
+		const inCourse = (kind === 'student' || kind === 'expired') && rnd(2) === 0;
+		const n = [0, 10, 19, 20, 29, 30][rnd(6)]; // 签证课程上了几次（第二十六轮 U2）
+		// 在读本科（还没学历）或本科毕业后续读硕士：两种都要有，「已经毕业」那项才分得出「有学历但课没上完」
+		const award = inCourse && rnd(2) ? 'master' as const : 'bachelor' as const;
 		out.push(make({
 			loc: ['perth', 'kalgoorlie', 'broome'][rnd(3)], clock: at(10, day), cash: [0, 500, 20000][rnd(3)],
-			job: job as never, visaExp: exp ? { [career]: exp } : {},
+			job: job as never, visaExp: exp ? { [career]: exp } : {}, study: inCourse ? studied(n, award) : {},
 		}, {
 			kind, since: Math.max(0, day - rnd(250)), until: kind === 'expired' ? day - 1 : day + rnd(200),
 			age0: 22 - rnd(30) + Math.floor(-day / Y) * 0, ielts: [0, 5, 5.5, 6, 6.5, 7][rnd(6)],
-			degree: inCourse ? 'none' : (['none', 'bachelor', 'master'] as const)[rnd(3)],
-			course: inCourse ? { end: day + 1 + rnd(40), award: 'bachelor' } : null,
+			degree: inCourse ? (award === 'master' ? 'bachelor' : 'none') : (['none', 'bachelor', 'master'] as const)[rnd(3)],
+			course: inCourse ? { end: day - 20 + rnd(60), award } : null,
 			exp, expAt: rnd(2) ? 0 : Math.min(exp, rnd(60)), occ: career,
 			sponsor: kind === 'sponsored' ? { career: rnd(2) ? 'barista' : 'it-support', days: [0, 60, 119, 120, 200][rnd(5)] } : null,
 			had: rnd(2) ? ['student', 'graduate'] : ['student'],
 		}));
+	}
+	// 第二十六轮 U8 复核：背包客的打工度假签证（持有 / 过期 / 换了 482）。另用一个种子，上面 1500 个状态不变
+	let seed2 = 26;
+	const rnd2 = (n: number) => { seed2 = (seed2 * 1103515245 + 12345) % 2147483648; return Math.floor((seed2 / 2147483648) * n); };
+	for (let i = 0; i < 400; i++) {
+		const day = 20 + rnd2(300);
+		const kind = (['whm', 'whm', 'expired', 'sponsored'] as const)[rnd2(4)];
+		const until = kind === 'expired' ? -1 : day + rnd2(60);
+		const year = [0, 1, 1, 2, 2, 3][rnd2(6)];
+		const end = kind === 'sponsored' || rnd2(5) === 0 ? -1 : kind === 'whm' ? until : day - 1 - rnd2(30);
+		const base = make({ origin: 'backpacker', loc: ['perth', 'margaret-river', 'broome'][rnd2(3)], clock: at(10, day), cash: [0, 500, 20000][rnd2(3)] });
+		// 年龄压在 30 岁边界附近：visaAge = age0 + floor(day / Y)
+		const age0 = 29 + rnd2(3) - Math.floor(day / Y);
+		const barista = i % 3 === 0;
+		// 学历按 i 轮换（不多耗 rnd2，上面的状态不变）：studentWhm 的「已有硕士」两边都要有
+		out.push({
+			...base,
+			visa: { ...base.visa, kind, until, since: Math.max(0, day - 30), age0, ielts: [4.5, 5, 6][rnd2(3)], degree: (['none', 'none', 'bachelor', 'master'] as const)[i % 4], course: null, exp: barista ? Y : 0, occ: barista ? 'barista' : null, sponsor: kind === 'sponsored' ? { career: 'barista', days: 0 } : null, had: ['whm'] },
+			whm: { year, days: year ? [0, 14, 15, 29, 30, 31][rnd2(6)] : 0, last: -1, end: year ? end : -1 },
+			// 一部分有一份够级别的担保职业（咖啡师 2 级、1 年经验）：过期宽限内的 482 才有能批的一边
+			...(barista ? { job: { career: 'barista', loc: 'perth', level: 2, shifts: 0, good: 0, lastDay: -1 }, visaExp: { barista: Y } } : {}),
+		});
 	}
 	return out;
 }
 
 test('条件清单（v135）：和 routeUnmet 一一对应——全部打勾 ⇔ 没有不满足的原因（1500 个状态 × 全部路线）', () => {
 	let open = 0, closed = 0;
+	const whm = [0, 0];
+	const lapse: Record<string, [number, number]> = { studentWhm: [0, 0], sponsored: [0, 0], regional: [0, 0] }; // 审查 2aca01ae：新分支两边都要覆盖到
 	for (const s of visaStates()) {
 		const now = visaKindNow(s);
 		for (const r of VISA_ROUTES) {
@@ -623,9 +659,13 @@ test('条件清单（v135）：和 routeUnmet 一一对应——全部打勾 ⇔
 			const unmet = routeUnmet(s, WA, r.id);
 			assert.equal(items.every((c) => c.ok), unmet === undefined, `${r.id}：清单 ${JSON.stringify(items.filter((c) => !c.ok).map((c) => c.label))}，routeUnmet「${unmet}」`);
 			if (unmet === undefined) open++; else closed++;
+			if (r.id === 'whm') whm[unmet === undefined ? 0 : 1]++;
+			if (r.id === 'studentWhm' || (now === 'expired' && (r.id === 'sponsored' || r.id === 'regional'))) lapse[r.id][unmet === undefined ? 0 : 1]++;
 		}
 	}
+	for (const [id, [yes, no]] of Object.entries(lapse)) assert.ok(no > 10 && (id === 'regional' || yes > 10), `${id} 出路两边都要覆盖到（能 ${yes}，不能 ${no}）`);
 	assert.ok(open > 20 && closed > 100, `两边都要覆盖到（能申请 ${open}，不能 ${closed}）`);
+	assert.ok(whm[0] > 10 && whm[1] > 50, `打工度假续签两边都要覆盖到（能 ${whm[0]}，不能 ${whm[1]}）`);
 });
 
 test('批下来的预览（v135）：和真的申请之后一样——签证种类、到期日', () => {
@@ -720,7 +760,7 @@ test('申请确认框（v135）：一个对话框说清费用不退、批下来�
 	assert.match(t, /确定申请？$/);
 	const ens = make({ clock: at(10, 400) }, { kind: 'sponsored', since: 200, until: 600, ielts: 7, degree: 'bachelor', course: null, sponsor: { career: 'barista', days: 2 * Y } });
 	assert.match(visaConfirmText(ens, WA, 'ens')!, /成为永久居民/);
-	const studying = make({ loc: 'perth', clock: at(10, 90), job: { loc: 'perth', career: 'it-support', level: 1 } as never, visaExp: { 'it-support': 60 } }, { ielts: 6, exp: 60, occ: 'it-support', course: { end: 95, award: 'bachelor' } });
+	const studying = make({ loc: 'perth', clock: at(10, 90), job: { loc: 'perth', career: 'it-support', level: 1 } as never, visaExp: { 'it-support': 60 }, study: studied(25) }, { ielts: 6, exp: 60, occ: 'it-support', course: { end: 95, award: 'bachelor' } });
 	assert.match(visaConfirmText(studying, WA, 'sponsored')!, /⚠️ 现在申请会退学：在读的本科作废/);
 	assert.equal(visaConfirmText(g, WA, 'nope'), undefined);
 });
@@ -736,11 +776,12 @@ test('条件清单逐项（v135）：被前面一项挡住的条件也照实打�
 	const none = make({ loc: 'perth', clock: at(10, 200) }, { kind: 'graduate', since: 100, until: 500, degree: 'bachelor', course: null, ielts: 8, had: ['student', 'graduate'] });
 	assert.equal(item(none, 'state', /做过/).ok, false);
 	assert.equal(item(none, 'state', /雅思/).ok, true);
-	// 学生签：课程正好今天结束算读完（和 routeUnmet 一样）
-	const due = make({ clock: at(10, 50) }, { degree: 'bachelor', course: { end: 50, award: 'master' } });
+	// 学生签：课次正好上满算读完（和 routeUnmet 一样），差一次不算；和结课日无关（第二十六轮 U2）
+	const due = make({ clock: at(10, 49), study: studied(20, 'master') }, { degree: 'bachelor', course: { end: 50, award: 'master' } });
 	assert.equal(item(due, 'student', /课程读完/).ok, true);
 	assert.equal(routeUnmet(due, WA, 'student'), undefined);
-	assert.equal(item({ ...due, clock: at(10, 49) }, 'student', /课程读完/).ok, false);
+	assert.equal(item({ ...due, study: studied(19, 'master') }, 'student', /课程读完/).ok, false);
+	assert.equal(item({ ...due, clock: at(10, 80), study: studied(19, 'master') }, 'student', /课程读完/).ok, false, '过了结课日也不算');
 	// 491 → 191：正好满 3 年、正好上够一半的日子都算满足，差一天不算
 	const need = R.regionalPr.years * Y, want = Math.ceil(need * R.regionalPr.workShare);
 	const reg = make({ loc: 'kalgoorlie', clock: at(10, 100 + need) }, { kind: 'regional', since: 100, until: 100 + 5 * Y, degree: 'bachelor', course: null, exp: 50 + want, expAt: 50, had: ['student', 'regional'] });

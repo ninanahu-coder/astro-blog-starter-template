@@ -4,6 +4,7 @@ import { ACTIVITY_INCOME, LITO, MEDICARE, NO_TFN_RATE, ORIGIN_TAX, TAX_BANDS, TA
 import { dateOf, dayOf, YEAR_DAYS } from './time.ts';
 import type { PlayerState, TaxBook, TaxState } from './types.ts';
 import { coverOf } from './health.ts';
+import { visaKindNow } from './visa.ts';
 import { drawSavings } from './market.ts';
 
 // ---------- 身份 ----------
@@ -20,7 +21,19 @@ export const taxStatus = (origin: string): TaxStatus => ORIGIN_TAX[origin] ?? { 
  */
 export function taxStatusOf(state: PlayerState): TaxStatus {
 	const base = taxStatus(state.origin);
-	return { ...base, medicareExempt: coverOf(state).id !== 'medicare' };
+	return { residency: residencyOf(state, base.residency), medicareExempt: coverOf(state).id !== 'medicare' };
+}
+
+/**
+ * 居民身份跟着签证走（第二十六轮 U8，修 D36「税按 WHM、签证却是 none」）：持打工度假签证（417/462）才按 WHM 税率；
+ * 换成别的临时签证或永居（在澳洲长住）按税务居民；没有签证记录、或签证已过期时按出身（ORIGIN_TAX）。
+ * 来源：ATO「Tax rates – working holiday makers」（WHM 税率只适用于持 417 / 462 的人），见 data/tax.ts。
+ */
+function residencyOf(state: PlayerState, fallback: Residency): Residency {
+	const vk = state.visa && state.visa.kind !== 'none' ? visaKindNow(state) : null;
+	if (vk === 'whm') return 'whm';
+	if (vk && vk !== 'expired') return 'resident';
+	return fallback;
 }
 
 /** 有没有 ABN：税务卡上注册的，或者副业与小生意里办的（两边是同一个号码，合并 main 后） */

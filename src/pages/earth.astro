@@ -3537,8 +3537,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					<div class="row" style="margin-top:8px">${thumb('cert:' + cert.id)}<span class="body">${s.certs.includes(cert.id) ? '✅ ' : ''}${esc(cert.name)} · $${cert.price}<small>${esc(blocked ?? `${getCareer(cert.career)?.name ?? ''}工资 +${Math.round(cert.payBonus * 100)}% · ${Math.round(cert.minutes / 60 * 10) / 10} 小时 · ${cert.desc}`)}</small></span>${blocked && paperGate(s, { t: 'cert', id: cert.id }) === blocked ? '<button data-drawer="papers">去落地清单</button>' : `<button data-cert="${cert.id}" ${blocked ? 'disabled' : ''}>报名</button>`}</div>${blocked && paperGate(s, { t: 'cert', id: cert.id }) === blocked ? '' : fx(blocked, 'study')}`).join('')}</div>` : '';
 				const programs = programsAt(s, region);
 				const KIND_LABEL = { language: '语言班', tafe: 'TAFE', uni: '大学' } as const;
-				const studyHtml = programs.length ? `<div class="card"><h3>${lu('graduation-cap')}学历课程</h3><p>分多次上完，每天每门一次；毕业拿学历和声望。</p>${programs.map(({ program: p, done, blocked }) => `
-					<div class="row" style="margin-top:8px"><span class="body">${s.certs.includes(p.award) ? '✅ ' : ''}${esc(p.name)} · $${p.fee}/次<small>${esc(KIND_LABEL[p.kind])} · 进度 ${done}/${p.sessions} · ${esc(blocked ?? `每次 ${Math.round(p.minutes / 60 * 10) / 10} 小时 · 毕业声望 +${p.respect} · ${p.desc}`)}</small>${done > 0 && !s.certs.includes(p.award) ? progressRow(`上了 ${done}/${p.sessions} 次`, done, p.sessions, esc) : ''}</span><button data-study="${esc(p.id)}" ${blocked ? 'disabled' : ''}>${done ? '上课' : '报名'}</button></div>${fx(blocked, 'study')}`).join('')}</div>` : '';
+				const studyHtml = programs.length ? `<div class="card"><h3>${lu('graduation-cap')}学历课程</h3><p>分多次上完，每天每门一次；毕业拿学历和声望。</p>${programs.map(({ program: p, done, blocked, fee, visa }) => `
+					<div class="row" style="margin-top:8px"><span class="body">${s.certs.includes(p.award) ? '✅ ' : ''}${esc(p.name)} · ${visa ? (fee ? `签证课程 $${fee}/次` : '签证课程 · 学费已交') : `$${fee}/次`}<small>${esc(KIND_LABEL[p.kind])} · 进度 ${done}/${p.sessions} · ${esc(blocked ?? `每次 ${Math.round(p.minutes / 60 * 10) / 10} 小时 · 毕业声望 +${p.respect} · ${p.desc}`)}</small>${done > 0 && !s.certs.includes(p.award) ? progressRow(`上了 ${done}/${p.sessions} 次`, done, p.sessions, esc) : ''}</span><button data-study="${esc(p.id)}" ${blocked ? 'disabled' : ''}>${done ? '上课' : '报名'}</button></div>${fx(blocked, 'study')}`).join('')}</div>` : '';
 				const facts = placeFacts(s, loc.id);
 				const factHtml = facts.length ? `<details class="card"><summary><b>📖 ${esc(loc.name)}小知识 ${facts.filter((f) => f.unlocked).length}/${facts.length}</b></summary>${facts.map(({ fact, unlocked }, i) => unlocked
 					? `<p style="margin-top:8px">${esc(fact.text)} <a class="muted" href="${esc(fact.source)}" target="_blank" rel="noopener">来源</a></p>`
@@ -5024,7 +5024,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				else if (d.vol) act({ t: 'volunteer', id: d.vol }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				else if (d.study) {
 					const offer = programsAt(state, region).find((x) => x.program.id === d.study);
-					if (offer && !confirmLowCash(`上${offer.program.name}`, offer.program.fee)) return;
+					if (offer && !confirmLowCash(`上${offer.program.name}`, offer.fee)) return;
 					act({ t: 'study', id: d.study }).then((r) => { if (r) { lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if (d.exp) {

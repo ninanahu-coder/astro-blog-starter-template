@@ -275,8 +275,8 @@ function checkInvariants(s: PlayerState, where: string, locs: Set<string>) {
 }
 
 test('随机动作序列：不抛异常、不改入参、数值在范围内、服务端规范化稳定', () => {
-	// 合并二手市场后改成 90：每合一个系统，随机候选就多一些，60 轮时冷门动作（放松、还贷、卖车……）时有时无，覆盖断言跟着随机序列翻
-	const RUNS = 90;
+	// 合并二手市场后改成 90；第二十六轮 U8（背包客持签证）合并后「在家做饭」在 90 轮里碰巧一次没成，改成 120：每合一个系统，随机候选就多一些，60 轮时冷门动作（放松、还贷、卖车……）时有时无，覆盖断言跟着随机序列翻
+	const RUNS = 120;
 	const STEPS = 120;
 	let ok = 0;
 	const stats: Record<string, { tried: number; ok: number }> = {};

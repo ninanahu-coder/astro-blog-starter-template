@@ -30,7 +30,7 @@ const JOB = { career: 'barista', loc: 'perth', level: 2, shifts: 0, good: 0, las
 const withVisa = (s: PlayerState, kind: PlayerState['visa']['kind'], until = 9999): PlayerState => ({ ...s, visa: { ...s.visa, kind, until } });
 /** 留学生（学生签证，有效）、本地背包客、永居、签证过期 */
 const student = (over: Partial<PlayerState> = {}) => withVisa(make('student', over), 'student');
-const local = (over: Partial<PlayerState> = {}) => make('backpacker', over);
+const local = (over: Partial<PlayerState> = {}) => make('fifo', over); // 背包客 U8 起持打工度假签证（临时签），没有签证限制的出身改用 fifo
 const pr = (over: Partial<PlayerState> = {}) => withVisa(make('student', over), 'pr', -1);
 const expired = (over: Partial<PlayerState> = {}) => withVisa(make('student', over), 'expired', -1);
 const banked = (s: PlayerState): PlayerState => ({ ...s, job: { ...JOB }, bank: { ...s.bank, open: true } });

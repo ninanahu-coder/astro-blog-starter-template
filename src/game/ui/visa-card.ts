@@ -1,8 +1,9 @@
 // 「我」页的签证卡片（第 43 批；v135 重排成「状态 → 路线进度 → 下一步 → 全部路线」）：纯函数，返回 HTML 字符串，所有插值都过 esc()。页面和测试共用。
-import { daysLeft, ieltsAt, getVisaKind, routeChecklist, visaAge, visaExperienceDays, visaGrantPreview, visaKindNow, visaOptions, visaPoints, years, type CheckItem, type RouteOffer } from '../core/immigration.ts';
+import { visaCourse } from '../core/visa.ts';
+import { daysLeft, degreeOf, ieltsAt, getVisaKind, routeChecklist, whmAreasAt, whmCounts, whmNeed, whmOf, whmOpen, whmLapseOk, visaAge, visaExperienceDays, visaGrantPreview, visaKindNow, visaOptions, visaPoints, years, type CheckItem, type RouteOffer } from '../core/immigration.ts';
 import { dayOf } from '../core/time.ts';
 import { getCareer } from '../core/engine.ts';
-import { OCCUPATIONS, VISA_DISCLAIMER, VISA_RULES, VISA_SOURCE, type VisaKind, type VisaRoute } from '../data/visas.ts';
+import { OCCUPATIONS, SELF_EMPLOY_NOTE, VISA_DISCLAIMER, VISA_RULES, VISA_SOURCE, WHM_AREA_LABEL, WHM_RULES, WHM_WORK_AREAS, WHM_WORK_LABEL, type VisaKind, type VisaRoute, type WhmWork } from '../data/visas.ts';
 import type { PlayerState, Region } from '../core/types.ts';
 
 export const escHtml = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -11,23 +12,19 @@ export const escHtml = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '
 export const VISA_UI = { soonDays: 30 };
 
 /** 「下一步」挑路线的顺序：越靠前越先推荐（离永居越近的越前）；续读硕士只在过期或快到期时才推荐 */
-export const ROUTE_PRIORITY: VisaRoute[] = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'graduate2', 'graduate', 'student'];
+export const ROUTE_PRIORITY: VisaRoute[] = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'whm', 'graduate2', 'graduate', 'studentExt', 'student', 'studentWhm'];
 
 /**
- * 申请这条路线会不会丢掉在读的课程（v120）：core/immigration.ts 的 applyVisa 里，除了续读硕士，换任何签证都会把 visa.course 清空，
- * 学历拿不到（差一天毕业也一样）。会丢就返回提醒文字，不会丢返回 undefined。只是提醒，不改规则。
+ * 申请这条路线会不会丢掉在读的课程（v120）：core/immigration.ts 的 applyVisa 里，除了续读硕士和延期续签，换任何签证都会把 visa.course 清空，
+ * 学历拿不到（差一次课也一样）。会丢就返回提醒文字，不会丢返回 undefined。只是提醒，不改规则。
+ * 第二十六轮 U2：毕业看课次，不再看结课日；课次上满、学历已经记下的（certs 里有）清掉也不少什么。
  * 不替调用方判断这条路线点不点得了：卡片只在能申请的行上调用。
  */
 export function courseLossNote(s: PlayerState, routeId: string): string | undefined {
-	const c = s.visa.course;
-	if (!c) return undefined;
-	// 本科已经另外读出来了（certs 里有 bachelor，degreeOf 认）：签证课程清掉也不少什么
-	if (c.award === 'bachelor' && s.certs.includes('bachelor')) return undefined;
-	const left = c.end - Math.floor(s.clock / 1440);
-	// 到了毕业日课程还挂着，说明毕业还没结算（合作动作跨过午夜不结算签证）：这时申请照样清空，所以照样提醒。
-	// 续读硕士平时在读就点不了，走到这里只可能是这种没结算的情况，一样会把读完的课程换掉。
-	const when = left > 0 ? `还差 ${left} 天毕业` : '今天毕业，还没结算；先做一件别的事再来申请';
-	return `现在申请会退学：在读的${c.award === 'master' ? '硕士' : '本科'}作废，拿不到学历（${when}）`;
+	if (routeId === 'studentExt') return undefined; // 延期保留原课程和已上的课次
+	const c = visaCourse(s);
+	if (!c || c.left === 0) return undefined;
+	return `现在申请会退学：在读的${s.visa.course!.award === 'master' ? '硕士' : '本科'}作废，拿不到学历（还差 ${c.left} 次课）`;
 }
 
 export type VisaTone = 'ok' | 'soon' | 'bad' | 'pr';
@@ -53,9 +50,30 @@ export const VISA_PATH: { label: string; sub: string; kinds: VisaKind[] }[] = [
 
 export type PathState = 'done' | 'now' | 'skip' | 'todo';
 
+/** 背包客（打工度假签证出身，第二十六轮 U8）的路线：第一年 → 续签 → 工作签 → 永居 */
+export const WHM_PATH: { label: string; sub: string; kinds: VisaKind[] }[] = [
+	{ label: '打工度假', sub: '462 第一年', kinds: ['whm'] },
+	{ label: '续签', sub: '第二、三年', kinds: ['whm'] },
+	{ label: '工作签', sub: '482 / 491', kinds: ['sponsored', 'regional'] },
+	{ label: '永居', sub: 'PR', kinds: ['pr'] },
+];
+
+/** 走的是不是背包客那条路线：拿过打工度假签证、没拿过学生签证 */
+const onWhmPath = (s: PlayerState) => (s.visa.had.includes('whm') || s.visa.kind === 'whm') && !s.visa.had.includes('student');
+
 /** 四站各自的状态。done：走过；now：现在在这（过期时停在最后拿过的那一站）；skip：没走这一站就到了后面；todo：还没到 */
 export function visaPathSteps(s: PlayerState): { label: string; sub: string; state: PathState }[] {
 	const kind = visaKindNow(s);
+	if (onWhmPath(s)) {
+		// 打工度假两站都是 whm：按第几年分（第二、三年在「续签」）；过期停在最后拿过的那一站
+		const y = whmOf(s).year;
+		const later = s.visa.had.includes('pr') ? 3 : s.visa.had.some((k) => k === 'sponsored' || k === 'regional') ? 2 : -1;
+		const at = kind === 'whm' ? (y >= 2 ? 1 : 0) : kind === 'expired' ? Math.max(later, y >= 2 ? 1 : 0) : Math.max(0, WHM_PATH.findIndex((p, i) => i >= 2 && p.kinds.includes(kind)));
+		return WHM_PATH.map((p, i) => ({
+			label: p.label, sub: p.sub,
+			state: i === at ? 'now' : i > at ? 'todo' : i === 0 || (i === 1 && y >= 2) || (i === 2 && later >= 2) ? 'done' : 'skip',
+		}));
+	}
 	const had = new Set<VisaKind>([...s.visa.had, s.visa.kind]);
 	const at = kind === 'expired'
 		? VISA_PATH.reduce((best, p, i) => (p.kinds.some((k) => had.has(k)) ? i : best), 0)
@@ -83,12 +101,22 @@ export function visaNextStep(s: PlayerState, region: Region): NextStep {
 	if (kind === 'pr') return { kind: 'done' };
 	const left = daysLeft(s);
 	const hurry = kind === 'expired' || (left !== null && left <= VISA_UI.soonDays);
-	const urgent = kind === 'expired' ? '签证已过期，不能上班和打零工。申请任何一条能申请的签证都能恢复。'
-		: hurry ? `签证 ${left === 0 ? '今天' : `${left} 天后`}到期，到期后不能工作。趁现在申请下一步，实在来不及可以续读硕士（本科毕业后才能报）。` : undefined;
+	// 打工度假签证（第二十六轮 U8）：续签看指定工作天数，没有「续读硕士」这条退路
+	const w = whmOf(s);
+	const whmTip = whmOpen(s) && w.year < WHM_RULES.maxYears
+		? (w.days >= whmNeed(w.year) ? '指定工作天数够了，可以续签打工度假签证。' : `续签打工度假签证还差 ${whmNeed(w.year) - w.days} 天指定工作（偏远地区的农场、工地等），也可以找雇主担保（482）。`)
+		: '趁现在申请下一步。';
+	const lapse = whmOpen(s) ? WHM_RULES.lapseDays - (dayOf(s.clock) - w.end) : -1;
+	const urgent = kind === 'expired' ? `签证已过期，不能上班和打零工。${lapse >= 0 ? `打工度假签证过期 ${WHM_RULES.lapseDays} 天内还能直接申请雇主担保（482）、偏远地区（491）或读书的学生签证（500），${lapse === 0 ? '今天是最后一天' : `还剩 ${lapse} 天`}。` : '下面列出还能申请的签证；条件都不满足时，只能等以后满足了再申请。'}`
+		: hurry ? `签证 ${left === 0 ? '今天' : `${left} 天后`}到期，到期后不能工作。${kind === 'whm' ? whmTip : (visaCourse(s)?.left ?? 0) > 0 ? '课还没上完的话，可以申请延期接着读。' : '趁现在申请下一步，实在来不及可以续读硕士（本科毕业后才能报）。'}` : undefined;
 	const rank = (id: VisaRoute) => ROUTE_PRIORITY.indexOf(id);
 	const offers = visaOptions(s, region)
 		.filter((o) => o.route.id !== 'skilled' || OCCUPATIONS.some((x) => x.skilled)) // 没有职业能走 189 时不推荐它（卡片末尾另有说明）
-		.filter((o) => o.route.id !== 'student' || hurry) // 续读硕士只在要到期或过期时推荐，平时不把人往回读书引
+		.filter((o) => (o.route.id !== 'student' && o.route.id !== 'studentExt' && o.route.id !== 'studentWhm') || hurry) // 续读硕士、延期只在要到期或过期时推荐，平时不把人往回读书引
+		// 打工度假签证过期超过宽限的人补不回「过期不到 N 天」这一条：不把他们引到 482 / 491 / 读本科的 500（审查 2aca01ae）
+		.filter((o) => whmLapseOk(s) || !(o.route.id === 'studentWhm' || (kind === 'expired' && (o.route.id === 'sponsored' || o.route.id === 'regional'))))
+		// 过期后也补不回的：指定工作天数（过期不能上班，攒不起来）、没有课可延期（主控验收补）
+		.filter((o) => kind !== 'expired' || !((o.route.id === 'whm' && w.days < whmNeed(w.year)) || (o.route.id === 'studentExt' && (visaCourse(s)?.left ?? 0) === 0)))
 		.sort((a, b) => rank(a.route.id) - rank(b.route.id));
 	const go = offers.find((o) => !o.blocked);
 	if (go) return { kind: 'go', route: go, urgent };
@@ -118,7 +146,24 @@ export function visaConfirmText(s: PlayerState, region: Region, routeId: string)
 const checkList = (items: CheckItem[], esc: (s: unknown) => string) =>
 	`<ul class="visa-checks">${items.map((c) => `<li class="${c.ok ? 'ok' : 'no'}"><span class="tick" aria-hidden="true">${c.ok ? '✓' : '✗'}</span>${esc(c.label)}${c.now ? `<small>${esc(c.now)}</small>` : ''}<span class="sr">${c.ok ? '（已满足）' : '（未满足）'}</span></li>`).join('')}</ul>`;
 
-/** 不走签证路线（非留学生出身）返回空串 */
+/** 打工度假签证的指定工作进度（第二十六轮 U8）：「8 / 15 天（第 1 年，满了能续第 2 年）」 */
+export function whmProgressText(s: PlayerState): string {
+	const w = whmOf(s);
+	if (w.year >= WHM_RULES.maxYears) return `${w.days} 天（第 ${w.year} 年，已经是最后一年）`;
+	const need = whmNeed(w.year);
+	return `${Math.min(w.days, need)} / ${need} 天（第 ${w.year} 年，满了能续第 ${w.year + 1} 年）`;
+}
+
+/** 这里做哪些工作算指定工作（第二十六轮 U8）：按地点邮编所在的地区说一句 */
+export function whmHereText(s: PlayerState, region: Region): string {
+	const name = region.locations.find((l) => l.id === s.loc)?.name ?? '这里';
+	const areas = whmAreasAt(s.loc);
+	const works = (Object.keys(WHM_WORK_AREAS) as WhmWork[]).filter((wk) => whmCounts(wk, s.loc)).map((wk) => WHM_WORK_LABEL[wk]);
+	const rule = '指定工作：偏远地区或北澳的农场种养、建筑，北澳或偏僻地区的餐饮旅游；采矿不算（462）。';
+	return works.length ? `${rule}${name}（${areas.map((a) => WHM_AREA_LABEL[a]).join('、')}）：${works.join('、')}算。` : `${rule}${name}不在指定地区，在这里上班不算。`;
+}
+
+/** 不走签证路线（矿区轮班工、冲浪手）返回空串 */
 export function visaCardHtml(s: PlayerState, region: Region, esc: (s: unknown) => string = escHtml): string {
 	const kind = visaKindNow(s);
 	if (kind === 'none') return '';
@@ -143,15 +188,19 @@ export function visaCardHtml(s: PlayerState, region: Region, esc: (s: unknown) =
 	const expRows = OCCUPATIONS.map((o) => ({ title: o.title, days: visaExperienceDays(s, o.career) })).filter((x) => x.days > 0).sort((a, b) => b.days - a.days);
 	const shown = expRows.slice(0, 2).map((x) => `${x.title} ${years(x.days)} 年`);
 	if (expRows.length > 2) shown.push(`另 ${expRows.length - 2} 个`);
-	const study = v.course ? `在读${v.course.award === 'master' ? '硕士' : '本科'}，${Math.max(0, v.course.end - today)} 天后毕业` : { none: '无', bachelor: '本科', master: '硕士' }[v.degree];
+	const vc = visaCourse(s);
+	const study = v.course && vc && vc.left > 0 ? `在读${v.course.award === 'master' ? '硕士' : '本科'}，上了 ${vc.done}/${vc.program.sessions} 次课，上满才毕业` : { none: '无', bachelor: '本科', master: '硕士' }[degreeOf(s)];
 	const facts: [string, string][] = [
 		['年龄', `${visaAge(s)} 岁`],
 		['雅思', `${v.ielts || '未考'}`],
 		['学历', study],
 		['清单职业经验', shown.length ? shown.join('；') : '还没有'],
 		...(v.sponsor ? [['担保', `${getCareer(v.sponsor.career)?.name ?? ''} ${years(v.sponsor.days)} 年`] as [string, string]] : []),
+		...(kind === 'whm' || (kind === 'expired' && whmOpen(s)) ? [['指定工作', whmProgressText(s)] as [string, string]] : []),
 	];
-	const factsHtml = `<dl class="visa-facts">${facts.map(([k, x]) => `<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>`;
+	// 第二十六轮 U9：自雇不计经验、没有自雇移民路线，写在经验旁边（永居以后不用再看）
+	const whmHtml = kind === 'whm' ? `<p class="muted visa-whm">${esc(whmHereText(s, region))}</p>` : '';
+	const factsHtml = `<dl class="visa-facts">${facts.map(([k, x]) => `<div><dt>${esc(k)}</dt><dd>${esc(x)}</dd></div>`).join('')}</dl>${whmHtml}${kind === 'pr' ? '' : `<p class="muted visa-selfemploy">${esc(SELF_EMPLOY_NOTE)}</p>`}`;
 
 	// 4. 下一步：能申请就给一个主按钮；不能就列出离得最近那条还差什么
 	const next = visaNextStep(s, region);

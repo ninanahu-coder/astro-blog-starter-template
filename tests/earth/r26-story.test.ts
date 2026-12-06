@@ -49,11 +49,11 @@ test('判定 visa：现在持有或拿到过；过期不算现在持有；不走
 	assert.equal(met(make('student', { visa: { ...s.visa, kind: 'pr', had: ['student', 'pr'] } }), { t: 'visa', kinds: ['pr'] }), true);
 	// 临时签证过了到期日：现在算过期
 	assert.equal(met(make('student', { visa: { ...s.visa, kind: 'graduate', until: 0, had: [] }, clock: 10 * 1440 }), { t: 'visa', kinds: ['graduate'] }), false);
-	const bp = make('backpacker');
+	const bp = make('fifo'); // 背包客 U8 起持打工度假签证，不走签证的出身改用矿区轮班工
 	assert.equal(bp.visa.kind, 'none');
 	assert.equal(met(bp, { t: 'visa', kinds: ['pr'] }), true, '不走签证：自动达成');
 	assert.equal(met(bp, { t: 'visa', kinds: ['pr'], alt: { t: 'paper', id: 'tfn' } }), false, '有 alt 看 alt：还没办 TFN');
-	assert.equal(met(make('backpacker', { tax: { ...bp.tax, tfn: 0 } }), { t: 'visa', kinds: ['pr'], alt: { t: 'paper', id: 'tfn' } }), true);
+	assert.equal(met(make('fifo', { tax: { ...bp.tax, tfn: 0 } }), { t: 'visa', kinds: ['pr'], alt: { t: 'paper', id: 'tfn' } }), true);
 });
 
 test('判定 property / cert / shop / side-n / career / paper', () => {
@@ -86,10 +86,11 @@ test('判定 property / cert / shop / side-n / career / paper', () => {
 	assert.equal(met(make('student', { bank: { ...s.bank, open: true } }), { t: 'paper', id: 'bank' }), true);
 });
 
-/** 把第三、四章的条件全部做到（按出身：留学生要真拿到签证和永居，其他出身办好 TFN 就行） */
+/** 把第三、四章的条件全部做到（按出身：留学生、背包客要真拿到签证和永居，其他出身办好 TFN 就行） */
 function rooted(origin: string, stage: 3 | 4): Partial<PlayerState> {
 	const b = make(origin);
-	const visa = origin === 'student' ? { ...b.visa, kind: stage === 3 ? 'sponsored' as const : 'pr' as const, had: stage === 3 ? ['student' as const, 'sponsored' as const] : ['student' as const, 'sponsored' as const, 'pr' as const] } : b.visa;
+	const first = b.visa.kind === 'whm' ? 'whm' as const : 'student' as const;
+	const visa = b.visa.kind !== 'none' ? { ...b.visa, kind: stage === 3 ? 'sponsored' as const : 'pr' as const, until: stage === 3 ? 99999 : -1, had: stage === 3 ? [first, 'sponsored' as const] : [first, 'sponsored' as const, 'pr' as const] } : b.visa;
 	const rel = { score: 60, last: {}, seen: [], known: [] };
 	return {
 		visa,
@@ -123,17 +124,17 @@ for (const o of ORIGINS) {
 }
 
 test('不走签证的出身：签证目标显示等价的说法；留学生显示原文', () => {
-	const bp = storyProgress(make('backpacker', { story: { ch: CH3, done: {} } }))!;
+	const bp = storyProgress(make('fifo', { story: { ch: CH3, done: {} } }))!;
 	const st = storyProgress(make('student', { story: { ch: CH3, done: {} } }))!;
 	const visaStep = STORY[CH3].steps.find((x) => x.state?.t === 'visa')!;
 	assert.equal(bp.steps.find((x) => x.step.id === visaStep.id)!.step.text, visaStep.noVisa);
 	assert.equal(st.steps.find((x) => x.step.id === visaStep.id)!.step.text, visaStep.text);
 	assert.ok(STORY[CH3].steps.find((x) => x.id === visaStep.id)!.text === visaStep.text, '不改数据本身');
-	// 第四章的永居：背包客一进来就自动打勾
-	const r = settle(make('backpacker', { story: { ch: CH4, done: {} } }));
+	// 第四章的永居：不走签证的出身一进来就自动打勾
+	const r = settle(make('fifo', { story: { ch: CH4, done: {} } }));
 	assert.equal(r.after.story.done.pr, 1);
 	// 回流卡片也用换过的说法
-	const s = make('backpacker', { story: { ch: CH3, done: {} }, onboard: { ...make('backpacker').onboard, back: { day: 100, gap: 5, seen: false } } });
+	const s = make('fifo', { story: { ch: CH3, done: {} }, onboard: { ...make('fifo').onboard, back: { day: 100, gap: 5, seen: false } } });
 	assert.equal(returnView(s, 100)?.story?.step, visaStep.noVisa);
 });
 
@@ -162,7 +163,8 @@ test('最近的目标：走签证的人有「拿到永居」，不走签证的�
 	const st = make('student', { loc: 'perth' });
 	const kinds = goalCandidates(st, WORLD).map((g) => g.kind);
 	for (const k of ['visa', 'house', 'shop'] as const) assert.ok(kinds.includes(k), `留学生缺 ${k}`);
-	assert.ok(!goalCandidates(make('backpacker', { loc: 'perth' }), WORLD).some((g) => g.kind === 'visa'), '背包客不走签证');
+	assert.ok(!goalCandidates(make('fifo', { loc: 'perth' }), WORLD).some((g) => g.kind === 'visa'), '矿区轮班工不走签证');
+	assert.ok(goalCandidates(make('backpacker', { loc: 'perth' }), WORLD).some((g) => g.kind === 'visa'), '背包客 U8 起持打工度假签证，也有永居目标');
 	assert.equal(goalState(make('student', { visa: { ...st.visa, kind: 'pr', had: ['student', 'pr'] } }), WORLD, 'visa:pr'), 'done');
 	// 买房：指向首付最低的那套，带地点；买了以后 done
 	const house = goalCandidates(st, WORLD).find((g) => g.kind === 'house')!;

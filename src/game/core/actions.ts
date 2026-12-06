@@ -432,7 +432,7 @@ export function applyAction(state: PlayerState, region: Region, a: GameAction, n
 			tallyCash(r.state, 'work', r.state.cash - bizCash);
 		}
 		settleMind(r.state, dayOf(state.clock)); // 跨过午夜：结算孤独、思乡、压力和低落天数（同一天什么也不做）
-		const visaNote = settleVisa(state, r.state, !r.collapsed); // 签证：记经验、毕业、到期提醒和过期（第 43 批）；途中晕倒的班不记经验
+		const visaNote = settleVisa(state, r.state, !r.collapsed, a); // 签证：记经验、毕业、到期提醒和过期（第 43 批）；途中晕倒的班不记经验
 		if (visaNote) msg += ` ${visaNote}`;
 	}
 	// 跨过午夜：好久没来往的关系变淡（第 29 批）。按动作开始前后的游戏日结算，失败的动作不推进时间

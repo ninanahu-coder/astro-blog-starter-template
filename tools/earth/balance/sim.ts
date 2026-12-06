@@ -36,7 +36,7 @@ import { buyPropertyWithLoan, homeLoanOffer } from '../../../src/game/core/bank.
 import { buyCash, buyTerms } from '../../../src/game/core/estate.ts';
 import { getProgram, programsAt } from '../../../src/game/core/education.ts';
 import { dayOf, hourOf } from '../../../src/game/core/time.ts';
-import { assess, taxStatus, tfnState } from '../../../src/game/core/tax.ts';
+import { assess, taxStatusOf, tfnState } from '../../../src/game/core/tax.ts';
 import { cookBlocked, groceriesAt, hostBlocked, kitchenLevel, pantryTotal, recipeKnown } from '../../../src/game/core/cooking.ts';
 import { RECIPES } from '../../../src/game/data/cooking.ts';
 import { viewedOk } from '../../../src/game/core/rental.ts';
@@ -63,8 +63,9 @@ import { buyBlocked, newPrice, swapBoard } from '../../../src/game/core/secondha
 import { clubSessionBlocked, formOf, getClub, racesSoon } from '../../../src/game/core/sports.ts';
 import { lbEntry, type LbEntry, type LbStatKey } from '../../../src/game/core/leaderboard.ts';
 import { LB_ANOMALY } from '../../../src/game/data/leaderboard.ts';
-import { canWork, ieltsAt, visaKindNow, visaOptions } from '../../../src/game/core/immigration.ts';
-import { VISA_ROUTES, VISA_RULES } from '../../../src/game/data/visas.ts';
+import { canWork, ieltsAt, visaKindNow, visaOptions, whmCounts, whmNeed, whmOf, whmOpen } from '../../../src/game/core/immigration.ts';
+import { programFee, visaCourse } from '../../../src/game/core/visa.ts';
+import { VISA_ROUTES, VISA_RULES, WHM_ACTIVITY_WORK, WHM_CAREER_WORK, WHM_RULES } from '../../../src/game/data/visas.ts';
 import { birdingAt, gardenStatus, songsKnown, timesToday } from '../../../src/game/core/hobbies.ts';
 import { BIRDS, CRAFTS, INSTRUMENT, PHOTO_WORK, PLANTS, SONGS } from '../../../src/game/data/hobbies.ts';
 import { FISH } from '../../../src/game/data/fish.ts';
@@ -643,6 +644,8 @@ const EDU_PLANS: Plan[] = [
 	eduClone('it-support', 'free-cert4', { pair: 'it-support', variant: 'free', item: 'program:cert4-it', freeAwards: ['cert4-it'] }),
 	eduClone('carer', 'free-cert3', { pair: 'carer', variant: 'free', item: 'program:cert3-support', freeAwards: ['cert3-support'] }),
 	eduClone('it-support', 'free-bachelor', { pair: 'it-support', variant: 'free', item: 'program:bachelor', freeAwards: ['bachelor'] }),
+	// 第二十六轮 U2：硕士是续读学生签证绑定的学历课程，只加移民打分；免费注入量它对签证路线的影响
+	eduClone('it-support', 'free-master', { pair: 'it-support', variant: 'free', item: 'program:master', freeAwards: ['master'] }),
 	// 七门技能课：禁用该课，保留活动与其他课，量机器人真实会不会用、用了是否有净收益。
 	eduClone('trucker', 'without-driving', { pair: 'trucker', variant: 'without', item: 'course:driving-school', blockCourseAfterHire: 'driving-school' }),
 	eduClone('lifeguard', 'without-surf', { pair: 'lifeguard', variant: 'without', item: 'course:surf-school', blockCourse: 'surf-school' }),
@@ -892,7 +895,7 @@ function recordEducationAction(b: Bot, before: PlayerState, after: PlayerState, 
 		if (x) { key = `course:${x.id}`; spend = coursePrice(before, x); minutes = x.minutes; }
 	} else if (a.t === 'study') {
 		const x = PROGRAMS.find((p) => p.id === a.id);
-		if (x) { key = `program:${x.id}`; spend = x.fee; minutes = x.minutes; }
+		if (x) { key = `program:${x.id}`; spend = programFee(before, x); minutes = x.minutes; }
 	} else if (a.t === 'activity' && a.id === b.plan.education?.replaceCourseWithActivity?.activity) {
 		const x = ACTIVITIES.find((v) => v.id === a.id);
 		if (x) { key = `activity:${x.id}`; spend = -(x.fx.cash ?? 0); minutes = x.minutes; }
@@ -927,7 +930,7 @@ function tryAct(b: Bot, a: GameAction, run?: (state: PlayerState) => ActionResul
 	recordEducationAction(b, before, b.s, a);
 	if (a.t === 'study' && a.id === b.plan.education?.refundProgram) {
 		const p = PROGRAMS.find((x) => x.id === a.id);
-		if (p) b.s = { ...b.s, cash: b.s.cash + p.fee };
+		if (p) b.s = { ...b.s, cash: b.s.cash + programFee(before, p) }; // 签证课程本来就不收学费（第二十六轮 U2）
 	}
 	// 签证毕业结算仍保留 visa.degree，只有职业证书里的“免费本科”被拿掉，逼机器人自己读 bachelor。
 	if (b.plan.education?.suppressVisaBachelor && before.visa.course?.award === 'bachelor' && !b.s.visa.course && !before.certs.includes('bachelor') && b.s.certs.includes('bachelor')) {
@@ -1044,7 +1047,8 @@ function tryAct(b: Bot, a: GameAction, run?: (state: PlayerState) => ActionResul
 	if (a.t === 'job' && a.op === 'work') b.stats.shifts++;
 	if (a.t === 'tax' && a.op === 'lodge' && before.tax.ret && !b.stats.taxReturn) {
 		const ret = before.tax.ret;
-		b.stats.taxReturn = { tax: assess(ret, taxStatus(before.origin)).tax, withheld: ret.withheld, due: b.s.tax.last?.due ?? 0, day: dayOf(b.s.clock) + 1 };
+		// 第二十六轮 U8 复核：居民身份跟着签证走（背包客转 482 后按居民），和 lodgeReturn 同口径
+		b.stats.taxReturn = { tax: assess(ret, taxStatusOf(before)).tax, withheld: ret.withheld, due: b.s.tax.last?.due ?? 0, day: dayOf(b.s.clock) + 1 };
 	}
 	return true;
 }
@@ -1397,9 +1401,9 @@ function shopForDish(b: Bot): boolean {
  * 毕业生签证只差雅思时在城市里考雅思，钱留够申请费 + $300。
  */
 // v111 起没有职业在 189 清单上，'skilled' 目前空转；留着是为了以后加了在列职业时机器人会自动走 189
-const VISA_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'graduate2', 'graduate', 'student'];
+const VISA_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'regional', 'sponsored', 'whm', 'graduate2', 'graduate', 'studentExt', 'student', 'studentWhm'];
 /** --visa 使用最快拿 PR 的顺序：直接 PR 优先；同样满足 1 年经验时，482→186 比 491→191 少 60 个担保工作日且少 $350。 */
-const VISA_FOCUS_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'sponsored', 'regional', 'graduate2', 'graduate', 'student'];
+const VISA_FOCUS_ORDER = ['ens', 'skilled', 'state', 'regionalPr', 'sponsored', 'regional', 'whm', 'graduate2', 'graduate', 'studentExt', 'student', 'studentWhm'];
 function stepVisa(b: Bot): boolean {
 	const s = b.s;
 	const now = visaKindNow(s);
@@ -1408,14 +1412,35 @@ function stepVisa(b: Bot): boolean {
 	for (const id of VISA_FOCUS ? VISA_FOCUS_ORDER : VISA_ORDER) {
 		// 默认机器人沿用旧口径；专项机器人在到期前 1 天仍无别路时续读，给随机事件留出余量，避免人为制造失去工作权。
 		if (id === 'student' && now !== 'expired' && !(VISA_FOCUS && now === 'student' && !s.visa.course && s.visa.until - dayOf(s.clock) <= 1)) continue;
+		// 第二十六轮 U8 出路：背包客打工度假签证续不了时，到期前 3 天内（或刚过期）还没别的路就报本科学生签
+		if (id === 'studentWhm' && now === 'whm' && (s.visa.until - dayOf(s.clock) > 3 || opts.some((x) => x.route.id === 'whm' && !x.blocked))) continue;
 		// 已拿到 482 就留在担保路线等 186；否则下一次决策会立刻改申 491，反而更慢、更贵。
 		if (VISA_FOCUS && now === 'sponsored' && id === 'regional') continue;
 		if (id === 'graduate2' && (s.visa.until - dayOf(s.clock)) > 20) continue; // 第一次 485 快到期才续
 		const o = opts.find((x) => x.route.id === id && !x.blocked);
 		if (o && tryAct(b, { t: 'visa', op: 'apply', route: id })) return true;
 	}
+	// 第二十六轮 U8：持打工度假签证、指定工作天数还不够续签时，在当地能做指定零工（农场采摘、偏僻地区咖啡店）就做一次，每天最多一次；
+	// 不专门搬去偏远地区（机器人只在自己本来在的地方顺手做），这样能看出「留在城市的背包客一年后会断签」
+	// 本职就算指定工作（偏远地区的农场工等）不另做；本职不算的，先上班、下班后还有精力再做，离到期近了（剩下的天数不到还差天数的两倍 + 5）才不等上班
+	const w = whmOf(s);
+	const today = dayOf(s.clock);
+	const jobCounts = !!s.job && whmCounts(WHM_CAREER_WORK[s.job.career], s.job.loc);
+	const urgentWhm = s.visa.until - today <= (whmNeed(w.year) - w.days) * 2 + 5;
+	if (now === 'whm' && whmOpen(s) && !jobCounts && ((!s.job && !b.plan.job) || s.workDay === today || urgentWhm) && w.year < WHM_RULES.maxYears && w.days < whmNeed(w.year) && w.last !== today && s.needs.energy > 50 && s.needs.hunger > 40) {
+		const gig = activitiesAt(s, regionOf(b)).find((o) => !o.blocked && whmCounts(WHM_ACTIVITY_WORK[o.act.id], s.loc));
+		if (gig && tryAct(b, { t: 'activity', id: gig.act.id })) return true;
+	}
+	// 第二十六轮 U2：签证课程要上满课次才毕业。人在开课的城市、课没上完、精力够就上一次（学费申请签证时交过）
+	const vc = visaCourse(s);
+	if (vc && vc.left > 0 && s.needs.energy > 40) {
+		const offer = programsAt(s, regionOf(b)).find((o) => o.program.id === vc.program.id);
+		if (offer && !offer.blocked && tryAct(b, { t: 'study', id: vc.program.id })) return true;
+	}
 	const grad = opts.find((x) => x.route.id === 'graduate');
-	const wantIelts = s.visa.ielts < VISA_RULES.graduate.minIelts && (grad?.blocked?.includes('雅思') || (s.visa.course && s.visa.course.end - dayOf(s.clock) < 30));
+	// 第二十六轮 U8：背包客开局雅思 4.5，482 要 5 分：在城市里顺路考（不专门跑去城市）
+	const sponsorIelts = now === 'whm' && !!opts.find((x) => x.route.id === 'sponsored')?.blocked?.includes('雅思');
+	const wantIelts = sponsorIelts || (s.visa.ielts < VISA_RULES.graduate.minIelts && (grad?.blocked?.includes('雅思') || (s.visa.course && s.visa.course.end - dayOf(s.clock) < 30)));
 	const t = wantIelts ? ieltsAt(s, regionOf(b)) : null;
 	if (t && !t.blocked && s.cash > t.fee + (VISA_ROUTES.find((r) => r.id === 'graduate')?.fee ?? 0) + 300 && s.needs.energy > 40 && tryAct(b, { t: 'visa', op: 'ielts' })) {
 		b.stats.ielts++;
@@ -1685,7 +1710,7 @@ function step(b: Bot) {
 	}
 	if (atHome && dutyFor(s) === 'me' && !choreDone(s) && s.needs.energy > 40 && !choreBlocked(s) && tryAct(b, { t: 'flat', op: 'chore' })) return;
 
-	// 1.5 签证（第 43 批）：只有留学生出身走签证路线
+	// 1.5 签证（第 43 批）：留学生出身走签证路线；第二十六轮 U8 起背包客持打工度假签证也走
 	if (!isIdle(plan) && stepVisa(b)) return;
 	// 1.5 运动策略（第 43 批）：比赛日先比赛再上班（周六公园 5 公里在早上 7–9 点，和早班撞）
 	if (plan.sport && s.needs.hunger >= 35) {
@@ -2217,7 +2242,7 @@ for (const plan of selectedPlans) {
 		sportRows.push(`| ${plan.name} | ${(res.length / RUNS).toFixed(1)} | ${bigRace.toFixed(2)} | ${per('gold')} / ${per('silver')} / ${per('bronze')} / ${per('finish')} / ${per('dnf')} | ${total.toFixed(0)} | ${Math.round(form)} |`);
 	}
 
-	if (plan.origin === 'student') {
+	if (plan.origin === 'student' || plan.origin === 'backpacker') { // 第二十六轮 U8 复核：背包客持打工度假签证，也看期末签证和过期天数
 		const kinds: Record<string, number> = {};
 		for (const b of bots) kinds[b.s.visa.kind] = (kinds[b.s.visa.kind] ?? 0) + 1;
 		const prs = bots.map((b) => b.stats.prDay).filter((d): d is number => d !== undefined);
@@ -2752,7 +2777,7 @@ out('| 策略 | 单个动作最大涨幅：净资产（p99 / 最大） | 声望�
 out('| --- | --- | --- | --- | --- | --- | --- |');
 for (const row of lbRows) out(row);
 out();
-out('## 签证路线（第 43 批，只有留学生出身）');
+out('## 签证路线（第 43 批，留学生和背包客出身）');
 out();
 out('机器人按 stepVisa 的贪心顺序申请（见上面的注释）。过期天数 = 当天结束时签证已过期、不能工作的天数。数值全部待平衡。');
 out();

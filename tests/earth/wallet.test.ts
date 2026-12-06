@@ -24,7 +24,7 @@ test('证件夹：数据表里每张学历和证书各一张，拿到的排前�
 	assert.equal(new Set(ids).size, ids.length, '不重复');
 	for (const c of CERTS) assert.ok(ids.includes(c.id), `缺证书 ${c.id}`);
 	for (const p of PROGRAMS) assert.ok(ids.includes(p.award), `缺学历 ${p.award}`);
-	assert.equal(ids.length, new Set([...CERTS.map((c) => c.id), ...PROGRAMS.map((p) => p.award)]).size, '没在读硕士时不多出一张');
+	assert.equal(ids.length, new Set([...CERTS.map((c) => c.id), ...PROGRAMS.map((p) => p.award)]).size, '每张学历、证书正好一张');
 	// 拿到的在前，而且就是 certs 里那两张
 	assert.deepEqual(all.filter((e) => e.held).map((e) => e.id).sort(), ['cert4-it', 'rsa']);
 	assert.ok(all.slice(0, 2).every((e) => e.held) && all.slice(2).every((e) => !e.held));
@@ -35,7 +35,8 @@ test('证件夹：数据表里每张学历和证书各一张，拿到的排前�
 		const cert = CERTS.find((c) => c.id === e.id && e.kind === 'cert');
 		const career = cert && CAREERS.find((c) => c.id === cert.career);
 		const bonus = cert && career && cert.payBonus > 0 ? [`${career.name}每班工资 +${Math.round(cert.payBonus * 100)}%`] : [];
-		assert.deepEqual(e.opens, [...jobs, ...courses, ...bonus], `${e.id}：不多不少`);
+		const points = e.id === 'master' && !jobs.length && !courses.length && s.visa.kind !== 'none' ? ['移民打分的学历分'] : []; // 第二十六轮 U2：硕士只用在移民打分
+		assert.deepEqual(e.opens, [...jobs, ...courses, ...bonus, ...points], `${e.id}：不多不少`);
 		assert.equal(e.held ? e.how : e.how.length > 0, e.held ? '' : true, `${e.id}：拿到的不写怎么拿，没拿到的要写`);
 	}
 	const it = all.find((e) => e.id === 'cert4-it')!;
@@ -77,16 +78,16 @@ test('证件夹「怎么拿」：价钱和次数来自数据表；地点是真�
 	assert.ok(over.how.includes(`${p.sessions}/${p.sessions}`));
 });
 
-test('证件夹：留学生签证课程在读写哪天毕业；硕士只在读着或读完时多出一张', () => {
+test('证件夹：留学生签证课程在读写上了几次课、上满才毕业（第二十六轮 U2）；硕士是一门学历课程，拿到看 certs', () => {
 	const base = make();
-	const reading = make({ visa: { ...base.visa, course: { end: 90, award: 'bachelor' } } });
+	const reading = make({ visa: { ...base.visa, course: { end: 90, award: 'bachelor' } }, study: { bachelor: { n: 7, day: 3 } } });
 	const b = walletEntries(reading, WORLD).find((e) => e.id === 'bachelor')!;
 	assert.equal(b.held, false);
-	assert.equal(b.how, '签证课程在读，第 91 天毕业');
-	assert.ok(!walletEntries(reading, WORLD).some((e) => e.id === 'master'));
+	assert.match(b.how, /^签证课程在读，已上 7\/30 次课，上满才毕业（学费已含在签证里） · 在.+上课$/);
 	const m1 = walletEntries(make({ certs: ['bachelor'], visa: { ...base.visa, degree: 'bachelor', course: { end: 200, award: 'master' } } }), WORLD).find((e) => e.id === 'master')!;
-	assert.deepEqual([m1.held, m1.how], [false, '签证课程在读，第 201 天毕业']);
-	const m2 = walletEntries(make({ certs: ['bachelor'], visa: { ...base.visa, degree: 'master', course: null } }), WORLD).find((e) => e.id === 'master')!;
+	assert.equal(m1.held, false);
+	assert.match(m1.how, /^签证课程在读，已上 0\/20 次课/);
+	const m2 = walletEntries(make({ certs: ['bachelor', 'master'], visa: { ...base.visa, degree: 'master', course: null } }), WORLD).find((e) => e.id === 'master')!;
 	assert.deepEqual([m2.held, m2.how], [true, '']);
 });
 

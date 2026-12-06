@@ -13,7 +13,7 @@ import { bankCardHtml, bankChips, bankDealPanel, bankFormHtml, bankPreview, bank
 const at = (hour: number, day = 0) => day * 1440 + hour * 60;
 const JOB = (level = 2) => ({ career: 'barista', loc: 'perth', level, shifts: 0, good: 0, lastDay: -1 });
 const make = (over: Partial<PlayerState> = {}): PlayerState => ({
-	...createCharacter({ id: 'bank-ui', name: '测', avatar: '🧑', origin: 'backpacker', region: 'wa', spawn: WA.spawn, seed: 5 }),
+	...createCharacter({ id: 'bank-ui', name: '测', avatar: '🧑', origin: 'fifo', region: 'wa', spawn: WA.spawn, seed: 5 }),
 	...over,
 });
 const worker = (over: Partial<PlayerState> = {}) => {

@@ -29,6 +29,13 @@ export const PROGRAMS: ProgramDef[] = [
 		where: { kinds: ['city'] }, hours: [9, 17],
 		desc: '现实要读三年，这里压成三十次课。',
 	},
+	// 第二十六轮 U2：续读学生签证（500）的硕士课程绑定这一门，上满次数才毕业。学费、次数、声望待平衡（交 Codex）
+	{
+		id: 'master', name: '授课型硕士（游戏缩短版）', kind: 'uni', sessions: 20, minutes: 240, fee: 90,
+		needs: ['bachelor'], skills: { charisma: 0.6, street: 0.6 }, award: 'master', respect: 10,
+		where: { kinds: ['city'] }, hours: [9, 17],
+		desc: '现实授课型硕士多为一年半到两年，这里压成二十次课。',
+	},
 ];
 
 /**
@@ -43,6 +50,12 @@ export const VISA = {
 	periodDays: 14,
 	inSessionDays: 14,
 };
+
+/**
+ * 签证课程（第二十六轮 U2）：留学生签证在读的本科、硕士绑定上面同名的学历课程，要上满次数才毕业。
+ * 学费在申请学生签证时已经交过（游戏简化），所以绑定那门课每次的学费按 VISA_COURSE.fee 收（不是 PROGRAMS 里的 fee）。待平衡（交 Codex）。
+ */
+export const VISA_COURSE = { fee: 0 };
 
 /** 算雇佣工时的零工（街头表演、捡瓶子不是雇佣，不算）。合并 claude/earth-economy 后可改用 GIG_CAREER 的键 */
 export const VISA_GIGS = ['work-cafe', 'work-mine', 'work-farm'];
