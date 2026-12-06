@@ -1,4 +1,5 @@
 // 最近的 3 个目标（v118，方向 B 二期）：从主线、升职、能力门槛、学历、宠物、等级、成就里挑离得最近的，
+// 第二十六轮 U1 起再加四类长线目标：身份（签证到永居）、买房、开店、支线。
 // 放在今天页「下一步」下面；可以钉住一个显示在顶栏。只读派生，不改规则、不进存档（钉住记在本机）。
 // 设计见 docs/earth-game/growth-ui-design.md 第 8 节。
 import { achievements } from '../core/achievements.ts';
@@ -13,12 +14,20 @@ import { ACTIVITIES } from '../data/activities.ts';
 import { PROMOTE_GOOD, PROMOTE_SHIFTS } from '../data/careers.ts';
 import { PROGRAMS } from '../data/education.ts';
 import { STORY } from '../data/story.ts';
+import { SHOP_SITES, SHOP_TYPES } from '../data/business.ts';
+import { PROPERTIES } from '../data/properties.ts';
+import { SIDE_QUESTS } from '../data/quests.ts';
+import { VISA_KINDS, type VisaKind } from '../data/visas.ts';
+import { openCost } from '../core/business.ts';
+import { downPayment } from '../core/finance.ts';
+import { checkMet, noVisaRoute, stepNeed, stepText } from '../core/steps.ts';
+import { daysLeft, visaKindNow } from '../core/visa.ts';
 import { nextSkillMark, PET_STAGES, petStage, skillMarks } from './growth.ts';
 import type { PlayerState, Region, SkillKey, Where } from '../core/types.ts';
 
 type Esc = (v: unknown) => string;
 
-export type GoalKind = 'story' | 'promo' | 'skill' | 'study' | 'pet' | 'level' | 'ach' | 'paper';
+export type GoalKind = 'story' | 'promo' | 'skill' | 'study' | 'pet' | 'level' | 'ach' | 'paper' | 'visa' | 'house' | 'shop' | 'side';
 
 export interface Goal {
 	/** 稳定的 id：钉住用。写明是哪一件事（哪项能力到几、哪门课、哪个成就），不随「现在谁最近」变 */
@@ -124,6 +133,64 @@ function achGoal(s: PlayerState, region: Region, id?: string): Goal | undefined 
 	return { id: `ach:${a.def.id}`, kind: 'ach', tag: '成就', title: a.def.name, detail: `${a.def.desc} · ${a.cur.toLocaleString()}/${a.goal.toLocaleString()}`, pct: clampPct((a.cur / a.goal) * 100), go: { tab: 'grow', card: 'ach' } };
 }
 
+// ---------- 长线目标（第二十六轮 U1）：身份、买房、开店、支线 ----------
+/** 签证走到哪一步了，折成完成度（只用来排「最近的目标」的先后，不是规则）。待平衡（交 Codex）：各档取值 */
+export const VISA_STAGE_PCT: Partial<Record<VisaKind, number>> = { expired: 5, student: 20, graduate: 40, graduate2: 45, sponsored: 60, regional: 60 };
+
+/** 拿到永居：只给走签证路线、还没拿到 PR 的人。签证过期时改成「重新办下签证」 */
+function visaGoal(s: PlayerState): Goal | undefined {
+	if (noVisaRoute(s)) return undefined;
+	const now = visaKindNow(s);
+	if (now === 'pr') return undefined;
+	const def = VISA_KINDS.find((k) => k.id === now);
+	const left = daysLeft(s);
+	const detail = `现在：${def?.name ?? '签证'}${left !== null && left >= 0 ? ` · 还剩 ${left} 天到期` : ''}`;
+	return { id: 'visa:pr', kind: 'visa', tag: '身份', title: now === 'expired' ? '重新办下签证' : '拿到永居（PR）', detail, pct: clampPct(VISA_STAGE_PCT[now] ?? 0), go: { tab: 'me', metab: 'overview' } };
+}
+
+const money = (n: number) => `$${Math.max(0, Math.floor(n)).toLocaleString('en-US')}`;
+
+/** 买房：名下还没有房时，指向这个区域首付最低的那套；钉住的那套按 id 取 */
+function houseGoal(s: PlayerState, region: Region, id?: string): Goal | undefined {
+	if (s.properties.length) return undefined;
+	const locs = new Set(region.locations.map((l) => l.id));
+	const list = PROPERTIES.filter((p) => locs.has(p.loc) && (!id || p.id === id));
+	const p = [...list].sort((a, b) => downPayment(a) - downPayment(b))[0];
+	if (!p) return undefined;
+	const down = downPayment(p);
+	const where = getLocation(region, p.loc)?.name ?? '';
+	const detail = s.cash >= down ? `首付 ${money(down)} 够了 · 去${where}看房` : `首付 ${money(down)} · 还差 ${money(down - Math.max(0, s.cash))}`;
+	return { id: `house:${p.id}`, kind: 'house', tag: '买房', title: `买下${where}的${p.name}`, detail, pct: clampPct((Math.max(0, s.cash) / Math.max(1, down)) * 100), go: { tab: 'place', drawer: 'garage' } };
+}
+
+/** 开店：没开过店时，指向这个区域开张花费最低的铺面和店型 */
+function shopGoal(s: PlayerState, region: Region, typeId?: string, siteId?: string): Goal | undefined {
+	if (s.biz.shop || s.biz.opened) return undefined;
+	const locs = new Set(region.locations.map((l) => l.id));
+	const offers = SHOP_SITES.filter((x) => locs.has(x.loc) && (!siteId || x.id === siteId))
+		.flatMap((site) => SHOP_TYPES.filter((t) => !typeId || t.id === typeId).map((type) => ({ type, site, cost: openCost(type, site) })));
+	const o = offers.sort((a, b) => a.cost - b.cost)[0];
+	if (!o) return undefined;
+	const detail = s.cash >= o.cost ? `开张要 ${money(o.cost)}，钱够了 · 先办好证照` : `开张要 ${money(o.cost)} · 还差 ${money(o.cost - Math.max(0, s.cash))}`;
+	return { id: `shop:${o.type.id}:${o.site.id}`, kind: 'shop', tag: '开店', title: `在${o.site.name}开一家${o.type.name}`, detail, pct: clampPct((Math.max(0, s.cash) / Math.max(1, o.cost)) * 100), go: { tab: 'place', drawer: 'work' } };
+}
+
+/** 支线：已经接下、还没做完的里面做得最多的（并列按数据表里的先后） */
+function sideGoal(s: PlayerState, id?: string): Goal | undefined {
+	let best: { id: string; title: string; r: number; next: string } | undefined;
+	for (const q of SIDE_QUESTS) {
+		if (id && q.id !== id) continue;
+		if (s.side.done.includes(q.id) || !q.unlock.every((c) => checkMet(s, c))) continue;
+		const cur = s.side.cur[q.id] ?? {};
+		const rows = q.steps.map((st) => ({ st, got: Math.min(stepNeed(st), st.state && checkMet(s, st.state) ? stepNeed(st) : cur[st.id] ?? 0) }));
+		const left = rows.find((x) => x.got < stepNeed(x.st));
+		const r = rows.filter((x) => x.got >= stepNeed(x.st)).length / Math.max(1, q.steps.length);
+		if (!best || r > best.r) best = { id: q.id, title: q.title, r, next: left ? `下一步：${stepText(s, left.st)}${stepNeed(left.st) > 1 ? `（${left.got}/${stepNeed(left.st)}）` : ''}` : '马上完成' };
+	}
+	if (!best) return undefined;
+	return { id: `side:${best.id}`, kind: 'side', tag: '支线', title: best.title, detail: best.next, pct: clampPct(best.r * 100), go: { tab: 'grow' } };
+}
+
 // ---------- 在哪做（v121，地图路标） ----------
 /** 能做这件事的地点里离现在最近的（按经纬度直线，不算路线）；人所在的地方能做就是这里 */
 function nearest(s: PlayerState, region: Region, wheres: Where[]): string | undefined {
@@ -147,6 +214,8 @@ export function goalPlace(s: PlayerState, region: Region, g: Goal): string | und
 	}
 	if (g.kind === 'paper') { const p = getPaper(a); return p ? paperPlace(s, region, p) : undefined; }
 	if (g.kind === 'promo') return s.job && getLocation(region, s.job.loc) ? s.job.loc : undefined;
+	if (g.kind === 'house') { const p = PROPERTIES.find((x) => x.id === a); return p && getLocation(region, p.loc) ? p.loc : undefined; }
+	if (g.kind === 'shop') { const site = SHOP_SITES.find((x) => x.id === g.id.split(':')[2]); return site && getLocation(region, site.loc) ? site.loc : undefined; }
 	if (g.kind === 'study') {
 		const p = PROGRAMS.find((x) => x.id === a);
 		return p ? nearest(s, region, [p.where]) : undefined;
@@ -185,7 +254,7 @@ export function goalCandidates(s: PlayerState, region: Region): Goal[] {
 	}
 	if (prog) out.push(studyGoal(s, prog.id));
 	if (s.pet && !s.pet.board) out.push(petGoal(s)); // 寄养中不主动推荐（钉住的照样留着）
-	out.push(paperGoal(s, region), levelGoal(s), achGoal(s, region));
+	out.push(paperGoal(s, region), levelGoal(s), achGoal(s, region), visaGoal(s), houseGoal(s, region), shopGoal(s, region), sideGoal(s));
 	return out.filter((g): g is Goal => !!g).map((g) => placed(s, region, g));
 }
 
@@ -201,6 +270,10 @@ export function goalById(s: PlayerState, region: Region, id: string): Goal | und
 	else if (kind === 'level') g = levelGoal(s);
 	else if (kind === 'ach') g = achGoal(s, region, a);
 	else if (kind === 'paper') g = paperGoal(s, region, a);
+	else if (kind === 'visa') g = visaGoal(s);
+	else if (kind === 'house') g = houseGoal(s, region, a);
+	else if (kind === 'shop') g = shopGoal(s, region, a, b);
+	else if (kind === 'side') g = sideGoal(s, a);
 	return g && g.id === id ? placed(s, region, g) : undefined;
 }
 
@@ -226,6 +299,10 @@ export function goalState(s: PlayerState, region: Region, id: string): 'active' 
 	if (kind === 'level') return Number(a) > 1 && level(s.respect).lv >= Number(a) ? 'done' : 'gone';
 	if (kind === 'ach') return achievements(s, region).some((x) => x.def.id === a && x.done) ? 'done' : 'gone';
 	if (kind === 'paper') return papersFor(s).some((p) => p.id === a) && paperDone(s, a) ? 'done' : 'gone';
+	if (kind === 'visa') return visaKindNow(s) === 'pr' ? 'done' : 'gone';
+	if (kind === 'house') return s.properties.length ? 'done' : 'gone';
+	if (kind === 'shop') return s.biz.shop || s.biz.opened ? 'done' : 'gone';
+	if (kind === 'side') return s.side.done.includes(a) ? 'done' : 'gone';
 	return 'gone';
 }
 
