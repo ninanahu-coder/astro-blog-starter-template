@@ -3572,9 +3572,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const carHeld = carLoanBlocks(s); // 车是车贷的抵押物：换车、卖车都要先还清（服务端同样拦）
 				const dealer = dealerAt(s, region).map((o) => (carHeld && o.blocked === undefined ? { ...o, blocked: carHeld } : o));
 				const props = propertiesAt(s, region);
-				const propHtml = props.length ? `<div class="card"><h3>房产</h3>${props.map(({ property: pr, owned, down, blockedCash, blockedLoan: cashLoan }) => { const note = homeLoanNote(s, pr.id); const blockedLoan = cashLoan ?? (note.ok ? undefined : note.text); const lent = note.loan ?? pr.price - down; return `
-					<div style="margin-top:10px"><div class="row">${thumb('prop:' + pr.id)}<span class="body">${owned ? '🔑 ' : ''}${esc(pr.name)} · $${pr.price.toLocaleString()}<small>${esc(pr.desc)} 物业费 $${pr.weekly}/周，出租 $${rentOn(pr.rentIncome, dayOf(s.clock))}/周。</small></span></div>
-					${owned ? `<div class="inline" style="margin-top:6px"><span class="muted">已是你的房产：搬进去、出租、还贷都在资产页。</span><button data-tab="me" data-metab-go="assets">去资产页</button></div>` : `<div class="inline" style="margin-top:6px"><button data-prop="buy" data-prop-id="${pr.id}" ${blockedCash ? 'disabled' : ''}>全款买</button><button data-prop="buyloan" data-prop-id="${pr.id}" ${blockedLoan ? 'disabled' : ''}>贷款买（首付 $${down.toLocaleString()}）</button></div>
+				const propHtml = props.length ? `<div class="card"><h3>房产</h3>${props.map(({ property: pr, owned, down, extra, terms, blockedCash, blockedLoan: cashLoan }) => { const note = homeLoanNote(s, pr.id); const blockedLoan = cashLoan ?? (note.ok ? undefined : note.text); const lent = note.loan ?? pr.price - down; return `
+					<div style="margin-top:10px"><div class="row">${thumb('prop:' + pr.id)}<span class="body">${owned ? '🔑 ' : ''}${esc(pr.name)} · $${pr.price.toLocaleString()}<small>${pr.isNew ? '🆕 新房，' : '二手房，'}${esc(pr.desc)} 物业费 $${pr.weekly}/周，出租 $${rentOn(pr.rentIncome, dayOf(s.clock))}/周。</small></span></div>
+					${owned ? `<div class="inline" style="margin-top:6px"><span class="muted">已是你的房产：搬进去、出租、还贷都在资产页。</span><button data-tab="me" data-metab-go="assets">去资产页</button></div>` : `<div class="inline" style="margin-top:6px"><button data-prop="buy" data-prop-id="${pr.id}" ${blockedCash ? 'disabled' : ''}>全款买</button><button data-prop="buyloan" data-prop-id="${pr.id}" ${blockedLoan ? 'disabled' : ''}>贷款买（首付 $${down.toLocaleString()}${extra ? ` + 附加费和申请费 $${extra.toLocaleString()}` : ''}）</button></div>${terms.note && !terms.blocked ? `<p class="muted" style="margin-top:4px">${esc(terms.note)}</p>` : ''}
 					<p style="margin-top:4px">${esc(blockedLoan ?? `贷款 $${lent.toLocaleString()}，每周还约 $${loanPayment(pr, lent, loanRateMult(dayOf(s.clock)))}，约 ${weeksToPayOff(pr, lent)} 周还清。${note.text}`)}</p>`}</div>`; }).join('')}</div>` : '';
 				const dealerHtml = dealer.length ? `<div class="card"><h3>车行</h3>${myVeh ? `<p>${esc(carValueNote(s))}</p>` : ''}${dealer.map(({ vehicle, duty, net, blocked }) => { const bill = dealerBill(s, { vehicle, duty, net }); return `
 					<div class="row" style="margin-top:8px">${thumb('veh:' + vehicle.id, `<span class="ico">${vehicle.icon}</span>`)}<span class="body">${esc(vehicle.name)} · $${vehicle.price.toLocaleString()}<small>${esc(blocked ?? vehicle.desc)}</small></span><button data-veh="buy" data-veh-id="${vehicle.id}" ${blocked ? 'disabled' : ''}>${myVeh ? '换' : '买'}</button>${!blocked || blocked.startsWith('还差') ? carLoanButton(s, vehicle.id, net, esc, bankForm) : ''}</div>${bankDealPanel(s, bankForm, 'carloan', vehicle.id, esc, weeklyCosts(s).rent)}
@@ -5045,7 +5045,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (d.prop === 'buy' || d.prop === 'buyloan') {
 						if (!confirm(`确定${d.prop === 'buy' ? '全款' : '贷款'}买下${pr.name}？以后卖出只能拿回房价的 95%。`)) return;
 						const offer = propertiesAt(state, region).find((x) => x.property.id === id);
-						if (offer && !confirmLowCash(`买下${pr.name}`, d.prop === 'buy' ? pr.price : offer.down)) return;
+						if (offer && !confirmLowCash(`买下${pr.name}`, (d.prop === 'buy' ? pr.price : offer.down) + offer.extra)) return;
 						a = { t: 'property', op: 'buy', id, loan: d.prop === 'buyloan' };
 					} else if (d.prop === 'repay') {
 						const pa = parseAmount(prompt('提前还多少？', String(Math.min(state.cash, state.properties.find((x) => x.id === id)?.loan ?? 0))));

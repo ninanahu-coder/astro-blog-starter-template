@@ -28,7 +28,8 @@ import { ODDS, RENTAL, RENTAL_BODIES, SCAM_TIP } from '../data/rental.ts';
 import { activeMarks, addRejected, applicantsFor, applyOdds, claimOutcome, endLease, leaseMatches, leaseOwed, moveOutSplit, needsLease, oddsLabel, paidAhead, rejectReason, rejectedToday, renew, renewBlocked, rentalTick, rentalWeek, rentDue, scamAd, startLease, viewedOk, type OddsInput, type ScamAd } from './rental.ts';
 import { PROPERTIES } from '../data/properties.ts';
 import { careerPayMult, fuelMult, hiringFrozen, loanRateMult, rentOn, type FareKind } from './world.ts';
-import { downPayment, FINANCE, loanCap, loanPayment, propertyEquity, repairRange, saleNote, saleProceeds, vehicleDuty, weeklyInterest, weeklyPrincipal } from './finance.ts';
+import { buyTerms, type BuyTerms } from './estate.ts';
+import { FINANCE, loanCap, loanPayment, propertyEquity, repairRange, saleNote, saleProceeds, vehicleDuty, weeklyInterest, weeklyPrincipal } from './finance.ts';
 import { bankDebt, inDefault, settleBank } from './credit.ts';
 import { BANK } from '../data/credit.ts';
 import { FURNITURE, FURNITURE_RESALE, FURNITURE_SLOTS, HOME_COOK, HOME_RELAX } from '../data/furniture.ts';
@@ -2199,7 +2200,9 @@ function removeProperty(state: PlayerState, id: string): number {
 export interface PropertyOffer {
 	property: PropertyDef;
 	owned?: OwnedProperty;
-	down: number; // 贷款买的首付
+	down: number; // 贷款买的首付（临时签证按更高的比例，不含 extra）
+	extra: number; // 另外要付的外国买家附加费 + FIRB 申请费（只有临时签证，第二十六轮 U7）；全款、贷款都要付
+	terms: BuyTerms; // 按签证身份的买房条件（core/estate.ts）
 	blockedCash?: string; // 全款买不了的原因
 	blockedLoan?: string; // 贷款买不了的原因
 }
@@ -2209,11 +2212,14 @@ export function propertiesAt(state: PlayerState, region: Region): PropertyOffer[
 	void region;
 	return PROPERTIES.filter((p) => p.loc === state.loc).map((property) => {
 		const owned = ownedProperty(state, property.id);
-		const down = downPayment(property);
+		// 签证身份（第二十六轮 U7）：过期不能买；临时签证只能买新房，另付附加费和申请费，首付比例更高
+		const terms = buyTerms(state, property);
+		const { down, extra } = terms;
+		const plus = extra ? `（含附加费和申请费 $${extra}）` : '';
 		return {
-			property, owned, down,
-			blockedCash: owned ? '已拥有' : state.cash < property.price ? `全款需要 $${property.price}` : undefined,
-			blockedLoan: owned ? '已拥有' : state.cash < down ? `首付需要 $${down}` : undefined,
+			property, owned, down, extra, terms,
+			blockedCash: owned ? '已拥有' : terms.blocked ?? (state.cash < property.price + extra ? `全款需要 $${property.price + extra}${plus}` : undefined),
+			blockedLoan: owned ? '已拥有' : terms.blocked ?? (state.cash < down + extra ? `首付需要 $${down + extra}${plus}` : undefined),
 		};
 	});
 }
@@ -2228,7 +2234,7 @@ export function buyProperty(prev: PlayerState, region: Region, id: string, withL
 	const def = offer.property;
 	const state = clone(prev);
 	const paid = withLoan ? offer.down : def.price;
-	state.cash -= paid;
+	state.cash -= paid + offer.extra; // 临时签证另付外国买家附加费和 FIRB 申请费（不进房价、不进贷款）
 	// 买房声望每套房只给一次：卖房不花时间也不扣声望，不记的话可以买了卖、卖了买反复刷。
 	// 记在存档顶层而不是 OwnedProperty 上，因为卖房会把那条记录整个删掉
 	const deeds = state.deeds ?? [];
@@ -2239,9 +2245,11 @@ export function buyProperty(prev: PlayerState, region: Region, id: string, withL
 		state.deeds = [...deeds, id];
 	}
 	if (advance(state, 120, region)) return collapsedResult(state);
-	const msg = withLoan
+	const t = offer.terms;
+	const foreign = offer.extra ? `持临时签证另付外国买家附加费 $${t.surcharge}、外国投资申请费 $${t.fee}。` : '';
+	const msg = (withLoan
 		? `付了 $${paid} 首付买下${def.name}，贷款 $${def.price - paid}，每周还款约 $${loanPayment(def, def.price - paid, loanRateMult(dayOf(prev.clock)))}。`
-		: `全款 $${paid} 买下了${def.name}。`;
+		: `全款 $${paid} 买下了${def.name}。`) + foreign;
 	log(state, msg);
 	return { ok: true, state, msg };
 }

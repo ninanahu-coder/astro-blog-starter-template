@@ -9,6 +9,7 @@ import {
 	shopSummary, stateOf,
 } from '../core/business.ts';
 import { dayOf } from '../core/time.ts';
+import { canWork } from '../core/visa.ts';
 import { GST, SHOP_RULES } from '../data/business.ts';
 import type { PlayerState, Region } from '../core/types.ts';
 import type { ShopSiteDef, ShopTypeDef } from '../data/business.ts';
@@ -82,8 +83,11 @@ export function shopAlerts(s: PlayerState): string[] {
 	const { shop, type, closeAt } = sum;
 	const today = dayOf(s.clock);
 	const out: string[] = [];
+	// 第二十六轮 U3：签证过期的日子店停业，排在最前
+	const shut = !canWork(s);
+	if (shut) out.push('签证过期，暂停营业：不进账，房租和店员工资照付；续签后自动恢复');
 	if (shop.debt) out.push(`欠款 ${money(shop.debt)}，到 ${money(closeAt)} 就倒闭`);
-	if (shop.staff === 0 && shop.tend !== today) out.push('今天没人看店，不开门');
+	if (!shut && shop.staff === 0 && shop.tend !== today) out.push('今天没人看店，不开门');
 	if (shop.stock === 0) out.push('没货了，开门也卖不出去');
 	else if (shop.stock < perDayEstimate(s)) out.push(`库存 ${shop.stock} 单，不够卖一天`);
 	if (type.food) {
