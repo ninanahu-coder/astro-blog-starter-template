@@ -27,7 +27,7 @@
 | 寒潮、按公园管理规则整片关闭国家公园 | `weather-seasons.md` §4 | 【提议】 |
 | 风暴天土路封闭、渡轮停航、公路耗时 ×1.25；抛锚几率随天气 | `engine.ts` `priceRoute()` 的 `wx.road`（原 `claude/earth-home-vehicle`） | 【现状】（已合并） |
 | 公交、区域火车、步行（`TravelMode` 加 `transit`/`rail`/`walk`） | `core/transport.ts` `transitOptions()`（原 `claude/earth-transport`） | 【现状】（已合并） |
-| 保险 | `core/insurance.ts`（v78 合并） | 第二十六轮 U10（v159）已接：灾害造成住处、车的损失，走保险理赔，见 §14 |
+| 保险 | `core/insurance.ts`（v78 合并） | 第二十六轮 U10（v162）已接：灾害造成住处、车的损失，走保险理赔，见 §14 |
 
 ## 2. 真实预警体系（来源）
 
@@ -196,7 +196,7 @@ CLAIMABLE = ['cyclone', 'bushfire', 'flood']
 - **应急包提示**：有停电，或有「注意并行动」以上的预警（含明天的），而背包里没有应急包时，说一句五金店、户外用品店有卖。
 - 测试：`tests/earth/disasters.test.ts` 新增 6 条（共 28 条）；另改了 2 条原来按旧字符串、旧调用写的断言。
 
-## 14. 灾害接保险（第二十六轮 U10，v159，分支 `claude/earth-u10-disaster`）【本批】
+## 14. 灾害接保险（第二十六轮 U10，v162，分支 `claude/earth-u10-disaster`）【本批】
 
 用户 11-23 决定延后，第二十六轮体检（`loop-audit-r26.md` D20 / U10）改为按 A 做。代码在 `core/disaster-loss.ts`，数值在 `data/insurance.ts`。
 
