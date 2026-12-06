@@ -598,7 +598,7 @@ export interface Activity {
 	/** 只在这些天气出现（当天天气不符时列表里不显示、也不能做） */
 	weather?: string[];
 	/** 这是一觉（第 43 批）：睡在哪，决定睡眠质量的床（见 data/sleep.ts 的 BED）。写了就走睡眠规则：精力和健康恢复乘质量、记作息 */
-	bed?: 'motel' | 'camp';
+	bed?: 'motel' | 'camp' | 'shelter';
 	desc: string;
 }
 
@@ -923,6 +923,7 @@ export interface PlayerState {
 	disasterDay: number; // 灾害损失已经结算到哪个游戏日（含）；每天只结算一次，离线补算也不重复（第二十六轮 U10，core/disaster-loss.ts）
 	moodlets: Moodlet[]; // 带时限的心情状态
 	mind: { day: number; low: number }; // 心事结算：最近结算到哪个游戏日；连续几天心情低落（0–30）。见 core/mind.ts
+	talkDay: number; // 最近一次「找人聊聊」的游戏日，−1 为没聊过；同一天只能聊一次（第二十六轮 U12，见 core/mind.ts）
 	wishes: string[]; // 今天还没完成的心愿 id
 	wishDay: number; // 这批心愿是哪个游戏日生成的，−1 表示还没生成
 	daily: { day: number; streak: number }; // 每日奖励：最近领取的现实日序号、连续天数

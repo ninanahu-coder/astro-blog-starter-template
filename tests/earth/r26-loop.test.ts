@@ -25,7 +25,7 @@ const saved = (state: PlayerState) => Math.round((state.holdings.savings?.units 
 function week(over: Partial<PlayerState>, dollars: number) {
 	const s = make({ clock: at(20, 6), nextWeek: 7, ...over });
 	if (dollars) s.holdings = savings(s, dollars);
-	const r = applyAction(s, WA, { t: 'activity', id: 'sleep-camp' });
+	const r = applyAction(s, WA, { t: 'activity', id: 'sleep-shelter' });
 	assert.ok(r.ok, r.msg);
 	const text = r.state.journal.slice(0, r.state.journal.length - s.journal.length).map((j) => j.text).join('|') || r.state.journal.map((j) => j.text).join('|');
 	return { s, state: r.state, text };

@@ -1284,6 +1284,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { npcStatus } from '../game/core/engine.ts';
 			import { ANIMALS, WILDLIFE_RULES } from '../game/data/wildlife.ts';
 			import { petOffers, petStatus, petTravelBlocked } from '../game/core/pets.ts';
+			import { foodNow } from '../game/core/food.ts';
 			import { getPetKind, PET, PET_RULES } from '../game/data/pets.ts';
 			import { FISH, FISHING } from '../game/data/fish.ts';
 			import { collectionBar, hobbyHint, hobbyLevelsHtml, hobbyVerb, nextRewardText } from '../game/ui/hobby-card.ts';
@@ -3040,6 +3041,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const [key, name, v] = vals.reduce((a, b) => (b[2] < a[2] ? b : a));
 				let title = '', text = '', btn = '', attr = '';
 				let carNudge: ReturnType<typeof homeCarNudge> = null;
+				let food: ReturnType<typeof foodNow> = null;
 				// 文案里有地名、家具名：转义后再拼进 HTML；attr 是模块里写死的属性串
 				const escNudge = (n: NonNullable<typeof carNudge>) => ({ title: esc(n.title), text: esc(n.text), btn: esc(n.btn), attr: n.attr });
 				const open = activitiesAt(s, region).filter((x) => !x.blocked).map((x) => x.act);
@@ -3063,6 +3065,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 						text = `精力只剩 ${Math.round(v)}，${sleepTo(s)}`; btn = '回家睡觉'; attr = 'data-home="sleep"';
 					} else if (best) {
 						text = `${name}只剩 ${Math.round(v)}，在${esc(loc.name)}${esc(best.act.name)}能补回来`; suggestAct(best.act);
+					} else if (key === 'hunger' && (food = foodNow(s, region)) && food.kind !== 'activity') {
+						// 第二十六轮 U13：饭馆关门时先吃包里的、再去商店买，都没有就告诉几点开门
+						if (food.kind === 'use') { text = `${name}只剩 ${Math.round(v)}，饭馆关门了，先吃包里的${esc(food.item.name)}`; btn = `吃${esc(food.item.name)}`; attr = `data-use="${esc(food.item.id)}"`; }
+						else if (food.kind === 'buy') { text = `${name}只剩 ${Math.round(v)}，饭馆关门了，便利店还能买${esc(food.item.name)}`; btn = `买${esc(food.item.name)} · −$${food.price}`; attr = `data-buy="${esc(food.item.id)}"`; }
+						else { text = `${name}只剩 ${Math.round(v)}，${esc(food.act.name)} ${food.opens} 点开门，先歇一会儿`; btn = '歇一会儿 · 免费 · 1 小时'; attr = 'data-act="rest"'; }
 					} else {
 						text = `${name}只剩 ${Math.round(v)}，这里没有能补的事，换个地方看看`; btn = '去出行'; attr = 'data-tab="go"';
 					}
@@ -3562,6 +3569,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 					x.hungry ? '今天还没喂' : '',
 					x.lonely ? `${x.lonely} 天没人陪，有点想你` : '',
 					x.vetDue ? '该做年度体检了' : '',
+					// 第二十六轮 U14：陪玩效果随好感和今天喂没喂变化；好感高又一个人住，孤单感减轻
+					!x.pet.board && x.play < 1 ? `陪它玩现在有 ${Math.round(x.play * 100)}% 的效果${x.hungry ? '（先喂它，玩得更起劲）' : '（好感越高越开心）'}` : '',
+					x.company ? '有它陪着，一个人住也没那么孤单' : '',
 				].filter(Boolean).join(' · ');
 				const petOffersHere = ps ? [] : petOffers(s, region);
 				const petHtml = ps ? `<div class="card"><h3>${ps.def.icon} ${esc(ps.pet.name)} <span class="muted">${esc(ps.def.name)} · 好感 ${Math.round(ps.pet.bond)}</span></h3>${petStageBar(ps.pet.bond, esc)}<p>${esc(petNotes(ps) || '吃饱了，心情不错。')}</p>

@@ -143,7 +143,7 @@ test('引擎里的时间流逝会发病：又累又饿又脏地露营几个月�
 		let s = make({ clock: at(20) });
 		for (let i = 0; i < 120 && !s.illness; i++) {
 			s = { ...s, clock: at(20, i), health: 80, needs: { ...s.needs, hunger: 40, energy: 30, hygiene: 10 } };
-			const r = applyAction(s, WA, { t: 'activity', id: 'sleep-camp' });
+			const r = applyAction(s, WA, { t: 'activity', id: 'sleep-shelter' });
 			assert.ok(r.ok, r.msg);
 			s = r.state;
 		}

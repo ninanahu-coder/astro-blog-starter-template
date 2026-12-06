@@ -131,7 +131,7 @@ test('引擎：周结算按结算日的租金行情扣房租', () => {
 	// 挑一个结算日：这天和下一周的租金行情不同（季度换档前一周），才能区分「按结算日」和「按下一个结算日」
 	const day = firstDay((d) => d % 7 === 0 && rentMult(d) > 1.03 && rentOn(home.rentWeek, d) !== rentOn(home.rentWeek, d + 7));
 	const s = make({ clock: (day - 1) * DAY + 20 * 60, nextWeek: day, cash: 5000, home: { type: home.id, loc: WA.spawn, furniture: {} } });
-	const r = applyAction(s, WA, { t: 'activity', id: 'sleep-camp' });
+	const r = applyAction(s, WA, { t: 'activity', id: 'sleep-shelter' });
 	assert.ok(r.ok, r.msg);
 	const want = rentOn(home.rentWeek, day);
 	assert.notEqual(want, home.rentWeek);
@@ -145,7 +145,7 @@ test('引擎：周结算的出租收入和房贷还款按结算日的租金行�
 	let sawIncome = false;
 	for (const seed of range(30)) {
 		const s = make({ seed, clock: (day - 1) * DAY + 20 * 60, nextWeek: day, cash: 50000, properties: [{ id: pr.id, loan, rented: true, missed: 0 }] });
-		const r = applyAction(s, WA, { t: 'activity', id: 'sleep-camp' });
+		const r = applyAction(s, WA, { t: 'activity', id: 'sleep-shelter' });
 		assert.ok(r.ok, r.msg);
 		const text = r.state.journal.map((l) => l.text).join('\n');
 		const pay = weeklyInterest(loan, loanRateMult(day)) + weeklyPrincipal(pr, loan);

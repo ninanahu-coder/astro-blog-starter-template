@@ -23,7 +23,7 @@ const make = (over: Partial<PlayerState> = {}): PlayerState => ({
 const flat = PROPERTIES.find((p) => p.id === 'perth-apartment')!;
 const townhouse = PROPERTIES.find((p) => p.id === 'margaret-townhouse')!;
 /** 睡一觉把时间推到指定那天晚上，触发途中的周结算 */
-const passTo = (s: PlayerState, day: number) => applyAction({ ...s, clock: at(20, day) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+const passTo = (s: PlayerState, day: number) => applyAction({ ...s, clock: at(20, day) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 
 test('房产数据自洽，出租收益不超过上限', () => {
 	const locs = new Set(WORLD.locations.map((l) => l.id));

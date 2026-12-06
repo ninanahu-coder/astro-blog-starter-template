@@ -149,13 +149,13 @@ test('欠税（v117）：分期现金不够先取储蓄，取出的不重复记�
 	const wk = make({ cash: 0, clock: at(20, 6), nextWeek: 7 });
 	wk.holdings = savings(wk, 20000);
 	wk.tax = { ...wk.tax, debt: 5000 };
-	const r = applyAction(wk, WA, { t: 'activity', id: 'sleep-camp' });
+	const r = applyAction(wk, WA, { t: 'activity', id: 'sleep-shelter' });
 	assert.ok(r.ok, r.msg);
 	assert.equal(r.state.tax.debt, 5000 - want);
 	// 对照：同一周、没欠税（这一周别的固定开销两边一样）
 	const ctl = structuredClone(wk);
 	ctl.tax = { ...ctl.tax, debt: 0 };
-	const c = applyAction(ctl, WA, { t: 'activity', id: 'sleep-camp' });
+	const c = applyAction(ctl, WA, { t: 'activity', id: 'sleep-shelter' });
 	assert.ok(c.ok, c.msg);
 	assert.equal((r.state.tally.in.other ?? 0) - (c.state.tally.in.other ?? 0), want, '取出的只记一次');
 	assert.equal((r.state.tally.out.other ?? 0) - (c.state.tally.out.other ?? 0), want, '补税照记支出');
@@ -215,7 +215,7 @@ test('物业费（v117）：现金不够先取储蓄，不记欠款；真没钱�
 	const week = (cash: number, dollars: number) => {
 		const s = make({ cash, clock: at(20, 6), nextWeek: 7, properties: [{ id: flat.id, loan: 0, rented: false, missed: 0 }] }, 'backpacker');
 		if (dollars) s.holdings = savings(s, dollars);
-		const r = applyAction(s, WA, { t: 'activity', id: 'sleep-camp' });
+		const r = applyAction(s, WA, { t: 'activity', id: 'sleep-shelter' });
 		assert.ok(r.ok, r.msg);
 		return { s, state: r.state, p: r.state.properties.find((x) => x.id === flat.id)!, text: r.state.journal.map((j) => j.text).join('|') };
 	};

@@ -80,7 +80,7 @@ test('摩托车长途更累；露营车可以睡', () => {
 	assert.equal(sleepInVehicle(s, WA).ok, false);
 	const slept = sleepInVehicle({ ...s, vehicle: 'campervan', needs: { ...s.needs, energy: 10 } }, WA);
 	assert.ok(slept.ok);
-	const camped = applyAction({ ...s, needs: { ...s.needs, energy: 10 } }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const camped = applyAction({ ...s, needs: { ...s.needs, energy: 10 } }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.ok(slept.state.needs.energy > camped.needs.energy, '露营车比露营睡得好');
 });
 
@@ -267,7 +267,7 @@ test('搬走或被收房：家具半价折现', () => {
 	assert.equal(left.state.cash, s.cash + 275 + 240, '家具折现 + 押金全退');
 	const due = structuredClone(s);
 	due.rental.lease!.arrears = { owe: 60, missed: RENTAL.arrearsGrace }; // 第二十六轮 U5：宽限用完才收房
-	const evicted = applyAction({ ...due, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const evicted = applyAction({ ...due, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(evicted.home, null);
 	assert.equal(evicted.cash, 10 + 275 + 60, '押金先扣欠租 $60 和这周房租 $120，剩下 $60 退回');
 });
@@ -275,12 +275,12 @@ test('搬走或被收房：家具半价折现', () => {
 test('每周结算：房租 + 车辆保险；没钱续保记麻烦值', () => {
 	const s = housed({ vehicle: '4wd' });
 	assert.deepEqual(weeklyCosts(s), { rent: 120, vehicle: 40, property: 0, total: 160, ahead: 0 });
-	const after = applyAction({ ...s, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const after = applyAction({ ...s, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(after.cash, s.cash - 160);
 	assert.equal(after.nextWeek, 14);
-	const two = applyAction({ ...s, clock: at(20, 13) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const two = applyAction({ ...s, clock: at(20, 13) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(two.cash, s.cash - 320, '跨两周扣两次');
-	const broke = applyAction(make({ vehicle: 'car', cash: 5, clock: at(20, 6) }), WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const broke = applyAction(make({ vehicle: 'car', cash: 5, clock: at(20, 6) }), WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(broke.cash, 5);
 	assert.ok(broke.heat > 0);
 	assert.equal(broke.vehicle, 'car', '车不会被收走');

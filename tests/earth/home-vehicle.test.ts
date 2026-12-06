@@ -158,7 +158,7 @@ test('付不起房租被收房（宽限用完，第二十六轮 U5）：押金�
 	const s = rentHome(make({ cash: 1000, clock: at(9) }), WA, 'flat').state; // 押金 640
 	const due = structuredClone(s);
 	due.rental.lease!.arrears = { owe: 160, missed: RENTAL.arrearsGrace }; // 欠半周，宽限已用完
-	const evicted = applyAction({ ...due, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-camp' }).state;
+	const evicted = applyAction({ ...due, cash: 10, clock: at(20, 6) }, WA, { t: 'activity', id: 'sleep-shelter' }).state;
 	assert.equal(evicted.home, null);
 	assert.equal(evicted.cash, 10 + 640 - 320 - 160);
 	assert.ok(evicted.journal.some((j) => j.text.includes('押金扣了 $480')));

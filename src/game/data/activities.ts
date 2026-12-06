@@ -1,11 +1,23 @@
 // 地点互动：生活需求（吃/睡/洗/玩/聊）+ 能力成长 + 赚钱。数值集中在这里便于调参。
-import type { Activity } from '../core/types.ts';
+import type { Activity, LocationKind } from '../core/types.ts';
+
+/** 有饭馆的城镇类地点（第二十六轮 U13）：城市、港口、小镇、海边小镇、矿区、岛 */
+export const TOWN_KINDS: readonly LocationKind[] = ['city', 'port', 'town', 'coast', 'mining', 'island'];
+/** 能露营的地点（第二十六轮 U13）：国家公园、内陆、海岸 */
+export const CAMP_KINDS: readonly LocationKind[] = ['park', 'outback', 'coast'];
+/** 在外面吃饭的活动（心愿「在外面吃顿好的」、主线「在外面吃一顿饭」都认） */
+export const MEAL_ACTS = ['eat', 'eat-roadhouse'] as const;
 
 export const ACTIVITIES: Activity[] = [
-	{ id: 'eat', name: '吃顿饭', icon: '🍽️', minutes: 40, fx: { moodlet: 'well-fed', cash: -18, needs: { hunger: 55, fun: 4 } }, requires: { cash: 18 }, desc: '填饱肚子。' },
+	// 第二十六轮 U13（loop-audit-r26.md D30）：「吃顿饭」只在城镇类地点（TOWN_KINDS）、营业时段；偏远的国家公园和内陆改去更贵的公路餐馆。
+	// 营业时段和公路餐馆的价钱都是待平衡（交 Codex）。夜里饭馆关门时：便利店的能量棒、自己做饭；野外随时能「野外找吃的」
+	{ id: 'eat', name: '吃顿饭', icon: '🍽️', kinds: [...TOWN_KINDS], hours: [6, 22], minutes: 40, fx: { moodlet: 'well-fed', cash: -18, needs: { hunger: 55, fun: 4 } }, requires: { cash: 18 }, desc: '填饱肚子。镇上的饭馆早 6 点到晚 10 点营业。' },
+	{ id: 'eat-roadhouse', name: '公路餐馆吃饭', icon: '🍔', kinds: ['outback', 'park'], hours: [5, 22], minutes: 50, fx: { moodlet: 'well-fed', cash: -28, needs: { hunger: 55, fun: 2 } }, requires: { cash: 28 }, desc: '荒郊野外只有加油站边上的公路餐馆（roadhouse），汉堡薯条，比镇上贵。早 5 点到晚 10 点。' },
 	{ id: 'forage', name: '野外找吃的', icon: '🌿', kinds: ['outback', 'park'], minutes: 90, fx: { needs: { hunger: 25, hygiene: -8 }, skills: { survival: 2 } }, desc: '不花钱，靠生存技巧。' },
 	{ id: 'sleep-motel', name: '住旅馆', icon: '🛏️', bed: 'motel', kinds: ['city', 'port', 'town', 'coast', 'mining', 'island'], minutes: 480, fx: { asleep: true, moodlet: 'great-sleep', cash: -90, health: 15, needs: { energy: 100, hygiene: 40 } }, requires: { cash: 90 }, desc: '睡个整觉，顺便洗澡。' },
-	{ id: 'sleep-camp', name: '露营过夜', icon: '⛺', bed: 'camp', minutes: 480, fx: { asleep: true, moodlet: 'camp-calm', health: 5, needs: { energy: 70, hygiene: -15, fun: 5 }, skills: { survival: 1.5 } }, desc: '免费。睡得不算舒服，但醒来看见满天星星，心里很静。' },
+	// 第二十六轮 U13：露营只在国家公园、内陆和海岸（CAMP_KINDS），城里不能露营。城里没钱住旅馆时去救助中心过夜（免费，睡得比露营差、没有星空的好心情）
+	{ id: 'sleep-camp', name: '露营过夜', icon: '⛺', bed: 'camp', kinds: [...CAMP_KINDS], minutes: 480, fx: { asleep: true, moodlet: 'camp-calm', health: 5, needs: { energy: 70, hygiene: -15, fun: 5 }, skills: { survival: 1.5 } }, desc: '免费。睡得不算舒服，但醒来看见满天星星，心里很静。' },
+	{ id: 'sleep-shelter', name: '救助中心过夜', icon: '🛏️', bed: 'shelter', kinds: ['city', 'port', 'town', 'mining', 'island'], minutes: 480, fx: { asleep: true, health: 3, needs: { energy: 60, hygiene: 10 } }, desc: '免费。社区救助中心的过夜床位，大通铺睡不踏实，好歹能洗个澡。' },
 	{ id: 'shower', name: '洗澡', icon: '🚿', kinds: ['city', 'port', 'town', 'coast', 'mining', 'island'], minutes: 20, fx: { cash: -5, needs: { hygiene: 80 } }, requires: { cash: 5 }, desc: '公共淋浴。' },
 	{ id: 'swim', name: '下海游泳', icon: '🏊', tags: ['beach'], exposed: 'sea', minutes: 60, fx: { needs: { fun: 25, hygiene: 15, energy: -12 }, skills: { swimming: 2, stamina: 1 } }, desc: '海水清澈见底。' },
 	{ id: 'snorkel', name: '浮潜', icon: '🤿', tags: ['reef'], exposed: 'sea', minutes: 120, fx: { moodlet: 'good-time', cash: -45, needs: { fun: 45, energy: -18 }, skills: { swimming: 3 }, respect: 1 }, requires: { cash: 45, skill: { swimming: 15 } }, hours: [7, 16], desc: '珊瑚礁浮潜，需要一点水性。' },

@@ -132,7 +132,7 @@ test('心愿：做到了加心情和声望，过了当天换新', () => {
 	assert.ok(r.state.needs.fun > plain.state.needs.fun);
 	const failed = applyAction(s, WA, { t: 'activity', id: 'work-mine' });
 	assert.equal(failed.state, s, '失败的动作不结算心愿');
-	const next = applyAction({ ...r.state, clock: at(22) }, WA, { t: 'activity', id: 'sleep-camp' });
+	const next = applyAction({ ...r.state, clock: at(22) }, WA, { t: 'activity', id: 'sleep-shelter' });
 	assert.equal(next.state.wishDay, 1);
 	assert.equal(next.state.wishes.length, WISHES_PER_DAY, '第二天换了一批');
 });

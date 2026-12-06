@@ -35,7 +35,7 @@ const housed = (over: Partial<PlayerState> = {}) => {
 };
 /** 睡一觉跨到 day 那天晚上（中间的结算日全部结算），返回新状态和新增日志 */
 const sleepTo = (s: PlayerState, day: number) => {
-	const r = applyAction({ ...s, clock: at(20, day - 1) }, WA, { t: 'activity', id: 'sleep-camp' });
+	const r = applyAction({ ...s, clock: at(20, day - 1) }, WA, { t: 'activity', id: 'sleep-shelter' });
 	assert.ok(r.ok, r.msg);
 	return { state: r.state, text: r.state.journal.slice(s.journal.length).map((j) => j.text).join('|') }; // 日志按时间顺序追加在后面
 };
@@ -129,7 +129,7 @@ test('U4 经引擎：违约满 N 周后周结算从储蓄扣还，日志写明�
 	s.bank = { ...emptyBank(), open: true, card: null, loans: [{ kind: 'personal', bal: 900, pay: 4000, rate: 0.002, missed: 12, def: true, defAt: 30 }], bnpl: [], hist: { since: 0, ok: 0, late: [], def: [30], enq: [] } };
 	s.holdings = savings(s, 100);
 	s.tally = { ...s.tally, cash: 0 }; // 生涯统计按现金差记账：和现金对齐，不然开局的 $600 会被算成支出
-	const r = applyAction(s, WA, { t: 'activity', id: 'sleep-camp' });
+	const r = applyAction(s, WA, { t: 'activity', id: 'sleep-shelter' });
 	assert.ok(r.ok, r.msg);
 	const text = r.state.journal.map((j) => j.text).join('|');
 	assert.match(text, /个人贷款违约已满 \d+ 周，银行从你的高息储蓄里强制扣了 \$\d+ 还债/);

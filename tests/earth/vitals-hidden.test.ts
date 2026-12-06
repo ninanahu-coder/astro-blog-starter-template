@@ -82,7 +82,7 @@ test('接进引擎：同样的活动，体质好的人精力剩得多；露营�
 	const f = performActivity(fit(), WA, 'recycle');
 	assert.ok(w.ok && f.ok);
 	assert.ok(f.state.needs.energy > w.state.needs.energy, '体质好更省力');
-	const camp = performActivity(make({ energy: 70 }, {}, { stamina: 5, strength: 5, swimming: 5 }), WA, 'sleep-camp');
+	const camp = performActivity(make({ energy: 70 }, { loc: 'albany' }, { stamina: 5, strength: 5, swimming: 5 }), WA, 'sleep-camp'); // 城里不能露营（第二十六轮 U13）
 	assert.ok(camp.ok);
 	near(camp.state.needs.energy, energyCap(camp.state));
 	const motel = performActivity(make({ energy: 5 }, { cash: 500 }, { stamina: 5, strength: 5, swimming: 5 }), WA, 'sleep-motel');
@@ -91,7 +91,7 @@ test('接进引擎：同样的活动，体质好的人精力剩得多；露营�
 });
 
 test('接进引擎：睡觉的动作按睡眠倍率结算饱食', () => {
-	const r = performActivity(make({ hunger: 80, fun: 80, social: 80 }), WA, 'sleep-camp');
+	const r = performActivity(make({ hunger: 80, fun: 80, social: 80 }, { loc: 'albany' }), WA, 'sleep-camp');
 	assert.ok(r.ok);
 	near(r.state.needs.hunger, 80 - DECAY.hunger * HIDDEN.sleepDecay.hunger * 480, '露营 8 小时饱食按睡眠倍率掉');
 	const awake = performActivity(make({ hunger: 80, fun: 80, social: 80 }), WA, 'lay-low'); // 醒着的 5 小时
