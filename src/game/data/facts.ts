@@ -191,8 +191,33 @@ export const FACTS: Record<string, PlaceFact[]> = {
  * 当地人才知道（things-to-do-r2.md 第 2 项，v174）：和上面的小知识分开记，第 n 次到访解锁第 n 条，到达时弹出提示（ui/fact-toast.ts）。
  * OpenClaw 采集了约 85 条（tools/earth/openclaw/inbox/things-to-do-*.json），逐条打开出处核对后留下这些；
  * 去掉的是商家广告、会过时的说法（某年获评、「全球唯一」）、和小知识重复的、出处讲的是别的地方的。
+ * v177 补了常驻 NPC 外出会去的 5 个地方（玛格丽特河、卡尔巴里、奥尔巴尼、布鲁姆、珀斯）：采集 35 条（inbox/things-to-do-wa-npc-away-2026-12-07.json），核对后留 14 条。
  */
 export const LOCAL_TIPS: Record<string, PlaceFact[]> = {
+	'margaret-river': [
+		{ text: '这一带俗称「Margs」；1918—1927 年镇名曾正式叫「Margaret」，后按当地叫法改回原名。', source: 'https://en.wikipedia.org/wiki/Margaret_River,_Western_Australia' },
+		{ text: '离岸约 2 公里的考瓦拉穆普浪礁俗称「Cow Bombie」，能打出澳洲最大的浪之一。', source: 'https://en.wikipedia.org/wiki/Margaret_River,_Western_Australia' },
+		{ text: '玛格丽特河口的沙坝会随水流自然开合；沙坝闭合时形成的淡水池是鱼和龟的栖息地，郡里请大家别挖沟放水。', source: 'https://www.amrshire.wa.gov.au/shire-and-council/news/help-protect-our-rivermouth' },
+	],
+	kalbarri: [
+		{ text: '天空步道（Kalbarri Skywalk）一带有多座澳洲本土动物雕塑，可以边走边数能找到几座。', source: 'https://exploreparks.dbca.wa.gov.au/site/kalbarri-skywalk' },
+		{ text: '环线步道（Loop Trail）沿途没有饮用水，遮阴也少，夏天气温可达 50 摄氏度。', source: 'https://exploreparks.dbca.wa.gov.au/site/loop-and-natures-window' },
+		{ text: '卡尔巴里国家公园禁带宠物；园内长期投放 1080 毒饵控制野猫和狐狸，猫狗误食会死。', source: 'https://exploreparks.dbca.wa.gov.au/park/kalbarri-national-park' },
+	],
+	albany: [
+		{ text: '退迪拉普国家公园的米瑟里海滩（Misery Beach）朝北，天气再差也能避风，适合游泳和浮潜。', source: 'https://exploreparks.dbca.wa.gov.au/park/torndirrup-national-park' },
+		{ text: '奥尔巴尼的白色粮仓上画着一条 35 米长的红宝石海龙，是西澳众多巨型粮仓壁画之一。', source: 'https://www.westernaustralia.com/en/places-to-visit/margaret-river-and-the-south-west/albany' },
+		{ text: '退迪拉普的吹洞（Blowholes）会从岩台喷出水柱，能喷多高要看涌浪大小。', source: 'https://exploreparks.dbca.wa.gov.au/park/torndirrup-national-park' },
+	],
+	broome: [
+		{ text: '布鲁姆又称「Rubibi」，凯布尔海滩又称「Walmanyjun」。', source: 'https://www.westernaustralia.com/en/places-to-visit/the-kimberley-and-north-west/broome' },
+		{ text: '甘塞姆角的「Anastasia\'s Pool」是早年灯塔看守人为患关节炎的妻子用水泥修整的天然水池，多年前已部分损毁。', source: 'https://www.westernaustralia.com/en/attraction/gantheaume-point/56b266f0aeeeaaf773cf9b09' },
+	],
+	perth: [
+		{ text: '天鹅河中的 Heirisson Island 南侧围场住着西部灰袋鼠，清晨和傍晚最容易见到。', source: 'https://www.destinationperth.com.au/explore-perth/perth-city/trails/walking-trails/' },
+		{ text: '天鹅河上的 Kuljak Island 意思是「黑天鹅」，原是垃圾场，如今成了保护地，环岛步道 2.6 公里。', source: 'https://www.destinationperth.com.au/explore-perth/perth-city/trails/walking-trails/' },
+		{ text: '东珀斯公墓是珀斯最早的殖民地墓地，始于 1829 年，葬有一万多名早期移民，只在特定日子开放。', source: 'https://www.destinationperth.com.au/blog/post/things-to-do-in-perth-free/' },
+	],
 	adelaide: [
 		{ text: '南澳博物馆在北台地（North Terrace），紧挨着南澳美术馆和州立图书馆。', source: 'https://www.samuseum.sa.gov.au/visit/plan-your-visit/opening-times-location' },
 		{ text: '南澳的几座植物园都免费入园，一年里每天都开，公共假日也照常开放。', source: 'https://www.botanicgardens.sa.gov.au/' },

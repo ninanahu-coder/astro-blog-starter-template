@@ -63,7 +63,7 @@ test('当地人才知道解锁：第 n 次到访解锁第 n 条；不算进小�
 	assert.deepEqual(localTips(make({ visited: {} }), loc).map((t) => t.unlocked), [false, false, false]);
 	assert.deepEqual(localTips(make({ visited: { bunbury: 2 } }), loc).map((t) => t.unlocked), [true, true, false]);
 	assert.deepEqual(localTips(make({ visited: { bunbury: 9 } }), loc).map((t) => t.unlocked), [true, true, true]);
-	assert.deepEqual(localTips(make({}), 'perth'), [], '没有的地点是空的');
+	assert.deepEqual(localTips(make({}), 'kalgoorlie'), [], '没有的地点是空的');
 	// 成就只数小知识：5 个地点各来 3 次正好 15 张，和加当地常识以前一样
 	const visited = Object.fromEntries(WA.locations.slice(0, 5).map((l) => [l.id, 3]));
 	assert.ok(achievements(make({ visited }), WA).find((a) => a.def.id === 'facts-15')!.done);
@@ -80,11 +80,11 @@ test('到达提示：基线为空、换了存档、次数没涨都不弹；涨�
 	const t = newFact({ id: s.id, visited: { perth: 1 } }, s)!;
 	assert.deepEqual([t.loc, t.index, t.local, t.total], ['bunbury', 0, true, 3]);
 	assert.equal(t.fact, LOCAL_TIPS.bunbury[0]);
-	// 珀斯没有当地常识：弹小知识
-	const p = make({ loc: 'perth', visited: { perth: 2 } });
-	const tp = newFact({ id: p.id, visited: { perth: 1 } }, p)!;
+	// 卡尔古利没有当地常识：弹小知识
+	const p = make({ loc: 'kalgoorlie', visited: { perth: 1, kalgoorlie: 2 } });
+	const tp = newFact({ id: p.id, visited: { perth: 1, kalgoorlie: 1 } }, p)!;
 	assert.deepEqual([tp.index, tp.local], [1, false]);
-	assert.equal(tp.fact, FACTS.perth[1]);
+	assert.equal(tp.fact, FACTS.kalgoorlie[1]);
 	// 第 4 次来：两组都解锁完了
 	const b4 = make({ loc: 'bunbury', visited: { bunbury: 4 } });
 	assert.equal(newFact({ id: b4.id, visited: { bunbury: 3 } }, b4), null);
