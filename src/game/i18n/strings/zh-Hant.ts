@@ -54,6 +54,8 @@ export const ZH_HANT: Record<StrKey, string> = {
 	'pref.tip.ach-toast.hint': '達成成就時在螢幕底部彈出一句',
 	'pref.tip.world-toast': '行情提示',
 	'pref.tip.world-toast.hint': '加息、油價、房租這類變化影響到你時彈出一句，每條只彈一次',
+	'pref.tip.nature-toast': '自然現象提醒',
+	'pref.tip.nature-toast.hint': '去過的地方兩天內有還沒看過的自然現象（滿月、鯨魚、流星雨……）時彈出一句，每次只彈一次',
 	'pref.sound': '音效',
 	'pref.sound.hint': '做事、抵達、事件、升級、成就時的輕提示音，預設關閉',
 	'pref.ambience': '環境音',

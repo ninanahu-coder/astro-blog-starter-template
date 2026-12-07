@@ -1421,6 +1421,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { portraitSvg, ringDash, sceneSvg } from '../game/ui/scene.ts';
 			import { EMPTY_MEDIA, greetHtml, heroHtml, parseMedia, sayHtml, type MediaManifest } from '../game/ui/media.ts';
 			import { addFireSeen, FIRE_SEEN_KEY, fireAgency, fireKey, fireToastText, parseFireSeen } from '../game/ui/alerts.ts';
+			import { addNatureSeen, NATURE_ALERT_KEY, natureAlertText, nextNatureAlert, parseNatureSeen } from '../game/ui/nature-alerts.ts';
 			import { fireDanger, fireSeason, hasTide, hhmm, phaseNote, realDateLabel, realDayOfYear, skyPhase, sunTimes, temps, tideNow, uvDay, uvLevel } from '../game/core/sky.ts';
 			import { WEATHERS } from '../game/data/weather.ts';
 			import { derivedStats } from '../game/core/formulas.ts';
@@ -1840,6 +1841,44 @@ const cardLines = guilloche(400, 260, 14, 9);
 					toast(now.text);
 				};
 				worldToastTimer = window.setTimeout(() => show(6), 1200);
+			}
+			/**
+			 * 自然现象提醒（ui/nature-alerts.ts）：去过的地方两天内有没看过的现象，弹一句带按钮的提示。
+			 * 和行情提示一样让路：别的提示亮着、火险或行情提示待弹、有事件要处理时再等一轮；真正弹出来才记「提醒过」。
+			 * 算一次要扫十几种现象 × 去过的地点，所以同一时刻、同一地点、看过和去过的数量都没变时不重算。
+			 */
+			let natureToastKey = '';
+			let natureToastTimer = 0;
+			let natureCalcAt = '';
+			function natureCandidate(s: PlayerState) {
+				const seen = parseNatureSeen(store.get(NATURE_ALERT_KEY));
+				return { seen, a: nextNatureAlert(s, region, seen) };
+			}
+			function maybeNatureToast() {
+				const s = state;
+				if (!s || !prefs.natureToast || s.pending || document.hidden) return;
+				const at = `${s.clock}|${s.loc}|${s.nature.seen.length}|${Object.keys(s.visited).length}|${region.id}`;
+				if (at === natureCalcAt) return;
+				natureCalcAt = at;
+				const { a } = natureCandidate(s);
+				if (!a || a.key === natureToastKey) return; // 已经在排队，不重排
+				natureToastKey = a.key;
+				clearTimeout(natureToastTimer);
+				const show = (tries: number) => {
+					const s = state;
+					if (!s || !prefs.natureToast) { natureToastKey = ''; natureCalcAt = ''; return; }
+					if (s.pending || document.hidden || fireToastPending || worldToastDay !== -1 || (toastCur && Date.now() - toastCur.at < 3000)) {
+						if (tries > 0) natureToastTimer = window.setTimeout(() => show(tries - 1), 1500);
+						else { natureToastKey = ''; natureCalcAt = ''; }
+						return;
+					}
+					const { seen, a: now } = natureCandidate(s);
+					natureToastKey = '';
+					if (!now) return;
+					store.set(NATURE_ALERT_KEY, JSON.stringify(addNatureSeen(seen, now.key)));
+					toast(natureAlertText(now, s.clock), false, now.here ? { label: '去看看', tab: 'place' } : { label: '去出行', tab: 'go' });
+				};
+				natureToastTimer = window.setTimeout(() => show(6), 2000);
 			}
 			/** 今天页「在这里」的世界经济一行 */
 			function worldGroup(s: PlayerState): [string, LucideName, string, string, string] {
@@ -4718,6 +4757,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				for (const p of PERIOD_IDS) document.documentElement?.classList?.toggle('p-' + p, p === pid);
 				renderPanel(); // 里面会画顶栏和（出行页的）地图
 				maybeWorldToast();
+				maybeNatureToast();
 				renderEvent();
 				syncScene();
 				if (obPending.length) void flushOnboard();
@@ -4855,7 +4895,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const k = d.pref;
 					if (k === 'font' && FONT_OPTIONS.some(([v]) => v === d.val)) setPrefs({ font: d.val as Prefs['font'] });
 					else if (k === 'motion' && MOTION_OPTIONS.some(([v]) => v === d.val)) setPrefs({ motion: d.val as Prefs['motion'] });
-					else if (TIP_OPTIONS.some(([t]) => t === k)) setPrefs({ [k]: !prefs[k as 'guide' | 'recap' | 'achToast' | 'worldToast'] });
+					else if (TIP_OPTIONS.some(([t]) => t === k)) setPrefs({ [k]: !prefs[k as 'guide' | 'recap' | 'achToast' | 'worldToast' | 'natureToast'] });
 					// 静音时又打开某一项声音：显然是想听，顺手取消静音
 					else if (k === 'sound') { setPrefs({ sound: !prefs.sound, ...(!prefs.sound ? { mute: false } : {}) }); sfx('ok'); }
 					else if (k === 'ambience' || k === 'music') { setPrefs({ [k]: !prefs[k], ...(!prefs[k] ? { mute: false } : {}) }); try { ensureAudio(); } catch {} syncScene(); }
