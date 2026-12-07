@@ -16,6 +16,11 @@ function when(st: NatureStatus, clock: number): string {
 	return `下一次：${inDaysLabel(dayOf(st.span[0]) - dayOf(clock))} ${spanLabel(st.span)}`;
 }
 
+/** 当地人才知道：只列这个地点的（没写 loc 的各处都列），每条带出处链接 */
+export function localTips(d: NatureStatus['def'], loc: string | undefined, esc: Esc): string {
+	return (d.local ?? []).filter((t) => !t.loc || !loc || t.loc === loc).map((t) => `<small class="muted nature-local">📌 当地人才知道：${esc(t.text)} <a href="${esc(t.source)}" target="_blank" rel="noopener">来源</a></small>`).join('');
+}
+
 function row(st: NatureStatus, s: PlayerState, esc: Esc, thumb: (key: string) => string): string {
 	const d = st.def;
 	const cost = d.price ? `$${d.price}` : '免费';
@@ -24,7 +29,7 @@ function row(st: NatureStatus, s: PlayerState, esc: Esc, thumb: (key: string) =>
 		? `现在就能看 · 大约 ${Math.round(d.minutes / 6) / 10} 小时 · ${st.seen ? '看过了，再看只加心情' : `第一次：声望 +${d.respect}，记进自然图鉴`}`
 		: `${st.why ?? ''}。${when(st, s.clock)}`;
 	const poor = st.now && d.price !== undefined && s.cash < d.price;
-	return `<div class="row nature-row" style="margin-top:8px">${thumb('nature:' + d.id)}<span class="body">${head}<small>${esc(sub)}</small><small class="muted">${esc(d.how)}</small></span>${st.now ? `<button data-nature="${esc(d.id)}" ${poor ? 'disabled' : ''}>去看</button>` : ''}</div>`;
+	return `<div class="row nature-row" style="margin-top:8px">${thumb('nature:' + d.id)}<span class="body">${head}<small>${esc(sub)}</small><small class="muted">${esc(d.how)}</small>${localTips(d, s.loc, esc)}</span>${st.now ? `<button data-nature="${esc(d.id)}" ${poor ? 'disabled' : ''}>去看</button>` : ''}</div>`;
 }
 
 export interface NatureCardOut { html: string; summary: string }
@@ -53,6 +58,6 @@ export function natureDexHtml(s: PlayerState, region: Region, esc: Esc): string 
 	return `<div class="card"><h3>自然图鉴 ${seen.size}/${NATURE_ALL.length}</h3><p>要算好季节、月相、潮汐和天气赶过去才看得到。一组集齐加声望。</p>
 		<p>${prog.map((g) => `${g.icon} ${esc(g.name)} ${g.got}/${g.total}${g.done ? ' ✅' : ''}`).join(' · ')}</p>
 		<div class="ach-grid">${NATURE_ALL.map((d) => seen.has(d.id)
-			? `<div class="ach done"><span class="ach-ico" aria-hidden="true">${d.icon}</span><span><b>${esc(d.name)}</b><small>${esc(d.desc)} <a class="muted" href="${esc(d.source)}" target="_blank" rel="noopener">来源</a></small></span></div>`
+			? `<div class="ach done"><span class="ach-ico" aria-hidden="true">${d.icon}</span><span><b>${esc(d.name)}</b><small>${esc(d.desc)} <a class="muted" href="${esc(d.source)}" target="_blank" rel="noopener">来源</a></small>${localTips(d, undefined, esc)}</span></div>`
 			: `<div class="ach"><span class="ach-ico" aria-hidden="true">❔</span><span><b>？？？</b><small>${esc(hint(d))}</small></span><span class="sr">（还没看过）</span></div>`).join('')}</div></div>`;
 }

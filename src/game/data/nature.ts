@@ -47,6 +47,11 @@ export interface NatureDef {
 	/** 在哪看、怎么看（界面上的说明） */
 	how: string;
 	source: string;
+	/**
+	 * 当地人才知道：从「好玩的事 第 2 轮」的本地常识里挑出和这个现象有关的（tools/earth/openclaw/inbox/things-to-do-*-2026-12-07.json），
+	 * 主控逐条打开出处核对过原文。loc 写了就只在那个地点的卡片上显示
+	 */
+	local?: { text: string; source: string; loc?: string }[];
 }
 
 /** 看过的再去看，开心值打几折（待平衡） */
@@ -118,6 +123,10 @@ export const NATURE: NatureDef[] = [
 		desc: '南露脊鲸母子游进邂逅湾的浅水区，离岸很近。',
 		how: '6–9 月白天，带上双筒望远镜，沿海边步道和断崖（The Bluff）一带的观景点看。',
 		source: 'https://southaustralia.com/guides/whale-watching-in-south-australia',
+		local: [
+			{ text: '当地观鲸船说：鲸鱼季是 6–9 月，7、8 月最稳；每年游进来的鲸数量差别很大，船上也不保证看得到。', source: 'https://www.thebigduck.com.au/southern-ocean-adventure' },
+			{ text: '这里的南露脊鲸比东海岸常见的座头鲸大得多，但露出水面的动作少得多。这家观鲸船说，他们离鲸最近也保持 300 米。', source: 'https://www.thebigduck.com.au/southern-ocean-adventure' },
+		],
 	},
 	{
 		id: 'whales-head-of-bight', name: '大湾头的鲸群', icon: '🐋', group: 'sea', locs: ['ceduna'], months: [6, 7, 8, 9, 10], hours: [8, 17], sky: ['day'], weather: NOT_STORM, price: 20,
@@ -161,6 +170,10 @@ export const NATURE: NatureDef[] = [
 		desc: '勒格朗角一带的灌丛和路边成片开花，是埃斯佩兰斯春天的风景。',
 		how: '9–11 月白天开车沿国家公园的路走。',
 		source: 'https://www.visitesperance.com/faq/will-i-see-kangaroos-on-the-beach-cape-le-grand/',
+		local: [
+			{ text: '埃斯佩兰斯一带长着 29 种山龙眼（banksia），多数在 9 月到次年 1 月开花；春天 Neds Corner Road 和 Cascade Road 两边开得特别好。', source: 'https://www.visitesperance.com/attractions/wildflowers/' },
+			{ text: '只长在这段海岸的艳丽山龙眼（Banksia speciosa），1801 年由植物学家罗伯特·布朗在幸运湾第一次采到。', source: 'https://www.visitesperance.com/attractions/wildflowers/' },
+		],
 	},
 	{
 		id: 'pink-lake-hutt', name: '赫特潟湖的粉色', icon: '🏞️', group: 'land', locs: ['kalbarri', 'geraldton'], hours: [10, 14], sky: ['day'], weather: SUNNY,
@@ -182,6 +195,7 @@ export const NATURE: NatureDef[] = [
 		desc: '整个火山口湖从冬天的灰蓝变成耀眼的钴蓝，到夏末才慢慢暗下去。',
 		how: '12 月到 2 月底最蓝（11 月底开始变色）；环湖的观景台全天免费开放。湖是饮用水水库，不能游泳。',
 		source: 'https://www.abc.net.au/news/2025-11-23/why-is-mount-gambier-blue-lake-so-blue/106031572',
+		local: [{ text: '大约 4000 年前，火山活动把浅层地下水烧成蒸汽，炸出几个火山口（maar）；火山口灌满地下水成了四个湖，如今只有蓝湖和山谷湖还有水。', source: 'https://www.environment.sa.gov.au/goodliving/posts/2025/07/mt-gambier-state-heritage-areas' }],
 	},
 	{
 		id: 'dinosaur-footprints', name: '恐龙脚印', icon: '🐾', group: 'land', locs: ['broome'], tideBelow: -3, sky: ['dawn', 'day', 'dusk'],
