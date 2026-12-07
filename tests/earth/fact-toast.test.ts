@@ -142,6 +142,8 @@ test('页面接线：每次画完调用；先记基线再看开关；有事件�
 	assert.match(fn, /factOpenLoc = t\.loc;\n\t+toast\(factToastText\(t, getLocation\(region, t\.loc\)\?\.name \?\? t\.loc\), false, \{ label: '看小知识', tab: 'place', drawer: 'place' \}\);/);
 	assert.match(src, /const tips = localTips\(s, loc\.id\);/);
 	assert.match(src, /factOpenLoc === loc\.id \? ' open' : ''/);
-	assert.match(src, /<b>📌 当地人才知道<\/b><\/p>\$\{tips\.map\(factRow\)\.join\(''\)\}/);
+	assert.match(src, /<b>📌 当地人才知道<\/b><\/p>\$\{tips\.map\(tipRow\)\.join\(''\)\}/);
+	// 当地人才知道锁着时不写「第几次来」：解锁还算闲聊听来的
+	assert.match(src, /const tipRow = \(t: [^\n]*t\.unlocked \? factRow\(t, i\) : `[^`]*聊得投机时解锁/);
 	assert.match(src, /'guide' \| 'recap' \| 'achToast' \| 'worldToast' \| 'natureToast' \| 'factToast'/);
 });
