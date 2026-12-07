@@ -77,7 +77,7 @@ export const NATURE: NatureDef[] = [
 		source: 'https://astrotourismwa.com.au/milky-way-galaxy/',
 	},
 	{
-		id: 'aurora', name: '南极光', icon: '🌈', group: 'sky', locs: ['albany', 'esperance', 'kangaroo-island', 'port-lincoln', 'mount-gambier', 'ceduna'], months: [3, 4, 5, 6, 7, 8, 9], moon: 'not-full', sky: ['night'], weather: CLEAR, chance: 0.03, sharedChance: true,
+		id: 'aurora', name: '南极光', icon: '🌈', group: 'sky', locs: ['albany', 'esperance', 'kangaroo-island', 'port-lincoln', 'mount-gambier', 'ceduna'], months: [3, 4, 5, 6, 7, 8, 9], moon: 'not-full', sky: ['night'], weather: CLEAR, chance: 0.1, sharedChance: true,
 		minutes: 60, fun: 50, respect: 8,
 		desc: '南边的天空泛起绿色和红色的光幕。要有很强的地磁暴，一年碰不上几次。',
 		how: '晴朗没有满月的夜里，找朝南、没有灯光的海岸。现实里要看气象局太空天气的极光预警。',

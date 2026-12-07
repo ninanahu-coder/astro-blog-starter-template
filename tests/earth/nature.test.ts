@@ -78,6 +78,10 @@ test('频率：每种现象三年里都看得到；登月阶梯每年至少 5 �
 	assert.ok(daysPerYear(getNature('staircase-moon')!) >= 5);
 	for (const id of ['eta-aquariids', 'geminids']) assert.ok(daysPerYear(getNature(id)!) <= 6, id);
 	assert.ok(daysPerYear(getNature('aurora')!) <= 6);
+	const aurora = getNature('aurora')!;
+	for (const loc of aurora.locs) {
+		assert.ok(Array.from({ length: 365 }, (_, d) => windowsOn(aurora, locOf(loc), d).length > 0).some(Boolean), `${loc} 365 天都没有极光`);
+	}
 	// 登月阶梯只在满月夜、3–10 月
 	const sm = getNature('staircase-moon')!;
 	for (let d = 0; d < YEAR * 2; d++) for (const t of windowsOn(sm, locOf('broome'), d)) {
