@@ -154,9 +154,19 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 	g.window = { setTimeout: (f: () => void, ms?: number) => g.setTimeout(f, ms), scrollTo() {}, addEventListener: (t: string, f: (e: unknown) => void) => (winListeners[t] = f), AudioContext: FakeAudio };
 	g.localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, String(v)), removeItem: (k: string) => store.delete(k) };
 	g.location = { protocol: 'http:', host: 'game.test', reload() {} };
+	// 记下还在路上的存档请求：测试绕过服务器直接改存档之前要等它们都处理完（settle），
+	// 不然服务器手里那份旧存档会在请求结束时写回去，盖掉测试的修改（负载高时偶发）
+	let inflight = 0;
 	g.fetch = async (u: string, o?: RequestInit) => {
-		if (String(u) === '/api/earth/save') return world.fetch(new Request('https://game.test/api/earth/save', { method: 'POST', body: o?.body as string }));
-		return new Response('{}', { status: 404 });
+		if (String(u) !== '/api/earth/save') return new Response('{}', { status: 404 });
+		inflight++;
+		try { return await world.fetch(new Request('https://game.test/api/earth/save', { method: 'POST', body: o?.body as string })); }
+		finally { inflight--; }
+	};
+	/** 等页面发出的存档请求都处理完（最多 5 秒），再直接改服务端存档 */
+	const settle = async () => {
+		for (let i = 0; i < 250 && inflight > 0; i++) await pause(20);
+		assert.equal(inflight, 0, '存档请求一直没处理完');
 	};
 	// 在线频道：连上就算打开，记下发出去的消息
 	const sent: string[] = [];
@@ -494,6 +504,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		data.set('h:' + peerH, 'ui-peer-gift');
 		data.set('save:ui-peer-gift', { keyHash: 'x', at: 0, state: { loc: (data.get('save:' + cred.id) as any).state.loc, name: '小王' } });
 		await wsSay({ t: 'join', p: { id: peerH, name: '<b>小王</b>', avatar: '🧑', loc: (data.get('save:' + cred.id) as any).state.loc } });
+		await settle();
 		const giftSave = data.get('save:' + cred.id) as any;
 		giftSave.state.inventory = { ...giftSave.state.inventory, water: 2 };
 		data.set('save:' + cred.id, giftSave);
@@ -526,6 +537,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		await pause(30);
 		assert.doesNotMatch(panel(), /二手摊上的/);
 		// 常遇见的人：在线、同地点的标「就在这里」并能直接送礼；不在线的显示几天前见过
+		await settle();
 		const metSave = data.get('save:' + cred.id) as any;
 		metSave.state.met = { [peerH]: { name: '小王', avatar: '🧑', n: 3, last: 0 }, 'ffffffffffff': { name: '老李', avatar: '🐨', n: 1, last: 0 } };
 		data.set('save:' + cred.id, metSave);
@@ -597,6 +609,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		await pause(60);
 		// 出行到罗特尼斯岛（先到弗里曼特尔坐渡轮）：第一次抵达有事件，弹窗打开时锁住背后
 		// 开头为了测周结算预警把现金设成 $80：弗里曼特尔抽到的事件不固定，有的选项要花钱，剩下的不够坐渡轮去罗特尼斯岛。出发前补足
+		await settle();
 		const rich = data.get('save:' + cred.id) as any;
 		rich.state.cash = 2000;
 		rich.state.rev += 1;
@@ -629,6 +642,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		// 弹窗开着时同一个事件重画（后台同步回来）：不抢焦点
 		const rottEv = serverState().pending.eventId;
 		let modalFocus = el('modal').focused;
+		await settle();
 		const same = data.get('save:' + cred.id) as any;
 		same.state.rev += 1;
 		data.set('save:' + cred.id, same);
@@ -636,6 +650,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		assert.equal(el('modal').focused, modalFocus, '同一个事件重画不移焦点');
 		// 事件接着换成另一个事件（弹窗一直开着）：焦点移到新内容上；再换回来也一样
 		for (const id of ['monkey-mia-feeding', rottEv]) {
+			await settle();
 			const sw = data.get('save:' + cred.id) as any;
 			sw.state.pending = { eventId: id };
 			sw.state.rev += 1;
@@ -668,6 +683,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		assert.equal(el('game').inert, false, '弹窗关闭后解锁');
 		assert.equal((data.get('save:' + cred.id) as any).state.loc, 'rottnest');
 		// 夜里精力不满、其他都还行：下一步建议找地方过夜
+		await settle();
 		const night = data.get('save:' + cred.id) as any;
 		night.state.clock = Math.floor(night.state.clock / 1440) * 1440 + 23 * 60;
 		for (const k of Object.keys(night.state.needs)) night.state.needs[k] = 90;
@@ -683,6 +699,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		for (let i = 0; i < 100 && !/夜深了/.test(nextCard()); i++) { await pause(20); if (i % 10 === 9) await click({ tab: 'place' }); }
 		assert.match(nextCard(), /夜深了/);
 		// 每日摘要（第 27 轮）：服务端存档里有昨天的变化，回到前台后今天页顶上出回顾卡，点「知道了」收起
+		await settle();
 		const rc = data.get('save:' + cred.id) as any;
 		rc.state.clock += 1440; // 拨到第 2 天的同一时刻（还是夜里），才有「昨天」
 		const today = Math.floor(rc.state.clock / 1440);
@@ -714,13 +731,19 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		await click({ tab: 'place' });
 		/** 把服务端的存档改一下，等页面同步回来、面板里出现 want */
 		const resync = async (edit: (st: any) => void, want: RegExp, tabId = 'place') => {
+			await settle();
 			const cur = data.get('save:' + cred.id) as any;
 			edit(cur.state);
 			cur.state.rev += 1;
 			data.set('save:' + cred.id, cur);
 			docListeners.visibilitychange({});
 			await click({ tab: tabId });
-			for (let i = 0; i < 100 && !want.test(panel()); i++) { await pause(20); if (i % 10 === 9) await click({ tab: tabId }); }
+			// 不光等文字出现（上一步的文字可能本来就在），还要等页面真的拿到这一版；被后发的同步挤掉时再发一次
+			for (let i = 0; i < 250 && (!want.test(panel()) || clientRev() !== cur.state.rev); i++) {
+				await pause(20);
+				if (i % 10 === 9) { if (clientRev() !== cur.state.rev) docListeners.visibilitychange({}); await click({ tab: tabId }); }
+			}
+			assert.equal(clientRev(), cur.state.rev, '页面没同步到改过的存档');
 			assert.match(panel(), want);
 		};
 		// 今天真的有变化：今天开始时现金少 30、声望少 2、体能少 0.8、少去一个地方 —— 卡上是加号，不是反过来
@@ -768,6 +791,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		assert.match(el('map').innerHTML, /class="star"/, '夜里地图有星星');
 		await click({ tab: 'place' });
 		// 换交通方式：回到珀斯、钱够，卡尔古利能坐飞机也能走陆路，点另一块方块后出发按钮跟着换
+		await settle();
 		const back = data.get('save:' + cred.id) as any;
 		back.state.loc = 'perth';
 		back.state.rev += 1;
@@ -781,6 +805,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		assert.match(panel(), new RegExp(`class="tile on" data-dmode="${other}" data-dest="kalgoorlie"`), '点中的方块变成选中');
 		assert.match(panel(), new RegExp(`data-go="kalgoorlie" data-mode="${other}">出发去`), '出发按钮跟着换');
 		// 住在房车营地、白天在珀斯车行：卖车按钮灰掉并写明原因（和引擎的检查一致）
+		await settle();
 		const camp = data.get('save:' + cred.id) as any;
 		camp.state.clock = Math.floor(camp.state.clock / 1440) * 1440 + 1440 + 10 * 60;
 		camp.state.vehicle = 'campervan';
@@ -816,6 +841,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 		};
 		docListeners.visibilitychange({});
 		await pause(20);
+		await settle();
 		const bump = data.get('save:' + cred.id) as any;
 		bump.state.rev += 1;
 		data.set('save:' + cred.id, bump);
