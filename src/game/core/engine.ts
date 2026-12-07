@@ -409,10 +409,35 @@ export function placeFacts(state: PlayerState, locId: string): { fact: PlaceFact
 	const n = state.visited[locId] ?? 0;
 	return (FACTS[locId] ?? []).map((fact, i) => ({ fact, unlocked: i < n }));
 }
-/** 「当地人才知道」：和小知识一样第 n 次到访解锁第 n 条，单独一组，不算进小知识成就 */
+/**
+ * 「当地人才知道」解锁了几条：到访次数加上闲聊时从 NPC 那里听来的条数，不超过这个地点的条数。
+ * 按顺序解锁：每到访一次、每听人讲一条，都往后解锁下一条。单独一组，不算进小知识成就
+ */
+export function localTipCount(state: PlayerState, locId: string): number {
+	const list = LOCAL_TIPS[locId] ?? [];
+	return Math.min(list.length, (state.visited[locId] ?? 0) + (state.tipsHeard?.[locId] ?? 0));
+}
 export function localTips(state: PlayerState, locId: string): { fact: PlaceFact; unlocked: boolean }[] {
-	const n = state.visited[locId] ?? 0;
+	const n = localTipCount(state, locId);
 	return (LOCAL_TIPS[locId] ?? []).map((fact, i) => ({ fact, unlocked: i < n }));
+}
+
+/**
+ * 聊得投机时 NPC 会讲的下一条「当地人才知道」：先讲此刻所在的地方，再讲 TA 常驻的地方，
+ * 都讲完了就讲这张地图上别处还没解锁的（按游戏日和 NPC 轮换，同一天问同一个人结果一样）。全都解锁了返回 undefined
+ */
+export function npcTip(state: PlayerState, region: Region, npc: NpcDef, day: number): { loc: string; index: number; fact: PlaceFact; total: number } | undefined {
+	const open = (loc: string) => region.locations.some((l) => l.id === loc) && localTipCount(state, loc) < (LOCAL_TIPS[loc]?.length ?? 0);
+	let loc = [state.loc, npc.loc].find(open);
+	if (!loc) {
+		const rest = Object.keys(LOCAL_TIPS).filter(open);
+		if (!rest.length) return undefined;
+		const k = [...npc.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, day >>> 0);
+		loc = rest[k % rest.length];
+	}
+	const list = LOCAL_TIPS[loc];
+	const index = localTipCount(state, loc);
+	return { loc, index, fact: list[index], total: list.length };
 }
 
 // ---------- 摄影任务链 ----------
@@ -1029,8 +1054,13 @@ export function interactNpc(prev: PlayerState, region: Region, npcId: string, ac
 		// 门槛按 TA 此刻的心情加减（第 43 批 NPC 行为）
 		const good = checkScore(state, 'charisma').total + roll(state) * 60 >= chatDc(here.mood);
 		gain = good ? RELATION_GAIN.chatGood : RELATION_GAIN.chatPlain;
+		// 聊得投机时 TA 会讲一条你还没解锁的「当地人才知道」（engine npcTip），记进存档 tipsHeard，小知识卡里就算解锁了
+		const tip = good ? npcTip(state, region, npc, dayOf(prev.clock)) : undefined;
 		if (applyEffect(state, { minutes: NPC_ACT_COST.chat, needs: { social: 18, fun: 5 }, skills: { charisma: 0.5 }, moodlet: confide ? 'heart-to-heart' : undefined }, region)) return collapsedResult(state);
-		text = `${npc.name}：${here.mood.line}` + (good ? `和${npc.name}聊得很投机。` : `和${npc.name}寒暄了几句。`) + (confide ? `【近况】${confide}` : '');
+		// 聊完才记：途中晕倒没听完，不算听过
+		if (tip) state.tipsHeard = { ...state.tipsHeard, [tip.loc]: (state.tipsHeard?.[tip.loc] ?? 0) + 1 };
+		text = `${npc.name}：${here.mood.line}` + (good ? `和${npc.name}聊得很投机。` : `和${npc.name}寒暄了几句。`) + (confide ? `【近况】${confide}` : '')
+			+ (tip ? `【当地人才知道 · ${getLocation(region, tip.loc)?.name ?? tip.loc}（${tip.index + 1}/${tip.total}）】听${npc.name}说：${tip.fact.text}` : '');
 	} else if (action === 'gift') {
 		const r = giftReaction(npc, gift!);
 		gain = GIFT_GAIN[r];

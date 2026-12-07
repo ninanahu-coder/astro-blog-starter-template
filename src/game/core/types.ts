@@ -888,6 +888,7 @@ export interface PlayerState {
 	vehicle: Vehicle;
 	car: { km: number; since: number }; // 现在这辆车开了多少公里、离上次保养多少公里（换车、卖车时清零）
 	visited: Record<string, number>; // locId -> 到访次数
+	tipsHeard: Record<string, number>; // locId -> 闲聊时从 NPC 那里多听来的「当地人才知道」条数（0 到该地点的条数）；和到访次数相加决定解锁几条
 	checkins: string[]; // 已 GPS 打卡的 POI id
 	dex: string[]; // 野生动物图鉴：见过的动物 id
 	duos: string[]; // 已触发的 NPC 联动剧情 id

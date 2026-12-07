@@ -171,6 +171,7 @@ export function createCharacter(opts: {
 		skills,
 		vehicle: origin.vehicle,
 		visited: { [opts.spawn]: 1 },
+		tipsHeard: {},
 		checkins: [],
 		photos: [],
 		dex: [],
@@ -312,6 +313,21 @@ export function cleanNature(raw: unknown): PlayerState['nature'] {
 	const o = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
 	const own = (k: string) => (Object.hasOwn(o, k) ? o[k] : undefined);
 	return { seen: knownList(own('seen'), new Set(NATURE.map((n) => n.id))), sets: knownList(own('sets'), new Set(Object.keys(NATURE_GROUPS))) };
+}
+
+/** 每个地点「当地人才知道」最多几条（data/facts.ts LOCAL_TIPS，fact-toast.test.ts 检查）。不在这里引数据：存档校验不带常识文本 */
+export const LOCAL_TIPS_MAX = 3;
+
+/** 从 NPC 那里听来的「当地人才知道」条数：只留认识的地点，取整、钳到 1–LOCAL_TIPS_MAX，0 不记，最多 100 个地点；旧存档没有这个字段时是空的 */
+export function cleanTipsHeard(raw: unknown, knownLocs?: Set<string>): PlayerState['tipsHeard'] {
+	const out: Record<string, number> = {};
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+	for (const [loc, v] of Object.entries(raw).slice(0, 100)) {
+		if (loc.length > 64 || (knownLocs && !knownLocs.has(loc)) || typeof v !== 'number' || !Number.isFinite(v)) continue;
+		const n = Math.min(LOCAL_TIPS_MAX, Math.floor(v));
+		if (n >= 1) out[loc] = n;
+	}
+	return out;
 }
 
 /** 只留在 known 里的字符串，去重，保持原有顺序。长度天然不超过 known 的大小 */
@@ -594,6 +610,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		cooking: cleanCooking(r.cooking, num(r.clock, 0, CAPS.clock, START_CLOCK)),
 		tally: cleanTally(r.tally, tallyCtx(r, visited)),
 		trails: cleanTrails(r.trails, opts.now),
+		tipsHeard: cleanTipsHeard(r.tipsHeard, knownLocs),
 		rest: cleanRest(r.rest, num(r.clock, 0, CAPS.clock, START_CLOCK), r.journal),
 		journal,
 		biz: cleanBiz(r.biz, num(r.clock, 0, CAPS.clock, START_CLOCK)),
