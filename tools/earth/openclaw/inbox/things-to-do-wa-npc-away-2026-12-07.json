@@ -1,0 +1,216 @@
+{
+ "batch": "b5-npc-away",
+ "checked_on": "2026-12-07",
+ "locations": [
+  {
+   "id": "margaret-river",
+   "experiences": [],
+   "festivals": [],
+   "local": [
+    {
+     "fact": "当地人管这片冲浪点区叫「Margs」，镇子正式登记名一度是「Margaret」，1918—1927 年才改回 Margaret River。",
+     "source_url": "https://en.wikipedia.org/wiki/Margaret_River,_Western_Australia",
+     "quote": "Colloquially, the area is referred to as \"Margs\". From 1918 to 1927, the name of the townsite was officially \"Margaret\""
+    },
+    {
+     "fact": "当地人的秘密：Wadandi 小径（Cape to Cape Track 旁），8 月到 11 月花开得最盛，普通游客基本不知道。",
+     "source_url": "https://www.westernaustralia.com/en/places/margaret-river/56b266c62880253d74c4eee9",
+     "quote": "wildflowers bloom on either side of the Cape to Cape Track and the local's secret, the Wadandi Track, from August to November"
+    },
+    {
+     "fact": "哈默林湾（Hamelin Bay）沙滩上常有黄貂鱼游到脚边，最大能有两米宽，还会跟着潜水的人绕圈。",
+     "source_url": "https://www.westernaustralia.com/en/attraction/hamelin-bay/56b268c6aeeeaaf773cfb6a8",
+     "quote": "Measuring up to two metres wide, the friendly stingrays will swim around you."
+    },
+    {
+     "fact": "河口的沙坝（sandbar）会随水流自行开合，别人为它挖水道——那会破坏下游鱼类和龟类的淡水栖息地。",
+     "source_url": "https://www.amrshire.wa.gov.au/shire-and-council/news/help-protect-our-rivermouth",
+     "quote": "the Rivermouth is a naturally changing environment and is healthiest when these processes are allowed to occur on their own"
+    },
+    {
+     "fact": "镇上主街有家酒吧的葡萄酒单有 600 瓶，另有本地冰淇淋店；周六的农夫市集是本地人集中的地方。",
+     "source_url": "https://www.westernaustralia.com/en/places/margaret-river/56b266c62880253d74c4eee9",
+     "quote": "a pub with a 600-bottle wine list and an excellent local ice-creamery"
+    },
+    {
+     "fact": "镇上数得清的公开参观洞穴只有六处，其余洞穴需要有经验的探洞者持许可才能进。",
+     "source_url": "https://en.wikipedia.org/wiki/Margaret_River,_Western_Australia",
+     "quote": "Six of these are open to the public. Many other caves can be accessed with a permit by experienced cavers."
+    },
+    {
+     "fact": "考瓦拉穆普（Cowaramup）的巨型浪点外海 2 公里，当地人叫它「Cow Bombie」，是澳洲最大的浪之一。",
+     "source_url": "https://en.wikipedia.org/wiki/Margaret_River,_Western_Australia",
+     "quote": "The Cowaramup Bombora (\"Cow Bombie\") big wave surf break 2 kilometres (1.2 mi) offshore produces one of the biggest waves in Australia."
+    }
+   ]
+  },
+  {
+   "id": "kalbarri",
+   "experiences": [],
+   "festivals": [],
+   "local": [
+    {
+     "fact": "国家公园里没有饮用水，进山要自己带够水；Loop 步道夏天路面能到 50 摄氏度。",
+     "source_url": "https://exploreparks.dbca.wa.gov.au/site/loop-and-natures-window",
+     "quote": "Temperatures along this walk can reach 50C in summer."
+    },
+    {
+     "fact": "Loop 步道每年 11 月到次年 3 月早上 7 点后就关闭，要走得趁早。",
+     "source_url": "https://exploreparks.dbca.wa.gov.au/park/kalbarri-national-park",
+     "quote": "The Loop Trail is closed after 7am during the warmer months from November to March inclusive."
+    },
+    {
+     "fact": "公园里禁止带宠物——因为西部盾区常年投放含 1080 毒饵灭猫狐，狗和猫会中毒。",
+     "source_url": "https://exploreparks.dbca.wa.gov.au/park/kalbarri-national-park",
+     "quote": "Meat baits containing 1080 poison are laid in or around this area on an ongoing basis."
+    },
+    {
+     "fact": "天空步道（Skywalk）沿途藏着好几座澳洲本土动物木雕塑，边走边找是当地人带客的玩法。",
+     "source_url": "https://exploreparks.dbca.wa.gov.au/site/kalbarri-skywalk",
+     "quote": "See how many Australian native animal sculptures you can find"
+    },
+    {
+     "fact": "镇子前滩每天早上 8:45 有一场志愿者喂鹈鹕，捐个硬币买鱼就行。",
+     "source_url": "https://www.kalbarri.org.au/plan/itinerary-suggestions/5-days-5-nights",
+     "quote": "Check out the pelicans wandering up the foreshore for their breakfast at 8:45am every morning."
+    },
+    {
+     "fact": "镇子几乎没有光污染，铺块野餐布在草地上看星星就行，不用报团。",
+     "source_url": "https://www.kalbarri.org.au/plan/itinerary-suggestions/5-days-5-nights",
+     "quote": "Be sure to spend a night stargazing, taking advantage of the fact Kalbarri has ZERO light pollution."
+    }
+   ]
+  },
+  {
+   "id": "albany",
+   "experiences": [],
+   "festivals": [],
+   "local": [
+    {
+     "fact": "退迪拉普国家公园里的 Misery Beach 朝北，刮风下雨天也背风，是当地人最爱的下水和浮潜点。",
+     "source_url": "https://exploreparks.dbca.wa.gov.au/park/torndirrup-national-park",
+     "quote": "A small, secluded and very beautiful north-facing beach, offering shelter even in the worst weather conditions"
+    },
+    {
+     "fact": "Jimmy Newells 那处海湾被公园称作「secret haven」，从停车场走 100 米就到看台，游客常错过。",
+     "source_url": "https://exploreparks.dbca.wa.gov.au/park/torndirrup-national-park",
+     "quote": "A 100m walk from the parking area takes you to a lookout over this 'secret' haven."
+    },
+    {
+     "fact": "Salmon Holes 沙滩风景极好但很危险，看台视角是退迪拉普半岛最常被拍的机位。",
+     "source_url": "https://exploreparks.dbca.wa.gov.au/park/torndirrup-national-park",
+     "quote": "A beautiful but treacherous beach. The view from the lookout above Salmon Holes is one of the most photographed views"
+    },
+    {
+     "fact": "退迪拉普的吹洞喷多高要看涌浪，浪大时水柱能喷到岩台远高于海面的高度。",
+     "source_url": "https://exploreparks.dbca.wa.gov.au/park/torndirrup-national-park",
+     "quote": "Water sprays up through the rock platform well above sea level, depending on the swell conditions."
+    },
+    {
+     "fact": "退迪拉普里离 Gap 和 Natural Bridge 最近的 Cable Beach 浪险浪急，别把它当西澳的库吉海滩。",
+     "source_url": "https://exploreparks.dbca.wa.gov.au/park/torndirrup-national-park",
+     "quote": "Located right next to The Gap and Natural Bridge, Cable Beach is known for its rough and treacherous waves"
+    },
+    {
+     "fact": "市中心的粮仓上画着一只 35 米长的红宝石海龙，是Albany 街头壁画的一部分。",
+     "source_url": "https://www.westernaustralia.com/en/places-to-visit/margaret-river-and-the-south-west/albany",
+     "quote": "a 35-metre ruby seadragon cloaks white grain silos – one of many giant silo art murals"
+    },
+    {
+     "fact": "周六的农夫市集在市中心停车场摆摊，品类全到很多本地人直接当一周的菜采买。",
+     "source_url": "https://www.westernaustralia.com/en/event/albany-farmers-market/56b26c8aaeeeaaf773cfda47",
+     "quote": "Many locals now rely on the markets for their major weekly shop"
+    },
+    {
+     "fact": "沿着温哥华半岛那条路开车，能碰到藏在小路尽头的秘密海滩。",
+     "source_url": "https://www.westernaustralia.com/en/places-to-visit/margaret-river-and-the-south-west/albany",
+     "quote": "keep an eye out as you drive around Vancouver Peninsula, to where secret beaches meet bush walking trails"
+    }
+   ]
+  },
+  {
+   "id": "broome",
+   "experiences": [],
+   "festivals": [],
+   "local": [
+    {
+     "fact": "布鲁姆的原住民名是「Rubibi」，凯布尔海滩的原住民名是「Walmanyjun」。",
+     "source_url": "https://www.westernaustralia.com/en/places-to-visit/the-kimberley-and-north-west/broome",
+     "quote": "Welcome to Broome (Rubibi), where old and modern worlds collide"
+    },
+    {
+     "fact": "唐人街的 Sun Pictures 是还在营业的世界上最古老的露天影院，白天在凯布尔海滩，夜里露天放映。",
+     "source_url": "https://www.westernaustralia.com/en/attraction/chinatown/56b26792d5f1565045daac17",
+     "quote": "Sun Pictures, the oldest operating outdoor picture garden in the world"
+    },
+    {
+     "fact": "Roebuck Bay 山顶的观景台在 Dampier Terrace 顶端，是本地 Yawuru「码头到码头」自助 heritage walk 的一站。",
+     "source_url": "https://www.westernaustralia.com/en/attraction/chinatown/56b26792d5f1565045daac17",
+     "quote": "The Roebuck Bay Lookout, an elevated viewing platform at the top end of Dampier Terrace"
+    },
+    {
+     "fact": "甘塞姆角北侧有个天然温泉池 Anastasia's Pool，早期灯塔看守人为患关节炎的妻子把它改建成能泡的浴池。",
+     "source_url": "https://www.westernaustralia.com/en/attraction/gantheaume-point/56b266f0aeeeaaf773cf9b09",
+     "quote": "This natural spa pool was lovingly modified (cemented) by one of the early lighthouse keepers"
+    },
+    {
+     "fact": "凯布尔海滩长 22 公里，沙白得反光；旁边的 Minyirr Park 有沙丘步道，能看到海滩背后的原生植被。",
+     "source_url": "https://www.westernaustralia.com/en/attraction/cable-beach%2C-broome-%7C-walmanyjun/56b2669daeeeaaf773cf9303",
+     "quote": "The nearby Minyirr Park also offers walking trails through coastal dunes and native vegetation"
+    },
+    {
+     "fact": "当地红蟹住在红树林里，是这儿的特产海鲜；八九月有本地人的珍珠节 Shinju Matsuri。",
+     "source_url": "https://www.westernaustralia.com/en/places-to-visit/the-kimberley-and-north-west/broome",
+     "quote": "a dinner of local mud crabs, which make their home among the mangroves"
+    }
+   ]
+  },
+  {
+   "id": "perth",
+   "experiences": [],
+   "festivals": [],
+   "local": [
+    {
+     "fact": "天鹅河原住民名是 Derbarl Yerrigan；河中央的 Heirisson Island（Matagarup）住着一小群袋鼠，城中心就能看。",
+     "source_url": "https://www.destinationperth.com.au/explore-perth/perth-city/trails/walking-trails/",
+     "quote": "It is home to a colony of Western Grey Kangaroos which can be found in the southern enclosure of the island"
+    },
+    {
+     "fact": "国王公园有免费的志愿者导览，天天有，讲本地植物、时令野花和公园老故事。",
+     "source_url": "https://www.destinationperth.com.au/blog/post/things-to-do-in-perth-free/",
+     "quote": "join one of the free daily guided walks led by knowledgeable volunteer guides"
+    },
+    {
+     "fact": "WA 博物馆 Boola Bardip 每周六 11 点的 Nyumbi 舞蹈是免费的，含烟熏仪式，Nyoongar 语意为「庆典之舞」。",
+     "source_url": "https://www.destinationperth.com.au/blog/post/things-to-do-in-perth-free/",
+     "quote": "a free weekly performance held at WA Museum Boola Bardip ... Held every Saturday at 11am"
+    },
+    {
+     "fact": "Subiaco 藏着一个叫 Bille Bob 的木头巨人，是丹麦艺术家 Thomas Dambo 的作品，要自己找才看得到。",
+     "source_url": "https://www.destinationperth.com.au/blog/post/things-to-do-in-perth-free/",
+     "quote": "Bille Bob, known as The Giant, takes center stage in an unprecedented Australian exhibition"
+    },
+    {
+     "fact": "市中心小巷和拱廊里藏着大量涂鸦和街头艺术，Forrest Place 的 Ascalon、Elizabeth Quay 的黑天鹅是打卡点。",
+     "source_url": "https://www.destinationperth.com.au/blog/post/things-to-do-in-perth-free/",
+     "quote": "striking sculptures such as Ascalon in Forrest Place, as well as public artworks throughout Elizabeth Quay"
+    },
+    {
+     "fact": "Kuljak Island 意思是「黑天鹅」，是建在旧垃圾填埋场上的鸟岛，绕岛一圈 2.6 公里。",
+     "source_url": "https://www.destinationperth.com.au/explore-perth/perth-city/trails/walking-trails/",
+     "quote": "Kuljak Island, meaning \"Black Swan\" is centrally located on the Swan River ... What was once a waste tip is now a thriving sanctuary"
+    },
+    {
+     "fact": "东珀斯公墓（Martellup）是珀斯最早的殖民地墓地，1 万多名早期移民葬于此，平日只在特定日子开放。",
+     "source_url": "https://www.destinationperth.com.au/blog/post/things-to-do-in-perth-free/",
+     "quote": "the site of Perth's first colonial burial grounds dating back to 1829 ... Open to visitors on select days"
+    },
+    {
+     "fact": "从伊丽莎白码头坐渡轮到 Mends Street 码头，就能在南珀斯岸看整条城市天际线。",
+     "source_url": "https://www.destinationperth.com.au/explore-perth/perth-city/trails/walking-trails/",
+     "quote": "Catch the ferry from Elizabeth Quay to Mends Street Jetty and combine your artistic discoveries with a stroll along the South Perth foreshore"
+    }
+   ]
+  }
+ ]
+}
