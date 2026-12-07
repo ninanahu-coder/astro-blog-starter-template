@@ -7,7 +7,8 @@ export const FESTIVALS: FestivalDef[] = [
 	{ id: 'goldfields-cup', name: '金矿杯赛马周', loc: 'kalgoorlie', season: 'spring', day: 20, days: 3, desc: '全矿区的人都换上礼帽，挤进赛马场。' },
 	{ id: 'skyshow', name: '天鹅河烟火夜', loc: 'perth', season: 'summer', day: 14, days: 2, desc: '半个城市的人坐在河岸等天黑。' },
 	{ id: 'surf-pro', name: '冲浪大师赛', loc: 'margaret-river', season: 'autumn', day: 8, days: 4, desc: '世界各地的冲浪手来挑战主浪点。' },
-	{ id: 'pearl-festival', name: '珍珠节', loc: 'broome', season: 'winter', day: 18, days: 4, desc: '灯笼游行、龙舟和夜市，纪念采珠人的历史。' },
+	// 珍珠节（Shinju Matsuri）：官网 2025 年 8/23–9/7、2027 年 8/27–9/12，每年 17 天；折成冬季第 26 天起 5 天（约 8/23–9/7，跨进春季）
+	{ id: 'pearl-festival', name: '珍珠节', loc: 'broome', season: 'winter', day: 26, days: 5, desc: '冬末到初春热闹十几天：唐人街花车游行、巨龙 Sammy，傍晚在海滩放水灯，庆祝采珠人平安上岸。' },
 	{ id: 'gourmet-escape', name: '美食季', loc: 'margaret-river', season: 'spring', day: 25, days: 3, desc: '酒庄的草坪上搭起长桌，厨师们拿本地的龙虾和松露比手艺。' },
 	{ id: 'street-arts', name: '街头艺术节', loc: 'fremantle', season: 'autumn', day: 12, days: 4, desc: '杂耍、默剧和踩高跷的人占满了老街，路边随时有人表演。' },
 	{ id: 'whale-shark', name: '鲸鲨节', loc: 'exmouth', season: 'autumn', day: 22, days: 3, desc: '鲸鲨回到宁格鲁礁，镇上办起海洋讲座和露天电影。' },
