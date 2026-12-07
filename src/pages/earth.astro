@@ -1350,7 +1350,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { codeOf, exportName, hashAction, makeQr, parseCred, parsePendingKey, parseSyncCode, qrSvg, readSyncHash, syncLink, type Cred } from '../game/ui/transfer.ts';
 			import { basemapBounds, canUseBasemap, createBasemap, exitPoint, mapLabel, webglSupported, type Basemap, type Pin } from '../game/ui/basemap.ts';
 			import { favorToday, isFading } from '../game/core/relations.ts';
-			import { careAt, activitiesAt, photoQuestNow, placeFacts, fishingAt, dexProgress, animalHint, seasonAnimals, breakdownChance, careerPay, sellBlocked, garageAt, certBonus, certsAt, choiceLabel, festivalsSoon, getProperty, netWorth, propertiesAt, firstRent, rentAhead, bondFor, moveInCost, moveInNote, moveInWarn, spendWarn, furnitureAt, furnitureValue, getFurniture, homeActionBlocked, areaTitles, coursesAt, dealerAt, experiencesAt, getVehicle, resaleValue, careersAt, getCareer, getHome, homesAt, npcsAt, giftReaction, GIFT_LABEL, promotionStatus, relationTier, getLocation, getPendingEvent, shiftBlocked, shopAt, travelOptions , getAreaBody, leaseBlocked, oddsInput, scamHere } from '../game/core/engine.ts';
+			import { careAt, activitiesAt, photoQuestNow, placeFacts, localTips, fishingAt, dexProgress, animalHint, seasonAnimals, breakdownChance, careerPay, sellBlocked, garageAt, certBonus, certsAt, choiceLabel, festivalsSoon, getProperty, netWorth, propertiesAt, firstRent, rentAhead, bondFor, moveInCost, moveInNote, moveInWarn, spendWarn, furnitureAt, furnitureValue, getFurniture, homeActionBlocked, areaTitles, coursesAt, dealerAt, experiencesAt, getVehicle, resaleValue, careersAt, getCareer, getHome, homesAt, npcsAt, giftReaction, GIFT_LABEL, promotionStatus, relationTier, getLocation, getPendingEvent, shiftBlocked, shopAt, travelOptions , getAreaBody, leaseBlocked, oddsInput, scamHere } from '../game/core/engine.ts';
 			import { PROMOTE_GOOD, PROMOTE_SHIFTS } from '../game/data/careers.ts';
 			import { credentialName, VISA } from '../game/data/education.ts';
 			import { programsAt } from '../game/core/education.ts';
@@ -1422,6 +1422,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { EMPTY_MEDIA, greetHtml, heroHtml, parseMedia, sayHtml, type MediaManifest } from '../game/ui/media.ts';
 			import { addFireSeen, FIRE_SEEN_KEY, fireAgency, fireKey, fireToastText, parseFireSeen } from '../game/ui/alerts.ts';
 			import { addNatureSeen, NATURE_ALERT_KEY, natureAlertText, nextNatureAlert, parseNatureSeen } from '../game/ui/nature-alerts.ts';
+			import { factBase, factToastText, newFact, type FactBase, type FactToast } from '../game/ui/fact-toast.ts';
 			import { fireDanger, fireSeason, hasTide, hhmm, phaseNote, realDateLabel, realDayOfYear, skyPhase, sunTimes, temps, tideNow, uvDay, uvLevel } from '../game/core/sky.ts';
 			import { WEATHERS } from '../game/data/weather.ts';
 			import { derivedStats } from '../game/core/formulas.ts';
@@ -1879,6 +1880,41 @@ const cardLines = guilloche(400, 260, 14, 9);
 					toast(natureAlertText(now, s.clock), false, now.here ? { label: '去看看', tab: 'place' } : { label: '去出行', tab: 'go' });
 				};
 				natureToastTimer = window.setTimeout(() => show(6), 2000);
+			}
+			/**
+			 * 到达时的「当地人才知道」（ui/fact-toast.ts）：这次会话里到访次数涨了、解锁了新的一条小知识，弹一句带按钮的提示。
+			 * 基线只在内存里：刚打开页面、换了存档只记基线不弹。和自然现象提醒一样让路，等不到就不弹（小知识卡里一直看得到）。
+			 */
+			let factSeen: FactBase | null = null;
+			/** 刚弹过到达提示的地点：小知识卡在那里默认展开；走到别处就清掉 */
+			let factOpenLoc = '';
+			let factToastTimer = 0;
+			let factQueued: FactToast | null = null;
+			function maybeFactToast() {
+				const s = state;
+				if (!s) return;
+				const t = newFact(factSeen, s);
+				factSeen = factBase(s);
+				if (factOpenLoc && factOpenLoc !== s.loc) factOpenLoc = '';
+				if (!t || !prefs.factToast) return;
+				factQueued = t;
+				clearTimeout(factToastTimer);
+				const show = (tries: number) => {
+					const s = state;
+					const t = factQueued;
+					if (!s || !t || !prefs.factToast || s.id !== factSeen?.id || s.loc !== t.loc) { factQueued = null; return; }
+					// 到达事件还没处理完时一直等（不算轮数），处理完再弹
+					if (s.pending) { factToastTimer = window.setTimeout(() => show(tries), 1500); return; }
+					if (document.hidden || fireToastPending || worldToastDay !== -1 || (toastCur && Date.now() - toastCur.at < 3000)) {
+						if (tries > 0) factToastTimer = window.setTimeout(() => show(tries - 1), 1500);
+						else factQueued = null;
+						return;
+					}
+					factQueued = null;
+					factOpenLoc = t.loc;
+					toast(factToastText(t, getLocation(region, t.loc)?.name ?? t.loc), false, { label: '看小知识', tab: 'place' });
+				};
+				factToastTimer = window.setTimeout(() => show(6), 1600);
 			}
 			/** 今天页「在这里」的世界经济一行 */
 			function worldGroup(s: PlayerState): [string, LucideName, string, string, string] {
@@ -3590,9 +3626,13 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const studyHtml = programs.length ? `<div class="card"><h3>${lu('graduation-cap')}学历课程</h3><p>分多次上完，每天每门一次；毕业拿学历和声望。</p>${programs.map(({ program: p, done, blocked, fee, visa }) => `
 					<div class="row" style="margin-top:8px"><span class="body">${s.certs.includes(p.award) ? '✅ ' : ''}${esc(p.name)} · ${visa ? (fee ? `签证课程 $${fee}/次` : '签证课程 · 学费已交') : `$${fee}/次`}<small>${esc(KIND_LABEL[p.kind])} · 进度 ${done}/${p.sessions} · ${esc(blocked ?? `每次 ${Math.round(p.minutes / 60 * 10) / 10} 小时 · 毕业声望 +${p.respect} · ${p.desc}`)}</small>${done > 0 && !s.certs.includes(p.award) ? progressRow(`上了 ${done}/${p.sessions} 次`, done, p.sessions, esc) : ''}</span><button data-study="${esc(p.id)}" ${blocked ? 'disabled' : ''}>${done ? '上课' : '报名'}</button></div>${fx(blocked, 'study')}`).join('')}</div>` : '';
 				const facts = placeFacts(s, loc.id);
-				const factHtml = facts.length ? `<details class="card"><summary><b>📖 ${esc(loc.name)}小知识 ${facts.filter((f) => f.unlocked).length}/${facts.length}</b></summary>${facts.map(({ fact, unlocked }, i) => unlocked
+				const tips = localTips(s, loc.id);
+				const factRow = ({ fact, unlocked }: { fact: { text: string; source: string }; unlocked: boolean }, i: number) => unlocked
 					? `<p style="margin-top:8px">${esc(fact.text)} <a class="muted" href="${esc(fact.source)}" target="_blank" rel="noopener">来源</a></p>`
-					: `<p style="margin-top:8px" class="muted">第 ${i + 1} 次来时解锁</p>`).join('')}</details>` : '';
+					: `<p style="margin-top:8px" class="muted">第 ${i + 1} 次来时解锁</p>`;
+				const got = (l: { unlocked: boolean }[]) => `${l.filter((f) => f.unlocked).length}/${l.length}`;
+				// 刚弹过到达提示的地方，卡片默认展开，点「看小知识」过来就能看到
+				const factHtml = facts.length || tips.length ? `<details class="card fact-card"${factOpenLoc === loc.id ? ' open' : ''}><summary><b>📖 ${esc(loc.name)}小知识 ${got(facts)}</b>${tips.length ? ` <span class="muted">· 当地人才知道 ${got(tips)}</span>` : ''}</summary>${facts.map(factRow).join('')}${tips.length ? `<p style="margin-top:12px"><b>📌 当地人才知道</b></p>${tips.map(factRow).join('')}` : ''}</details>` : '';
 				const sp = storyProgress(s);
 				const storyCard = sp ? `<details class="card"><summary><h3 style="display:inline">📖 ${esc(sp.chapter.title)}</h3> <span class="muted">${sp.index + 1}/${STORY.length}</span></summary><p>${esc(sp.chapter.intro)}</p><ul class="story-steps">${sp.steps.map((x) => `<li>${lu(x.got >= x.need ? 'circle-check' : 'circle', x.got >= x.need ? 'done' : '')}<span class="sr">${x.got >= x.need ? '已完成：' : '未完成：'}</span>${esc(x.step.text)}${x.need > 1 ? ` <span class="muted">${x.got}/${x.need}</span>` : ''}</li>`).join('')}</ul></details>` : '';
 				const pq = photoQuestNow(s, region);
@@ -4758,6 +4798,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				renderPanel(); // 里面会画顶栏和（出行页的）地图
 				maybeWorldToast();
 				maybeNatureToast();
+				maybeFactToast();
 				renderEvent();
 				syncScene();
 				if (obPending.length) void flushOnboard();
@@ -4895,7 +4936,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const k = d.pref;
 					if (k === 'font' && FONT_OPTIONS.some(([v]) => v === d.val)) setPrefs({ font: d.val as Prefs['font'] });
 					else if (k === 'motion' && MOTION_OPTIONS.some(([v]) => v === d.val)) setPrefs({ motion: d.val as Prefs['motion'] });
-					else if (TIP_OPTIONS.some(([t]) => t === k)) setPrefs({ [k]: !prefs[k as 'guide' | 'recap' | 'achToast' | 'worldToast' | 'natureToast'] });
+					else if (TIP_OPTIONS.some(([t]) => t === k)) setPrefs({ [k]: !prefs[k as 'guide' | 'recap' | 'achToast' | 'worldToast' | 'natureToast' | 'factToast'] });
 					// 静音时又打开某一项声音：显然是想听，顺手取消静音
 					else if (k === 'sound') { setPrefs({ sound: !prefs.sound, ...(!prefs.sound ? { mute: false } : {}) }); sfx('ok'); }
 					else if (k === 'ambience' || k === 'music') { setPrefs({ [k]: !prefs[k], ...(!prefs[k] ? { mute: false } : {}) }); try { ensureAudio(); } catch {} syncScene(); }

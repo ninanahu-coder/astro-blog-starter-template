@@ -186,3 +186,88 @@ export const FACTS: Record<string, PlaceFact[]> = {
 		{ text: '镇外的旧卫星天线后来改成了射电望远镜。', source: W('Ceduna,_South_Australia') },
 	],
 };
+
+/**
+ * 当地人才知道（things-to-do-r2.md 第 2 项，v174）：和上面的小知识分开记，第 n 次到访解锁第 n 条，到达时弹出提示（ui/fact-toast.ts）。
+ * OpenClaw 采集了约 85 条（tools/earth/openclaw/inbox/things-to-do-*.json），逐条打开出处核对后留下这些；
+ * 去掉的是商家广告、会过时的说法（某年获评、「全球唯一」）、和小知识重复的、出处讲的是别的地方的。
+ */
+export const LOCAL_TIPS: Record<string, PlaceFact[]> = {
+	adelaide: [
+		{ text: '南澳博物馆在北台地（North Terrace），紧挨着南澳美术馆和州立图书馆。', source: 'https://www.samuseum.sa.gov.au/visit/plan-your-visit/opening-times-location' },
+		{ text: '南澳的几座植物园都免费入园，一年里每天都开，公共假日也照常开放。', source: 'https://www.botanicgardens.sa.gov.au/' },
+	],
+	pemberton: [
+		{ text: '彭伯顿在卡里树（karri）林区的正中，满镇都是高耸的大树。', source: 'https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f' },
+		{ text: '想轻松上树冠，可开车去沃尔波尔的巨人谷树顶步道，在离地 38 米处看丁格尔树林。', source: 'https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f' },
+		{ text: '坐四驱车能到森林和耶格鲁普沙丘的交界处，这是南半球最大的内陆沙丘群。', source: 'https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f' },
+	],
+	'flinders-ranges': [
+		{ text: '邦耶鲁和布拉奇纳峡谷露出 6.3 亿年前的地层：这里原是海床，被抬升、折叠成了山。', source: 'https://www.rawnsleypark.com.au/location-and-facilities/itineries/' },
+		{ text: '画家汉斯·海森（Hans Heysen）常来阿鲁纳谷（Aroona Valley）住下写生。', source: 'https://www.rawnsleypark.com.au/location-and-facilities/itineries/' },
+	],
+	'coral-bay': [
+		{ text: '镇上的海湾叫比尔湾（Bill\'s Bay），水面平静、有遮挡，从这里下水就能去宁格鲁礁。', source: 'https://www.westernaustralia.com/en/attraction/bill%27s-bay/56b268e9aeeeaaf773cfb863' },
+	],
+	hahndorf: [
+		{ text: '镇名取自「斑马号」船长德克·哈恩，意思是「哈恩的村庄」；他还帮移民在山区另外找到了地。', source: 'https://www.hahndorfwalkingtours.com.au/about-hahndorf' },
+		{ text: '汉多夫在阿德莱德东南约 28 公里，走东南高速（South Eastern Freeway）约 30 分钟。', source: 'https://www.hahndorfwalkingtours.com.au/about-hahndorf' },
+	],
+	'mount-gambier': [
+		{ text: '甘比尔山火山群是澳洲最近一次有火山活动的地方，1880 年代起就是游览地。', source: 'https://www.environment.sa.gov.au/goodliving/posts/2025/07/mt-gambier-state-heritage-areas' },
+		{ text: '市中心的洞穴花园（Cave Garden）是个天坑；城镇最早就是围着这里的淡水建起来的。', source: 'https://www.environment.sa.gov.au/goodliving/posts/2025/07/mt-gambier-state-heritage-areas' },
+	],
+	rottnest: [
+		{ text: '据信小岛约 7000 年前和大陆分开，是珀斯外海一串岛里最大的，有 63 处僻静海滩、20 个海湾。', source: 'https://www.quokkacoaches.com.au/rottnest-tours/rottnest-island-bayseeker-tour' },
+	],
+	ceduna: [
+		{ text: '锡杜纳自称「澳洲生蚝之都」，往西 14 公里的丹尼尔湾（Denial Bay）能看到生蚝养殖场。', source: 'https://www.cedunatourism.com.au/town-based-attractions' },
+		{ text: '特维纳德是深水港，往外运粮食、盐、矿砂和石膏。', source: 'https://www.cedunatourism.com.au/town-based-attractions' },
+	],
+	pinnacles: [
+		{ text: '沙漠探索中心藏在矮灌丛里，用太阳能、被动式太阳能设计和雨水收集。', source: 'https://exploreparks.dbca.wa.gov.au/site/pinnacles-desert-discovery' },
+	],
+	'mclaren-vale': [
+		{ text: '设拉子步道从麦克拉伦谷通到威伦加，单程 8 公里，沿废弃铁路修成，大多平坦，两边是葡萄园。', source: 'https://mclarenvale.info/shiraz-trail' },
+	],
+	bunbury: [
+		{ text: '库姆班纳湾一带住着班伯里的宽吻海豚，约 100–200 头。', source: 'https://dolphindiscovery.com.au/tours/dolphin-eco-cruises/' },
+		{ text: '海豚探索中心门前海滩的互动区免费，不用买票；海豚多在暖和月份的早上 8 点到中午游进浅水。', source: 'https://www.bunbury.com.au/things-to-do/tours-and-activities/dolphin-discovery-centre' },
+		{ text: '班伯里野生动物园由市政府经营，挨着大沼泽（Big Swamp）湿地，1986 年开放。', source: 'https://www.bunbury.com.au/things-to-do/tours-and-activities' },
+	],
+	esperance: [
+		{ text: '埃斯佩兰斯在西南澳植物区里，这是全球公认的生物多样性热点，这里开的不少花别处没有。', source: 'https://www.visitesperance.com/attractions/wildflowers/' },
+	],
+	geraldton: [
+		{ text: '海滨有个 1.5 米的注水球「Horizon」，出自艺术家露西·汉弗莱，透过它看景物是倒的。', source: 'https://www.visitgeraldton.com.au/play/explore-and-adventure.aspx' },
+		{ text: '海滨的黄色潜艇来自 1969 年：渔民请人设计潜艇抓龙虾，两台原型都没成功。', source: 'https://www.visitgeraldton.com.au/play/explore-and-adventure.aspx' },
+		{ text: '摩尔角（Point Moore）有个出名的鹗巢，一对鹗在这里住了很多年；去看要保持距离。', source: 'https://www.visitgeraldton.com.au/play/explore-and-adventure.aspx' },
+	],
+	'wave-rock': [
+		{ text: '波浪岩在珀斯东南 340 公里，开车约四小时，一路是农田；从珀斯也有不少一日游大巴。', source: 'https://waverock.com.au/things-to-see-and-do-near-wave-rock/wave-rock-and-hippos-yawn/' },
+		{ text: '「河马哈欠」（Hippo\'s Yawn）是块形状古怪的花岗岩，和波浪岩有约 1 公里的环线步道相连。', source: 'https://waverock.com.au/things-to-see-and-do-near-wave-rock/wave-rock-and-hippos-yawn/' },
+	],
+	'cape-jervis': [
+		{ text: '杰维斯角是钓鱼人爱来的地方：镇上有船坡道和栈桥，海滩钓鱼也方便。', source: 'https://fleurieupeninsula.com.au/places-to-go/cape-jervis' },
+		{ text: '这里的海岸冬天最好看，山丘会转成一片翠绿。', source: 'https://fleurieupeninsula.com.au/places-to-go/cape-jervis' },
+	],
+	'port-hedland': [
+		{ text: '想看巨轮进出港，先问游客中心时间，再到公园和栈桥一带近距离看船经过。', source: 'https://www.westernaustralia.com/en/visitorcentre/port-hedland-visitor-centre/56e614e59c07263d7683db58' },
+	],
+	'monkey-mia': [
+		{ text: '猴子米亚出名的不是猴子，是野生宽吻海豚：每天早上游进浅水，在护林员看着下吃点早餐。', source: 'https://www.wavisitorcentre.com.au/shark-bay' },
+		{ text: '鲨鱼湾世界遗产区约 65% 是海域，是西澳唯一满足全部四项自然标准的世界遗产。', source: 'https://www.dbca.wa.gov.au/management/world-heritage-areas/shark-bay-world-heritage-area' },
+		{ text: '鲨鱼湾估计有全球约八分之一的儒艮，还有世界上最多样的活体海洋叠层石。', source: 'https://www.dbca.wa.gov.au/management/world-heritage-areas/shark-bay-world-heritage-area' },
+	],
+	mandurah: [
+		{ text: '皮尔—哈维河口由默里河、哈维河和蛇形河注入，四周是国际重要湿地。', source: 'https://mandurahcruises.com.au/' },
+	],
+	'port-lincoln': [
+		{ text: '林肯港的旅游招牌是「澳洲海鲜之都」（The Seafood Capital of Australia）。', source: 'https://portlincoln.com.au/inspiration/best-things-to-do-port-lincoln/' },
+		{ text: '想在笼里看大白鲨，要从林肯港坐船去海王星群岛，那是全澳唯一允许鲨鱼笼潜的地方。', source: 'https://portlincoln.com.au/inspiration/best-things-to-do-port-lincoln/' },
+		{ text: '据估计全澳约 75% 的澳洲海狮生活在南澳，它们有个外号叫「海里的小狗」。', source: 'https://portlincoln.com.au/inspiration/best-things-to-do-port-lincoln/' },
+	],
+	busselton: [
+		{ text: '巴瑟尔顿是「巴瑟尔顿–玛格丽特河」葡萄酒产区的门户。', source: 'https://www.busselton.wa.gov.au/discover/tourism' },
+	],
+};

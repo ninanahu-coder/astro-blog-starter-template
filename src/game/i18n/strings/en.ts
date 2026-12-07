@@ -56,6 +56,8 @@ export const EN: Record<StrKey, string> = {
 	'pref.tip.world-toast.hint': 'A line at the bottom of the screen when a rate rise, fuel price or rent change affects you; each item only once',
 	'pref.tip.nature-toast': 'Nature alerts',
 	'pref.tip.nature-toast.hint': 'A line at the bottom of the screen when a natural event you have not seen yet (full moon, whales, meteor shower…) is due within two days at a place you have been; each one only once',
+	'pref.tip.fact-toast': 'Facts on arrival',
+	'pref.tip.fact-toast.hint': 'A line at the bottom of the screen when arriving somewhere unlocks a new place fact or local tip',
 	'pref.sound': 'Sound',
 	'pref.sound.hint': 'Soft cues when you do things, arrive, get an event, level up or earn an achievement. Off by default.',
 	'pref.ambience': 'Ambience',

@@ -7,7 +7,7 @@ import { moonPhase } from './moon.ts';
 import { ANIMALS, DEX_GROUPS, type AnimalDef } from '../data/wildlife.ts';
 import { FISH, FISHING, type FishDef } from '../data/fish.ts';
 import { getPetKind, homeAllowsPet } from '../data/pets.ts';
-import { FACTS, type PlaceFact } from '../data/facts.ts';
+import { FACTS, LOCAL_TIPS, type PlaceFact } from '../data/facts.ts';
 import { NPC_DUOS, type NpcDuo } from '../data/npc-duos.ts';
 import { PHOTO_CHAIN_BONUS, PHOTO_MINUTES, PHOTO_QUESTS, type PhotoQuest } from '../data/photo-quests.ts';
 import { PHOTO_WORK } from '../data/hobbies.ts';
@@ -408,6 +408,11 @@ function arrive(state: PlayerState, region: Region, locId: string, mode: TravelM
 export function placeFacts(state: PlayerState, locId: string): { fact: PlaceFact; unlocked: boolean }[] {
 	const n = state.visited[locId] ?? 0;
 	return (FACTS[locId] ?? []).map((fact, i) => ({ fact, unlocked: i < n }));
+}
+/** 「当地人才知道」：和小知识一样第 n 次到访解锁第 n 条，单独一组，不算进小知识成就 */
+export function localTips(state: PlayerState, locId: string): { fact: PlaceFact; unlocked: boolean }[] {
+	const n = state.visited[locId] ?? 0;
+	return (LOCAL_TIPS[locId] ?? []).map((fact, i) => ({ fact, unlocked: i < n }));
 }
 
 // ---------- 摄影任务链 ----------
