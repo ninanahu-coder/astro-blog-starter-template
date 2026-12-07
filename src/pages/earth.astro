@@ -1744,7 +1744,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				return w;
 			}
 			/** 提示条后面可以带一个按钮，直接去相关的那一页（v128） */
-			type ToastGo = { label: string; tab: string; metab?: string };
+			type ToastGo = { label: string; tab: string; metab?: string; drawer?: string };
 			// 提示条的先后（v144）：失败原因、带按钮的提示没显示够时间之前，不被聊天、表情这类随手通知盖掉；成就这类等它显示完再出
 			let toastCur: (ToastInfo & { at: number; ms: number }) | null = null;
 			/** 刚发出去的那句聊天：服务器回「没发出去」时放回输入框 */
@@ -1763,7 +1763,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 新的失败原因、按钮提示上屏：排着的普通提示已经过时（比如定位失败后还冒出「正在定位…」），丢掉
 				if (bad || go) toastWait = toastWait.filter((w) => w.bad || w.go);
 				const el = $('toast');
-				if (go) el.innerHTML = `<span>${esc(msg)}</span><button class="toast-go" data-tab="${esc(go.tab)}"${go.metab ? ` data-metab-go="${esc(go.metab)}"` : ''}>${esc(go.label)}</button>`;
+				if (go) el.innerHTML = `<span>${esc(msg)}</span><button class="toast-go" data-tab="${esc(go.tab)}"${go.metab ? ` data-metab-go="${esc(go.metab)}"` : ''}${go.drawer ? ` data-drawer-go="${esc(go.drawer)}"` : ''}>${esc(go.label)}</button>`;
 				else el.textContent = msg;
 				el.classList.toggle('has-go', !!go);
 				emo?.emojify(el);
@@ -1888,12 +1888,20 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let factSeen: FactBase | null = null;
 			/** 刚弹过到达提示的地点：小知识卡在那里默认展开；走到别处就清掉 */
 			let factOpenLoc = '';
+			/** 上一次画完以后，存档是不是自己的动作改的（actOnce 里置真）；同步、版本冲突采用的别处进度只更新基线 */
+			let factArm = false;
+			// 玩家自己收起小知识卡：不再强制展开
+			document.addEventListener('toggle', (e) => {
+				const el = e.target as HTMLDetailsElement | null;
+				if (el?.classList?.contains('fact-card') && !el.open) factOpenLoc = '';
+			}, true);
 			let factToastTimer = 0;
 			let factQueued: FactToast | null = null;
 			function maybeFactToast() {
 				const s = state;
 				if (!s) return;
-				const t = newFact(factSeen, s);
+				const t = factArm ? newFact(factSeen, s) : null;
+				factArm = false;
 				factSeen = factBase(s);
 				if (factOpenLoc && factOpenLoc !== s.loc) factOpenLoc = '';
 				if (!t || !prefs.factToast) return;
@@ -1912,7 +1920,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					}
 					factQueued = null;
 					factOpenLoc = t.loc;
-					toast(factToastText(t, getLocation(region, t.loc)?.name ?? t.loc), false, { label: '看小知识', tab: 'place' });
+					toast(factToastText(t, getLocation(region, t.loc)?.name ?? t.loc), false, { label: '看小知识', tab: 'place', drawer: 'place' });
 				};
 				factToastTimer = window.setTimeout(() => show(6), 1600);
 			}
@@ -2720,6 +2728,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 只有返回的正好是动作前那一版的下一版，变化才是这个动作带来的
 					if (data.ok && state && state.rev === nextRev(before.rev)) {
 						lastDelta = stateDelta(before, state);
+						factArm = true; // 这一版是自己这个动作带来的：到达提示只认这种（别的设备同步来的到访不弹）
 						ringFx = ringChanges(before, state);
 						cashFx = state.cash - before.cash;
 						buzz(10);
@@ -4911,6 +4920,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 从别的页进成长页：回到资料页（领奖提示、等级牌都指的是它）；已经在成长页再点一下也回资料页
 					if (tab === 'grow') growTab = 'profile';
 					renderPanel();
+					// 提示条按钮要直接打开某个抽屉（到达时的小知识 → 「地点」抽屉）：页面画好、抽屉内容齐了再打开
+					if (d.drawerGo && Object.hasOwn(placeGroups, d.drawerGo)) { drawer = d.drawerGo; renderPanel(); }
 					// 切回刚才看过的页：回到离开时的位置（同一个地点、同一个子栏才算）；再点一下当前标签回到顶部（v128）
 					const back = tab !== from ? tabScroll[tab] : undefined;
 					window.scrollTo({ top: back && back.loc === state.loc && back.sub === subTabOf(tab) ? back.y : 0 });

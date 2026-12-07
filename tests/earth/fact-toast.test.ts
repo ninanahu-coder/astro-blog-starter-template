@@ -126,11 +126,20 @@ test('页面接线：每次画完调用；先记基线再看开关；有事件�
 	assert.match(src, /maybeNatureToast\(\);\n\t+maybeFactToast\(\);/);
 	const fn = src.slice(src.indexOf('function maybeFactToast()'), src.indexOf('/** 今天页「在这里」的世界经济一行 */'));
 	// 基线每次都更新，关着开关时也更新：重新打开不会把攒下的弹出来
-	assert.match(fn, /const t = newFact\(factSeen, s\);\n\t+factSeen = factBase\(s\);/);
+	assert.match(fn, /const t = factArm \? newFact\(factSeen, s\) : null;\n\t+factArm = false;\n\t+factSeen = factBase\(s\);/);
+	// 只认自己动作带来的那一版：actOnce 在「返回的正好是动作前那一版的下一版」里置真；同步、冲突采用的别处进度不弹
+	const act = src.slice(src.indexOf('async function actOnce('), src.indexOf('async function actOnce(') + 3000);
+	assert.match(act, /if \(data\.ok && state && state\.rev === nextRev\(before\.rev\)\) \{\n\t+lastDelta = stateDelta\(before, state\);\n\t+factArm = true;/);
+	assert.equal(src.split('factArm = true').length - 1, 1, '只有 actOnce 置真');
+	// 玩家收起卡片就不再强制展开
+	assert.match(src, /el\?\.classList\?\.contains\('fact-card'\) && !el\.open\) factOpenLoc = '';/);
+	// 按钮直接打开「地点」抽屉
+	assert.match(src, /data-drawer-go="\$\{esc\(go\.drawer\)\}"/);
+	assert.match(src, /if \(d\.drawerGo && Object\.hasOwn\(placeGroups, d\.drawerGo\)\) \{ drawer = d\.drawerGo; renderPanel\(\); \}/);
 	assert.ok(fn.indexOf('factSeen = factBase(s)') < fn.indexOf('!prefs.factToast'));
 	assert.match(fn, /if \(s\.pending\) \{ factToastTimer = window\.setTimeout\(\(\) => show\(tries\), 1500\); return; \}/);
 	assert.match(fn, /s\.loc !== t\.loc/, '走开了就不弹');
-	assert.match(fn, /factOpenLoc = t\.loc;\n\t+toast\(factToastText\(t, getLocation\(region, t\.loc\)\?\.name \?\? t\.loc\), false, \{ label: '看小知识', tab: 'place' \}\);/);
+	assert.match(fn, /factOpenLoc = t\.loc;\n\t+toast\(factToastText\(t, getLocation\(region, t\.loc\)\?\.name \?\? t\.loc\), false, \{ label: '看小知识', tab: 'place', drawer: 'place' \}\);/);
 	assert.match(src, /const tips = localTips\(s, loc\.id\);/);
 	assert.match(src, /factOpenLoc === loc\.id \? ' open' : ''/);
 	assert.match(src, /<b>📌 当地人才知道<\/b><\/p>\$\{tips\.map\(factRow\)\.join\(''\)\}/);

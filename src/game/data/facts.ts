@@ -199,7 +199,6 @@ export const LOCAL_TIPS: Record<string, PlaceFact[]> = {
 	],
 	pemberton: [
 		{ text: '彭伯顿在卡里树（karri）林区的正中，满镇都是高耸的大树。', source: 'https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f' },
-		{ text: '想轻松上树冠，可开车去沃尔波尔的巨人谷树顶步道，在离地 38 米处看丁格尔树林。', source: 'https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f' },
 		{ text: '坐四驱车能到森林和耶格鲁普沙丘的交界处，这是南半球最大的内陆沙丘群。', source: 'https://www.westernaustralia.com/us/places/pemberton/56b266c4aeeeaaf773cf965f' },
 	],
 	'flinders-ranges': [
@@ -249,7 +248,7 @@ export const LOCAL_TIPS: Record<string, PlaceFact[]> = {
 	],
 	'cape-jervis': [
 		{ text: '杰维斯角是钓鱼人爱来的地方：镇上有船坡道和栈桥，海滩钓鱼也方便。', source: 'https://fleurieupeninsula.com.au/places-to-go/cape-jervis' },
-		{ text: '这里的海岸冬天最好看，山丘会转成一片翠绿。', source: 'https://fleurieupeninsula.com.au/places-to-go/cape-jervis' },
+		{ text: '这里的海岸一年四季都好看，冬天山丘转成一片翠绿时尤其美。', source: 'https://fleurieupeninsula.com.au/places-to-go/cape-jervis' },
 	],
 	'port-hedland': [
 		{ text: '想看巨轮进出港，先问游客中心时间，再到公园和栈桥一带近距离看船经过。', source: 'https://www.westernaustralia.com/en/visitorcentre/port-hedland-visitor-centre/56e614e59c07263d7683db58' },
@@ -265,7 +264,7 @@ export const LOCAL_TIPS: Record<string, PlaceFact[]> = {
 	'port-lincoln': [
 		{ text: '林肯港的旅游招牌是「澳洲海鲜之都」（The Seafood Capital of Australia）。', source: 'https://portlincoln.com.au/inspiration/best-things-to-do-port-lincoln/' },
 		{ text: '想在笼里看大白鲨，要从林肯港坐船去海王星群岛，那是全澳唯一允许鲨鱼笼潜的地方。', source: 'https://portlincoln.com.au/inspiration/best-things-to-do-port-lincoln/' },
-		{ text: '据估计全澳约 75% 的澳洲海狮生活在南澳，它们有个外号叫「海里的小狗」。', source: 'https://portlincoln.com.au/inspiration/best-things-to-do-port-lincoln/' },
+		{ text: '林肯港能出海和澳洲海狮同游；据估计全澳约 75% 的澳洲海狮生活在南澳。', source: 'https://portlincoln.com.au/inspiration/best-things-to-do-port-lincoln/' },
 	],
 	busselton: [
 		{ text: '巴瑟尔顿是「巴瑟尔顿–玛格丽特河」葡萄酒产区的门户。', source: 'https://www.busselton.wa.gov.au/discover/tourism' },
