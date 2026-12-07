@@ -1,0 +1,121 @@
+// NPC 闲聊讲「当地人才知道」（core/engine.ts npcTip / localTipCount，存档字段 tipsHeard）
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { cleanTipsHeard, createCharacter, LOCAL_TIPS_MAX, sanitizeState } from '../../src/game/core/character.ts';
+import { interactNpc, localTipCount, localTips, npcsAt, npcTip } from '../../src/game/core/engine.ts';
+import type { PlayerState } from '../../src/game/core/types.ts';
+import { FACTS, LOCAL_TIPS } from '../../src/game/data/facts.ts';
+import { NPCS } from '../../src/game/data/npcs.ts';
+import { getRegion, WA, WORLD } from '../../src/game/data/wa.ts';
+import { factBase, newFact } from '../../src/game/ui/fact-toast.ts';
+
+const SA = getRegion('sa')!;
+const at = (hour: number, day = 0) => day * 1440 + hour * 60;
+const base = createCharacter({ id: 'tips-1', name: '测', avatar: '🧑', origin: 'student', region: 'wa', spawn: WA.spawn, seed: 3 });
+const make = (o: Partial<PlayerState>): PlayerState => ({ ...structuredClone(base), ...o });
+const npc = (id: string) => NPCS.find((n) => n.id === id)!;
+const smooth = (o: Partial<PlayerState>) => make({ ...o, skills: { ...base.skills, charisma: 100 } }); // 魅力满，检定必过
+
+test('每个地点的当地人才知道不超过存档校验的上限', () => {
+	for (const list of Object.values(LOCAL_TIPS)) assert.ok(list.length <= LOCAL_TIPS_MAX);
+});
+
+test('存档 tipsHeard：新角色为空；旧存档缺字段、各种坏值都不抛错；钳到 1–3；不认识的地点去掉；幂等', () => {
+	assert.deepEqual(base.tipsHeard, {});
+	const locs = new Set(WORLD.locations.map((l) => l.id));
+	for (const bad of [undefined, null, 'x', 3, [], [1, 2], NaN, { __proto__: { bunbury: 2 } }]) assert.deepEqual(cleanTipsHeard(bad, locs), {});
+	assert.deepEqual(cleanTipsHeard({ bunbury: 2.7, geraldton: 99, adelaide: 0, pemberton: -1, esperance: '1', nowhere: 1, 'monkey-mia': Infinity }, locs), { bunbury: 2, geraldton: 3 });
+	const raw = JSON.parse(JSON.stringify({ ...base, tipsHeard: { bunbury: 1, nowhere: 2 } }));
+	const once = sanitizeState(raw, locs)!;
+	assert.deepEqual(once.tipsHeard, { bunbury: 1 });
+	assert.deepEqual(sanitizeState(JSON.parse(JSON.stringify(once)), locs), once, '幂等');
+	const old = JSON.parse(JSON.stringify(base));
+	delete old.tipsHeard;
+	assert.deepEqual(sanitizeState(old, locs)!.tipsHeard, {}, '旧存档');
+});
+
+test('解锁条数 = 到访次数 + 听来的条数，不超过总条数', () => {
+	assert.equal(localTipCount(make({ visited: {}, tipsHeard: { bunbury: 1 } }), 'bunbury'), 1);
+	assert.equal(localTipCount(make({ visited: { bunbury: 1 }, tipsHeard: { bunbury: 1 } }), 'bunbury'), 2);
+	assert.equal(localTipCount(make({ visited: { bunbury: 2 }, tipsHeard: { bunbury: 3 } }), 'bunbury'), 3);
+	assert.deepEqual(localTips(make({ visited: {}, tipsHeard: { bunbury: 2 } }), 'bunbury').map((t) => t.unlocked), [true, true, false]);
+	assert.equal(localTipCount(make({ tipsHeard: { perth: 2 } }), 'perth'), 0, '没有当地常识的地点');
+});
+
+test('NPC 讲哪条：先讲此地，再讲 TA 常驻的地方，再轮到这张地图上别处；全解锁了不讲', () => {
+	const rosa = npc('rosa');
+	assert.equal(rosa.loc, 'bunbury');
+	// 在杰拉尔顿碰到罗莎：先讲杰拉尔顿
+	const g = npcTip(make({ loc: 'geraldton', visited: { geraldton: 1 } }), WA, rosa, 0)!;
+	assert.deepEqual([g.loc, g.index, g.total], ['geraldton', 1, 3]);
+	assert.equal(g.fact, LOCAL_TIPS.geraldton[1]);
+	// 杰拉尔顿都解锁了：讲罗莎常驻的班伯里
+	const b = npcTip(make({ loc: 'geraldton', visited: { geraldton: 3 } }), WA, rosa, 0)!;
+	assert.deepEqual([b.loc, b.index], ['bunbury', 0]);
+	// 珀斯没有当地常识、米娅常驻珀斯：轮到西澳别处，同一天结果一样，换天会换地方
+	const mia = npc('mia');
+	const s = make({ loc: 'perth' });
+	const picks = new Set<string>();
+	for (let d = 0; d < 40; d++) {
+		const t = npcTip(s, WA, mia, d)!;
+		assert.deepEqual(npcTip(s, WA, mia, d), t);
+		assert.ok(WA.locations.some((l) => l.id === t.loc), `${t.loc} 在西澳地图上`);
+		assert.equal(t.index, 0);
+		picks.add(t.loc);
+	}
+	assert.ok(picks.size >= 5, `轮换到多个地方（${picks.size}）`);
+	// 南澳地图只讲南澳的
+	for (let d = 0; d < 20; d++) assert.ok(SA.locations.some((l) => l.id === npcTip(make({ loc: 'adelaide', visited: { adelaide: 9 } }), SA, mia, d)!.loc));
+	// 西澳全都解锁了
+	const all = Object.fromEntries(Object.entries(LOCAL_TIPS).map(([k, v]) => [k, v.length]));
+	assert.equal(npcTip(make({ loc: 'perth', tipsHeard: all }), WA, mia, 0), undefined);
+});
+
+test('闲聊：聊得投机时讲一条并记下，寒暄几句不讲；当天解锁、卡片算解锁', () => {
+	const s = smooth({ clock: at(9, 1) });
+	assert.deepEqual(npcsAt(s, WA).map((a) => a.npc.id), ['mia']);
+	const r = interactNpc(s, WA, 'mia', 'chat');
+	assert.ok(r.ok, r.msg);
+	assert.match(r.msg, /聊得很投机/);
+	const [loc, n] = Object.entries(r.state.tipsHeard)[0];
+	assert.equal(n, 1);
+	assert.equal(Object.keys(r.state.tipsHeard).length, 1);
+	const name = WA.locations.find((l) => l.id === loc)!.name;
+	assert.ok(r.msg.includes(`【当地人才知道 · ${name}（1/${LOCAL_TIPS[loc].length}）】听米娅说：${LOCAL_TIPS[loc][0].text}`), r.msg);
+	assert.equal(localTips(r.state, loc)[0].unlocked, true);
+	assert.deepEqual(s.tipsHeard, {}, '不改入参');
+	assert.ok(r.state.journal.some((l) => l.text.includes(LOCAL_TIPS[loc][0].text)), '记进日志');
+	// 寒暄：魅力 0，找一天检定没过的
+	let plain = 0;
+	for (let d = 1; d < 30; d++) {
+		const p = interactNpc(make({ clock: at(9, d), seed: d, skills: { ...base.skills, charisma: 0 } }), WA, 'mia', 'chat');
+		if (!p.ok || !/寒暄/.test(p.msg)) continue;
+		plain++;
+		assert.deepEqual(p.state.tipsHeard, {});
+		assert.doesNotMatch(p.msg, /当地人才知道/);
+	}
+	assert.ok(plain >= 1, '找到了寒暄的一天');
+});
+
+test('在班伯里和罗莎聊：讲班伯里的下一条；聊完再到访，弹的是再往后一条', () => {
+	let s = smooth({ loc: 'bunbury', visited: { perth: 1, bunbury: 1 } });
+	let day = 0;
+	while (!npcsAt({ ...s, clock: at(10, day) }, WA).some((a) => a.npc.id === 'rosa')) day++;
+	s = { ...s, clock: at(10, day) };
+	const r = interactNpc(s, WA, 'rosa', 'chat');
+	assert.ok(r.ok, r.msg);
+	assert.deepEqual(r.state.tipsHeard, { bunbury: 1 });
+	assert.ok(r.msg.includes(LOCAL_TIPS.bunbury[1].text), '第 1 条到访已解锁，讲第 2 条');
+	// 聊天本身不弹到达提示（到访次数没涨）
+	assert.equal(newFact(factBase(s), r.state), null);
+	// 再来一次班伯里：解锁第 3 条
+	const before = factBase(r.state);
+	const again = { ...r.state, visited: { ...r.state.visited, bunbury: 2 } };
+	const t = newFact(before, again)!;
+	assert.deepEqual([t.local, t.index], [true, 2]);
+	// 当地常识都听完了再来：弹小知识
+	const done = { ...again, tipsHeard: { bunbury: 3 } };
+	const t2 = newFact({ ...factBase(done), visited: { ...done.visited, bunbury: 1 } }, done)!;
+	assert.deepEqual([t2.local, t2.index], [false, 1]);
+	assert.equal(t2.fact, FACTS.bunbury[1]);
+});
