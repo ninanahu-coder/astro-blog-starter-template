@@ -424,11 +424,12 @@ export function localTips(state: PlayerState, locId: string): { fact: PlaceFact;
 
 /**
  * 聊得投机时 NPC 会讲的下一条「当地人才知道」：先讲此刻所在的地方，再讲 TA 常驻的地方，
- * 都讲完了就讲这张地图上别处还没解锁的（按游戏日和 NPC 轮换，同一天问同一个人结果一样）。全都解锁了返回 undefined
+ * 都讲完了就讲这张地图上别处还没解锁的（按游戏日和 NPC 轮换，同一天问同一个人结果一样）。全都解锁了返回 undefined。
+ * homeFirst：知己讲心里话时先讲 TA 自己常驻的地方，再讲此地
  */
-export function npcTip(state: PlayerState, region: Region, npc: NpcDef, day: number): { loc: string; index: number; fact: PlaceFact; total: number } | undefined {
+export function npcTip(state: PlayerState, region: Region, npc: NpcDef, day: number, homeFirst = false): { loc: string; index: number; fact: PlaceFact; total: number } | undefined {
 	const open = (loc: string) => region.locations.some((l) => l.id === loc) && localTipCount(state, loc) < (LOCAL_TIPS[loc]?.length ?? 0);
-	let loc = [state.loc, npc.loc].find(open);
+	let loc = (homeFirst ? [npc.loc, state.loc] : [state.loc, npc.loc]).find(open);
 	if (!loc) {
 		const rest = Object.keys(LOCAL_TIPS).filter(open);
 		if (!rest.length) return undefined;
@@ -1054,13 +1055,14 @@ export function interactNpc(prev: PlayerState, region: Region, npcId: string, ac
 		// 门槛按 TA 此刻的心情加减（第 43 批 NPC 行为）
 		const good = checkScore(state, 'charisma').total + roll(state) * 60 >= chatDc(here.mood);
 		gain = good ? RELATION_GAIN.chatGood : RELATION_GAIN.chatPlain;
-		// 聊得投机时 TA 会讲一条你还没解锁的「当地人才知道」（engine npcTip），记进存档 tipsHeard，小知识卡里就算解锁了
-		const tip = good ? npcTip(state, region, npc, dayOf(prev.clock)) : undefined;
+		// 聊得投机时 TA 会讲一条你还没解锁的「当地人才知道」（engine npcTip），记进存档 tipsHeard，小知识卡里就算解锁了。
+		// 知己讲近况的那次不看检定，一定讲一条，先讲 TA 自己常驻的地方；一次聊天最多讲一条
+		const tip = confide || good ? npcTip(state, region, npc, dayOf(prev.clock), !!confide) : undefined;
 		if (applyEffect(state, { minutes: NPC_ACT_COST.chat, needs: { social: 18, fun: 5 }, skills: { charisma: 0.5 }, moodlet: confide ? 'heart-to-heart' : undefined }, region)) return collapsedResult(state);
 		// 聊完才记：途中晕倒没听完，不算听过
 		if (tip) state.tipsHeard = { ...state.tipsHeard, [tip.loc]: (state.tipsHeard?.[tip.loc] ?? 0) + 1 };
 		text = `${npc.name}：${here.mood.line}` + (good ? `和${npc.name}聊得很投机。` : `和${npc.name}寒暄了几句。`) + (confide ? `【近况】${confide}` : '')
-			+ (tip ? `【当地人才知道 · ${getLocation(region, tip.loc)?.name ?? tip.loc}（${tip.index + 1}/${tip.total}）】听${npc.name}说：${tip.fact.text}` : '');
+			+ (tip ? `【当地人才知道 · ${getLocation(region, tip.loc)?.name ?? tip.loc}（${tip.index + 1}/${tip.total}）】${confide ? `${npc.name}还悄悄告诉你` : `听${npc.name}说`}：${tip.fact.text}` : '');
 	} else if (action === 'gift') {
 		const r = giftReaction(npc, gift!);
 		gain = GIFT_GAIN[r];
