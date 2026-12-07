@@ -129,3 +129,73 @@ test('在班伯里和罗莎聊：讲班伯里的下一条；聊完再到访，�
 	assert.deepEqual([t2.local, t2.index], [false, 1]);
 	assert.equal(t2.fact, FACTS.bunbury[1]);
 });
+
+test('知己讲近况时一定讲一条：不看检定、先讲 TA 常驻的地方；一次聊天最多一条；没到期不讲', () => {
+	// 顺序：知己先讲常驻地，再讲此地
+	const rosa = npc('rosa');
+	const h = npcTip(make({ loc: 'geraldton', visited: { geraldton: 1 } }), WA, rosa, 0, true)!;
+	assert.deepEqual([h.loc, h.index], ['bunbury', 0]);
+	const h2 = npcTip(make({ loc: 'geraldton', visited: { geraldton: 1 }, tipsHeard: { bunbury: 3 } }), WA, rosa, 0, true)!;
+	assert.deepEqual([h2.loc, h2.index], ['geraldton', 1], '常驻地讲完了讲此地');
+	// 米娅是知己、魅力 0：每次都寒暄，到期那次照样讲一条
+	let d = 1;
+	while (!npcsAt(make({ clock: at(10, d) }), WA).some((a) => a.npc.id === 'mia')) d++;
+	const bestie = { score: 95, last: { chat: d - 1 }, seen: [10, 30, 60, 90], known: [], bond: d - 10 };
+	let plainConfide = 0;
+	for (let seed = 1; seed < 40 && !plainConfide; seed++) {
+		const s = make({ loc: 'perth', clock: at(10, d), seed, skills: { ...base.skills, charisma: 0 }, relations: { mia: structuredClone(bestie) } });
+		const r = interactNpc(s, WA, 'mia', 'chat');
+		assert.ok(r.ok, r.msg);
+		assert.match(r.msg, /【近况】/);
+		if (!/寒暄/.test(r.msg)) continue;
+		plainConfide++;
+		const heard = Object.entries(r.state.tipsHeard);
+		assert.equal(heard.length, 1);
+		assert.equal(heard[0][1], 1);
+		assert.ok(r.msg.includes(`米娅还悄悄告诉你：${LOCAL_TIPS[heard[0][0]][0].text}`), r.msg);
+		// 没到下一期：寒暄不讲
+		let d2 = d + 1;
+		while (!npcsAt({ ...r.state, clock: at(10, d2) }, WA).some((a) => a.npc.id === 'mia')) d2++;
+		assert.ok(d2 - d < 7, '下一次见面还没到下一期');
+		let plainLater = 0;
+		for (let s2 = 1; s2 < 60 && !plainLater; s2++) {
+			const r2 = interactNpc({ ...r.state, clock: at(10, d2), seed: s2 }, WA, 'mia', 'chat');
+			assert.ok(r2.ok, r2.msg);
+			assert.doesNotMatch(r2.msg, /【近况】/);
+			if (!/寒暄/.test(r2.msg)) continue;
+			plainLater++;
+			assert.deepEqual(r2.state.tipsHeard, r.state.tipsHeard, '知己没到期、只寒暄：不讲');
+		}
+		assert.equal(plainLater, 1, '找到了没到期又只寒暄的一次');
+	}
+	assert.equal(plainConfide, 1, '找到了寒暄却讲近况的一次');
+	// 聊得投机又讲近况：只讲一条
+	const g = interactNpc(smooth({ loc: 'perth', clock: at(10, d), relations: { mia: structuredClone(bestie) } }), WA, 'mia', 'chat');
+	assert.match(g.msg, /聊得很投机/);
+	assert.match(g.msg, /【近况】/);
+	assert.equal(Object.values(g.state.tipsHeard).reduce((a, b) => a + b, 0), 1);
+	assert.equal(g.msg.split('【当地人才知道').length - 1, 1);
+	assert.match(g.msg, /米娅还悄悄告诉你/);
+	// 不是知己：寒暄不讲（上面「闲聊」那条测过），投机时说「听米娅说」
+	const n = interactNpc(smooth({ loc: 'perth', clock: at(10, d), relations: { mia: { ...structuredClone(bestie), bond: undefined } } }), WA, 'mia', 'chat');
+	assert.doesNotMatch(n.msg, /【近况】|悄悄告诉你/);
+	assert.match(n.msg, /听米娅说/);
+});
+
+test('知己讲近况先讲常驻地：周日在玛格丽特河碰到罗莎（临时给那里加一条，测完删掉）', () => {
+	const fake = { text: '测试用', source: 'https://example.org/' };
+	LOCAL_TIPS['margaret-river'] = [fake];
+	try {
+		let d = 1;
+		while (!npcsAt(make({ loc: 'margaret-river', clock: at(11, d) }), WA).some((a) => a.npc.id === 'rosa')) d++;
+		const rel = { score: 95, last: { chat: d - 1 }, seen: [10, 30, 60, 90], known: [], bond: d - 10 };
+		const s = smooth({ loc: 'margaret-river', clock: at(11, d), relations: { rosa: rel } });
+		const c = interactNpc(s, WA, 'rosa', 'chat');
+		assert.match(c.msg, /【近况】/);
+		assert.deepEqual(c.state.tipsHeard, { bunbury: 1 }, '知己先讲班伯里');
+		const g = interactNpc({ ...s, relations: { rosa: { ...rel, bond: undefined } } }, WA, 'rosa', 'chat');
+		assert.deepEqual(g.state.tipsHeard, { 'margaret-river': 1 }, '平常先讲此地');
+	} finally {
+		delete LOCAL_TIPS['margaret-river'];
+	}
+});
