@@ -41,7 +41,9 @@ test('节日数据自洽', () => {
 	const locs = new Set(WORLD.locations.map((l) => l.id)); // 第 2 轮起有南澳的节日
 	for (const f of FESTIVALS) {
 		assert.ok(locs.has(f.loc), f.id);
-		assert.ok(f.day >= 1 && f.day + f.days - 1 <= 28, `${f.id} 不跨季`);
+		// 珍珠节（v178）按真实日期从冬末跨进初春；inSpan 本来就按一年循环算，只要求起点在季内、长度不超过一季
+		assert.ok(f.day >= 1 && f.day <= 28 && f.days >= 1 && f.days <= 28, `${f.id} 日子合法`);
+		if (f.day + f.days - 1 > 28) assert.equal(f.id, 'pearl-festival', `${f.id} 跨季要有真实日期依据`);
 		const exp = EXPERIENCES.filter((e) => e.festival === f.id);
 		assert.ok(exp.length >= 1, `${f.id} 至少有一个专属体验`);
 		for (const e of exp) assert.equal(e.loc, f.loc, `${e.id} 在节日举办地`);
@@ -56,8 +58,9 @@ test('节日：只在当天开放专属体验；到场有提示', () => {
 	assert.ok(!festivalActive('skyshow', at(19, fireworksDay + 2)));
 	assert.deepEqual(festivalsNow(at(19, fireworksDay)).map((f) => f.id), ['skyshow']);
 	const cal = festivalCalendar(at(8, 0));
-	assert.equal(cal[0].festival.id, 'south-west-japan', '第 2 轮：班伯里日本文化节春季第 2 天开始');
-	assert.equal(cal[0].startsIn, 1);
+	assert.deepEqual(cal[0], { festival: FESTIVALS.find((f) => f.id === 'pearl-festival'), active: true, startsIn: 0 }, 'v178：珍珠节从冬末办到春季第 2 天，排在最前');
+	assert.equal(cal[1].festival.id, 'south-west-japan', '第 2 轮：班伯里日本文化节春季第 2 天开始');
+	assert.equal(cal[1].startsIn, 1);
 	assert.equal(cal.find((c) => c.festival.id === 'wildflower')!.startsIn, 9);
 
 	const s = make({ clock: at(19, fireworksDay), cash: 500 });
@@ -260,4 +263,17 @@ test('节日卡只列这张地图上的节日（第 2 轮加了南澳节日）',
 	const fringeDay = 28 + 19;
 	assert.ok(festivalsSoon(at(19, fringeDay), 'adelaide', WORLD).here, '在阿德莱德能看到边缘艺术节');
 	assert.ok(!festivalsSoon(at(19, fringeDay), 'perth', WA).soon.some((c) => c.festival.id === 'adelaide-fringe'));
+});
+
+test('珍珠节按官网真实日期：约 8 月下旬到 9 月初，跨冬春两季', async () => {
+	const { realDayOfYear, realDateLabel } = await import('../../src/game/core/sky.ts');
+	const winter = 3 * 28; // 冬季第 1 天是一年第 84 天（春夏秋冬）
+	const active = (doy: number) => festivalActive('pearl-festival', doy * 1440 + 600);
+	const on: string[] = [];
+	for (let i = 0; i < YEAR_DAYS; i++) { const d = (winter + i) % YEAR_DAYS; if (active(d)) on.push(realDateLabel(realDayOfYear(d * 1440 + 600))); }
+	assert.equal(on.length, 5);
+	assert.equal(on[0], '8 月 23 日');
+	assert.ok(active(winter + 27) && active(0) && active(1), '跨进春季');
+	assert.ok(!active(winter + 24) && !active(2));
+	assert.ok(on.every((l) => /^(8 月 (2|3)\d|9 月 \d) 日$/.test(l)), on.join('、'));
 });

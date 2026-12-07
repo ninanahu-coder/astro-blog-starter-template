@@ -141,7 +141,7 @@ export const NPCS: NpcDef[] = [
 		id: 'yuki', name: '由纪', role: '珍珠商', loc: 'broome', hours: [9, 18],
 		bio: '一眼能分出真珠和塑料珠。',
 		schedule: [
-			{ festival: 'pearl-festival', loc: 'broome', hours: [9, 23], note: '珍珠节夜市开到很晚' },
+			{ festival: 'pearl-festival', loc: 'broome', hours: [9, 23], note: '珍珠节这些天店开到很晚' },
 			{ weekdays: [0], loc: 'broome', hours: [14, 18], note: '周一下午才开门' },
 		],
 		gifts: { love: ['coffee'], like: ['water'], dislike: ['jerrycan', 'swag'] },

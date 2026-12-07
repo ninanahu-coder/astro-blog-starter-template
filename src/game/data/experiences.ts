@@ -101,7 +101,7 @@ export const EXPERIENCES: ExperienceDef[] = [
 	{ id: 'fest-street-show', name: '老街看杂耍', loc: 'fremantle', area: 'festival', festival: 'street-arts', price: 0, minutes: 150, respect: 5, hours: [10, 21], fx: { needs: { fun: 42, social: 20 } }, desc: '往帽子里扔几个硬币，看他们把火把抛到三米高。' },
 	{ id: 'fest-ocean-cinema', name: '海边露天电影', loc: 'exmouth', area: 'festival', festival: 'whale-shark', price: 15, minutes: 150, respect: 5, hours: [18, 23], fx: { needs: { fun: 40, social: 20 } }, desc: '躺在沙地上看纪录片，银幕后面就是海。' },
 	{ id: 'fest-whale-watch', name: '捕鲸站观鲸', loc: 'albany', area: 'festival', festival: 'whale-season', price: 0, minutes: 180, respect: 5, hours: [8, 16], fx: { needs: { fun: 42, social: 15 } }, desc: '站在当年的瞭望台上，看鲸鱼一次次喷出水柱。' },
-	{ id: 'fest-lantern-walk', name: '灯笼游行', loc: 'broome', area: 'festival', festival: 'pearl-festival', price: 20, minutes: 150, respect: 5, hours: [17, 22], fx: { needs: { fun: 42, social: 25 } }, desc: '提着纸灯笼跟着龙舞走过老唐人街。' },
+	{ id: 'fest-lantern-walk', name: '花车游行', loc: 'broome', area: 'festival', festival: 'pearl-festival', price: 0, minutes: 150, respect: 5, hours: [17, 22], fx: { needs: { fun: 42, social: 25 } }, desc: '跟着巨龙 Sammy 和一辆辆花车穿过唐人街。' },
 	// 第 2 轮节日（2026-12-07 采集）的专属体验
 	{ id: 'fest-lantern-float', name: '放河灯', loc: 'bunbury', area: 'festival', festival: 'south-west-japan', price: 0, minutes: 120, respect: 5, hours: [17, 21], fx: { needs: { fun: 40, social: 20 } }, desc: '把写了愿望的纸灯放进水里，看它们一盏盏漂远。' },
 	{ id: 'fest-lights-cruise', name: '圣诞灯饰游船', loc: 'mandurah', area: 'festival', festival: 'christmas-lights', price: 45, minutes: 60, respect: 5, hours: [19, 23], exposed: 'sea', fx: { needs: { fun: 40, social: 15 } }, desc: '坐船慢慢穿过发光的运河，每家的灯都不一样。' },
