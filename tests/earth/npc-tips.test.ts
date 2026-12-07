@@ -106,6 +106,16 @@ test('在班伯里和罗莎聊：讲班伯里的下一条；聊完再到访，�
 	assert.ok(r.ok, r.msg);
 	assert.deepEqual(r.state.tipsHeard, { bunbury: 1 });
 	assert.ok(r.msg.includes(LOCAL_TIPS.bunbury[1].text), '第 1 条到访已解锁，讲第 2 条');
+	// 第二天再聊：已经听过一条，再讲下一条，累加
+	let d2 = day + 1;
+	while (!npcsAt({ ...r.state, clock: at(10, d2) }, WA).some((a) => a.npc.id === 'rosa')) d2++;
+	const r2 = interactNpc({ ...r.state, clock: at(10, d2) }, WA, 'rosa', 'chat');
+	assert.ok(r2.ok, r2.msg);
+	assert.deepEqual(r2.state.tipsHeard, { bunbury: 2 });
+	assert.ok(r2.msg.includes(LOCAL_TIPS.bunbury[2].text));
+	// 基线里的听来条数要按基线算：基线没听过，这一版听了两条又到访一次，新解锁到第 3 条（不能拿这一版的听来条数当基线）
+	const t0 = newFact({ id: s.id, visited: { perth: 1, bunbury: 1 }, tipsHeard: {} }, { ...s, visited: { perth: 1, bunbury: 2 }, tipsHeard: { bunbury: 2 } })!;
+	assert.deepEqual([t0.local, t0.index], [true, 2]);
 	// 聊天本身不弹到达提示（到访次数没涨）
 	assert.equal(newFact(factBase(s), r.state), null);
 	// 再来一次班伯里：解锁第 3 条
