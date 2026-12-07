@@ -60,6 +60,8 @@ export const ZH_HANS = {
 	'pref.tip.world-toast.hint': '加息、油价、房租这类变化影响到你时弹出一句，每条只弹一次',
 	'pref.tip.nature-toast': '自然现象提醒',
 	'pref.tip.nature-toast.hint': '去过的地方两天内有还没看过的自然现象（满月、鲸鱼、流星雨……）时弹出一句，每次只弹一次',
+	'pref.tip.fact-toast': '到达时的小知识',
+	'pref.tip.fact-toast.hint': '到一个地方解锁了新的一条小知识或「当地人才知道」时弹出一句',
 	'pref.sound': '音效',
 	'pref.sound.hint': '做事、到达、事件、升级、成就时的轻提示音，默认关闭',
 	'pref.ambience': '环境音',
