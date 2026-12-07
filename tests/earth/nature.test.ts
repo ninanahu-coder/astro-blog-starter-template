@@ -249,3 +249,46 @@ test('状态和下一次一致：此刻看不了时，「下一次」不会是�
 	const day = Math.floor(firstWindow(sm, 'broome') / 1440);
 	assert.equal(whyNot(sm, locOf('broome'), day * 1440 + 22 * 60 + 30), '只在 17:00–22:00 看得到');
 });
+
+test('当地人才知道：出处来自本地常识采集，地点对得上，卡片只列当地的，文字转义', async () => {
+	const { readFileSync, readdirSync } = await import('node:fs');
+	const dir = new URL('../../tools/earth/openclaw/inbox/', import.meta.url);
+	const collected = new Set<string>();
+	for (const f of readdirSync(dir).filter((f) => /^things-to-do-.*-2026-12-07\.json$/.test(f))) {
+		for (const l of JSON.parse(readFileSync(new URL(f, dir), 'utf8')).locations) for (const x of l.local ?? []) collected.add(x.source_url);
+	}
+	assert.ok(collected.size >= 40, '读到了采集结果');
+	const withTips = NATURE.filter((d) => d.local?.length);
+	assert.ok(withTips.length >= 3);
+	for (const d of withTips) for (const t of d.local!) {
+		assert.ok(collected.has(t.source), `${d.id} 的常识出处不在采集结果里：${t.source}`);
+		assert.ok(t.text.length >= 10 && !/[<>]/.test(t.text), d.id);
+		if (t.loc) assert.ok(d.locs.includes(t.loc), `${d.id} 的常识地点 ${t.loc} 不是它的地点`);
+	}
+	// 写了 loc 的只在那个地点显示：珊瑚产卵（埃克斯茅斯、珊瑚湾）临时挂一条只给珊瑚湾的
+	const coral = getNature('coral-spawning')!;
+	const ci = NATURE.indexOf(coral);
+	const only = { text: '只在珊瑚湾显示的测试常识', source: 'https://x.test/a', loc: 'coral-bay' };
+	(NATURE as NatureDef[])[ci] = { ...coral, local: [only] };
+	try {
+		assert.ok(natureCard(make({ loc: 'coral-bay', clock: 2000 }), WA, esc).html.includes(only.text));
+		assert.ok(!natureCard(make({ loc: 'exmouth', clock: 2000 }), WA, esc).html.includes(only.text));
+	} finally { (NATURE as NatureDef[])[ci] = coral; }
+	// 邂逅湾两条都显示，带来源链接
+	const vh = natureCard(make({ loc: 'victor-harbor', clock: 2000 }), WORLD, esc).html;
+	assert.equal(vh.split('📌 当地人才知道：').length - 1, 2);
+	assert.match(vh, /href="https:\/\/www\.thebigduck\.com\.au\/southern-ocean-adventure" target="_blank" rel="noopener">来源<\/a>/);
+	// 图鉴：看过的才显示常识（没看过连名字都不给）
+	const bl = getNature('blue-lake')!;
+	assert.ok(natureDexHtml(make({ nature: { seen: ['blue-lake'], sets: [] } }), WORLD, esc).includes(esc(bl.local![0].text)));
+	assert.ok(!natureDexHtml(make({}), WORLD, esc).includes(esc(bl.local![0].text)));
+	// 转义
+	const evil = { ...bl, local: [{ text: '<img src=x onerror=alert(1)>', source: 'https://x.test/"><b>' }] };
+	const orig = NATURE.indexOf(bl);
+	(NATURE as NatureDef[])[orig] = evil;
+	try {
+		const h = natureCard(make({ loc: 'mount-gambier', clock: 2000 }), WORLD, esc).html;
+		assert.ok(!h.includes('<img') && h.includes('&lt;img'));
+		assert.ok(!h.includes('"><b>'));
+	} finally { (NATURE as NatureDef[])[orig] = bl; }
+});
