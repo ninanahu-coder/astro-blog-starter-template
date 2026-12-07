@@ -156,10 +156,17 @@ test('知己讲近况时一定讲一条：不看检定、先讲 TA 常驻的地�
 		// 没到下一期：寒暄不讲
 		let d2 = d + 1;
 		while (!npcsAt({ ...r.state, clock: at(10, d2) }, WA).some((a) => a.npc.id === 'mia')) d2++;
-		if (d2 - d < 7) {
-			const r2 = interactNpc({ ...r.state, clock: at(10, d2), seed }, WA, 'mia', 'chat');
-			if (/寒暄/.test(r2.msg)) assert.deepEqual(r2.state.tipsHeard, r.state.tipsHeard);
+		assert.ok(d2 - d < 7, '下一次见面还没到下一期');
+		let plainLater = 0;
+		for (let s2 = 1; s2 < 60 && !plainLater; s2++) {
+			const r2 = interactNpc({ ...r.state, clock: at(10, d2), seed: s2 }, WA, 'mia', 'chat');
+			assert.ok(r2.ok, r2.msg);
+			assert.doesNotMatch(r2.msg, /【近况】/);
+			if (!/寒暄/.test(r2.msg)) continue;
+			plainLater++;
+			assert.deepEqual(r2.state.tipsHeard, r.state.tipsHeard, '知己没到期、只寒暄：不讲');
 		}
+		assert.equal(plainLater, 1, '找到了没到期又只寒暄的一次');
 	}
 	assert.equal(plainConfide, 1, '找到了寒暄却讲近况的一次');
 	// 聊得投机又讲近况：只讲一条
