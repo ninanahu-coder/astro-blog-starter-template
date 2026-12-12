@@ -16,7 +16,7 @@ export const FESTIVALS: FestivalDef[] = [
 	{ id: 'sunshine-festival', name: '阳光节', loc: 'geraldton', season: 'spring', day: 11, days: 1, desc: '十月第一个周日，西澳办得最久的地方节（1959 年起）：市中心花车游行、宠物装扮游行，一整天的摊位和本地乐队。' },
 	{ id: 'gourmet-escape', name: '玛格丽特河美酒美食节', loc: 'margaret-river', season: 'spring', day: 25, days: 2, desc: '十一月下旬的 Pair\'d 美酒美食节，以酒为主角：四道菜的长午宴、海滩边的海鲜派对，还有在溶洞里吃饭听歌剧。' },
 	{ id: 'christmas-lights', name: '运河圣诞灯饰', loc: 'mandurah', season: 'summer', day: 1, days: 6, desc: '十二月到一月初，运河边的人家在屋前挂满彩灯，比谁家的最好看；市中心还有一条免费的圣诞灯光步道。' },
-	{ id: 'christkindlmarkt', name: '汉多夫圣诞周末', loc: 'hahndorf', season: 'summer', day: 4, days: 2, desc: '十二月中的一个周末，德式小镇的主街开到晚上：热红酒、德国香肠和椒盐卷饼，公园里有上百个南澳手作摊。' },
+	{ id: 'christkindlmarkt', name: '汉多夫圣诞周末', loc: 'hahndorf', season: 'summer', day: 4, days: 2, desc: '十二月中的一个周末，德式小镇的主街店铺开到晚上；Alec Johnston 公园连办三晚圣诞设计市集，一百四十多个南澳摊位，门票三块。' },
 	{ id: 'tunarama', name: '金枪鱼节', loc: 'port-lincoln', season: 'summer', day: 15, days: 2, desc: '一月中林肯港的海边节：岸边的扔金枪鱼决赛、街头游行，还有海鲜试吃和烹饪示范。' },
 	{ id: 'skyshow', name: '天鹅河烟火夜', loc: 'perth', season: 'summer', day: 18, days: 1, desc: '澳大利亚国庆日（1 月 26 日）晚上八点半，天鹅河上空一起放无人机灯光和烟火；下午朗利公园有家庭游乐区。' },
 	{ id: 'ki-racing', name: '袋鼠岛赛马嘉年华', loc: 'kangaroo-island', season: 'summer', day: 25, days: 2, desc: '二月中岛上的乡村赛马：周四是轻松的赛马日，周六跑袋鼠岛杯，场边有时装比赛和长午宴。' },
