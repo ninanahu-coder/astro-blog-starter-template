@@ -1588,28 +1588,28 @@
 			"cause": "calm"
 		},
 		{
-			"key": "leo-m17ia16h",
-			"npc": "leo",
-			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
-			"text": "冲浪大师赛！今天谁都别想让我板着脸。",
-			"emotion": "happy",
-			"level": "great",
-			"cause": "festival"
-		},
-		{
-			"key": "leo-m9ffd51",
-			"npc": "leo",
-			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
-			"text": "美食季！今天谁都别想让我板着脸。",
-			"emotion": "happy",
-			"level": "great",
-			"cause": "festival"
-		},
-		{
 			"key": "leo-m146arl9",
 			"npc": "leo",
 			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
 			"text": "西南日本文化节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m1jcl1jy",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "玛格丽特河美酒美食节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m17ia16h",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "冲浪大师赛！今天谁都别想让我板着脸。",
 			"emotion": "happy",
 			"level": "great",
 			"cause": "festival"
@@ -1678,24 +1678,6 @@
 			"cause": "calm"
 		},
 		{
-			"key": "leo-me6zv0y",
-			"npc": "leo",
-			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
-			"text": "冲浪大师赛这几天，人比平时多一倍。",
-			"emotion": "happy",
-			"level": "good",
-			"cause": "festival"
-		},
-		{
-			"key": "leo-m1qyjuc6",
-			"npc": "leo",
-			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
-			"text": "美食季这几天，人比平时多一倍。",
-			"emotion": "happy",
-			"level": "good",
-			"cause": "festival"
-		},
-		{
 			"key": "leo-m109k5we",
 			"npc": "leo",
 			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
@@ -1705,19 +1687,19 @@
 			"cause": "festival"
 		},
 		{
-			"key": "leo-m7ahw07",
+			"key": "leo-m36ebxb",
 			"npc": "leo",
 			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
-			"text": "来凑冲浪大师赛的热闹？",
+			"text": "玛格丽特河美酒美食节这几天，人比平时多一倍。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
 		},
 		{
-			"key": "leo-m2jt87z",
+			"key": "leo-me6zv0y",
 			"npc": "leo",
 			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
-			"text": "来凑美食季的热闹？",
+			"text": "冲浪大师赛这几天，人比平时多一倍。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -1727,6 +1709,24 @@
 			"npc": "leo",
 			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
 			"text": "来凑西南日本文化节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-mlpya8a",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "来凑玛格丽特河美酒美食节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "leo-m7ahw07",
+			"npc": "leo",
+			"voice": "Chinese (Mandarin)_Unrestrained_Young_Man",
+			"text": "来凑冲浪大师赛的热闹？",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -1903,10 +1903,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "nan-m17o2v0h",
+			"key": "nan-mdsc823",
 			"npc": "nan",
 			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
-			"text": "观鲸季开幕！今天谁都别想让我板着脸。",
+			"text": "观鲸季开始！今天谁都别想让我板着脸。",
 			"emotion": "happy",
 			"level": "great",
 			"cause": "festival"
@@ -1975,19 +1975,19 @@
 			"cause": "calm"
 		},
 		{
-			"key": "nan-mo9swje",
+			"key": "nan-m1txpo3c",
 			"npc": "nan",
 			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
-			"text": "观鲸季开幕这几天，人比平时多一倍。",
+			"text": "观鲸季开始这几天，人比平时多一倍。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
 		},
 		{
-			"key": "nan-mlhg7cv",
+			"key": "nan-mgjc7m9",
 			"npc": "nan",
 			"voice": "Chinese (Mandarin)_Warm-HeartedAunt",
-			"text": "来凑观鲸季开幕的热闹？",
+			"text": "来凑观鲸季开始的热闹？",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -2137,10 +2137,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "bill-m69hbsd",
+			"key": "bill-m131f2cb",
 			"npc": "bill",
 			"voice": "Chinese (Mandarin)_Stubborn_Friend",
-			"text": "金矿杯赛马周！今天谁都别想让我板着脸。",
+			"text": "卡尔古利杯赛马周！今天谁都别想让我板着脸。",
 			"emotion": "happy",
 			"level": "great",
 			"cause": "festival"
@@ -2191,19 +2191,19 @@
 			"cause": "calm"
 		},
 		{
-			"key": "bill-mszo8bi",
+			"key": "bill-m1qnhzc",
 			"npc": "bill",
 			"voice": "Chinese (Mandarin)_Stubborn_Friend",
-			"text": "金矿杯赛马周这几天，人比平时多一倍。",
+			"text": "卡尔古利杯赛马周这几天，人比平时多一倍。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
 		},
 		{
-			"key": "bill-m1g0wdtv",
+			"key": "bill-m1xck4w1",
 			"npc": "bill",
 			"voice": "Chinese (Mandarin)_Stubborn_Friend",
-			"text": "来凑金矿杯赛马周的热闹？",
+			"text": "来凑卡尔古利杯赛马周的热闹？",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -2371,24 +2371,6 @@
 			"cause": "calm"
 		},
 		{
-			"key": "sam-mwxllnv",
-			"npc": "sam",
-			"voice": "Chinese (Mandarin)_Straightforward_Boy",
-			"text": "鲸鲨节！今天谁都别想让我板着脸。",
-			"emotion": "happy",
-			"level": "great",
-			"cause": "festival"
-		},
-		{
-			"key": "sam-m1mgbc7j",
-			"npc": "sam",
-			"voice": "Chinese (Mandarin)_Straightforward_Boy",
-			"text": "这几天镇上热闹，你来得正好。",
-			"emotion": "happy",
-			"level": "great",
-			"cause": "festival"
-		},
-		{
 			"key": "sam-m15x9jq",
 			"npc": "sam",
 			"voice": "Chinese (Mandarin)_Straightforward_Boy",
@@ -2441,24 +2423,6 @@
 			"emotion": "happy",
 			"level": "great",
 			"cause": "calm"
-		},
-		{
-			"key": "sam-mq4i8m0",
-			"npc": "sam",
-			"voice": "Chinese (Mandarin)_Straightforward_Boy",
-			"text": "鲸鲨节这几天，人比平时多一倍。",
-			"emotion": "happy",
-			"level": "good",
-			"cause": "festival"
-		},
-		{
-			"key": "sam-m1d31uf5",
-			"npc": "sam",
-			"voice": "Chinese (Mandarin)_Straightforward_Boy",
-			"text": "来凑鲸鲨节的热闹？",
-			"emotion": "happy",
-			"level": "good",
-			"cause": "festival"
 		},
 		{
 			"key": "sam-m1op4tva",
@@ -3119,10 +3083,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "tom-m1x6tit8",
+			"key": "tom-mdd2zw3",
 			"npc": "tom",
 			"voice": "Chinese (Mandarin)_Reliable_Executive",
-			"text": "野花节！今天谁都别想让我板着脸。",
+			"text": "野花季！今天谁都别想让我板着脸。",
 			"emotion": "happy",
 			"level": "great",
 			"cause": "festival"
@@ -3200,10 +3164,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "tom-mqrkc89",
+			"key": "tom-m132lmxs",
 			"npc": "tom",
 			"voice": "Chinese (Mandarin)_Reliable_Executive",
-			"text": "野花节这几天，人比平时多一倍。",
+			"text": "野花季这几天，人比平时多一倍。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -3218,10 +3182,10 @@
 			"cause": "festival"
 		},
 		{
-			"key": "tom-my3yics",
+			"key": "tom-m1i4fz0t",
 			"npc": "tom",
 			"voice": "Chinese (Mandarin)_Reliable_Executive",
-			"text": "来凑野花节的热闹？",
+			"text": "来凑野花季的热闹？",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -3407,10 +3371,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "harry-m17o2v0h",
+			"key": "harry-mdsc823",
 			"npc": "harry",
 			"voice": "Chinese (Mandarin)_Gentleman",
-			"text": "观鲸季开幕！今天谁都别想让我板着脸。",
+			"text": "观鲸季开始！今天谁都别想让我板着脸。",
 			"emotion": "happy",
 			"level": "great",
 			"cause": "festival"
@@ -3488,19 +3452,19 @@
 			"cause": "calm"
 		},
 		{
-			"key": "harry-mo9swje",
+			"key": "harry-m1txpo3c",
 			"npc": "harry",
 			"voice": "Chinese (Mandarin)_Gentleman",
-			"text": "观鲸季开幕这几天，人比平时多一倍。",
+			"text": "观鲸季开始这几天，人比平时多一倍。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
 		},
 		{
-			"key": "harry-mlhg7cv",
+			"key": "harry-mgjc7m9",
 			"npc": "harry",
 			"voice": "Chinese (Mandarin)_Gentleman",
-			"text": "来凑观鲸季开幕的热闹？",
+			"text": "来凑观鲸季开始的热闹？",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -3884,28 +3848,28 @@
 			"cause": "calm"
 		},
 		{
-			"key": "rosa-m17ia16h",
-			"npc": "rosa",
-			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
-			"text": "冲浪大师赛！今天谁都别想让我板着脸。",
-			"emotion": "happy",
-			"level": "great",
-			"cause": "festival"
-		},
-		{
-			"key": "rosa-m9ffd51",
-			"npc": "rosa",
-			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
-			"text": "美食季！今天谁都别想让我板着脸。",
-			"emotion": "happy",
-			"level": "great",
-			"cause": "festival"
-		},
-		{
 			"key": "rosa-m146arl9",
 			"npc": "rosa",
 			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
 			"text": "西南日本文化节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m1jcl1jy",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "玛格丽特河美酒美食节！今天谁都别想让我板着脸。",
+			"emotion": "happy",
+			"level": "great",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m17ia16h",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "冲浪大师赛！今天谁都别想让我板着脸。",
 			"emotion": "happy",
 			"level": "great",
 			"cause": "festival"
@@ -3956,24 +3920,6 @@
 			"cause": "calm"
 		},
 		{
-			"key": "rosa-me6zv0y",
-			"npc": "rosa",
-			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
-			"text": "冲浪大师赛这几天，人比平时多一倍。",
-			"emotion": "happy",
-			"level": "good",
-			"cause": "festival"
-		},
-		{
-			"key": "rosa-m1qyjuc6",
-			"npc": "rosa",
-			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
-			"text": "美食季这几天，人比平时多一倍。",
-			"emotion": "happy",
-			"level": "good",
-			"cause": "festival"
-		},
-		{
 			"key": "rosa-m109k5we",
 			"npc": "rosa",
 			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
@@ -3983,19 +3929,19 @@
 			"cause": "festival"
 		},
 		{
-			"key": "rosa-m7ahw07",
+			"key": "rosa-m36ebxb",
 			"npc": "rosa",
 			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
-			"text": "来凑冲浪大师赛的热闹？",
+			"text": "玛格丽特河美酒美食节这几天，人比平时多一倍。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
 		},
 		{
-			"key": "rosa-m2jt87z",
+			"key": "rosa-me6zv0y",
 			"npc": "rosa",
 			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
-			"text": "来凑美食季的热闹？",
+			"text": "冲浪大师赛这几天，人比平时多一倍。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -4005,6 +3951,24 @@
 			"npc": "rosa",
 			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
 			"text": "来凑西南日本文化节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-mlpya8a",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "来凑玛格丽特河美酒美食节的热闹？",
+			"emotion": "happy",
+			"level": "good",
+			"cause": "festival"
+		},
+		{
+			"key": "rosa-m7ahw07",
+			"npc": "rosa",
+			"voice": "Chinese (Mandarin)_Kind-hearted_Elder",
+			"text": "来凑冲浪大师赛的热闹？",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
@@ -4460,10 +4424,10 @@
 			"cause": "calm"
 		},
 		{
-			"key": "greta-mn11wg",
+			"key": "greta-mfkzwxl",
 			"npc": "greta",
 			"voice": "Chinese (Mandarin)_Wise_Women",
-			"text": "汉多夫圣诞市集！今天谁都别想让我板着脸。",
+			"text": "汉多夫圣诞周末！今天谁都别想让我板着脸。",
 			"emotion": "happy",
 			"level": "great",
 			"cause": "festival"
@@ -4532,19 +4496,19 @@
 			"cause": "calm"
 		},
 		{
-			"key": "greta-mf6kkth",
+			"key": "greta-m5cd2aa",
 			"npc": "greta",
 			"voice": "Chinese (Mandarin)_Wise_Women",
-			"text": "汉多夫圣诞市集这几天，人比平时多一倍。",
+			"text": "汉多夫圣诞周末这几天，人比平时多一倍。",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"
 		},
 		{
-			"key": "greta-m11y9dwg",
+			"key": "greta-md2fs6z",
 			"npc": "greta",
 			"voice": "Chinese (Mandarin)_Wise_Women",
-			"text": "来凑汉多夫圣诞市集的热闹？",
+			"text": "来凑汉多夫圣诞周末的热闹？",
 			"emotion": "happy",
 			"level": "good",
 			"cause": "festival"

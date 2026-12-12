@@ -143,9 +143,10 @@ test('日程：节日优先', () => {
 	const cup = FESTIVALS.find((f) => f.id === 'goldfields-cup')!;
 	const day = cup.day - 1; // 春季，第 1 年
 	assert.deepEqual(npcPlan(bill, at(12, day)).hours, [10, 23]);
-	assert.equal(day % 7, 5, '赛马周第一天是周六');
-	assert.deepEqual(npcPlan(bill, at(12, day + 7)).hours, [16, 23], '下周六节日结束，回到平时作息');
-	assert.deepEqual(npcPlan(bill, at(12, day + 8)).hours, [12, 23], '周日中午就到酒吧');
+	assert.equal(day % 7, 3, '赛马周第一天是周四（汉南斯让磅赛）');
+	assert.equal((day + 2) % 7, 5, '第三天周六跑卡尔古利杯');
+	assert.deepEqual(npcPlan(bill, at(12, day + 7)).hours, [16, 23], '下周四节日结束，回到平时作息');
+	assert.deepEqual(npcPlan(bill, at(12, day + 10)).hours, [12, 23], '周日中午就到酒吧');
 });
 
 test('送礼：四档反应，送过一次就记住', () => {

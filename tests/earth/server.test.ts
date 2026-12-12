@@ -994,7 +994,7 @@ test('全服周目标：免费的节日体验不算「收费体验」（审查�
 		const A = { id: 'weekly-free-1', key: 'a'.repeat(24) };
 		const a0 = (await w.call({ action: 'create', ...A, profile })).data.state;
 		const rec = w.data.get('save:' + A.id);
-		rec.state.clock = (28 + 13) * 1440 + 19 * 60; // 夏季第 14 天 19 点，天鹅河烟火夜
+		rec.state.clock = (28 + 17) * 1440 + 19 * 60; // 夏季第 18 天 19 点，天鹅河烟火夜（国庆日）
 		w.data.set('save:' + A.id, rec);
 		const r = await w.call({ action: 'act', ...A, rev: a0.rev, act: { t: 'experience', id: 'fest-skyshow' } });
 		assert.ok(r.data.ok, r.data.msg);

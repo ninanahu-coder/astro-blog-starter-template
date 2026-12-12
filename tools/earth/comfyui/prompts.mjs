@@ -246,12 +246,11 @@ const EXP_SCENE = {
 	'fest-wildflower-walk': 'a narrow walking trail through carpets of pink and yellow wildflowers on a red gorge rim',
 	'fest-race-day': 'racehorses thundering past a country racecourse grandstand, spectators in fancy hats seen from behind',
 	'fest-skyshow': 'fireworks bursting over a wide river at night, picnic blankets on the grassy bank in the foreground',
-	'fest-surf-final': 'a surfer in a full wetsuit riding a huge glassy wave below a clifftop lined with spectators seen from behind',
+	'fest-surf-final': 'spectators seen from behind on a grassy headland watching a surfer ride a big wave at a reef break, white contest marquees nearby',
 	'fest-long-table': 'a long communal table on a winery lawn laden with local dishes at sunset',
 	'fest-street-show': 'a street performer seen from behind juggling flaming torches high above a heritage street crowd',
-	'fest-ocean-cinema': 'an outdoor cinema screen on a beach at dusk showing an underwater scene of a whale shark, the sea behind it, beanbags on the sand',
-	'fest-whale-watch': 'an old timber whaling station lookout above a calm bay with a whale spout in the distance',
-	'fest-lantern-walk': 'a paper lantern parade with a dragon dance through an old tin-roofed town street at night, people seen from behind',
+	'fest-whale-watch': 'a coastal timber boardwalk above a calm bay with a whale spouting close to shore, a person seen from behind leaning on the rail',
+	'fest-lantern-walk': 'a long Chinese dragon carried along a tin-roofed tropical town street in a daytime float parade, crowds seen from behind',
 	'bunbury-dolphin-cruise': 'a small eco cruise boat on a calm sheltered bay with wild bottlenose dolphins surfacing beside it',
 	'bunbury-dolphin-zone': 'people seen from behind standing knee-deep in clear shallow water at a beach as a wild dolphin glides past',
 	'geraldton-seal-kayak': 'sea kayaks paddling toward a low rocky islet where sea lions bask, a coastal town behind',
@@ -301,14 +300,13 @@ const EXP_SCENE = {
 	'ceduna-jetty': 'a long old timber jetty stretching into a calm bay at sunset with a few people fishing',
 	'fest-lantern-float': 'glowing paper lanterns floating on a dark calm inlet at night',
 	'fest-lights-cruise': 'a cruise boat gliding past canal homes decorated with colourful Christmas lights at night',
-	'fest-sunshine-market': 'a night market with food trucks and fairy lights on a park lawn by the sea',
+	'fest-sunshine-market': 'a daytime country town float parade on a sunny seaside street, food stalls on a park lawn behind, people seen from behind',
 	'fest-fringe-show': 'the inside of a small circus-style tent theatre with a spotlit stage and seated audience seen from behind',
-	'fest-christmas-market': 'timber Christmas market stalls with gingerbread and ornaments under string lights',
+	'fest-christmas-market': 'a German-style village main street at dusk with timber stalls and string lights, a steaming cup of mulled wine held in the foreground',
 	'fest-tuna-toss': 'a crowd seen from behind watching a contestant swing a large fish to throw it on a seaside lawn',
-	'fest-opal-night': 'an underground room carved in sandstone lit with lamps and filled with opal stalls',
+	'fest-opal-night': 'fireworks over an outback town sports oval at night, pale mine mullock heaps on the horizon, crowd seen from behind',
 	'fest-kimberley-moon': 'a full moon rising over red ranges behind an outdoor concert stage, crowd on the grass seen from behind',
 	'fest-ki-race-day': 'spectators in hats seen from behind at a rustic country racecourse rail as horses thunder past',
-	'fest-weekender-gig': 'a crowd seen from behind dancing in front of a stage lit up beneath a giant granite rock wave at night',
 };
 
 // 摄影任务：今天页「摄影任务」卡顶上的目标画面（photo:<id>），宽图
@@ -325,14 +323,13 @@ const PHOTO_SCENE = {
 
 // 节日：节日卡顶上的封面（fest:<id>），宽图
 const FEST_SCENE = {
-	wildflower: 'a small town flower market with red gorge cliffs covered in wildflowers behind it',
+	wildflower: 'red gorge cliffs and a coastal clifftop walking trail covered in spring wildflowers, orchids and banksias, no people',
 	'goldfields-cup': 'racegoers in hats seen from behind at a dusty country racecourse, horses racing down the straight',
-	skyshow: 'crowds on a riverbank seen from behind watching a huge fireworks show over a city at night',
+	skyshow: 'a drone light show and fireworks over a wide city river at night, crowds on picnic blankets on the bank seen from behind',
 	'surf-pro': 'a surfing contest on a big reef break, white marquees and spectators on the clifftop seen from behind',
-	'pearl-festival': 'dragon boats on a tropical bay at dusk and a lantern-lit night market on the shore',
-	'gourmet-escape': 'chefs\' hands plating rock lobster at long tables on a winery lawn',
+	'pearl-festival': 'a long Chinese dragon and decorated floats in a street parade through a tin-roofed tropical town, crowds seen from behind',
+	'gourmet-escape': 'a long lunch table set in a forest clearing with plated dishes and glasses of local wine, guests seen from behind',
 	'street-arts': 'stilt walkers and jugglers performing in a heritage street packed with spectators seen from behind',
-	'whale-shark': 'a dive boat on a turquoise reef with the huge shadow of a whale shark beneath it, a small beach town at dusk',
 	'whale-season': 'whale watching boats in a wide bay as humpback whales spout, people at a seaside lookout seen from behind',
 	'south-west-japan': 'paper lanterns hanging over a park festival with food stalls and a taiko drum stage at dusk',
 	'christmas-lights': 'canal-side houses covered in Christmas lights reflected in still water at night',
@@ -340,10 +337,9 @@ const FEST_SCENE = {
 	'adelaide-fringe': 'a city park transformed into a fringe festival hub with colourful tents and fairy lights at night',
 	'christkindlmarkt': 'a German-style Christmas market on a village street with timber stalls and string lights',
 	'tunarama': 'a seaside festival on a foreshore lawn with a stage, crowds seen from behind and fishing boats in the bay',
-	'opal-festival': 'an outback town street with opal stalls and bunting, pale desert hills and mine mullock heaps behind',
+	'opal-festival': 'an outback town street parade with bunting, pale desert hills and mine mullock heaps behind, crowd seen from behind',
 	'ord-valley-muster': 'a big outdoor stage beside a lake under red ranges at dusk, crowd on picnic blankets seen from behind',
 	'ki-racing': 'a small country racecourse on an island with horses racing past a rustic grandstand',
-	'wave-rock-weekender': 'an outdoor music stage at the foot of a giant curved granite rock wave at sunset',
 };
 
 // 车行和「档案」里的车（veh:<id>），方形

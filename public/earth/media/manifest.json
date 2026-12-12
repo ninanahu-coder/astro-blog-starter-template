@@ -250,13 +250,13 @@
 			"src": "/earth/media/voice/bill-c1.mp3",
 			"text": "我父亲那盏矿灯，其实一直修不好。我留着它，是因为上面有他的刻字。"
 		},
+		"bill-m131f2cb": {
+			"src": "/earth/media/voice/bill-m131f2cb.mp3",
+			"text": "卡尔古利杯赛马周！今天谁都别想让我板着脸。"
+		},
 		"bill-m13s05zd": {
 			"src": "/earth/media/voice/bill-m13s05zd.mp3",
 			"text": "哟，你来啦！"
-		},
-		"bill-m1g0wdtv": {
-			"src": "/earth/media/voice/bill-m1g0wdtv.mp3",
-			"text": "来凑金矿杯赛马周的热闹？"
 		},
 		"bill-m1mgbc7j": {
 			"src": "/earth/media/voice/bill-m1mgbc7j.mp3",
@@ -282,6 +282,10 @@
 			"src": "/earth/media/voice/bill-m1pdfbzp.mp3",
 			"text": "嗯，你说。"
 		},
+		"bill-m1qnhzc": {
+			"src": "/earth/media/voice/bill-m1qnhzc.mp3",
+			"text": "卡尔古利杯赛马周这几天，人比平时多一倍。"
+		},
 		"bill-m1rwwt0n": {
 			"src": "/earth/media/voice/bill-m1rwwt0n.mp3",
 			"text": "这天气，一肚子火。"
@@ -298,13 +302,13 @@
 			"src": "/earth/media/voice/bill-m1uu4n8i.mp3",
 			"text": "刚跟老朋友聊完，正好你也来了。"
 		},
+		"bill-m1xck4w1": {
+			"src": "/earth/media/voice/bill-m1xck4w1.mp3",
+			"text": "来凑卡尔古利杯赛马周的热闹？"
+		},
 		"bill-m3h5sa": {
 			"src": "/earth/media/voice/bill-m3h5sa.mp3",
 			"text": "今天一个熟人都没碰到。"
-		},
-		"bill-m69hbsd": {
-			"src": "/earth/media/voice/bill-m69hbsd.mp3",
-			"text": "金矿杯赛马周！今天谁都别想让我板着脸。"
 		},
 		"bill-m7depf1": {
 			"src": "/earth/media/voice/bill-m7depf1.mp3",
@@ -341,10 +345,6 @@
 		"bill-mrgibdx": {
 			"src": "/earth/media/voice/bill-mrgibdx.mp3",
 			"text": "忙了一天，腿都软了。"
-		},
-		"bill-mszo8bi": {
-			"src": "/earth/media/voice/bill-mszo8bi.mp3",
-			"text": "金矿杯赛马周这几天，人比平时多一倍。"
 		},
 		"bill-myb1ih0": {
 			"src": "/earth/media/voice/bill-myb1ih0.mp3",
@@ -522,10 +522,6 @@
 			"src": "/earth/media/voice/greta-c1.mp3",
 			"text": "我在考虑把酒庄交给侄女。说实话，放手比酿酒难多了。"
 		},
-		"greta-m11y9dwg": {
-			"src": "/earth/media/voice/greta-m11y9dwg.mp3",
-			"text": "来凑汉多夫圣诞市集的热闹？"
-		},
 		"greta-m12v9t70": {
 			"src": "/earth/media/voice/greta-m12v9t70.mp3",
 			"text": "天这么好，你还站着干嘛？"
@@ -582,6 +578,10 @@
 			"src": "/earth/media/voice/greta-m3h5sa.mp3",
 			"text": "今天一个熟人都没碰到。"
 		},
+		"greta-m5cd2aa": {
+			"src": "/earth/media/voice/greta-m5cd2aa.mp3",
+			"text": "汉多夫圣诞周末这几天，人比平时多一倍。"
+		},
 		"greta-m7depf1": {
 			"src": "/earth/media/voice/greta-m7depf1.mp3",
 			"text": "……嗯。"
@@ -598,9 +598,13 @@
 			"src": "/earth/media/voice/greta-mcnpahu.mp3",
 			"text": "坐吧，坐吧。"
 		},
-		"greta-mf6kkth": {
-			"src": "/earth/media/voice/greta-mf6kkth.mp3",
-			"text": "汉多夫圣诞市集这几天，人比平时多一倍。"
+		"greta-md2fs6z": {
+			"src": "/earth/media/voice/greta-md2fs6z.mp3",
+			"text": "来凑汉多夫圣诞周末的热闹？"
+		},
+		"greta-mfkzwxl": {
+			"src": "/earth/media/voice/greta-mfkzwxl.mp3",
+			"text": "汉多夫圣诞周末！今天谁都别想让我板着脸。"
 		},
 		"greta-mfz20ta": {
 			"src": "/earth/media/voice/greta-mfz20ta.mp3",
@@ -609,10 +613,6 @@
 		"greta-mhhftj1": {
 			"src": "/earth/media/voice/greta-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
-		},
-		"greta-mn11wg": {
-			"src": "/earth/media/voice/greta-mn11wg.mp3",
-			"text": "汉多夫圣诞市集！今天谁都别想让我板着脸。"
 		},
 		"greta-mon28z0": {
 			"src": "/earth/media/voice/greta-mon28z0.mp3",
@@ -674,10 +674,6 @@
 			"src": "/earth/media/voice/harry-m13s05zd.mp3",
 			"text": "哟，你来啦！"
 		},
-		"harry-m17o2v0h": {
-			"src": "/earth/media/voice/harry-m17o2v0h.mp3",
-			"text": "观鲸季开幕！今天谁都别想让我板着脸。"
-		},
 		"harry-m1czl2ei": {
 			"src": "/earth/media/voice/harry-m1czl2ei.mp3",
 			"text": "风暴，还行。"
@@ -709,6 +705,10 @@
 		"harry-m1thx4xx": {
 			"src": "/earth/media/voice/harry-m1thx4xx.mp3",
 			"text": "你好呀。"
+		},
+		"harry-m1txpo3c": {
+			"src": "/earth/media/voice/harry-m1txpo3c.mp3",
+			"text": "观鲸季开始这几天，人比平时多一倍。"
 		},
 		"harry-m1uu4n8i": {
 			"src": "/earth/media/voice/harry-m1uu4n8i.mp3",
@@ -742,21 +742,21 @@
 			"src": "/earth/media/voice/harry-mcnpahu.mp3",
 			"text": "坐吧，坐吧。"
 		},
+		"harry-mdsc823": {
+			"src": "/earth/media/voice/harry-mdsc823.mp3",
+			"text": "观鲸季开始！今天谁都别想让我板着脸。"
+		},
 		"harry-mfz20ta": {
 			"src": "/earth/media/voice/harry-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
 		},
+		"harry-mgjc7m9": {
+			"src": "/earth/media/voice/harry-mgjc7m9.mp3",
+			"text": "来凑观鲸季开始的热闹？"
+		},
 		"harry-mhhftj1": {
 			"src": "/earth/media/voice/harry-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
-		},
-		"harry-mlhg7cv": {
-			"src": "/earth/media/voice/harry-mlhg7cv.mp3",
-			"text": "来凑观鲸季开幕的热闹？"
-		},
-		"harry-mo9swje": {
-			"src": "/earth/media/voice/harry-mo9swje.mp3",
-			"text": "观鲸季开幕这几天，人比平时多一倍。"
 		},
 		"harry-mon28z0": {
 			"src": "/earth/media/voice/harry-mon28z0.mp3",
@@ -1110,6 +1110,10 @@
 			"src": "/earth/media/voice/leo-m1a0x5gf.mp3",
 			"text": "来凑西南日本文化节的热闹？"
 		},
+		"leo-m1jcl1jy": {
+			"src": "/earth/media/voice/leo-m1jcl1jy.mp3",
+			"text": "玛格丽特河美酒美食节！今天谁都别想让我板着脸。"
+		},
 		"leo-m1mgbc7j": {
 			"src": "/earth/media/voice/leo-m1mgbc7j.mp3",
 			"text": "这几天镇上热闹，你来得正好。"
@@ -1134,10 +1138,6 @@
 			"src": "/earth/media/voice/leo-m1pdfbzp.mp3",
 			"text": "嗯，你说。"
 		},
-		"leo-m1qyjuc6": {
-			"src": "/earth/media/voice/leo-m1qyjuc6.mp3",
-			"text": "美食季这几天，人比平时多一倍。"
-		},
 		"leo-m1rwwt0n": {
 			"src": "/earth/media/voice/leo-m1rwwt0n.mp3",
 			"text": "这天气，一肚子火。"
@@ -1150,9 +1150,9 @@
 			"src": "/earth/media/voice/leo-m1uu4n8i.mp3",
 			"text": "刚跟老朋友聊完，正好你也来了。"
 		},
-		"leo-m2jt87z": {
-			"src": "/earth/media/voice/leo-m2jt87z.mp3",
-			"text": "来凑美食季的热闹？"
+		"leo-m36ebxb": {
+			"src": "/earth/media/voice/leo-m36ebxb.mp3",
+			"text": "玛格丽特河美酒美食节这几天，人比平时多一倍。"
 		},
 		"leo-m3h5sa": {
 			"src": "/earth/media/voice/leo-m3h5sa.mp3",
@@ -1169,10 +1169,6 @@
 		"leo-m7y52v0": {
 			"src": "/earth/media/voice/leo-m7y52v0.mp3",
 			"text": "风暴，什么都干不成。"
-		},
-		"leo-m9ffd51": {
-			"src": "/earth/media/voice/leo-m9ffd51.mp3",
-			"text": "美食季！今天谁都别想让我板着脸。"
 		},
 		"leo-m9mmwwt": {
 			"src": "/earth/media/voice/leo-m9mmwwt.mp3",
@@ -1201,6 +1197,10 @@
 		"leo-mhhftj1": {
 			"src": "/earth/media/voice/leo-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
+		},
+		"leo-mlpya8a": {
+			"src": "/earth/media/voice/leo-mlpya8a.mp3",
+			"text": "来凑玛格丽特河美酒美食节的热闹？"
 		},
 		"leo-mon28z0": {
 			"src": "/earth/media/voice/leo-mon28z0.mp3",
@@ -1702,10 +1702,6 @@
 			"src": "/earth/media/voice/nan-m13s05zd.mp3",
 			"text": "哟，你来啦！"
 		},
-		"nan-m17o2v0h": {
-			"src": "/earth/media/voice/nan-m17o2v0h.mp3",
-			"text": "观鲸季开幕！今天谁都别想让我板着脸。"
-		},
 		"nan-m1mgbc7j": {
 			"src": "/earth/media/voice/nan-m1mgbc7j.mp3",
 			"text": "这几天镇上热闹，你来得正好。"
@@ -1729,6 +1725,10 @@
 		"nan-m1thx4xx": {
 			"src": "/earth/media/voice/nan-m1thx4xx.mp3",
 			"text": "你好呀。"
+		},
+		"nan-m1txpo3c": {
+			"src": "/earth/media/voice/nan-m1txpo3c.mp3",
+			"text": "观鲸季开始这几天，人比平时多一倍。"
 		},
 		"nan-m1uu4n8i": {
 			"src": "/earth/media/voice/nan-m1uu4n8i.mp3",
@@ -1762,21 +1762,21 @@
 			"src": "/earth/media/voice/nan-mcnpahu.mp3",
 			"text": "坐吧，坐吧。"
 		},
+		"nan-mdsc823": {
+			"src": "/earth/media/voice/nan-mdsc823.mp3",
+			"text": "观鲸季开始！今天谁都别想让我板着脸。"
+		},
 		"nan-mfz20ta": {
 			"src": "/earth/media/voice/nan-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
 		},
+		"nan-mgjc7m9": {
+			"src": "/earth/media/voice/nan-mgjc7m9.mp3",
+			"text": "来凑观鲸季开始的热闹？"
+		},
 		"nan-mhhftj1": {
 			"src": "/earth/media/voice/nan-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
-		},
-		"nan-mlhg7cv": {
-			"src": "/earth/media/voice/nan-mlhg7cv.mp3",
-			"text": "来凑观鲸季开幕的热闹？"
-		},
-		"nan-mo9swje": {
-			"src": "/earth/media/voice/nan-mo9swje.mp3",
-			"text": "观鲸季开幕这几天，人比平时多一倍。"
 		},
 		"nan-mon28z0": {
 			"src": "/earth/media/voice/nan-mon28z0.mp3",
@@ -1846,6 +1846,10 @@
 			"src": "/earth/media/voice/rosa-m1a0x5gf.mp3",
 			"text": "来凑西南日本文化节的热闹？"
 		},
+		"rosa-m1jcl1jy": {
+			"src": "/earth/media/voice/rosa-m1jcl1jy.mp3",
+			"text": "玛格丽特河美酒美食节！今天谁都别想让我板着脸。"
+		},
 		"rosa-m1mgbc7j": {
 			"src": "/earth/media/voice/rosa-m1mgbc7j.mp3",
 			"text": "这几天镇上热闹，你来得正好。"
@@ -1866,10 +1870,6 @@
 			"src": "/earth/media/voice/rosa-m1pdfbzp.mp3",
 			"text": "嗯，你说。"
 		},
-		"rosa-m1qyjuc6": {
-			"src": "/earth/media/voice/rosa-m1qyjuc6.mp3",
-			"text": "美食季这几天，人比平时多一倍。"
-		},
 		"rosa-m1rwwt0n": {
 			"src": "/earth/media/voice/rosa-m1rwwt0n.mp3",
 			"text": "这天气，一肚子火。"
@@ -1882,9 +1882,9 @@
 			"src": "/earth/media/voice/rosa-m1uu4n8i.mp3",
 			"text": "刚跟老朋友聊完，正好你也来了。"
 		},
-		"rosa-m2jt87z": {
-			"src": "/earth/media/voice/rosa-m2jt87z.mp3",
-			"text": "来凑美食季的热闹？"
+		"rosa-m36ebxb": {
+			"src": "/earth/media/voice/rosa-m36ebxb.mp3",
+			"text": "玛格丽特河美酒美食节这几天，人比平时多一倍。"
 		},
 		"rosa-m3h5sa": {
 			"src": "/earth/media/voice/rosa-m3h5sa.mp3",
@@ -1901,10 +1901,6 @@
 		"rosa-m7y52v0": {
 			"src": "/earth/media/voice/rosa-m7y52v0.mp3",
 			"text": "风暴，什么都干不成。"
-		},
-		"rosa-m9ffd51": {
-			"src": "/earth/media/voice/rosa-m9ffd51.mp3",
-			"text": "美食季！今天谁都别想让我板着脸。"
 		},
 		"rosa-m9mmwwt": {
 			"src": "/earth/media/voice/rosa-m9mmwwt.mp3",
@@ -1933,6 +1929,10 @@
 		"rosa-mhhftj1": {
 			"src": "/earth/media/voice/rosa-mhhftj1.mp3",
 			"text": "今天一切顺利，说吧，有什么事？"
+		},
+		"rosa-mlpya8a": {
+			"src": "/earth/media/voice/rosa-mlpya8a.mp3",
+			"text": "来凑玛格丽特河美酒美食节的热闹？"
 		},
 		"rosa-mon28z0": {
 			"src": "/earth/media/voice/rosa-mon28z0.mp3",
@@ -2122,14 +2122,6 @@
 			"src": "/earth/media/voice/sam-m15x9jq.mp3",
 			"text": "这种晴天，干什么都顺。"
 		},
-		"sam-m1d31uf5": {
-			"src": "/earth/media/voice/sam-m1d31uf5.mp3",
-			"text": "来凑鲸鲨节的热闹？"
-		},
-		"sam-m1mgbc7j": {
-			"src": "/earth/media/voice/sam-m1mgbc7j.mp3",
-			"text": "这几天镇上热闹，你来得正好。"
-		},
 		"sam-m1mjmxmd": {
 			"src": "/earth/media/voice/sam-m1mjmxmd.mp3",
 			"text": "今天熟人多，聊不完。"
@@ -2202,10 +2194,6 @@
 			"src": "/earth/media/voice/sam-mon28z0.mp3",
 			"text": "我快收工了，长话短说。"
 		},
-		"sam-mq4i8m0": {
-			"src": "/earth/media/voice/sam-mq4i8m0.mp3",
-			"text": "鲸鲨节这几天，人比平时多一倍。"
-		},
 		"sam-mqs4o4l": {
 			"src": "/earth/media/voice/sam-mqs4o4l.mp3",
 			"text": "周末嘛，慢慢来。"
@@ -2213,10 +2201,6 @@
 		"sam-mrgibdx": {
 			"src": "/earth/media/voice/sam-mrgibdx.mp3",
 			"text": "忙了一天，腿都软了。"
-		},
-		"sam-mwxllnv": {
-			"src": "/earth/media/voice/sam-mwxllnv.mp3",
-			"text": "鲸鲨节！今天谁都别想让我板着脸。"
 		},
 		"sam-myb1ih0": {
 			"src": "/earth/media/voice/sam-myb1ih0.mp3",
@@ -2258,6 +2242,10 @@
 			"src": "/earth/media/voice/tom-m12v9t70.mp3",
 			"text": "天这么好，你还站着干嘛？"
 		},
+		"tom-m132lmxs": {
+			"src": "/earth/media/voice/tom-m132lmxs.mp3",
+			"text": "野花季这几天，人比平时多一倍。"
+		},
 		"tom-m13s05zd": {
 			"src": "/earth/media/voice/tom-m13s05zd.mp3",
 			"text": "哟，你来啦！"
@@ -2265,6 +2253,10 @@
 		"tom-m15v85gr": {
 			"src": "/earth/media/voice/tom-m15v85gr.mp3",
 			"text": "阳光节！今天谁都别想让我板着脸。"
+		},
+		"tom-m1i4fz0t": {
+			"src": "/earth/media/voice/tom-m1i4fz0t.mp3",
+			"text": "来凑野花季的热闹？"
 		},
 		"tom-m1mgbc7j": {
 			"src": "/earth/media/voice/tom-m1mgbc7j.mp3",
@@ -2298,10 +2290,6 @@
 			"src": "/earth/media/voice/tom-m1uu4n8i.mp3",
 			"text": "刚跟老朋友聊完，正好你也来了。"
 		},
-		"tom-m1x6tit8": {
-			"src": "/earth/media/voice/tom-m1x6tit8.mp3",
-			"text": "野花节！今天谁都别想让我板着脸。"
-		},
 		"tom-m2mbomn": {
 			"src": "/earth/media/voice/tom-m2mbomn.mp3",
 			"text": "多云，还行。"
@@ -2334,6 +2322,10 @@
 			"src": "/earth/media/voice/tom-mcunbt.mp3",
 			"text": "这风暴天气，真烦人。"
 		},
+		"tom-mdd2zw3": {
+			"src": "/earth/media/voice/tom-mdd2zw3.mp3",
+			"text": "野花季！今天谁都别想让我板着脸。"
+		},
 		"tom-mfz20ta": {
 			"src": "/earth/media/voice/tom-mfz20ta.mp3",
 			"text": "周末人多，不过我不急。"
@@ -2358,10 +2350,6 @@
 			"src": "/earth/media/voice/tom-mp5iv6g.mp3",
 			"text": "阳光节这几天，人比平时多一倍。"
 		},
-		"tom-mqrkc89": {
-			"src": "/earth/media/voice/tom-mqrkc89.mp3",
-			"text": "野花节这几天，人比平时多一倍。"
-		},
 		"tom-mqs4o4l": {
 			"src": "/earth/media/voice/tom-mqs4o4l.mp3",
 			"text": "周末嘛，慢慢来。"
@@ -2369,10 +2357,6 @@
 		"tom-mrgibdx": {
 			"src": "/earth/media/voice/tom-mrgibdx.mp3",
 			"text": "忙了一天，腿都软了。"
-		},
-		"tom-my3yics": {
-			"src": "/earth/media/voice/tom-my3yics.mp3",
-			"text": "来凑野花节的热闹？"
 		},
 		"tom-myb1ih0": {
 			"src": "/earth/media/voice/tom-myb1ih0.mp3",
