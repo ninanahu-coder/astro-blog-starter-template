@@ -41,9 +41,9 @@ test('节日数据自洽', () => {
 	const locs = new Set(WORLD.locations.map((l) => l.id)); // 第 2 轮起有南澳的节日
 	for (const f of FESTIVALS) {
 		assert.ok(locs.has(f.loc), f.id);
-		// 珍珠节（v178）按真实日期从冬末跨进初春；inSpan 本来就按一年循环算，只要求起点在季内、长度不超过一季
+		// 珍珠节（v178）、阿德莱德边缘艺术节（v179）按真实日期跨季；inSpan 本来就按一年循环算，只要求起点在季内、长度不超过一季
 		assert.ok(f.day >= 1 && f.day <= 28 && f.days >= 1 && f.days <= 28, `${f.id} 日子合法`);
-		if (f.day + f.days - 1 > 28) assert.equal(f.id, 'pearl-festival', `${f.id} 跨季要有真实日期依据`);
+		if (f.day + f.days - 1 > 28) assert.ok(['pearl-festival', 'adelaide-fringe'].includes(f.id), `${f.id} 跨季要有真实日期依据`);
 		const exp = EXPERIENCES.filter((e) => e.festival === f.id);
 		assert.ok(exp.length >= 1, `${f.id} 至少有一个专属体验`);
 		for (const e of exp) assert.equal(e.loc, f.loc, `${e.id} 在节日举办地`);
@@ -53,15 +53,16 @@ test('节日数据自洽', () => {
 });
 
 test('节日：只在当天开放专属体验；到场有提示', () => {
-	const fireworksDay = 28 + 13; // 夏季第 14 天
+	const fireworksDay = 28 + 17; // 夏季第 18 天，约 1 月 26 日国庆日（v179）
 	assert.ok(festivalActive('skyshow', at(19, fireworksDay)));
-	assert.ok(!festivalActive('skyshow', at(19, fireworksDay + 2)));
+	assert.ok(!festivalActive('skyshow', at(19, fireworksDay + 1)), '只办一晚');
+	assert.ok(!festivalActive('skyshow', at(19, fireworksDay - 1)));
 	assert.deepEqual(festivalsNow(at(19, fireworksDay)).map((f) => f.id), ['skyshow']);
 	const cal = festivalCalendar(at(8, 0));
 	assert.deepEqual(cal[0], { festival: FESTIVALS.find((f) => f.id === 'pearl-festival'), active: true, startsIn: 0 }, 'v178：珍珠节从冬末办到春季第 2 天，排在最前');
 	assert.equal(cal[1].festival.id, 'south-west-japan', '第 2 轮：班伯里日本文化节春季第 2 天开始');
 	assert.equal(cal[1].startsIn, 1);
-	assert.equal(cal.find((c) => c.festival.id === 'wildflower')!.startsIn, 9);
+	assert.equal(cal.find((c) => c.festival.id === 'wildflower')!.startsIn, 4, 'v179：野花季春季第 5 天开始');
 
 	const s = make({ clock: at(19, fireworksDay), cash: 500 });
 	assert.ok(experiencesAt(s, WA).some((o) => o.exp.id === 'fest-skyshow'));
@@ -197,11 +198,10 @@ test('节日分布：每个季节至少一个，同一天最多两个；体验�
 	}
 });
 
-test('第 2 轮新增的 4 个节日：数据和专属体验都在', () => {
+test('第 2 轮新增的节日：数据和专属体验都在（鲸鲨节 v179 删了，2019 年后没再办）', () => {
 	const want: Record<string, [string, string]> = {
 		'gourmet-escape': ['margaret-river', 'fest-long-table'],
 		'street-arts': ['fremantle', 'fest-street-show'],
-		'whale-shark': ['exmouth', 'fest-ocean-cinema'],
 		'whale-season': ['albany', 'fest-whale-watch'],
 	};
 	for (const [id, [loc, exp]] of Object.entries(want)) {
@@ -220,7 +220,7 @@ test('附近页的节日：近 14 天的全部列出，不足 2 个时补到 2 �
 		for (const c of cal) if (c.startsIn <= 14) assert.ok(soon.some((x) => x.festival.id === c.festival.id), `第 ${d} 天漏了 ${c.festival.id}`);
 		assert.ok(soon.every((c, i) => i < 2 || c.startsIn <= 14), '超过两个以后只列 14 天内的');
 	}
-	const fireworks = 28 + 13;
+	const fireworks = 28 + 17;
 	assert.equal(festivalsSoon(at(19, fireworks), 'perth').here?.festival.id, 'skyshow');
 	assert.equal(festivalsSoon(at(19, fireworks), 'fremantle').here, undefined, '别处的节日不算这里的');
 });
@@ -228,8 +228,8 @@ test('附近页的节日：近 14 天的全部列出，不足 2 个时补到 2 �
 test('片区称号：旧存档按旧清单集齐过的保留称号，补齐新体验不重复发奖；新存档集齐时只发一次', () => {
 	const locs = new Set(WA.locations.map((l) => l.id));
 	const legacy = ['fest-wildflower-walk', 'fest-race-day', 'fest-skyshow', 'fest-surf-final', 'fest-lantern-walk'];
-	const whaleDay = 3 * 28 + 4; // 冬季第 5 天
-	const old: Record<string, unknown> = { ...make({ loc: 'albany', clock: at(10, whaleDay), cash: 500, collected: [...legacy, 'fest-long-table', 'fest-street-show', 'fest-ocean-cinema'] }) };
+	const whaleDay = 3 * 28; // 冬季第 1 天，观鲸季开始（v179）
+	const old: Record<string, unknown> = { ...make({ loc: 'albany', clock: at(10, whaleDay), cash: 500, collected: [...legacy, 'fest-long-table', 'fest-street-show', 'fest-lantern-float'] }) };
 	delete old.areas;
 	const s = sanitizeState(old, locs, { fallbackLoc: 'perth', now: Date.now() })!;
 	assert.deepEqual(s.areas, ['festival'], '旧存档迁移：集齐过原来的 5 个节日体验');
@@ -260,7 +260,7 @@ test('节日卡只列这张地图上的节日（第 2 轮加了南澳节日）',
 		const { soon } = festivalsSoon(at(12, d), 'perth', WA);
 		for (const c of soon) assert.ok(WA.locations.some((l) => l.id === c.festival.loc), `第 ${d} 天列了地图外的 ${c.festival.id}`);
 	}
-	const fringeDay = 28 + 19;
+	const fringeDay = 28 + 25; // 夏季第 26 天，约 2 月 20 日（v179）
 	assert.ok(festivalsSoon(at(19, fringeDay), 'adelaide', WORLD).here, '在阿德莱德能看到边缘艺术节');
 	assert.ok(!festivalsSoon(at(19, fringeDay), 'perth', WA).soon.some((c) => c.festival.id === 'adelaide-fringe'));
 });
@@ -276,4 +276,41 @@ test('珍珠节按官网真实日期：约 8 月下旬到 9 月初，跨冬春�
 	assert.ok(active(winter + 27) && active(0) && active(1), '跨进春季');
 	assert.ok(!active(winter + 24) && !active(2));
 	assert.ok(on.every((l) => /^(8 月 (2|3)\d|9 月 \d) 日$/.test(l)), on.join('、'));
+});
+
+test('同一天最多两个节日（第 2 轮定下的规则，v179 起有测试）', () => {
+	for (let d = 0; d < YEAR_DAYS; d++) assert.ok(festivalsNow(d * 1440 + 600).length <= 2, `第 ${d} 天有 ${festivalsNow(d * 1440 + 600).map((f) => f.id).join('、')}`);
+});
+
+test('节日开始那天折回现实，落在官方来源给的日子附近（v179，来源见 docs/earth-game/festivals-real-dates.md）', async () => {
+	const { realDayOfYear } = await import('../../src/game/core/sky.ts');
+	const doy = (m: number, d: number) => [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][m - 1] + d - 1;
+	// [最早, 最晚]：现实里近几届的开幕日（或季节开头），容许折算误差约 ±4 天
+	const want: Record<string, [number, number]> = {
+		'whale-season': [doy(5, 28), doy(6, 8)], // 观鲸季 6 月开始
+		'opal-festival': [doy(6, 8), doy(6, 22)], // 2024–2027：6/14、6/13、6/12、6/18
+		'pearl-festival': [doy(8, 19), doy(8, 31)], // 2025 8/23、2027 8/27
+		'south-west-japan': [doy(9, 3), doy(9, 12)], // 2025 9/8、2026 9/7
+		wildflower: [doy(8, 1), doy(9, 30)], // 盛开 8–9 月
+		'goldfields-cup': [doy(9, 27), doy(10, 8)], // 2026 汉南斯让磅赛 10/1、卡尔古利杯 10/3
+		'sunshine-festival': [doy(10, 1), doy(10, 8)], // 十月第一个周日
+		'gourmet-escape': [doy(11, 10), doy(11, 24)], // Pair'd 2024 11/14、2025 11/20、2026 11/19
+		'christmas-lights': [doy(11, 27), doy(12, 6)], // 2025 11/28、2026 12/1–12/4
+		christkindlmarkt: [doy(12, 8), doy(12, 17)], // 2025 12/12、2026 12/11
+		tunarama: [doy(1, 11), doy(1, 21)], // 2026 1/16、2027 1/15
+		skyshow: [doy(1, 24), doy(1, 28)], // 国庆日 1/26
+		'ki-racing': [doy(2, 14), doy(2, 24)], // 2025 2/20、2026 2/19、2027 2/18
+		'adelaide-fringe': [doy(2, 15), doy(2, 25)], // 2025 2/21、2026 2/20、2027 2/19
+		'street-arts': [doy(3, 22), doy(4, 22)], // 复活节长周末，每年不同
+		'surf-pro': [doy(4, 9), doy(4, 24)], // 2024 4/11、2026 4/16（2025 挪到 5 月）
+		'ord-valley-muster': [doy(5, 10), doy(5, 20)], // 2025 5/16、2026 5/15、2027 5/14
+	};
+	assert.deepEqual(Object.keys(want).sort(), FESTIVALS.map((f) => f.id).sort(), '每个节日都有现实日期');
+	const S = ['spring', 'summer', 'autumn', 'winter'];
+	for (const f of FESTIVALS) {
+		const start = S.indexOf(f.season) * 28 + f.day - 1;
+		const real = realDayOfYear(start * 1440 + 600);
+		const [a, b] = want[f.id];
+		assert.ok(real >= a && real <= b, `${f.id} 开始在一年第 ${real} 天，应在 ${a}–${b}`);
+	}
 });
