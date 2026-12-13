@@ -98,15 +98,15 @@ test('课程：价格随能力上涨、每天一次、比自练快', () => {
 });
 
 test('体验：首次进收藏册加声望，重复只给心情；集齐片区得称号', () => {
-	let s = make({ cash: 5000, clock: at(17) });
+	let s = make({ cash: 5000, clock: at(10) });
 	const r = doExperience(s, WA, 'swan-cruise');
 	assert.ok(r.ok, r.msg);
 	assert.ok(r.state.collected.includes('swan-cruise'));
 	assert.ok(r.state.respect > s.respect);
-	const again = doExperience({ ...r.state, clock: at(17, 1) }, WA, 'swan-cruise');
+	const again = doExperience({ ...r.state, clock: at(10, 1) }, WA, 'swan-cruise');
 	assert.ok(again.ok);
 	assert.equal(again.state.respect, r.state.respect, '重复不加声望');
-	assert.equal(experiencesAt({ ...s, clock: at(10) }, WA)[0].blocked, '开放时间 16:00–20:00');
+	assert.equal(experiencesAt({ ...s, clock: at(17) }, WA)[0].blocked, '开放时间 9:00–15:00', 'v182：观光游船白天开（官网班次）');
 
 	s = { ...r.state, loc: 'rottnest', clock: at(10, 2) };
 	s = doExperience(s, WA, 'rottnest-cycle').state;
@@ -114,7 +114,7 @@ test('体验：首次进收藏册加声望，重复只给心情；集齐片区�
 	s = doExperience({ ...s, loc: 'fremantle', clock: at(19, 2) }, WA, 'prison-night').state;
 	assert.deepEqual(areaTitles(s), [], '第 2 轮珀斯周边多了曼杜拉和环岛巴士，旧的三项不够了');
 	const rest = EXPERIENCES.filter((e) => e.area === 'perth' && !s.collected.includes(e.id)).map((e) => e.id);
-	assert.deepEqual(rest.sort(), ['mandurah-dolphin-cruise', 'mandurah-jetski', 'rottnest-bayseeker']);
+	assert.deepEqual(rest.sort(), ['mandurah-dolphin-cruise', 'mandurah-jetski', 'rottnest-bayseeker', 'rottnest-snorkel-boat', 'wild-seafood-cruise']);
 	s = { ...s, collected: [...s.collected, ...rest] };
 	assert.deepEqual(areaTitles(s), ['珀斯通']);
 });

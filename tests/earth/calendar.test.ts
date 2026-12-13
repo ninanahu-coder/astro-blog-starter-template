@@ -314,3 +314,38 @@ test('节日开始那天折回现实，落在官方来源给的日子附近（v1
 		assert.ok(real >= a && real <= b, `${f.id} 开始在一年第 ${real} 天，应在 ${a}–${b}`);
 	}
 });
+
+// ---------- 季节限定的体验（第四轮采集） ----------
+test('季节限定体验：按现实月份开放，跨年的区间也对；数据里的月份都在 1–12', async () => {
+	const { inExpSeason } = await import('../../src/game/core/engine.ts');
+	const { monthOfDay } = await import('../../src/game/core/disasters.ts');
+	const base = EXPERIENCES.find((e) => !e.festival)!;
+	const winter = { ...base, months: [6, 10] as [number, number] };
+	const summer = { ...base, months: [11, 3] as [number, number] };
+	let sawIn = 0, sawOut = 0;
+	for (let d = 0; d < YEAR_DAYS; d++) {
+		const m = monthOfDay(d) + 1;
+		assert.equal(inExpSeason(winter, at(10, d)), m >= 6 && m <= 10, `第 ${d} 天（${m} 月）`);
+		assert.equal(inExpSeason(summer, at(10, d)), m >= 11 || m <= 3, `跨年 第 ${d} 天（${m} 月）`);
+		if (inExpSeason(winter, at(10, d))) sawIn++; else sawOut++;
+		assert.ok(inExpSeason(base, at(10, d)) || !!base.months, '没写 months 的全年都有');
+	}
+	assert.ok(sawIn > 0 && sawOut > 0);
+	for (const e of EXPERIENCES) if (e.months) {
+		assert.ok(e.months.every((m) => Number.isInteger(m) && m >= 1 && m <= 12), `${e.id} 月份要在 1–12`);
+		assert.notEqual(e.months[0], e.months[1] % 12 + 1, `${e.id} 首尾相接等于全年，不该写 months`);
+	}
+});
+
+test('季节限定体验：不在季节时卡片写明几月才有，按钮不能点', () => {
+	const seasonal = EXPERIENCES.filter((e) => e.months && !e.festival);
+	for (const e of seasonal) {
+		let blocked = false, open = false;
+		for (let d = 0; d < YEAR_DAYS; d++) {
+			const s = make({ loc: e.loc, cash: 99999, clock: at(e.hours ? e.hours[0] : 10, d) });
+			const o = experiencesAt(s, WORLD).find((x) => x.exp.id === e.id)!;
+			if (o.blocked?.startsWith('季节限定')) { blocked = true; assert.match(o.blocked, /\d+–\d+ 月才有/); } else open = true;
+		}
+		assert.ok(blocked && open, `${e.id} 一年里既有开的时候也有关的时候`);
+	}
+});

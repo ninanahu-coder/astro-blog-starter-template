@@ -1,7 +1,7 @@
 // 游戏规则引擎：纯函数、确定性（随机数来自存档里的 seed），前后端与测试共用。
 // 所有动作返回新的 PlayerState，不修改入参。
 import { keyOf, prf32, PRF_ROLL, secretSeed } from './prf.ts';
-import { activityClosed, outageBlocksCook, routeClosed, workStopped } from './disasters.ts';
+import { activityClosed, monthOfDay, outageBlocksCook, routeClosed, workStopped } from './disasters.ts';
 import { realMonth, unit, weatherAt, weatherOn } from './weather.ts';
 import { moonPhase } from './moon.ts';
 import { ANIMALS, DEX_GROUPS, type AnimalDef } from '../data/wildlife.ts';
@@ -1990,6 +1990,16 @@ export interface ExperienceOffer {
 	blocked?: string;
 }
 
+/** 季节限定的体验：现实里这个月有没有（months 首尾都算，可跨年） */
+export function inExpSeason(exp: ExperienceDef, clock: number): boolean {
+	if (!exp.months) return true;
+	const m = monthOfDay(dayOf(clock)) + 1;
+	const [a, b] = exp.months;
+	return a <= b ? m >= a && m <= b : m >= a || m <= b;
+}
+
+export const expSeasonLabel = (exp: ExperienceDef) => exp.months ? `${exp.months[0]}–${exp.months[1]} 月才有` : '';
+
 export function experiencesAt(state: PlayerState, region: Region): ExperienceOffer[] {
 	void region;
 	return EXPERIENCES.filter((e) => e.loc === state.loc && (!e.festival || festivalActive(e.festival, state.clock))).map((exp) => {
@@ -1998,7 +2008,7 @@ export function experiencesAt(state: PlayerState, region: Region): ExperienceOff
 			exp,
 			first: !state.collected.includes(exp.id),
 			price,
-			blocked: !isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : exp.exposed === 'sea' && weatherAt(state).closesSea ? '今天有风暴，出海的项目取消了' : state.cash < price ? `需要 $${price}` : undefined,
+			blocked: !inExpSeason(exp, state.clock) ? `季节限定，每年 ${expSeasonLabel(exp)}` : !isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : exp.exposed === 'sea' && weatherAt(state).closesSea ? '今天有风暴，出海的项目取消了' : state.cash < price ? `需要 $${price}` : undefined,
 		};
 	});
 }

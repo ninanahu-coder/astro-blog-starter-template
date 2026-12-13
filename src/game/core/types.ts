@@ -464,6 +464,8 @@ export interface ExperienceDef {
 	respect: number; // 第一次体验的声望
 	festival?: string; // 只在这个节日期间开放
 	hours?: Hours;
+	/** 只在现实里这几个月有（1–12，首尾都算；[11, 3] 表示跨年的十一月到三月）。游戏日按 sky.ts 的换算对应到现实月份 */
+	months?: [number, number];
 	exposed?: 'sea'; // 要出海或坐船：风暴天取消（v117）
 	vipLevel?: number; // 声望到这一级起给「熟人价」（U11，见 docs/earth-game/level-perks.md）；不到也能做，只是按原价
 	fx: Effect;
