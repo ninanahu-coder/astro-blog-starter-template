@@ -107,10 +107,10 @@ export const EXPERIENCES: ExperienceDef[] = [
 	{ id: 'fest-sunshine-market', name: '阳光节花车游行', loc: 'geraldton', area: 'festival', festival: 'sunshine-festival', price: 0, minutes: 180, respect: 5, hours: [10, 18], fx: { needs: { fun: 38, social: 25 } }, desc: '跟着花车游行走一段，再在摊位间吃一圈，等台上的本地乐队开唱。' },
 	{ id: 'fest-fringe-show', name: '看一场边缘艺术节演出', loc: 'adelaide', area: 'festival', festival: 'adelaide-fringe', price: 35, minutes: 120, respect: 5, hours: [18, 23], fx: { needs: { fun: 45, social: 15 } }, desc: '挑一场你完全不知道会是什么的演出，钻进去看。' },
 	{ id: 'fest-christmas-market', name: '逛圣诞市集', loc: 'hahndorf', area: 'festival', festival: 'christkindlmarkt', price: 3, minutes: 120, respect: 5, hours: [15, 22], fx: { needs: { fun: 36, social: 15, hunger: 20 } }, desc: '在门口交三块钱进公园里的圣诞设计市集，一摊一摊看本地人做的东西，再去主街逛还开着门的店。' },
-	{ id: 'fest-tuna-toss', name: '看扔金枪鱼比赛', loc: 'port-lincoln', area: 'festival', festival: 'tunarama', price: 0, minutes: 120, respect: 5, hours: [10, 18], fx: { needs: { fun: 42, social: 20 } }, desc: '选手把一条金枪鱼甩出去，看谁扔得最远。' },
+	{ id: 'fest-tuna-toss', name: '看扔金枪鱼比赛', loc: 'port-lincoln', area: 'festival', festival: 'tunarama', price: 0, minutes: 120, respect: 5, hours: [10, 18], fx: { needs: { fun: 42, social: 20 } }, desc: '选手抡起一条十公斤的橡胶金枪鱼甩出去，看谁扔得最远。' },
 	{ id: 'fest-opal-night', name: '看游行和烟火', loc: 'coober-pedy', area: 'festival', festival: 'opal-festival', price: 0, minutes: 150, respect: 5, hours: [10, 22], fx: { needs: { fun: 40, social: 20 } }, desc: '跟着游行队伍走到社区球场，玩到天黑看烟火。' },
 	{ id: 'fest-kimberley-moon', name: '金伯利月光音乐会', loc: 'kununurra', area: 'festival', festival: 'ord-valley-muster', price: 155, minutes: 240, respect: 5, hours: [17, 23], fx: { needs: { fun: 48, social: 25 } }, desc: '坐在奥德河边的草地上，听乐队一直唱到夜里。' },
-	{ id: 'fest-ki-race-day', name: '乡村赛马日', loc: 'kangaroo-island', area: 'festival', festival: 'ki-racing', price: 30, minutes: 240, respect: 5, hours: [11, 18], fx: { needs: { fun: 40, social: 30 } }, desc: '挑一匹马，在看台上给它喊加油。' },
+	{ id: 'fest-ki-race-day', name: '乡村赛马日', loc: 'kangaroo-island', area: 'festival', festival: 'ki-racing', price: 16, minutes: 240, respect: 5, hours: [11, 18], fx: { needs: { fun: 40, social: 30 } }, desc: '挑一匹马，在看台上给它喊加油。' },
 ];
 
 /** 重复体验只给心情的比例 */
