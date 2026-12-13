@@ -284,7 +284,8 @@ test('驾照扣分（v117）：「3 年内」按 3 个游戏年算，过了就�
 });
 
 test('出海的体验（v117）：风暴天取消，不出海的照常；标了出海的就是坐船下海那几项', () => {
-	assert.deepEqual(EXPERIENCES.filter((e) => e.exposed === 'sea').map((e) => e.id).sort(), ['albany-whales', 'bunbury-dolphin-cruise', 'cape-jervis-fishing', 'coral-bay-glass-boat', 'coral-bay-snorkel', 'dolphin-sanctuary-kayak', 'fest-lights-cruise', 'geraldton-seal-kayak', 'hedland-harbour-tour', 'lake-argyle-cruise', 'mandurah-dolphin-cruise', 'mandurah-jetski', 'oyster-deck', 'sea-lion-swim', 'seal-island-cruise', 'shark-cage-dive', 'swan-cruise', 'whale-shark-swim']);
+	assert.deepEqual(EXPERIENCES.filter((e) => e.exposed === 'sea').map((e) => e.id).sort(), ['albany-whales', 'big-duck-boat', 'bunbury-dolphin-cruise', 'cape-jervis-fishing', 'coral-bay-glass-boat', 'coral-bay-snorkel', 'dirk-hartog-day', 'dolphin-sanctuary-kayak', 'fest-lights-cruise', 'geraldton-seal-kayak', 'hedland-harbour-tour', 'lake-argyle-cruise', 'mandurah-dolphin-cruise', 'mandurah-jetski', 'ningaloo-glass-boat', 'oyster-deck', 'recherche-cruise', 'rottnest-snorkel-boat', 'sea-lion-swim', 'seal-island-cruise', 'shark-cage-dive', 'swan-cruise', 'whale-shark-swim', 'wild-seafood-cruise', 'willie-creek-pearls']);
+	// v182：鲸鲨同游有了季节（3–8 月），风暴天的检查换成全年都开的宁格鲁玻璃底船
 	let storm = -1, fine = -1;
 	for (let d = 0; d < 2000 && (storm < 0 || fine < 0); d++) {
 		const sea = !!weatherOn('exmouth', d).closesSea;
@@ -293,12 +294,12 @@ test('出海的体验（v117）：风暴天取消，不出海的照常；标了�
 	}
 	assert.ok(storm >= 0 && fine >= 0, '2000 天里埃克斯茅斯应该既有风暴天也有好天');
 	const on = (day: number) => make({ loc: 'exmouth', cash: 2000, clock: at(8, day) });
-	const bad = doExperience(on(storm), WA, 'whale-shark-swim');
+	const bad = doExperience(on(storm), WA, 'ningaloo-glass-boat');
 	assert.ok(!bad.ok);
 	assert.match(bad.msg, /风暴/);
 	assert.equal(bad.state.cash, 2000, '不扣钱');
-	assert.match(experiencesAt(on(storm), WA).find((o) => o.exp.id === 'whale-shark-swim')!.blocked ?? '', /风暴/);
-	const good = doExperience(on(fine), WA, 'whale-shark-swim');
+	assert.match(experiencesAt(on(storm), WA).find((o) => o.exp.id === 'ningaloo-glass-boat')!.blocked ?? '', /风暴/);
+	const good = doExperience(on(fine), WA, 'ningaloo-glass-boat');
 	assert.ok(good.ok, good.msg);
 	// 不出海的项目风暴天不受这条影响
 	for (const e of EXPERIENCES.filter((x) => x.exposed !== 'sea' && !x.festival)) {

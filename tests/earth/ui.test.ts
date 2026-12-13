@@ -1852,7 +1852,7 @@ test('界面：界面配图（第 21 批）——清单里有的键用小图、�
 			assets = el('panel').innerHTML;
 		},
 	});
-	assert.match(place, /<img class="thumb" src="\/earth\/cgi\/exp\.webp\?&quot;&gt;&lt;b&gt;x" alt="" loading="lazy" width="48" height="48" \/><span class="body">✨ 天鹅河日落游船/, '体验行左边是小图，地址转义');
+	assert.match(place, /<img class="thumb" src="\/earth\/cgi\/exp\.webp\?&quot;&gt;&lt;b&gt;x" alt="" loading="lazy" width="48" height="48" \/><span class="body">✨ 天鹅河观光游船/, '体验行左边是小图，地址转义');
 	assert.doesNotMatch(place, /exp\.webp\?"><b>/, '地址里的引号和尖括号不能原样进 HTML');
 	assert.equal((place.match(/class="thumb"/g) ?? []).length, 1, '清单里没有的（工作、住处……）不出小图');
 	// 体验改造 P1：新角色第一次进成长页有新手便签，这时不放装饰横幅；关掉便签后顶上是横幅
