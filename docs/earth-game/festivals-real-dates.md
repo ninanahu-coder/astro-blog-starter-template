@@ -73,4 +73,21 @@ OpenClaw market-intel 按 [任务书](openclaw-tasks/festival-facts-r2.md) 查�
 
 核过但游戏不用改的：下一届日期全部落在现有日历窗口里——珍珠节 2027 8/27–9/12（放灯 9/5）、欧泊节 2027 6/18–20、金枪鱼节 2027 1/15–17、袋鼠岛 2027 2/18 和 2/20（杯赛在周六 2/20）、边缘艺术节 2027 2/19–3/21、街头艺术节 2027 3/26–28 免费、奥德谷集会 2027 5/14–23、冲浪赛锁定到 2028 年且免费观赛、烟火夜 8:30 开始（Hancock Prospecting 活动页「8.30pm – 9pm | Free」）、圣诞灯饰游船成人 $55 起。卡尔古利赛马周、阳光节、Pair'd、西南日本文化节的 2027 日期官方还没公布。
 
-仍待核：西南日本文化节放灯的灯笼单价；袋鼠岛杯日普通票价。
+仍待核：西南日本文化节放灯的灯笼单价（v181 用无头浏览器渲染了官网和 2025、2026 年的 Wayback 存档售票页，都没有单价）。
+
+## 第三轮：逐句核介绍（v181，2026-12-13）
+
+OpenClaw market-intel 按 [任务书](openclaw-tasks/festival-facts-r3.md) 把节日介绍和体验文案里的 18 组具体说法逐条对官方页，原始结果在 [festival-facts-r3.jsonl](openclaw-tasks/festival-facts-r3.jsonl)。主会话用 curl 或无头浏览器重开了其中 12 组的来源。
+
+改进游戏的：
+
+| 项 | 原来 | 现在 | 来源原文 |
+|---|---|---|---|
+| 美酒美食节 | 在溶洞里吃饭听歌剧 | 在溶洞里听的地下音乐会 | Time Out 2026 节目报道「Ngilgi Reverie – a breathtaking underground concert」，没有歌剧 |
+| 边缘艺术节 | 上千场；酒吧和咖啡馆 | 一千五百多场、五百多个场地；酒吧和俱乐部 | 官方新闻稿「1,532 shows across 575 venues」（2025）；场地表里没看到咖啡馆 |
+| 西南日本文化节 | 倒数第二个周六放灯，最后一天祭典日 | 最后一个周末：周六放灯、周日祭典日 | 官网「OUR 2 KEY EVENTS, NOW IN THE ONE WEEKEND」，2026 放灯 9/19、祭典日 9/20 |
+| 街头艺术节 | 踩高跷的木偶 | 巨型木偶巡游 | 弗里曼特尔市府节目单「Large‑scale roving puppets」；没有高跷 |
+| 袋鼠岛赛马日 | $30 | $16 | Ozone Hotel 2026 指南「general admission from as little as $16 online」（酒店博客，不是赛马会官网） |
+| 扔金枪鱼 | 一条金枪鱼 | 十公斤的橡胶金枪鱼 | 节日官网「hurling a 10kg rubber tuna」 |
+
+核过、不用改的：珍珠节花车游行在唐人街、放水灯在 Gantheaume 海滩 16–20 点；Pair'd Beach Club 在 Meelup 海滩吃海鲜；袋鼠岛有 Fashions on the Field 和长午宴帐篷；金枪鱼节有街头游行；欧泊节拔河、烟火、地下酒店早餐、公共筛欧泊区；街头艺术节有火焰表演（官网 About「fire, music, comedy」）；月光音乐会票 $155（2027 售票页）；曼哲拉游船每晚 19:00、20:45 两班；阳光节 1959 年起、有宠物装扮游行；Bigurda 步道的蛋黄花、单边瓶刷子花（Coral Coast 野花播报原文）；「八百多种」「二十一种只在这里有」两个数出自维基「More than 800 species」「Twenty-one plant species are found only…」（官方旅游局说卡尔巴里一带 1,100 多种，口径不同，保留维基）；艾伦湾木栈道岸上看鲸；朗利公园下午 3 点起有家庭游乐区；卡尔古利杯日玫瑰园 DJ（Racing WA 页被限流，仅代理读到）；冲浪赛在冲浪者角免费观赛。
