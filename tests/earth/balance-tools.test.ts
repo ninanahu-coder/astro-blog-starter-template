@@ -341,7 +341,8 @@ test('第二十二轮 --visa：固定十部门留学生，输出逐种子路线�
 	const plain = sim('--matrix', '--only=mx-barista-student', '--days=3', '--runs=1', '--format=json');
 	assert.equal(JSON.parse(plain.stdout).plans[0].visa, undefined);
 	// 第二十六轮缩短课次后，种子 1 会因雅思随机结果先续读硕士；种子 2 仍用于核对完整 485→482→186 路径。
-	const path = sim('--visa', '--only=mx-trucker-student', '--days=365', '--runs=1', '--seed-offset=1', '--format=json');
+	// v183 重卡驾照按现实涨到 $1,290，攒钱慢了，种子 1 的 186 永居从 365 天内推到 450 天内
+	const path = sim('--visa', '--only=mx-trucker-student', '--days=450', '--runs=1', '--seed-offset=1', '--format=json');
 	assert.equal(path.status, 0, path.stderr);
 	const visa = JSON.parse(path.stdout).plans[0].visa;
 	assert.deepEqual(visa.finalKinds, { pr: 1 });

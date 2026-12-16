@@ -168,22 +168,24 @@ export const PAPERS: PaperDef[] = [
 		desc: '租到房子后登记住址；搬家了要改。',
 	},
 	{
-		id: 'licence-theory', name: '换驾照：递材料和理论考试', icon: '📝', needs: ['address'], where: AGENCY, place: '驾照办理中心（城市和较大的镇）', hours: [9, 16], minutes: 90, fee: 60, waitDays: 5,
+		id: 'licence-theory', name: '换驾照：递材料和理论考试', icon: '📝', needs: ['address'], where: AGENCY, place: '驾照办理中心（城市和较大的镇）', hours: [9, 16], minutes: 90, fee: 86, waitDays: 5,
 		docs: ['海外驾照原件', '非英文驾照的英文翻译（NAATI）', '护照', '地址证明'],
 		unlocks: { now: ['可以约路考'], later: [] },
 		real: {
 			who: '永久居民要在拿到永居（或带永居入境）后 3 个月内换本地驾照，之后不能再开海外驾照；临时签证持有人可以开海外驾照，也可以随时换。',
-			steps: '来自认可国家、地区的驾照：交材料、视力检查即可换，不用考试（WA 从 2026-10-31 起新增韩国、台湾等 14 个）。其他国家（包括中国大陆）：要通过理论考试和路考；是否还要危险感知测试以官方为准。',
+			steps: '来自认可国家、地区的驾照：交材料、视力检查即可换，不用考试（WA 从 2026-10-31 起新增韩国、台湾等 14 个）。其他国家（包括中国大陆）：要通过理论考试和路考。WA 交申请费 $63.50 加理论考 $22.40（共 $85.90，游戏取 $86）；SA 理论考 $44，另要考危险感知 $37。',
 			wait: '路考要另外预约，排期以官方为准。',
 			sources: [
 				{ title: 'WA DoT：Moving from overseas', url: 'https://www.transport.wa.gov.au/licensing/drivers-licence/visit-move-wa/moving-from-overseas' },
 				{ title: 'SA.GOV.AU：Transfer your overseas driver\'s licence', url: 'https://www.sa.gov.au/topics/driving-and-transport/licences/interstate-and-overseas/overseas-licence-transfer' },
+				{ title: 'WA DoT：Non-recognised jurisdiction（费用）', url: 'https://www.transport.wa.gov.au/licensing/drivers-licence/visit-move-wa/moving-from-overseas/non-recognised-jurisdiction' },
+				{ title: 'SA.GOV.AU：About the tests（理论、危险感知考试费）', url: 'https://www.sa.gov.au/topics/driving-and-transport/licences/interstate-and-overseas/overseas-licence-transfer/about-the-tests' },
 			],
 		},
 		desc: '游戏按「非认可国家」的流程：先交材料、考理论，再约路考。',
 	},
 	{
-		id: 'licence', name: '换驾照：路考', icon: '🚗', needs: ['licence-theory'], where: AGENCY, place: '驾照办理中心（城市和较大的镇）', hours: [8, 15], minutes: 60, fee: 80, waitDays: 0,
+		id: 'licence', name: '换驾照：路考', icon: '🚗', needs: ['licence-theory'], where: AGENCY, place: '驾照办理中心（城市和较大的镇）', hours: [8, 15], minutes: 60, fee: 121, waitDays: 0,
 		test: { skill: 'driving', dc: 60, retryDays: 3 },
 		grow: { skill: 'driving', gain: 6 },
 		docs: ['理论考试通过记录', '一辆合格的车（可借）'],
@@ -191,10 +193,12 @@ export const PAPERS: PaperDef[] = [
 		real: {
 			who: '过了理论考试的人。',
 			steps: 'WA 叫 Practical Driving Assessment（PDA），SA 叫路考（practical driving test），考官跟车评估。',
-			wait: '通过后当场发临时驾照，正式卡邮寄。',
+			wait: '通过后当场发临时驾照，正式卡邮寄。WA 路考费 $120.50（游戏取 $121），重考同价；过了另交驾照费，WA 一年 $49.40、五年 $172。SA 路考由持证考官收费，没有政府定价。',
 			sources: [
 				{ title: 'WA DoT：Moving from overseas', url: 'https://www.transport.wa.gov.au/licensing/drivers-licence/visit-move-wa/moving-from-overseas' },
 				{ title: 'My Licence（SA）：Overseas licence transfer', url: 'https://www.mylicence.sa.gov.au/my-car-licence/the-hazard-perception-test/next-steps/overseas-licence-transfer' },
+				{ title: 'WA DoT：Learner\'s permit and PDA fees', url: 'https://www.transport.wa.gov.au/licensing/drivers-licence/faqs-learners-permit-pda-fees' },
+				{ title: 'WA DoT：Renew a standard licence（驾照费）', url: 'https://www.transport.wa.gov.au/licensing/drivers-licence/renew/standard' },
 			],
 		},
 		desc: '驾驶能力 + 随机 0–60 达到 60 算过；没过 3 天后再考，考试费照收。',
