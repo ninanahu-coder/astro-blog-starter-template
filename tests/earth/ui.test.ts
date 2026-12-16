@@ -3111,7 +3111,7 @@ test('界面：做不了的下一步（第 125 批）——工作抽屉里缺证
 		},
 	});
 	assert.match(work, /<small>需要急救证（HLTAID011）<\/small><\/span><button data-job="apply" data-career="carer" disabled>/, '前提：护理职位缺急救证');
-	assert.match(work, /<div class="fix"><span>这里就能考（\$145，一次考完）<\/span><button class="fix-go" data-goal-go="place" data-goal-drawer="study">去考证<\/button><\/div>/);
+	assert.match(work, /<div class="fix"><span>这里就能考（\$180，一次考完）<\/span><button class="fix-go" data-goal-go="place" data-goal-drawer="study">去考证<\/button><\/div>/);
 	assert.deepEqual(a11yIssues(work), []);
 	assert.ok(open, '换抽屉后弹层还开着');
 	assert.match(study, /<h2 id="drawer-title">.*学习<\/h2>/);

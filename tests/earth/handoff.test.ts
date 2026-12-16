@@ -94,10 +94,10 @@ test('能力：说现在多少、还差多少；有课的地方就在这里就�
 
 test('证书和学历：说在哪能考、多少钱；就在这里就开「学习」抽屉，不在就去出行页选中那里', () => {
 	const here = handoffFor('需要急救证（HLTAID011）', make({ loc: 'perth' }), WORLD)!;
-	assert.equal(here.note, '这里就能考（$145，一次考完）');
+	assert.equal(here.note, '这里就能考（$180，一次考完）');
 	assert.deepEqual(here.go, { label: '去考证', drawer: 'study', feature: 'study' });
 	const far = handoffFor('需要农机操作证', make({ loc: 'perth' }), WORLD)!;
-	assert.match(far.note, /^最近在.+能考（\$220，一次考完）$/);
+	assert.match(far.note, /^最近在.+能考（\$389，一次考完）$/);
 	assert.notEqual(far.go?.loc, 'perth');
 	assert.equal(far.go?.label, `去${WORLD.locations.find((l) => l.id === far.go?.loc)?.name}`);
 	const prog = handoffFor('需要先拿到英语强化班', make({ loc: 'perth' }), WORLD)!;
