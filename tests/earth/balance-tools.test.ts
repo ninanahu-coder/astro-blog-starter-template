@@ -341,8 +341,7 @@ test('第二十二轮 --visa：固定十部门留学生，输出逐种子路线�
 	const plain = sim('--matrix', '--only=mx-barista-student', '--days=3', '--runs=1', '--format=json');
 	assert.equal(JSON.parse(plain.stdout).plans[0].visa, undefined);
 	// 第二十六轮缩短课次后，种子 1 会因雅思随机结果先续读硕士；种子 2 仍用于核对完整 485→482→186 路径。
-	// v183 重卡驾照按现实涨到 $1,290，攒钱慢了，种子 1 的 186 永居从 365 天内推到 450 天内
-	const path = sim('--visa', '--only=mx-trucker-student', '--days=450', '--runs=1', '--seed-offset=1', '--format=json');
+	const path = sim('--visa', '--only=mx-trucker-student', '--days=365', '--runs=1', '--seed-offset=1', '--format=json');
 	assert.equal(path.status, 0, path.stderr);
 	const visa = JSON.parse(path.stdout).plans[0].visa;
 	assert.deepEqual(visa.finalKinds, { pr: 1 });
@@ -350,7 +349,8 @@ test('第二十二轮 --visa：固定十部门留学生，输出逐种子路线�
 	// 第二十六轮 U2：机器人上满签证课程按时毕业走 485，不再靠过期后续读硕士（以前计时器到期发本科，这条路线里有 student）
 	assert.ok(visa.routes.graduate && visa.routes.sponsored && visa.routes.ens);
 	assert.equal(visa.routes.regional, undefined, '拿到 482 后不应再跳到更慢、更贵的 491');
-	const fallback = JSON.parse(sim('--visa', '--only=mx-trucker-student', '--days=365', '--runs=1', '--format=json').stdout).plans[0].visa;
+	// v183 证书和技能课改成现实价后，卡车司机种子 0 不再走「续读」这条路；改用矿工（种子 1 仍是 学生续签 → 485 → 482）
+	const fallback = JSON.parse(sim('--visa', '--only=mx-miner-student', '--days=365', '--runs=1', '--format=json').stdout).plans[0].visa;
 	assert.ok(fallback.routes.student && fallback.routes.graduate && fallback.routes.sponsored, '雅思不顺时续读硕士后仍会毕业');
 	assert.equal(fallback.routes.studentExt, undefined, '人在外地时会回校上课，不反复花钱延期');
 	const sentinels = JSON.parse(sim('--only=barista-esperance,side-gig', '--days=180', '--runs=1', '--format=json').stdout).plans;
