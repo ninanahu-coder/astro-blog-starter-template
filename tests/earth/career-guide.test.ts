@@ -11,14 +11,14 @@ test('十个部门都有入门路线，背包客的缺项完全来自现有数�
 	const rows = careerGuide(make(), WORLD_BASE);
 	assert.deepEqual(rows.map((x) => x.id), CAREERS.map((x) => x.id));
 	assert.deepEqual(rows.filter((x) => x.missing.length).map((x) => x.id), ['lifeguard', 'miner', 'trucker', 'builder', 'carer', 'it-support']);
-	assert.match(rows.find((x) => x.id === 'lifeguard')!.missing[0], /^游泳 5\/25：冲浪学校 \$42\/次，2 小时；去/);
-	assert.match(rows.find((x) => x.id === 'miner')!.missing[0], /^力量 5\/20：健身私教 \$48\/次，1\.5 小时；去/);
+	assert.match(rows.find((x) => x.id === 'lifeguard')!.missing[0], /^游泳 5\/25：冲浪学校 \$66\/次，1\.5 小时；去/);
+	assert.match(rows.find((x) => x.id === 'miner')!.missing[0], /^力量 5\/20：健身私教 \$102\/次，1 小时；去/);
 	assert.deepEqual(rows.find((x) => x.id === 'trucker')!.missing.map((x) => x.split('；')[0]), [
-		'重型卡车驾照：$600，8 小时',
-		'驾驶 5/20：驾校课程 $48/次，2 小时',
+		'重型卡车驾照：$1290，8 小时',
+		'驾驶 5/20：驾校课程 $102/次，1 小时',
 	]);
-	assert.match(rows.find((x) => x.id === 'builder')!.missing[0], /^White Card 建筑安全卡：\$35，7\.5 小时；去/);
-	assert.match(rows.find((x) => x.id === 'carer')!.missing[0], /^急救证（HLTAID011）：\$145，8 小时；去/);
+	assert.match(rows.find((x) => x.id === 'builder')!.missing[0], /^White Card 建筑安全卡：\$89，4 小时；去/);
+	assert.match(rows.find((x) => x.id === 'carer')!.missing[0], /^急救证（HLTAID011）：\$180，8 小时；去/);
 	assert.deepEqual(rows.find((x) => x.id === 'it-support')!.missing.map((x) => x.split('；')[0]), [
 		'英语强化班：10 次 × $25，每次 2 小时',
 		'TAFE 四级证书·信息技术（ICT40120）：15 次 × $45，每次 4 小时',
