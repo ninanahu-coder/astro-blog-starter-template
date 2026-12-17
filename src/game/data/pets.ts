@@ -1,5 +1,6 @@
 // 宠物（第一版，v31）：种类、领养/购买、喂养遛狗看兽医寄养的开销，以及住房和出行的限制。
-// 设计文档：docs/earth-game/pets-wildlife.md。所有金额、好感度、时长都是游戏数值，【待平衡】，不代表真实价格。
+// 设计文档：docs/earth-game/pets-wildlife.md。好感度、时长是游戏数值，【待平衡】。
+// v184 起狗猫的领养费、登记费、看兽医、狗寄养按珀斯 / 阿德莱德官网核过（出处见 docs/earth-game/prices-r6.md）；口粮、买价和鹦鹉的各项没找到能打开的出处，仍是游戏值。
 // 规定类文字（登记、芯片、绝育、租房、禁止上岛）写的是现实规则的简化，来源见 PET_RULES 的 source。
 import type { Effect } from '../core/types.ts';
 
@@ -32,13 +33,13 @@ export interface PetKindDef {
 
 export const PET_KINDS: PetKindDef[] = [
 	{
-		id: 'dog', name: '狗', icon: '🐕', adopt: 350, buy: 1500, register: 50, food: 4, vet: 120, board: 45, walk: true,
+		id: 'dog', name: '狗', icon: '🐕', adopt: 650, buy: 1500, register: 50, food: 4, vet: 175, board: 50, walk: true,
 		play: { minutes: 30, needs: { fun: 12, social: 4 }, moodlet: 'pet-cuddle' },
 		desc: '每天要遛。在西澳满 3 个月要植入芯片并在市政府登记。',
 		names: ['豆豆', '旺财', '小黑', '可乐', '奶茶', 'Max', 'Buddy'],
 	},
 	{
-		id: 'cat', name: '猫', icon: '🐈', adopt: 180, buy: 900, register: 20, food: 3, vet: 100, board: 30, walk: false,
+		id: 'cat', name: '猫', icon: '🐈', adopt: 195, buy: 900, register: 20, food: 3, vet: 131, board: 30, walk: false,
 		play: { minutes: 30, needs: { fun: 14, social: 3 }, moodlet: 'pet-cuddle' },
 		desc: '不用遛，爱在家里晒太阳。在西澳满 6 个月要绝育、植入芯片并登记。',
 		names: ['咪咪', '橘子', '年糕', '芝麻', 'Luna', 'Milo'],

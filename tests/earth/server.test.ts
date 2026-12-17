@@ -320,6 +320,8 @@ test('服务端：净资产排行榜按净资产排名，标出自己，不泄�
 		assert.ok((await w.call({ action: 'boardpref', id: p.id, key: p.key, pref: { on: true } })).data.ok);
 	}
 	w.world['lbTtl'] = 0; // 这条测的是数据跟着变，不测缓存
+	// 进了新赛季后，这个新世界第一次看榜会先把上一季结算掉（写 lbsettled，属于正常落盘）。先看一次让它结算完，再量「看榜不写入」
+	await w.call({ action: 'board', id: players[1].id, key: players[1].key });
 	const before = w.puts();
 	const r = await w.call({ action: 'board', id: players[1].id, key: players[1].key });
 	assert.equal(r.status, 200, r.data.msg);

@@ -11,7 +11,7 @@ import { coopsAt } from '../../src/game/core/coop.ts';
 import { VENUE_TYPES } from '../../src/game/data/venues.ts';
 import { EVENTS } from '../../src/game/data/events.ts';
 import { ACTIVITIES } from '../../src/game/data/activities.ts';
-import { CARE, CONDITIONS, COVER_BY_ORIGIN, COVERS, ED_WAIT, HEALTH, REAL_FEES, RX_PRICE } from '../../src/game/data/health.ts';
+import { CARE, CONDITIONS, COVER_BY_ORIGIN, COVERS, ED_FEE, ED_WAIT, HEALTH, REAL_FEES, RX_PRICE } from '../../src/game/data/health.ts';
 import { MOODLETS } from '../../src/game/data/moodlets.ts';
 import { WA } from '../../src/game/data/wa.ts';
 import type { PlayerState } from '../../src/game/core/types.ts';
@@ -238,13 +238,18 @@ test('费用：GP 自付 = 标价 − MBS 收费标准 × 报销比例；处方�
 
 	assert.equal(careOutcome(sick('heat'), 'ed').cost, 0);
 	assert.equal(careOutcome(sick('heat', {}, 'student'), 'ed').cost, 0);
-	assert.equal(careOutcome(sick('heat', {}, 'backpacker'), 'ed').cost, ed.fee);
+	// v184：自费急诊按分诊级别收费（WA Health 无 Medicare 病人收费表）：热衰竭（严重程度 3）按分诊 3 级 $1,180，感冒按 5 级 $524
+	assert.equal(careOutcome(sick('heat', {}, 'backpacker'), 'ed').cost, ED_FEE[3]);
+	assert.equal(ED_FEE[3], 1180);
+	assert.equal(careOutcome(sick('cold', {}, 'backpacker'), 'ed').cost, 524);
+	assert.equal(careOutcome(sick('flu', {}, 'backpacker'), 'ed').cost, 775);
+	assert.equal(careOutcome(make({ health: 60 }, 'backpacker'), 'ed').listPrice, ed.fee, '没病只是健康不满，按最轻一级');
 	assert.equal(careOutcome(sick('heat'), 'ed').minutes, ed.minutes + ED_WAIT[3]);
 	assert.equal(careOutcome(sick('cold'), 'ed').minutes, ed.minutes + ED_WAIT[1], '小病急诊等得久');
 
 	assert.match(careOutcome(make(), 'gp').blocked!, /不用看/);
 	assert.equal(careOutcome(make({ health: 60 }), 'gp').blocked, undefined, '没病但健康不满也能看');
-	assert.match(careOutcome(sick('flu', { cash: 3 }, 'backpacker'), 'gp').blocked!, /需要 \$85/);
+	assert.match(careOutcome(sick('flu', { cash: 3 }, 'backpacker'), 'gp').blocked!, /需要 \$98/);
 });
 
 test('就医动作：付自付部分、花时间、缩短病程；GP 开处方后药房取药再缩短；同一种就医不重复缩短；不改入参', () => {
@@ -255,7 +260,7 @@ test('就医动作：付自付部分、花时间、缩短病程；GP 开处方�
 	assert.ok(r1.ok, r1.msg);
 	assert.deepEqual(s0, before, '不改入参');
 	const s1 = r1.state;
-	assert.equal(s1.cash, 500 - Math.round(85 - REAL_FEES.mbsGp));
+	assert.equal(s1.cash, 500 - Math.round(98 - REAL_FEES.mbsGp));
 	assert.equal(s1.illness!.rx, true);
 	assert.deepEqual(s1.illness!.care, ['gp']);
 	const left1 = s1.illness!.until - s1.clock;

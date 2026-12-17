@@ -55,16 +55,16 @@ test('打折贴：只对易腐物品、只在 18 点以后；价格按比例打�
 	assert.equal(markdownNow(mk({ clock: at(3, 23, 59) }), flowers), true);
 	assert.equal(markdownNow(mk({ clock: at(4, 0) }), flowers), false, '过了午夜恢复原价');
 	assert.equal(markdownNow(mk({ clock: at(3, 20) }), snack), false, '不易腐的不打折');
-	assert.equal(buyPrice(mk({ clock: at(3, 10) }), flowers), 15);
-	assert.equal(buyPrice(mk({ clock: at(3, 20) }), flowers), Math.round(15 * SHOP_RULES.markdown.mult));
+	assert.equal(buyPrice(mk({ clock: at(3, 10) }), flowers), 12);
+	assert.equal(buyPrice(mk({ clock: at(3, 20) }), flowers), Math.round(12 * SHOP_RULES.markdown.mult));
 	// 商店列表带上标记，买的时候也按打折价扣钱
 	const eve = mk({ clock: at(3, 20), cash: 100, traits: [] });
 	const row = shopAt(eve, WA).find((e) => e.item.id === 'flowers')!;
 	assert.equal(row.markdown, true);
-	assert.equal(row.price, 8);
+	assert.equal(row.price, 6);
 	const r = applyAction(eve, WA, { t: 'buy', item: 'flowers' });
 	assert.ok(r.ok, r.msg);
-	assert.equal(r.state.cash, 92);
+	assert.equal(r.state.cash, 94);
 	assert.equal(shopAt(mk({ clock: at(3, 10), traits: [] }), WA).find((e) => e.item.id === 'flowers')!.markdown, undefined);
 });
 
@@ -76,7 +76,7 @@ test('特质折扣照旧：精打细算买东西便宜 15%', () => {
 
 test('二手店：只收装备和收藏，按标价 40% 向下取整；只在城市和城镇；不改入参', () => {
 	assert.equal(sellPrice(item('surfboard')), 140);
-	assert.equal(sellPrice(item('sunhat')), 7);
+	assert.equal(sellPrice(item('sunhat')), 10);
 	assert.equal(sellPrice(item('snack')), null, '消耗品不收');
 	assert.equal(sellPrice(item('flowers')), null, '礼物不收');
 	const s = mk({ inventory: { surfboard: 1, snack: 2 }, cash: 50, clock: at(3, 10) });
