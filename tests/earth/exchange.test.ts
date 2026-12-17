@@ -84,7 +84,7 @@ test('拍卖出价：钱扣下托管；被超过的人全额退回邮箱；自�
 	if (typeof r3 === 'string') assert.fail(r3);
 	assert.equal(r3.bidder.cash, 700);
 	assert.equal(r3.refund, null);
-	assert.match(bidLot(mk('ex-c', { cash: 5000 }), r3.lot, 701, { now: T0 + 4000, mailId: 'm', bidderHash: 'e'.repeat(12) }) as string, /最多出到 \$700/);
+	assert.match(bidLot(mk('ex-c', { cash: 5000 }), r3.lot, 401, { now: T0 + 4000, mailId: 'm', bidderHash: 'e'.repeat(12) }) as string, /最多出到 \$400/);
 	assert.match(bidLot(mk('ex-c', { cash: 5000 }), auction({ kind: 'fixed' }), 300, { now: T0, mailId: 'm', bidderHash: 'e'.repeat(12) }) as string, /直接买/);
 });
 
@@ -104,17 +104,17 @@ test('防抢拍：结束前 5 分钟内出价顺延 5 分钟，最多顺延 6 �
 });
 
 test('到期结算：没到期不动；没人出价退回卖家；有人出价东西给买家、钱扣佣金给卖家；异常高价打标记', () => {
-	const lot = auction({ bid: 650, bidder: 'ex-b', bidderHash: 'd'.repeat(12) });
+	const lot = auction({ bid: 350, bidder: 'ex-b', bidderHash: 'd'.repeat(12) });
 	assert.equal(settleLot(lot, lot.endsAt - 1, { a: 'x', b: 'y', tx: 't' }), null);
 	const r = settleLot(lot, lot.endsAt, { a: 'x', b: 'y', tx: 't' })!;
-	assert.equal(r.fee, 52);
-	assert.deepEqual(r.mails.map((m) => [m.to, m.mail.cash, m.mail.item]), [['ex-b', 0, 'surfboard'], ['ex-seller', 598, null]]);
-	assert.deepEqual(r.entry!.flags, ['price-high'], '650 > 350 × 1.5');
+	assert.equal(r.fee, 28);
+	assert.deepEqual(r.mails.map((m) => [m.to, m.mail.cash, m.mail.item]), [['ex-b', 0, 'surfboard'], ['ex-seller', 322, null]]);
+	assert.deepEqual(r.entry!.flags, ['price-high'], '350 > 200 × 1.5');
 	const none = settleLot(auction(), auction().endsAt, { a: 'x', b: 'y', tx: 't' })!;
 	assert.deepEqual(none.mails.map((m) => [m.to, m.mail.item, m.mail.cash]), [['ex-seller', 'surfboard', 0]]);
 	assert.equal(none.entry, null);
-	assert.deepEqual(priceFlags('surfboard', 200), ['price-low'], '200 < 350 × 0.6');
-	assert.deepEqual(priceFlags('surfboard', 350), []);
+	assert.deepEqual(priceFlags('surfboard', 100), ['price-low'], '100 < 200 × 0.6');
+	assert.deepEqual(priceFlags('surfboard', 200), []);
 });
 
 test('撤回：寄卖随时可以，拍卖有人出价后不行；背包满了进邮箱；只能撤自己的', () => {
@@ -183,10 +183,10 @@ test('面交形状：不能纯转钱、不能两边都给钱、带钱时按商�
 	assert.match(swapShapeBlocked(side([['snack', 1]], 100), side([]))!, /不能直接转钱/, '给东西还倒贴钱 = 转钱');
 	assert.match(swapShapeBlocked(side([['snack', 1]], 5), side([['water', 1]], 5))!, /一方/);
 	assert.equal(swapShapeBlocked(side([['snack', 1]]), side([['surfboard', 1]])), undefined, '纯换物不限价（和送礼一样）');
-	assert.deepEqual(swapCashBand(side([['surfboard', 1]]), side([['snack', 1]])), { min: 169, max: 694 });
-	assert.equal(swapShapeBlocked(side([], 350), side([['surfboard', 1]])), undefined, '按商店价买');
-	assert.match(swapShapeBlocked(side([], 701), side([['surfboard', 1]]))!, /\$175–\$700/);
-	assert.match(swapShapeBlocked(side([], 50), side([['surfboard', 1]]))!, /\$175–\$700/, '低价卖也算异常：挡反向倒货');
+	assert.deepEqual(swapCashBand(side([['surfboard', 1]]), side([['snack', 1]])), { min: 94, max: 394 });
+	assert.equal(swapShapeBlocked(side([], 200), side([['surfboard', 1]])), undefined, '按商店价买');
+	assert.match(swapShapeBlocked(side([], 401), side([['surfboard', 1]]))!, /\$100–\$400/);
+	assert.match(swapShapeBlocked(side([], 50), side([['surfboard', 1]]))!, /\$100–\$400/, '低价卖也算异常：挡反向倒货');
 	assert.equal(parseSwapSide({ items: [{ item: 'snack', n: 1 }, { item: 'snack', n: 2 }] }), null, '同一件不能列两次');
 	assert.equal(parseSwapSide({ items: [{ item: 'snack', n: 1 }], cash: -1 }), null);
 	assert.equal(parseSwapSide({ items: [{ item: 'nope', n: 1 }] }), null);

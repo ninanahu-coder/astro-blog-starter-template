@@ -242,14 +242,14 @@ test('防刷：新号不能用交易所（领邮箱、撤回可以）；每日�
 	assert.equal(third.status, 429);
 	assert.match(third.data.msg, /这位玩家/);
 	// 每日付出金额：1500 封顶
-	await mkt(w, S2, 'sell', { kind: 'fixed', item: 'surfboard', price: 700 });
+	await mkt(w, S2, 'sell', { kind: 'fixed', item: 'surfboard', price: 400 });
 	await mkt(w, S2, 'sell', { kind: 'fixed', item: 'swag', price: 240 });
 	await mkt(w, S2, 'sell', { kind: 'fixed', item: 'rod', price: 80 });
 	const l2 = (await mkt(w, B, 'list')).data.lots.filter((l: any) => l.item !== 'water');
 	const big = l2.find((l: any) => l.item === 'surfboard').id;
 	assert.ok((await mkt(w, B, 'buy', { lot: big })).data.ok);
 	const q = w.data.get('xq:' + hashOf(B.id));
-	assert.equal(q.volume, 706);
+	assert.equal(q.volume, 406);
 	assert.equal(q.deals, 3);
 	// 挂单本身也算笔数：卖家一天最多 8 笔
 	for (let i = 0; i < 2; i++) await mkt(w, S2, 'sell', { kind: 'fixed', item: 'firstaid', price: 35 });
@@ -274,8 +274,8 @@ test('面交：带钱换物要同一地点、双方都过新号限制；收钱�
 	assert.match(bare.data.msg, /至少要有一件/);
 	const gift = await call(A, 'swap', { to: hashOf(B.id), give: { items: [{ item: 'snack', n: 1 }], cash: 100 }, want: { items: [] } });
 	assert.match(gift.data.msg, /不能直接转钱/);
-	const over = await call(A, 'swap', { to: hashOf(B.id), give: { items: [], cash: 701 }, want: { items: [{ item: 'surfboard', n: 1 }] } });
-	assert.match(over.data.msg, /\$175–\$700/);
+	const over = await call(A, 'swap', { to: hashOf(B.id), give: { items: [], cash: 401 }, want: { items: [{ item: 'surfboard', n: 1 }] } });
+	assert.match(over.data.msg, /\$100–\$400/);
 	const ok = await call(A, 'swap', { to: hashOf(B.id), give: { items: [{ item: 'snack', n: 1 }], cash: 344 }, want: { items: [{ item: 'surfboard', n: 1 }] } });
 	assert.ok(ok.data.ok, ok.data.msg);
 	const offer = (await call(B, 'list')).data.offers.find((o: any) => o.kind === 'swap');
