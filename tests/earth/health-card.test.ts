@@ -102,8 +102,8 @@ test('健康卡视图：没病且健康 ≥70 不显示；推荐行排第一；�
 	assert.equal(v.rows.filter((r) => r.recommended).length, 1);
 	assert.equal(view(sick('heat'))!.rows[0].id, 'ed', '推荐的急诊排到最前');
 	assert.equal(view(go(sick('flu'), 'gp'))!.rows[0].id, 'pharmacy', '推荐的取药排到最前');
-	assert.equal(v.rows[0].price, `标价 $85 − Medicare $${REAL_FEES.mbsGp.toFixed(2)} = 自付 $${Math.round(85 - REAL_FEES.mbsGp)}`);
-	assert.equal(view(sick('flu', {}, 'backpacker'))!.rows.find((r) => r.id === 'gp')!.price, '自付 $85');
+	assert.equal(v.rows[0].price, `标价 $98 − Medicare $${REAL_FEES.mbsGp.toFixed(2)} = 自付 $${Math.round(98 - REAL_FEES.mbsGp)}`);
+	assert.equal(view(sick('flu', {}, 'backpacker'))!.rows.find((r) => r.id === 'gp')!.price, '自付 $98');
 	assert.deepEqual(v.illness!.blocks, ['剧烈运动', '下海', '上班']);
 	assert.equal(v.illness!.pct, 0);
 	assert.match(v.illness!.left, /5 天/);

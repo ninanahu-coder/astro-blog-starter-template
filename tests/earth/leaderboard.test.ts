@@ -378,6 +378,8 @@ test('服务端排行榜：不同意不上榜；同意后可以匿名；开关�
 	const a = await join(w, 'lb-srv-alpha', '阿甲', { cash: 3000 });
 	const b = await join(w, 'lb-srv-bravo', '阿乙', { cash: 5000, consent: false });
 	const c = await join(w, 'lb-srv-charl', '阿丙', { cash: 4000, anon: true });
+	// 进了新赛季后，这个新世界第一次看榜会先把上一季结算掉（写 lbsettled，属于正常落盘）。先看一次让它结算完，再量「看榜不写入」
+	await w.call({ action: 'board', ...b });
 	const before = w.puts();
 	const r = await w.call({ action: 'board', ...b });
 	assert.equal(r.status, 200, r.data.msg);

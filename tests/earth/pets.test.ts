@@ -66,10 +66,10 @@ test('领养：要在城市、要有能养它的住处、钱够；付领养费�
 	assert.ok(adoptPet(make({ home: { type: 'room', loc: 'perth', furniture: {} } }), WA, 'budgie', 'shelter').ok, '合租房能养小鸟');
 	assert.match(adoptPet(make({ loc: 'karijini' }), WA, 'dog', 'shelter').msg, /城市/);
 	{
-		// v114：原来只匹配 /\$400/，成功和拒绝的文案里都有这个数，去掉「钱够不够」的检查也照样过
+		// v114：原来只匹配 /\$400/（v184 领养费按现实改成 $650，加登记费共 $700），成功和拒绝的文案里都有这个数，去掉「钱够不够」的检查也照样过
 		const poor = adoptPet(make({ cash: 100 }), WA, 'dog', 'shelter');
 		assert.equal(poor.ok, false);
-		assert.match(poor.msg, /^要 \$400/);
+		assert.match(poor.msg, /^要 \$700/);
 		assert.equal(poor.state.cash, 100);
 		assert.ok(!poor.state.pet, '没领到');
 	}

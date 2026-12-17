@@ -157,12 +157,18 @@ export interface CareDef {
 const TOWNS: LocationKind[] = ['city', 'port', 'town', 'coast', 'mining', 'island'];
 
 export const CARE: CareDef[] = [
-	{ id: 'gp', name: '看全科医生（GP）', icon: '🩺', kinds: TOWNS, tags: ['hospital'], hours: [8, 18], minutes: 90, fee: 85, health: 10, desc: '小病先看 GP。流感会开抗病毒药的处方，要在发病两天内取药吃上才好得快；感冒看了也不会好得更快。' },
+	{ id: 'gp', name: '看全科医生（GP）', icon: '🩺', kinds: TOWNS, tags: ['hospital'], hours: [8, 18], minutes: 90, fee: 98, health: 10, desc: '小病先看 GP。流感会开抗病毒药的处方，要在发病两天内取药吃上才好得快；感冒看了也不会好得更快。' },
 	{ id: 'pharmacy', name: '去药房', icon: '💊', kinds: TOWNS, tags: ['hospital'], hours: [8, 21], minutes: 20, fee: 15, health: 4, desc: '有处方按处方取药；没有处方就买些缓解症状的非处方药：病中没那么累，但不会好得更快。' },
-	{ id: 'ed', name: '公立医院急诊', icon: '🚑', tags: ['hospital'], minutes: 180, fee: 650, health: 25, desc: '急症、重伤去急诊。按轻重排队，小病要等很久。' },
+	{ id: 'ed', name: '公立医院急诊', icon: '🚑', tags: ['hospital'], minutes: 180, fee: 524, health: 25, desc: '急症、重伤去急诊。按轻重排队，小病要等很久；没有保障的按分诊级别收费，越重越贵。' },
 ];
 
 /** 按处方取药：药品标价——待平衡；有 PBS 的按 REAL_FEES.pbsGeneral 封顶 */
 export const RX_PRICE = 40;
+/**
+ * 没有 Medicare / 保险的人看急诊，按分诊级别收费（WA Health EMHS「Emergency Department fees for Medicare Ineligible patients」，
+ * 2026-07-01 至 2027-06-30：Triage 5 $524、4 $775、3 $1,180、2 $1,630、1 $2,655）。游戏的严重程度 1/2/3 对应分诊 5/4/3。
+ * 化验、拍片、药另收，游戏不算。
+ */
+export const ED_FEE = { 1: 524, 2: 775, 3: 1180 } as Record<number, number>;
 /** 急诊候诊：严重程度 1/2/3 额外等的分钟——待平衡（分诊：越轻等越久） */
 export const ED_WAIT = { 1: 240, 2: 120, 3: 30 } as Record<number, number>;

@@ -8,7 +8,7 @@
 // 就医动作 seekCare() 在 engine.ts，结算前用这里的 careOutcome() 算钱和效果。
 import type { CoverId } from '../data/health.ts';
 import { visaKindNow } from './visa.ts';
-import { CARE, CONDITIONS, COVER_BY_ORIGIN, COVERS, ED_WAIT, HEALTH, REAL_FEES, RX_PRICE, type CareDef, type CareKind, type ConditionDef, type CoverDef, type Load } from '../data/health.ts';
+import { CARE, CONDITIONS, COVER_BY_ORIGIN, COVERS, ED_FEE, ED_WAIT, HEALTH, REAL_FEES, RX_PRICE, type CareDef, type CareKind, type ConditionDef, type CoverDef, type Load } from '../data/health.ts';
 import { MOODLETS } from '../data/moodlets.ts';
 import { dateOf } from './time.ts';
 import { weatherOn } from './weather.ts';
@@ -255,8 +255,9 @@ export function careOutcome(state: PlayerState, kind: CareKind): CareOutcome {
 		// 药的实际作用：病中没那么累。已经吃着药的再买没有用
 		if (cur && cur.def.energyPerHour > 0 && !cur.ill.care.includes('pharmacy') && !cur.ill.care.includes('rx')) notes.push(`吃了药病中没那么累（额外掉的精力 ×${HEALTH.reliefMult}），${factor < 1 ? '' : '不会好得更快'}`.replace(/，$/, ''));
 	} else {
+		listPrice = ED_FEE[cur?.def.severity ?? 1] ?? care.fee;
 		if (cover.publicEd) rebate = listPrice;
-		notes.push(cover.publicEd ? `${cover.name}：公立医院急诊不收费` : '自费：急诊按医院标价收费');
+		notes.push(cover.publicEd ? `${cover.name}：公立医院急诊不收费` : `自费：急诊按分诊级别收费（${cur ? cur.def.name : '小伤小病'}按 $${listPrice} 收）`);
 		minutes += ED_WAIT[cur?.def.severity ?? 1] ?? 0;
 	}
 	const cost = Math.max(0, Math.round(listPrice - rebate));
