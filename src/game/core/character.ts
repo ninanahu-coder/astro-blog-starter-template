@@ -918,11 +918,13 @@ function cleanEstate(r: any, knownLocs?: Set<string>): { properties: OwnedProper
 		for (const def of PROPERTIES) {
 			const raw = r.properties.find((p: any) => p && p.id === def.id);
 			if (!raw) continue;
+			const loan = Math.round(num(raw.loan, 0, loanCap(def), 0));
 			properties.push({
 				id: def.id,
-				loan: Math.round(num(raw.loan, 0, loanCap(def), 0)),
+				loan,
 				rented: raw.rented === true,
-				missed: Math.floor(num(raw.missed, 0, FINANCE.graceWeeks, 0)),
+				// 有贷款：断供次数（超过 graceWeeks 就强卖了）；没贷款：欠了几周物业费（v189，不强卖）
+				missed: Math.floor(num(raw.missed, 0, loan > 0 ? FINANCE.graceWeeks : FINANCE.strataMaxWeeks, 0)),
 				...(raw.rented === true && raw.fresh === true ? { fresh: true } : {}),
 				// 旧存档没有 lived：正住在里面就算住过
 				...(raw.lived === true || r.home?.owned === def.id ? { lived: true } : {}),

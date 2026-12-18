@@ -1365,7 +1365,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { FURNITURE, FURNITURE_SLOTS } from '../game/data/furniture.ts';
 			import { groceryHtml, kitchenHtml } from '../game/ui/kitchen.ts';
 			import { deliveryPrice, getRecipe, groceriesAt } from '../game/core/cooking.ts';
-			import { FINANCE, loanPayment, saleProceeds, weeksToPayOff } from '../game/core/finance.ts';
+			import { FINANCE, loanPayment, saleProceeds, strataOwed, weeksToPayOff } from '../game/core/finance.ts';
 			import { dayOf, hoursLabel } from '../game/core/time.ts';
 			import { agenda, timeConflict, type AgendaStatus } from '../game/core/schedule.ts';
 			import { agendaAction, agendaSummary, agendaUrgent, lateNote, missShiftConfirm, type RowAction } from '../game/ui/day-plan.ts';
@@ -3933,7 +3933,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (!pr) return '';
 					const living = s.home?.owned === op.id;
 					const status = living ? '自住' : op.rented ? (op.fresh ? `刚挂牌，下个结算日后起收租 $${rentOn(pr.rentIncome, settleDay(s))}/周` : `出租中 +$${rentOn(pr.rentIncome, settleDay(s))}/周`) : '空置';
-					return `<div style="margin-top:10px"><div class="row">${thumb('prop:' + pr.id)}<span class="body">${esc(pr.name)} · ${esc(getLocation(region, pr.loc)!.name)}<small>${status} · 物业费 $${pr.weekly}/周${op.loan ? ` · 贷款 $${op.loan.toLocaleString('en-US')}，每周还 $${loanPayment(pr, op.loan, loanRateMult(settleDay(s)))}` : ' · 无贷款'}${op.missed ? ` · ⚠️ 已欠款 ${op.missed} 次（超过 ${FINANCE.graceWeeks} 次强制卖房）` : ''}</small></span><span class="meta">卖出到手<br/>$${saleProceeds(pr, op.loan).toLocaleString('en-US')}</span></div>
+					return `<div style="margin-top:10px"><div class="row">${thumb('prop:' + pr.id)}<span class="body">${esc(pr.name)} · ${esc(getLocation(region, pr.loc)!.name)}<small>${status} · 物业费 $${pr.weekly}/周${op.loan ? ` · 贷款 $${op.loan.toLocaleString('en-US')}，每周还 $${loanPayment(pr, op.loan, loanRateMult(settleDay(s)))}` : ' · 无贷款'}${op.missed ? (op.loan ? ` · ⚠️ 已欠款 ${op.missed} 次（超过 ${FINANCE.graceWeeks} 次强制卖房）` : ` · ⚠️ 欠物业费 $${strataOwed(pr, op).toLocaleString('en-US')}（${op.missed} 周；有钱时周结算自动补交，卖房时从房款里扣）`) : ''}</small></span><span class="meta">卖出到手<br/>$${Math.max(0, saleProceeds(pr, op.loan) - strataOwed(pr, op)).toLocaleString('en-US')}</span></div>
 					<div class="inline" style="margin-top:6px;flex-wrap:wrap">${living ? '' : `<button data-prop="movein" data-prop-id="${op.id}">搬进去</button>`}<button data-prop="rentout" data-prop-id="${op.id}">${op.rented ? '停止出租' : '出租'}</button>${op.loan ? `<button data-prop="repay" data-prop-id="${op.id}">提前还贷</button>` : ''}<button data-prop="sell" data-prop-id="${op.id}">卖掉</button></div></div>`;
 				}).join('');
 				const life = `
@@ -5186,7 +5186,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 							const mine = state.properties.find((x) => x.id === id);
 							const lived = state.home?.owned === id;
 							const furn = lived ? furnitureValue(state) : 0;
-							if (!confirm(`确定卖掉${pr.name}？${mine ? `到手约 $${saleProceeds(pr, mine.loan).toLocaleString('en-US')}。` : ''}${lived ? `\n这是你住的房子：卖掉后要另找住处${furn ? `，家具按折旧价折现约 $${furn}` : ''}。` : ''}`)) return;
+							if (!confirm(`确定卖掉${pr.name}？${mine ? `到手约 $${Math.max(0, saleProceeds(pr, mine.loan) - strataOwed(pr, mine)).toLocaleString('en-US')}${strataOwed(pr, mine) ? `（已扣欠的物业费 $${strataOwed(pr, mine).toLocaleString('en-US')}）` : ''}。` : ''}${lived ? `\n这是你住的房子：卖掉后要另找住处${furn ? `，家具按折旧价折现约 $${furn}` : ''}。` : ''}`)) return;
 						}
 						if (d.prop === 'movein' && state.home && !confirm('搬进去会退掉现在的住处，家具半价折现。确定？')) return;
 						a = { t: 'property', op: d.prop as 'sell' | 'movein' | 'rentout', id };

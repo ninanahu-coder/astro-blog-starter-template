@@ -30,7 +30,7 @@ import { activeMarks, addRejected, applicantsFor, applyOdds, claimOutcome, endLe
 import { PROPERTIES } from '../data/properties.ts';
 import { careerPayMult, fuelMult, hiringFrozen, loanRateMult, rentOn, type FareKind } from './world.ts';
 import { buyTerms, type BuyTerms } from './estate.ts';
-import { FINANCE, loanCap, loanPayment, propertyEquity, repairRange, saleNote, saleProceeds, vehicleDuty, weeklyInterest, weeklyPrincipal } from './finance.ts';
+import { FINANCE, loanCap, loanPayment, propertyEquity, repairRange, saleNote, saleProceeds, strataOwed, vehicleDuty, weeklyInterest, weeklyPrincipal } from './finance.ts';
 import { bankDebt, inDefault, settleBank } from './credit.ts';
 import { BANK } from '../data/credit.ts';
 import { FURNITURE, FURNITURE_RESALE, FURNITURE_SLOTS, HOME_COOK, HOME_RELAX } from '../data/furniture.ts';
@@ -2149,7 +2149,7 @@ export const ownedProperty = (state: PlayerState, id: string): OwnedProperty | u
 export function netWorth(state: PlayerState): number {
 	const estate = state.properties.reduce((sum, p) => {
 		const def = getProperty(p.id);
-		return sum + (def ? propertyEquity(def, p.loan) : 0);
+		return sum + (def ? propertyEquity(def, p.loan) - strataOwed(def, p) : 0);
 	}, 0);
 	return state.cash + resaleValue(state.vehicle, state.car.km) + furnitureValue(state) + (state.home?.bond ?? 0) + paidAhead(state) - leaseOwed(state) + estate + holdingsValue(state) - bankDebt(state.bank) - (state.tax?.debt ?? 0) - (state.law?.owed ?? 0);
 }
@@ -2184,6 +2184,22 @@ function settleProperties(state: PlayerState, region: Region): number {
 				recordRentCost(state, cost);
 				log(state, `${def.name}的租客报修，花了 $${cost}${drawn ? `（其中 $${drawn} 从高息储蓄里取）` : ''}。`);
 			}
+		}
+		if (p.loan <= 0) {
+			// 没贷款的房（v189）：付不起物业费不强卖，记成欠款；这周连同以前欠的，现金加储蓄够几周就交几周
+			// 储蓄只取够交整周的部分：一周都凑不够就不动储蓄（和有贷款的房同一口径）
+			const weeks = Math.min(p.missed + 1, Math.floor((state.cash + savingsAvailable(state)) / def.weekly));
+			const drawnFee = weeks && state.cash < weeks * def.weekly ? drawSavings(state, weeks * def.weekly) : 0;
+			drawnSum += drawnFee;
+			const paid = Math.min(weeks, Math.floor(state.cash / def.weekly)); // 取整误差兜底：不让现金变负
+			state.cash -= paid * def.weekly;
+			if (p.rented && paid) recordRentCost(state, paid * def.weekly);
+			const before = p.missed;
+			p.missed = Math.min(FINANCE.strataMaxWeeks, p.missed + 1 - paid);
+			const from = drawnFee ? `（其中 $${drawnFee} 从高息储蓄里取）` : '';
+			if (!p.missed) log(state, `周结算：${def.name}物业费 $${paid * def.weekly}${before ? `（含补交以前欠的 ${before} 周）` : ''}${from}。`);
+			else log(state, `付不起${def.name}的物业费，欠下 ${p.missed} 周共 $${strataOwed(def, p)}${paid ? `（这次交了 ${paid} 周${from}）` : ''}；以后有钱时每周结算自动补交，卖房时从房款里扣。`);
+			continue;
 		}
 		const interest = weeklyInterest(p.loan, loanRateMult(day)); // 世界事件：利率
 		const principal = weeklyPrincipal(def, p.loan);
@@ -2327,11 +2343,12 @@ export function sellProperty(prev: PlayerState, id: string): ActionResult {
 	const mine = ownedProperty(prev, id);
 	if (!def || !mine) return fail(prev, '你没有这套房。');
 	const state = clone(prev);
-	const got = saleProceeds(def, mine.loan);
+	const owed = strataOwed(def, mine);
+	const got = Math.max(0, saleProceeds(def, mine.loan) - owed);
 	const lived = prev.home?.owned === id;
 	const furn = removeProperty(state, id);
 	state.cash += got;
-	const msg = `卖掉了${def.name}，${saleNote(def, mine.loan)}。${lived ? `这是你住的房子，已经搬出来了${furn ? `，家具折现 $${furn}` : ''}；记得另找住处。` : ''}`;
+	const msg = `卖掉了${def.name}，${owed ? `扣掉欠的物业费 $${owed} 后到手 $${got}` : saleNote(def, mine.loan)}。${lived ? `这是你住的房子，已经搬出来了${furn ? `，家具折现 $${furn}` : ''}；记得另找住处。` : ''}`;
 	log(state, msg);
 	return { ok: true, state, msg };
 }
