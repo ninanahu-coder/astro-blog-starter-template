@@ -42,9 +42,10 @@ export function parsePendingKey(raw: unknown, current: Cred | null): Cred | null
 	return c && current && c.id === current.id && c.key !== current.key ? c : null;
 }
 
-/** 导出文件名：地球人生存档-年月日.json（按服务器时间） */
-export function exportName(at: unknown): string {
-	const d = new Date(typeof at === 'number' && Number.isFinite(at) ? at : 0);
+/** 导出文件名：earth-save-年月日.json。日期按玩家这台设备的当地日期：offsetMin 是 Date#getTimezoneOffset()（珀斯是 -480），不传按 UTC */
+export function exportName(at: unknown, offsetMin: unknown = 0): string {
+	const off = typeof offsetMin === 'number' && Number.isFinite(offsetMin) ? offsetMin : 0;
+	const d = new Date((typeof at === 'number' && Number.isFinite(at) ? at : 0) - off * 60_000);
 	const p = (n: number) => String(n).padStart(2, '0');
 	return `earth-save-${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}.json`;
 }

@@ -2492,7 +2492,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const url = U.createObjectURL(new Blob([JSON.stringify(data.export, null, 2)], { type: 'application/json' }));
 					const a = d.createElement('a');
 					a.href = url;
-					a.download = exportName(data.export.exportedAt);
+					a.download = exportName(data.export.exportedAt, new Date(Number(data.export.exportedAt) || 0).getTimezoneOffset());
 					d.body.appendChild?.(a);
 					a.click();
 					a.remove?.();
@@ -4487,7 +4487,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const held = (on: boolean) => (on ? '' : tx('pref.visual.held', { mode: tx(name) }));
 				const toggle = (k: 'mute' | 'sound' | 'ambience' | 'music' | 'haptic', name: StrKey, hint: StrKey) => `<div class="row" style="margin-top:8px"><span class="body">${tx(name)}<small>${tx(hint)}${(k === 'ambience' || k === 'music') && prefs[k] ? held(fx.beds) : ''}</small></span><button data-pref="${k}" aria-pressed="${prefs[k]}">${onOff(prefs[k])}</button></div>`;
 				// 声音（v37）：三条分轨各自开关，加一个总音量；默认都关。声音只是点缀，所有信息都有文字和画面
-				const sound = `${prefs.sound || prefs.ambience || prefs.music || prefs.mute ? toggle('mute', 'pref.mute', 'pref.mute.hint') : ''}${toggle('sound', 'pref.sound', 'pref.sound.hint')}${toggle('ambience', 'pref.ambience', 'pref.ambience.hint')}${toggle('music', 'pref.music', 'pref.music.hint')}${seg('volume', 'pref.volume', VOLUME_OPTIONS)}${toggle('haptic', 'pref.haptic', 'pref.haptic.hint')}<p class="muted" style="margin-top:4px">${tx('pref.sound.note')}</p>`;
+				const sound = `${prefs.sound || prefs.ambience || prefs.music || prefs.mute ? toggle('mute', 'pref.mute', 'pref.mute.hint') : ''}${toggle('sound', 'pref.sound', 'pref.sound.hint')}${toggle('ambience', 'pref.ambience', 'pref.ambience.hint')}${toggle('music', 'pref.music', 'pref.music.hint')}${seg('volume', 'pref.volume', VOLUME_OPTIONS)}${toggle('haptic', 'pref.haptic', typeof navigator.vibrate === 'function' ? 'pref.haptic.hint' : 'pref.haptic.none')}<p class="muted" style="margin-top:4px">${tx('pref.sound.note')}</p>`;
 				const real = `<div class="row" style="margin-top:8px"><span class="body">${tx('pref.basemap')}<small>${tx('pref.basemap.hint')}${prefs.basemap ? held(fx.basemap) : ''}${basemapFailed ? tx('pref.basemap.failed') : ''}</small></span><button data-pref="basemap" aria-pressed="${prefs.basemap}">${onOff(prefs.basemap)}</button></div>`;
 				// 画面档：四个按钮，下面一行说明这一档开了什么；跟随系统时先说现在按哪一档、为什么
 				const why = prefs.visual !== 'auto' ? '' : preset === 'data' ? tx('pref.visual.why.data') : preset === 'battery' ? tx('pref.visual.why.motion') : '';
