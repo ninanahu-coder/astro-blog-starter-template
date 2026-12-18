@@ -7,7 +7,8 @@ export const FINANCE = {
 	weeklyPrincipal: 0.005, // 每周归还的本金 = 房价 × 该比例（九成贷款约 180 周还清）
 	sellShare: 0.95, // 正常卖房到手比例（扣中介费）
 	forecloseShare: 0.85, // 断供强制卖房到手比例
-	graceWeeks: 2, // 连续欠款超过这么多周就强制卖房
+	graceWeeks: 2, // 有贷款的房：连续欠款超过这么多周就强制卖房（没贷款的房不强卖，见 strataOwed，v189）
+	strataMaxWeeks: 520, // 没贷款的房：欠物业费最多记这么多周（存档清洗的上限，约 10 年）
 	vacancy: 0.05, // 出租时每周空置概率
 	repairChance: 1 / 12, // 出租时每周发生维修的概率
 	repairMin: 0.002, // 维修费 = 房价 × [min, max]
@@ -46,6 +47,12 @@ export function saleNote(def: PropertyDef, loan: number, share = FINANCE.sellSha
 	if (gross >= loan) return `还清贷款 $${loan} 后到手 $${gross - loan}`;
 	return `卖价 $${gross} 抵贷款 $${loan}；不足的 $${loan - gross} 已免除，到手 $0`;
 }
+
+/**
+ * 没贷款的房欠下的物业费（v189，用户 12-18 拍板「已还清的房子不强卖」）：付不起的那几周记成欠款（missed 周 × 每周物业费），
+ * 以后每周结算有钱就补交，卖房时从房款里扣，计入净资产。有贷款的房 missed 照旧是断供次数，不算在这里
+ */
+export const strataOwed = (def: PropertyDef, p: { loan: number; missed: number }) => (p.loan > 0 ? 0 : p.missed * def.weekly);
 
 /** 一套房计入净资产的价值（按正常卖出估算） */
 export const propertyEquity = (def: PropertyDef, loan: number) => saleProceeds(def, loan);
