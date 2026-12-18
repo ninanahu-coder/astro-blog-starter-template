@@ -90,7 +90,7 @@ test('复核修正：Lucide 雪碧图按白名单校验（用 set:html 写进页
 	assert.equal(isSafeIcon('<path d="M3 10a2 2 0 0 1 2-2" /><circle cx="12" cy="10" r="2.4" />'), true);
 	for (const bad of ['<img/src="x"/onerror="alert(1)">', '<path d="M1" onload="x" />', '<script/>', '<use href="#a" />', '<path d="M1"/><foreignObject/>', '<a href="x"><path d="M1"/></a>', 'text']) assert.equal(isSafeIcon(bad), false, bad);
 	for (const sym of LUCIDE_SPRITE.matchAll(/<symbol id="lu-[a-z-]+" viewBox="0 0 24 24">([\s\S]*?)<\/symbol>/g)) assert.ok(isSafeIcon(sym[1]), sym[1]);
-	assert.match(LUCIDE_SPRITE, /^<!-- Lucide icons https:\/\/lucide\.dev ISC License Copyright \(c\) \d{4} Lucide Icons and Contributors Permission to use, copy, modify/, '雪碧图前面带完整 ISC 许可');
+	assert.match(LUCIDE_SPRITE, /^<!-- Lucide icons https:\/\/lucide\.dev ISC License Copyright \(c\) [^>]*Lucide Contributors? [^>]*Permission to use, copy, modify/, '雪碧图前面带完整 ISC 许可');
 });
 
 test('复核修正：第三方许可汇总（ZzFX MIT、Lucide ISC、Fluent MIT），ZzFX 源码头部用 /*! */ 保留注释', () => {

@@ -217,7 +217,7 @@ test('目标卡和追踪条：每行一个去做的按钮和一个钉住按钮�
 	assert.match(html, /data-goal-go="place" data-goal-drawer="work"/);
 	assert.match(html, /<small>完成 82% · [^<]*<\/small><span class="bar" aria-hidden="true"><i style="width:82%">/);
 	assert.ok(!html.includes('role="progressbar"'), '按钮里不放进度条角色（读屏会把标题念两遍）');
-	assert.match(html, /<div class="goal pinned">/);
+	assert.match(html, /<div class="goal pinned( fresh)?">/);
 	assert.match(html, /data-goal-pin="skill:swimming:40" aria-pressed="true" aria-label="已钉住：[^"]*">已钉住</);
 	assert.match(html, /data-goal-pin="promo:barista:1" aria-pressed="false" aria-label="钉住：升到咖啡师">钉住</);
 	assert.equal((html.match(/goal pinned/g) ?? []).length, 1);

@@ -8,7 +8,7 @@ const PAGE = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url
 const EXEMPT = /^\s*(\.bp-|\.ac-|#map\b|[^{]*stamp|#hud \.plate \.en|\.next \.lbl i)/;
 
 test('进游戏后的 CSS 字号都不小于 12px', () => {
-	const bad = PAGE.split('\n').filter((l) => l.includes('{') && /font-size:\s*([0-9]|1[01])(\.\d+)?px/.test(l) && !EXEMPT.test(l));
+	const bad = PAGE.split('\n').filter((l) => l.includes('{') && /font(-size)?:\s*(\d{3}\s+|italic\s+|bold\s+)*([0-9]|1[01])(\.\d+)?px/.test(l) && !EXEMPT.test(l));
 	assert.deepEqual(bad.map((l) => l.trim().slice(0, 80)), []);
 });
 

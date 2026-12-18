@@ -411,6 +411,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			#map-wrap { position: relative; margin: 4px 16px 0; background: var(--ocean); border-radius: 20px; overflow: hidden; }
 			/* 真实底图（第 31 轮）：叠在手绘地图上，加载好之前看不见；加载好后手绘地图让位（它仍撑着地图区的高度） */
 			#basemap { position: absolute; inset: 0; visibility: hidden; }
+			#basemap .gmaps-logo { font: 600 12px/1 Arial, sans-serif; letter-spacing: 0.2px; color: #5f6368; }
 			#map-wrap.real #basemap { visibility: visible; }
 			#map-wrap.real #map { visibility: hidden; }
 			.p-night #basemap .maplibregl-canvas { filter: invert(0.92) hue-rotate(180deg) brightness(0.85); }
@@ -515,6 +516,36 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.list { display: flex; flex-direction: column; gap: 8px; }
 			.skill { display: grid; grid-template-columns: 30px 1fr 44px; align-items: center; gap: 8px; margin: 8px 0; font-size: 13px; }
 			.skill .bar i { background: var(--accent); }
+			/* 任务和能力的图形（12-18）：线条图标 + 进度圆环，颜色按类别 */
+			.skill { grid-template-columns: 40px 1fr 44px; }
+			.medal { --c: hsl(var(--hue) 62% 40%); --t: hsl(var(--hue) 70% 50% / 0.14); position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--t); color: var(--c); flex: none; }
+			@media (prefers-color-scheme: dark) { .medal { --c: hsl(var(--hue) 70% 68%); --t: hsl(var(--hue) 60% 60% / 0.16); } }
+			.medal > svg:not(.lu) { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); } /* 只转圆环，中间的图标不转 */
+			.medal circle { fill: none; stroke-width: 3; }
+			.medal .m-track { stroke: hsl(var(--hue) 40% 50% / 0.18); }
+			.medal .m-fill { stroke: var(--c); stroke-linecap: round; }
+			.medal > .lu { width: 20px; height: 20px; position: relative; }
+			.goal-lead { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+			.goals .goal-lead .medal { width: 36px; height: 36px; }
+			.goals .goal-lead .medal > .lu { width: 18px; height: 18px; }
+			.gain-chip { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: var(--tint-green); color: var(--tint-green-ink); font-size: 12px; font-weight: 700; }
+			@media (prefers-reduced-motion: no-preference) {
+				.medal.grow .m-fill { animation: medal-grow 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+				.medal.grow > .lu { animation: medal-pop 520ms 480ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+				.bar i[style*='--from'] { animation: bar-grow 900ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+				.gain-chip { animation: gain-rise 1.6s ease-out both; }
+				.skill.up .medal { animation: medal-glow 1.2s ease-out; }
+				.goals .goal.fresh { animation: goal-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+				.goals .goal.fresh:nth-of-type(2) { animation-delay: 60ms; }
+				.goals .goal.fresh:nth-of-type(3) { animation-delay: 120ms; }
+				.goals .goal.fresh:nth-of-type(4) { animation-delay: 180ms; }
+			}
+			@keyframes medal-grow { from { stroke-dasharray: var(--f) 100; } }
+			@keyframes medal-pop { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
+			@keyframes medal-glow { 0% { box-shadow: 0 0 0 0 hsl(var(--hue) 70% 50% / 0.5); } 100% { box-shadow: 0 0 0 10px hsl(var(--hue) 70% 50% / 0); } }
+			@keyframes bar-grow { from { width: var(--from); } }
+			@keyframes gain-rise { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0.85; } }
+			@keyframes goal-in { from { opacity: 0; transform: translateY(6px); } }
 			.muted { color: var(--dim); font-size: 13px; }
 			/* 入境卡底部的统计告知（第 39 批）：卡纸上的小字，开关是圆珠笔蓝的文字按钮，点击区不小于 44px */
 			.ac-privacy { margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: var(--ink-p2); }
@@ -995,7 +1026,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.visa-all { margin-top: 12px; }
 			.visa-all > summary, .visa-points > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 			.visa-route { margin-top: 8px; align-items: flex-start; }
-			.visa-route.open { border-left: 3px solid var(--ok); padding-left: 8px; }
+			.visa-route.open { background: var(--tint-green); border-radius: 12px; padding: 8px 10px; }
+			.visa-route.open .visa-checks li.ok .tick { color: var(--tint-green-ink); }
+			@media (prefers-color-scheme: dark) { .visa-route.open .visa-checks li.no .tick { color: #ff9aa3; } }
 			.visa-checks { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; }
 			.visa-checks li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 4px; margin: 2px 0; }
 			.visa-checks .tick { width: 1.2em; flex: none; font-weight: 800; }
@@ -1159,7 +1192,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.bar.marked > i:first-child { border-radius: 4px; }
 			.bar .tick { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: var(--dim); opacity: 0.55; }
 			.bar .tick.done { background: var(--tick-done); opacity: 1; }
-			.bar .tick.next { background: var(--gold-2); opacity: 1; width: 3px; box-shadow: 0 0 0 1px var(--card); }
+			.bar .tick.next { background: var(--gold-2); opacity: 1; width: 3px; padding: 0; border-radius: 1px; box-shadow: 0 0 0 1px var(--card); } /* 和「下一步」卡同叫 .next：清掉它的内边距，不然刻度变成 36px 的色块（12-18 修） */
 			.mark-next { display: block; margin-top: 5px; font-size: 12px; color: var(--dim); }
 			.prog { margin-top: 6px; min-width: 0; }
 			.prog small { display: block; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
@@ -1280,6 +1313,53 @@ const cardLines = guilloche(400, 260, 14, 9);
 			#toast.shake { animation: toast-shake 360ms ease-in-out; }
 			@keyframes toast-shake { 0%, 100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 6px)); } 75% { transform: translateX(calc(-50% + 6px)); } }
 			#toast { pointer-events: none; position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--pass); color: var(--pass-ink); padding: 10px 16px; border-radius: 12px; box-shadow: 0 8px 20px -8px rgba(3, 9, 22, 0.5); font-size: 14px; z-index: 30; max-width: 88vw; text-align: center; }
+			/* ---------- 精修（12-18 本地）：减掉「玩具感」，保留入境卡世界 ---------- */
+			/* 需求：线条图标代替 emoji，环更细、数字等宽 */
+			svg.lu.need-ico { width: 13px; height: 13px; stroke-width: 2.2; vertical-align: -2px; margin-right: 2px; }
+			.mini-needs .need svg.lu.need-ico { display: block; margin: 0 auto 2px; width: 14px; height: 14px; }
+			.ring .arc { stroke-width: 3.5; }
+			.ring > b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+			.ring > span { display: inline-flex; align-items: center; white-space: nowrap; }
+			.ring.ok svg.need-ico, .ring:not(.mid):not(.low) svg.need-ico { color: var(--dim); }
+			.ring.mid svg.need-ico { color: var(--mid); }
+			.ring.low svg.need-ico { color: var(--bad); }
+			/* 「在这里」一组行：卡里不再套卡，改成细线分隔的列表 */
+			.here .list { gap: 0; }
+			.card .here-row, .here .list > button.row { background: transparent; border: 0; border-radius: 12px; box-shadow: none; padding: 12px 6px; }
+			.here .list > button.row + button.row { border-radius: 0; box-shadow: 0 -1px 0 var(--line); }
+			.card button.row[data-gps] { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 12px 6px; }
+			.card button.row[data-gps] .ico { width: 38px; height: 38px; border-radius: 11px; background: var(--tint-blue); color: var(--tint-blue-ink); }
+			.here-row .ico { width: 38px; height: 38px; border-radius: 11px; background: var(--tint-blue); }
+			.here-row .ico svg.lu { width: 20px; height: 20px; color: var(--tint-blue-ink); }
+			.here-row .body { font-weight: 700; }
+			.here-row .body small { margin-top: 1px; line-height: 1.45; }
+			/* 任务卡：奖章代替 emoji；没解锁的整行压淡 */
+			.quest .q-ico { display: flex; align-items: flex-start; font-size: 0; }
+			.quest .medal.qm { width: 36px; height: 36px; }
+			.quest .medal.qm > .lu { width: 18px; height: 18px; }
+			.medal.locked { --c: var(--dim); --t: var(--soft); }
+			.quest-list { gap: 0; }
+			.quest { background: transparent; border: 0; border-radius: 0; padding: 12px 2px; }
+			.quest + .quest { box-shadow: 0 -1px 0 var(--line); }
+			.quest .q-n { font-variant-numeric: tabular-nums; color: var(--dim); }
+			/* 卡片层次：细边 + 柔和投影（中性黑，有偏移有模糊） */
+			.card { box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04), 0 8px 24px -14px rgba(0, 0, 0, 0.22); }
+			.card h3 { letter-spacing: -0.01em; text-wrap: balance; }
+			.card p { text-wrap: pretty; }
+			/* 浏览器自带的部分也上色：选中文字、数字、地图角标 */
+			#app ::selection, #modal ::selection { background: var(--tint-blue); color: var(--tint-blue-ink); }
+			.chip, .pill, .meta, .track-pct, .gain-chip { font-variant-numeric: tabular-nums; }
+			#basemap .maplibregl-ctrl-attrib { font-size: 12px; }
+			/* 按下的反馈：所有按钮轻轻下沉（只动 transform，减少动态效果时不动） */
+			@media (prefers-reduced-motion: no-preference) {
+				button { transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease-out, box-shadow 160ms ease-out; }
+				button:active:not(:disabled) { transform: scale(0.98); }
+				button.row:active:not(:disabled) { transform: scale(0.99); }
+				.next > button:active:not(:disabled) { transform: translateY(1px); } /* 下一步车票按钮保留原来的下沉，缩放会错开打孔缺口 */
+			}
+			@media (hover: hover) {
+				.here .list > button.row:hover { background: var(--soft); }
+			}
 		</style>
 
 		<script>
@@ -1348,7 +1428,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { pageStale, staleHtml } from '../game/ui/stale.ts';
 			import { actLabel, enqueue, flushStep, flushSummary, opId, parseQueue, QUEUE_KEY, QUEUE_MAX, queueable, queueJson, readReply, SRV_ERR_GAP_MS, SRV_ERR_MSG, SRV_ERR_NONE, SrvError, srvErrWait, type Queued } from '../game/ui/queue.ts';
 			import { codeOf, exportName, hashAction, makeQr, parseCred, parsePendingKey, parseSyncCode, qrSvg, readSyncHash, syncLink, type Cred } from '../game/ui/transfer.ts';
-			import { basemapBounds, canUseBasemap, createBasemap, exitPoint, mapLabel, webglSupported, type Basemap, type Pin } from '../game/ui/basemap.ts';
+			import { basemapBounds, basemapSources, canUseBasemap, createBasemap, exitPoint, googleMapsKey, mapLabel, webglSupported, type Basemap, type BasemapSource, type Pin } from '../game/ui/basemap.ts';
+			// Google 地图 key 只在构建时注入（PUBLIC_GOOGLE_MAPS_KEY）；没配就一直用 OpenFreeMap
+			const GMAPS_KEY = googleMapsKey(import.meta.env?.PUBLIC_GOOGLE_MAPS_KEY);
 			import { favorToday, isFading } from '../game/core/relations.ts';
 			import { careAt, activitiesAt, photoQuestNow, placeFacts, localTips, fishingAt, dexProgress, animalHint, seasonAnimals, breakdownChance, careerPay, sellBlocked, garageAt, certBonus, certsAt, choiceLabel, festivalsSoon, getProperty, netWorth, propertiesAt, firstRent, rentAhead, bondFor, moveInCost, moveInNote, moveInWarn, spendWarn, furnitureAt, furnitureValue, getFurniture, homeActionBlocked, areaTitles, coursesAt, dealerAt, experiencesAt, expSeasonLabel, getVehicle, resaleValue, careersAt, getCareer, getHome, homesAt, npcsAt, giftReaction, GIFT_LABEL, promotionStatus, relationTier, getLocation, getPendingEvent, shiftBlocked, shopAt, travelOptions , getAreaBody, leaseBlocked, oddsInput, scamHere } from '../game/core/engine.ts';
 			import { PROMOTE_GOOD, PROMOTE_SHIFTS } from '../game/data/careers.ts';
@@ -1411,6 +1493,9 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import type { CareKind } from '../game/data/health.ts';
 			import { achievements, achReward, newAchievements } from '../game/core/achievements.ts';
 			import { goalById, goalsCard, goalState, nextGoals, pinOf, pinValue, trackStrip } from '../game/ui/goals.ts';
+			import { gainChip, needIcon, questMedal, SeenValues, skillMedal } from '../game/ui/motif.ts';
+			/** 上一次显示的能力、目标进度（只在这一页内存里，用来播「涨了」的动画） */
+			const seen = new SeenValues();
 			import { carValueNote, dealerBill, homeCarNudge, nearestGarage, roadNote, serviceNote } from '../game/ui/homecar.ts';
 			import { flagStrip, isGrowTab, shelfCard, walletCard, walletEntries, type GrowTab, type ShelfTile } from '../game/ui/wallet.ts';
 			import { dailyStrip, growthDelta, perkCard, petStageBar, progressRow, skillBar, stampsBetween, stampSheet, STAMP_QUEUE_MAX, type StampCard } from '../game/ui/growth.ts';
@@ -2882,7 +2967,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					top = `<div class="hud-top"><div class="hud-title"><span class="hud-sub">${esc(sub[tab] ?? time)}</span><h1>${title}</h1></div>
 						<div class="hud-right">${cash}${starHtml}</div></div>
 						<div class="hud-chips">${moodBtn}${sndBtn}${sync}</div>
-						<div class="mini-needs">${needList(s).map((n) => `<div class="need" title="${n.name} ${n.v}">${n.icon}<div class="bar"><i class="${barCls(n.v)}" style="width:${n.v}%"></i></div></div>`).join('')}</div>`;
+						<div class="mini-needs">${needList(s).map((n) => `<div class="need" title="${n.name} ${n.v}">${needIcon(n.key)}<div class="bar"><i class="${barCls(n.v)}" style="width:${n.v}%"></i></div></div>`).join('')}</div>`;
 				}
 				const offline = syncStatus.startsWith('离线') ? `现在离线：可以查看；做事、出行等可以先排队，联网后自动补交${queue.length ? `（已排 ${queue.length} 个）` : ''}` : queue.length ? `有 ${queue.length} 个排队的动作等着补交` : '';
 				$('hud').classList.toggle('scened', tab === 'place');
@@ -2982,6 +3067,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			/** 同步页里显示的二维码（SVG），点「收起」清掉 */
 			let qrHtml = '';
 			let basemapFailed = false;
+			/** 实际用上的底图来源（设置页显示） */
+			let basemapSource: BasemapSource['name'] | '' = '';
 			let webglOk: boolean | null = null;
 			function renderBasemap(s: PlayerState, counts: Map<string, number>) {
 				const wrap = $('map-wrap');
@@ -3006,6 +3093,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 						bounds,
 						doc: document,
 						routeColor: accent,
+						sources: basemapSources({ googleKey: GMAPS_KEY, bounds, fetch: (u, i) => fetch(u, i), language: prefs.lang === 'en' ? 'en-AU' : prefs.lang === 'zh-Hant' ? 'zh-TW' : 'zh-CN' }),
+						onSource: (n) => { basemapSource = n; },
 						onState: (st) => {
 							if (st === 'failed') { basemapFailed = true; basemap = null; }
 							if (tab === 'go') renderMap();
@@ -3090,7 +3179,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				ringFx = {};
 				return `<div class="card"><h3>状态</h3><div class="rings">${list.map((n) => { const d = Math.round(fx[n.key] ?? 0); return `<div class="ring ${barCls(n.v)}${d ? ' bump' : ''}" role="img" aria-label="${n.name} ${n.v}${ringExtra(s, n.key)}${d ? `，刚才${d > 0 ? '加' : '减'}了 ${Math.abs(d)}` : ''}${n.v === min && min < 60 ? '，最缺' : ''}">
 					<svg viewBox="0 0 50 50" aria-hidden="true" focusable="false"><circle cx="25" cy="25" r="21" class="track"/><circle cx="25" cy="25" r="21" class="arc" stroke-dasharray="${ringDash(n.v)}" transform="rotate(-90 25 25)"/></svg>
-					${d ? `<i class="ring-delta ${d > 0 ? 'up' : 'down'}" aria-hidden="true">${d > 0 ? '+' : '−'}${Math.abs(d)}</i>` : ''}<b${d ? ` data-from="${n.v - d}"` : ''}>${n.v}</b><span><span aria-hidden="true">${n.icon}</span> ${n.name}</span>${n.v === min && min < 60 ? '<em class="lack">最缺</em>' : ''}</div>`; }).join('')}</div>${bodyForecast(s).map((x) => `<p class="muted body-hint">${esc(x)}</p>`).join('')}</div>`;
+					${d ? `<i class="ring-delta ${d > 0 ? 'up' : 'down'}" aria-hidden="true">${d > 0 ? '+' : '−'}${Math.abs(d)}</i>` : ''}<b${d ? ` data-from="${n.v - d}"` : ''}>${n.v}</b><span>${needIcon(n.key)}${n.name}</span>${n.v === min && min < 60 ? '<em class="lack">最缺</em>' : ''}</div>`; }).join('')}</div>${bodyForecast(s).map((x) => `<p class="muted body-hint">${esc(x)}</p>`).join('')}</div>`;
 			}
 			/** 健康卡（v123 改版，src/game/ui/health-card.ts）：推荐下一步、看医生 → 取药 → 休养的流程条、病程进度、每种就医的「标价 − 报销 = 自付」和能早几小时好；这里看不了病时给最近能看病的地方 */
 			function healthCard(s: PlayerState) {
@@ -3646,7 +3735,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				// 刚弹过到达提示的地方，卡片默认展开，点「看小知识」过来就能看到
 				const factHtml = facts.length || tips.length ? `<details class="card fact-card"${factOpenLoc === loc.id ? ' open' : ''}><summary><b>📖 ${esc(loc.name)}小知识 ${got(facts)}</b>${tips.length ? ` <span class="muted">· 当地人才知道 ${got(tips)}</span>` : ''}</summary>${facts.map(factRow).join('')}${tips.length ? `<p style="margin-top:12px"><b>📌 当地人才知道</b></p>${tips.map(tipRow).join('')}` : ''}</details>` : '';
 				const sp = storyProgress(s);
-				const storyCard = sp ? `<details class="card"><summary><h3 style="display:inline">📖 ${esc(sp.chapter.title)}</h3> <span class="muted">${sp.index + 1}/${STORY.length}</span></summary><p>${esc(sp.chapter.intro)}</p><ul class="story-steps">${sp.steps.map((x) => `<li>${lu(x.got >= x.need ? 'circle-check' : 'circle', x.got >= x.need ? 'done' : '')}<span class="sr">${x.got >= x.need ? '已完成：' : '未完成：'}</span>${esc(x.step.text)}${x.need > 1 ? ` <span class="muted">${x.got}/${x.need}</span>` : ''}</li>`).join('')}</ul></details>` : '';
+				const storyCard = sp ? `<details class="card"><summary><h3 style="display:inline">${lu('book-open')}${esc(sp.chapter.title)}</h3> <span class="muted">${sp.index + 1}/${STORY.length}</span></summary><p>${esc(sp.chapter.intro)}</p><ul class="story-steps">${sp.steps.map((x) => `<li>${lu(x.got >= x.need ? 'circle-check' : 'circle', x.got >= x.need ? 'done' : '')}<span class="sr">${x.got >= x.need ? '已完成：' : '未完成：'}</span>${esc(x.step.text)}${x.need > 1 ? ` <span class="muted">${x.got}/${x.need}</span>` : ''}</li>`).join('')}</ul></details>` : '';
 				const pq = photoQuestNow(s, region);
 				const photoQuestHtml = pq ? `<div class="card">${cover('photo:' + pq.quest.id)}<h3>${lu('camera')}摄影任务 ${pq.index + 1}/${PHOTO_QUESTS.length}：${esc(pq.quest.title)}</h3><p>${esc(pq.quest.hint)}</p>
 					<div class="row" style="margin-top:8px"><span class="body">拍下来<small>${esc(pq.blocked ?? `${PHOTO_MINUTES} 分钟 · $${pq.quest.cash}、声望 +${pq.quest.respect}`)}</small></span><button data-photo ${pq.blocked ? 'disabled' : ''}>拍照</button></div></div>` : '';
@@ -3762,7 +3851,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					${resultStrip()}
 					${followupsHtml(s)}
 					${nextCard(s, !!homeHere && !s.flatshare.sublet, !!workHere && !shiftWhy)}
-					${dayOf(s.clock) >= 1 ? goalsCard(nextGoals(s, region, pinnedOf(s)), pinnedOf(s), esc) : '' /* 第 1 天今天页最多 6 张卡（ux-p1.md）：目标卡第 2 天起出现 */}
+					${dayOf(s.clock) >= 1 ? goalsCard(nextGoals(s, region, pinnedOf(s)), pinnedOf(s), esc, (id, pct) => seen.swap(s.id, 'goal:' + id, pct)) : '' /* 第 1 天今天页最多 6 张卡（ux-p1.md）：目标卡第 2 天起出现 */}
 					${wishCard()}
 					${quickHtml(s)}
 					${arrearsCard(s)}
@@ -3911,7 +4000,12 @@ const cardLines = guilloche(400, 260, 14, 9);
 					const gate = SKILL_KEYS.find((g) => (a.requires?.skill?.[g] ?? 0) > s.skills[g]);
 					return gate ? `${a.name}（${SKILL_META[gate].name} ${a.requires!.skill![gate]} 起）` : a.name;
 				}).join('、');
-				const skills = SKILL_KEYS.map((k) => `<div class="skill"><span>${SKILL_META[k].icon}</span><div>${SKILL_META[k].name} <span class="muted">${SKILL_META[k].hint}</span>${trainers(k) ? `<small class="train">怎么练：${esc(trainers(k))}</small>` : ''}${skillBar(k, s.skills[k], esc)}</div><b title="含特质、装备、心情的检定分">${checkScore(s, k).total}</b></div>`).join('');
+				// 懒算（12-18 审查）：只有真的画出能力卡时才取「上次的值」，别的分页重画不会把涨了的动画提前吃掉
+				const skillsHtml = () => SKILL_KEYS.map((k) => {
+					const was = seen.swap(s.id, 'sk:' + k, s.skills[k]);
+					const up = gainChip(s.skills[k], was);
+					return `<div class="skill${up ? ' up' : ''}">${skillMedal(k, s.skills[k], was)}<div>${SKILL_META[k].name}${up} <span class="muted">${SKILL_META[k].hint}</span>${trainers(k) ? `<small class="train">怎么练：${esc(trainers(k))}</small>` : ''}${skillBar(k, s.skills[k], esc, was)}</div><b title="含特质、装备、心情的检定分">${checkScore(s, k).total}</b></div>`;
+				}).join('');
 				const vdef = getVehicle(s.vehicle);
 				const veh = vdef ? `${vdef.icon} ${vdef.name}（值 $${resaleValue(vdef.id, s.car.km).toLocaleString('en-US')}）· 开了 ${s.car.km.toLocaleString('en-US')} 公里，离上次保养 ${s.car.since.toLocaleString('en-US')} 公里${breakdownChance(s) > 0 ? `，该保养了（每趟抛锚几率 ${Math.round(breakdownChance(s) * 100)}%${(() => { const g = nearestGarage(s, region); return g ? (g.id === s.loc ? '，这里就有修车厂' : `，最近的修车厂在${g.name}`) : ''; })()}）` : ''}` : '无（坐巴士）';
 				const titles = areaTitles(s);
@@ -3985,7 +4079,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					})()).join('')}</div></div>`;
 				// 任务总览（第 28 批）：主线、支线、今天、收集、成就放在一张卡里，各自显示下一步和进度
 				const KIND_LABEL: Record<string, string> = { main: '主线', side: '支线', daily: '每日', collect: '收集', ach: '成就' };
-				const questHtml = `<div class="card"><h3>任务</h3><p>主线和支线做完自动发奖；成就要自己点领取。全服周目标在社交页。</p><div class="quest-list">${questBoard(s, region, (id) => NPCS.find((n) => n.id === id)?.name ?? id).map((q) => `<div class="quest${q.locked ? ' locked' : ''}"><span class="q-ico" aria-hidden="true">${q.locked ? '🔒' : esc(q.icon)}</span><span class="q-body"><span class="q-kind">${esc(KIND_LABEL[q.kind])}${q.locked ? ' · 未解锁' : ''}</span><b>${esc(q.title)}</b><small>${esc(q.sub)}</small>${q.reward ? `<small>奖励：${esc(q.reward)}</small>` : ''}</span><span class="q-n">${q.claimable ? (achReady > 1 ? `<button class="claim" data-claim-all="1">全部领取</button>` : `<button class="claim" data-claim="${esc(ach.find((a) => a.done && !a.claimed)?.def.id ?? '')}">领取</button>`) : `${q.got}/${q.need}`}</span></div>`).join('')}</div></div>`;
+				const questHtml = () => `<div class="card"><h3>任务</h3><p>主线和支线做完自动发奖；成就要自己点领取。全服周目标在社交页。</p><div class="quest-list">${questBoard(s, region, (id) => NPCS.find((n) => n.id === id)?.name ?? id).map((q) => `<div class="quest${q.locked ? ' locked' : ''}"><span class="q-ico" aria-hidden="true">${questMedal(q, seen.swap(s.id, 'q:' + q.id, q.need > 0 ? (q.got / q.need) * 100 : 0))}</span><span class="q-body"><span class="q-kind">${esc(KIND_LABEL[q.kind])}${q.locked ? ' · 未解锁' : ''}</span><b>${esc(q.title)}</b><small>${esc(q.sub)}</small>${q.reward ? `<small>奖励：${esc(q.reward)}</small>` : ''}</span><span class="q-n">${q.claimable ? (achReady > 1 ? `<button class="claim" data-claim-all="1">全部领取</button>` : `<button class="claim" data-claim="${esc(ach.find((a) => a.done && !a.claimed)?.def.id ?? '')}">领取</button>`) : `${q.got}/${q.need}`}</span></div>`).join('')}</div></div>`;
 				// 足迹：全部地点，去过的标出次数；点一下看去那里的走法（当前所在地回今天页）
 				const placesVisited = region.locations.filter((l) => s.visited[l.id]).length;
 				// 足迹按区域分组（第 42 轮）：每个区域一个小标题和去过几个
@@ -4039,7 +4133,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					trail: trailHtml,
 					ach: achHtml,
 					titles: titleHtml,
-					quests: questHtml,
+					get quests() { return questHtml(); },
 					me: `<div class="card"><h3>档案</h3><p>${origin.icon} ${origin.name} · 座驾：${veh}</p>
 					<p>已探索 ${Object.keys(s.visited).length}/${region.locations.length} 个地点 · 麻烦值 ${Math.round(s.heat)}/100（${wantedStars(s.heat)} 星）</p>
 						<p>Lv${lv.lv} ${lv.title} · 声望 ${fmtHalf(s.respect)}${lv.next !== null ? ` / ${lv.next}` : ''} · 心情 ${m}（${tier.name}，检定 ${tier.check >= 0 ? '+' : ''}${tier.check}）</p>
@@ -4063,7 +4157,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					ins: insuranceCard(s, !!vdef, esc),
 					rels: `<div class="card"><h3>人际关系</h3>${rels || emptyArt('empty:rels') + '<p>还没认识什么人。去各地看看谁在那里。</p>'}</div>${duoHtml}`,
 					bag: `<div class="card"><h3>背包</h3>${bag || emptyArt('empty:bag') + '<p>空的。在今天页「在这里 · 买东西」里买。</p>'}</div>`,
-					skills: `<div class="card" id="card-skills" tabindex="-1"><h3>能力</h3><p>用得越多涨得越快。</p>${skills}</div>`,
+					get skills() { return `<div class="card" id="card-skills" tabindex="-1"><h3>能力</h3><p>用得越多涨得越快。</p>${skillsHtml()}</div>`; },
 					derived: `<div class="card"><h3>派生属性</h3>${(() => {
 						const d = derivedStats(s);
 						return `<p>体质 ${d.fitness}（体能 50% + 力量 30% + 游泳 20%）</p>
@@ -4489,7 +4583,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const toggle = (k: 'mute' | 'sound' | 'ambience' | 'music' | 'haptic', name: StrKey, hint: StrKey) => `<div class="row" style="margin-top:8px"><span class="body">${tx(name)}<small>${tx(hint)}${(k === 'ambience' || k === 'music') && prefs[k] ? held(fx.beds) : ''}</small></span><button data-pref="${k}" aria-pressed="${prefs[k]}">${onOff(prefs[k])}</button></div>`;
 				// 声音（v37）：三条分轨各自开关，加一个总音量；默认都关。声音只是点缀，所有信息都有文字和画面
 				const sound = `${prefs.sound || prefs.ambience || prefs.music || prefs.mute ? toggle('mute', 'pref.mute', 'pref.mute.hint') : ''}${toggle('sound', 'pref.sound', 'pref.sound.hint')}${toggle('ambience', 'pref.ambience', 'pref.ambience.hint')}${toggle('music', 'pref.music', 'pref.music.hint')}${seg('volume', 'pref.volume', VOLUME_OPTIONS)}${toggle('haptic', 'pref.haptic', typeof navigator.vibrate === 'function' ? 'pref.haptic.hint' : 'pref.haptic.none')}<p class="muted" style="margin-top:4px">${tx('pref.sound.note')}</p>`;
-				const real = `<div class="row" style="margin-top:8px"><span class="body">${tx('pref.basemap')}<small>${tx('pref.basemap.hint')}${prefs.basemap ? held(fx.basemap) : ''}${basemapFailed ? tx('pref.basemap.failed') : ''}</small></span><button data-pref="basemap" aria-pressed="${prefs.basemap}">${onOff(prefs.basemap)}</button></div>`;
+				const real = `<div class="row" style="margin-top:8px"><span class="body">${tx('pref.basemap')}<small>${tx('pref.basemap.hint')}${GMAPS_KEY ? tx('pref.basemap.google') : ''}${basemapSource === 'google' ? tx('pref.basemap.src.google') : basemapSource ? tx('pref.basemap.src.osm') : ''}${prefs.basemap ? held(fx.basemap) : ''}${basemapFailed ? tx('pref.basemap.failed') : ''}</small></span><button data-pref="basemap" aria-pressed="${prefs.basemap}">${onOff(prefs.basemap)}</button></div>`;
 				// 画面档：四个按钮，下面一行说明这一档开了什么；跟随系统时先说现在按哪一档、为什么
 				const why = prefs.visual !== 'auto' ? '' : preset === 'data' ? tx('pref.visual.why.data') : preset === 'battery' ? tx('pref.visual.why.motion') : '';
 				const visual = `${seg('visual', 'pref.visual', VISUAL_OPTIONS)}<p class="muted" style="margin-top:4px">${why}${tx(hint)}</p>`;

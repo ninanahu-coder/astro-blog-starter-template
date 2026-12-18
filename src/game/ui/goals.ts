@@ -2,6 +2,7 @@
 // 第二十六轮 U1 起再加四类长线目标：身份（签证到永居）、买房、开店、支线。
 // 放在今天页「下一步」下面；可以钉住一个显示在顶栏。只读派生，不改规则、不进存档（钉住记在本机）。
 // 设计见 docs/earth-game/growth-ui-design.md 第 8 节。
+import { goalMedal, growStyle } from './motif.ts';
 import { achievements } from '../core/achievements.ts';
 import { level } from '../core/attributes.ts';
 import { SKILL_META } from '../core/character.ts';
@@ -347,12 +348,13 @@ export function pinOf(raw: string | null | undefined, charId: string): string {
 const goAttrs = (g: Goal) => `data-goal-go="${g.go.tab}"${g.go.metab ? ` data-goal-metab="${g.go.metab}"` : ''}${g.go.drawer ? ` data-goal-drawer="${g.go.drawer}"` : ''}${g.go.card ? ` data-goal-card="${g.go.card}"` : ''}${g.place ? ` data-goal-loc="${g.place}"` : ''}`;
 
 /** 今天页的目标卡。进度条在按钮里只是画给眼睛看的（对读屏隐藏），完成度另外写成字 */
-export function goalsCard(goals: Goal[], pinned: string, esc: Esc): string {
+export function goalsCard(goals: Goal[], pinned: string, esc: Esc, prev: (id: string, pct: number) => number | undefined = () => undefined): string {
 	if (!goals.length) return '';
 	const rows = goals.map((g) => {
 		const on = g.id === pinned;
 		const pinText = on ? '已钉住' : '钉住';
-		return `<div class="goal${on ? ' pinned' : ''}"><button class="goal-main" ${goAttrs(g)}><span class="goal-tag">${esc(g.tag)}</span><span class="goal-body"><b>${esc(g.title)}</b><small>${esc(`完成 ${g.pct}% · ${g.detail}`)}</small><span class="bar" aria-hidden="true"><i style="width:${g.pct}%"></i></span></span></button><button class="goal-pin" data-goal-pin="${esc(g.id)}" aria-pressed="${on}" aria-label="${esc(`${pinText}：${g.title}`)}">${pinText}</button></div>`;
+		const was = prev(g.id, g.pct);
+		return `<div class="goal${on ? ' pinned' : ''}${was === undefined ? ' fresh' : ''}"><button class="goal-main" ${goAttrs(g)}><span class="goal-lead">${goalMedal(g.kind, g.pct, was)}<span class="goal-tag">${esc(g.tag)}</span></span><span class="goal-body"><b>${esc(g.title)}</b><small>${esc(`完成 ${g.pct}% · ${g.detail}`)}</small><span class="bar" aria-hidden="true"><i style="${growStyle(g.pct, was)}"></i></span></span></button><button class="goal-pin" data-goal-pin="${esc(g.id)}" aria-pressed="${on}" aria-label="${esc(`${pinText}：${g.title}`)}">${pinText}</button></div>`;
 	}).join('');
 	return `<div class="card goals"><h3>最近的目标</h3><p class="muted">离你最近的几件事。钉住一个，它会一直显示在顶栏。</p>${rows}</div>`;
 }

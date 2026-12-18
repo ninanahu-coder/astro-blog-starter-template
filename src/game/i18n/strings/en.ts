@@ -80,6 +80,9 @@ export const EN: Record<StrKey, string> = {
 	'pref.haptic.none': 'A short buzz when something works and two when it doesn’t. This browser can’t vibrate (no iPhone browser can; the Earth Life app can).',
 	'pref.basemap': 'Real map',
 	'pref.basemap.hint': 'The Travel map uses OpenStreetMap with tiles from OpenFreeMap. When off or offline, the hand-drawn map is used',
+	'pref.basemap.google': '. Google Maps is configured: Google tiles are tried first, then OpenFreeMap',
+	'pref.basemap.src.google': ' (now showing Google Maps)',
+	'pref.basemap.src.osm': ' (now showing OpenFreeMap)',
 	'pref.basemap.failed': '. It did not load this time, so the hand-drawn map is shown',
 	'clock.day': 'Day {day} {time}',
 };

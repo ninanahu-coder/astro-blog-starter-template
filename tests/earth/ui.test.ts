@@ -2823,7 +2823,7 @@ test('界面：最近的目标（v118）——第 2 天起今天页有三个目�
 	assert.ok(pinId && !pinId.startsWith('story:'), `第二行是主线以外的目标：${pinId}`);
 	assert.deepEqual(a11yIssues(place0), []);
 	assert.ok(!hud0.includes('<button class="goal-track"'), '没钉住时顶栏没有追踪条');
-	assert.match(placePinned, new RegExp(`<div class="goal pinned">.*?data-goal-pin="${pinId}" aria-pressed="true"`));
+	assert.match(placePinned, new RegExp(`<div class="goal pinned(?: fresh)?">.*?data-goal-pin="${pinId}" aria-pressed="true"`));
 	assert.ok(placePinned.indexOf('goal pinned') < placePinned.indexOf('goal-tag">主线'), '钉住的排第一');
 	assert.match(hudPlace, /<button class="goal-track" data-goal-go="[a-z]+"[^>]* aria-label="[^"]+ \d+%，钉住的目标。/);
 	assert.equal(stored, `${a.cred.id}|${pinId}`, '记在本机，带着角色 id');
