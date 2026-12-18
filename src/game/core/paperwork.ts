@@ -218,7 +218,7 @@ type GateAction = { t: string; op?: string; id?: string };
 
 /** 某个动作因为手续没办而不能做时返回原因；合并 main 后只拦考重型卡车驾照（按揭要开户由 main 的银行审批管） */
 export function paperGate(state: PlayerState, a: GateAction): string | undefined {
-	const need = a.t === 'cert' && a.id ? PAPER_GATES.certs[a.id] : undefined;
+	const need = a.t === 'cert' && a.id && Object.hasOwn(PAPER_GATES.certs, a.id) ? PAPER_GATES.certs[a.id] : undefined; // 只认自己的键：id 写成 constructor 不会摸到原型（v188）
 	const miss = need?.find((id) => !paperDone(state, id));
 	if (!miss) return undefined;
 	const p = getPaper(miss);

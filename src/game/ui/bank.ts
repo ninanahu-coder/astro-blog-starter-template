@@ -381,7 +381,7 @@ export function homeLoanNote(s: PlayerState, id: string): { ok: boolean; text: s
 	if (!s.bank.open) return { ok: false, text: '按揭要先在「我 · 资产」开银行账户。' };
 	const o = homeLoanOffer(s, id);
 	if ('blocked' in o) return { ok: false, text: `房贷不批：${o.blocked}` };
-	return { ok: true, loan: o.loan, text: `房贷可批 $${o.loan.toLocaleString()}${o.lmi ? `（含首付不足 20% 的贷款保险 $${o.lmi}）` : ''}；按利率上浮 3 个百分点测算每周 $${o.test}。` };
+	return { ok: true, loan: o.loan, text: `房贷可批 $${o.loan.toLocaleString('en-US')}${o.lmi ? `（含首付不足 20% 的贷款保险 $${o.lmi}）` : ''}；按利率上浮 3 个百分点测算每周 $${o.test}。` };
 }
 
 /** 车行每辆车的「车贷」按钮（没开户不显示；批不了禁用并说原因）。点了展开 bankDealPanel */

@@ -2,6 +2,8 @@
 // 挂单和买家出价由「地点 + 游戏日」的公开哈希生成，客户端和服务端算出来一样；
 // 骗局是真是假、砍价成不成在结算时用 state.seed 掷骰（seed 不发给客户端），所以客户端只能看红旗，猜不到结果。
 // 结算只在服务端经 applyAction() 发生；价格、骗局、运费全部由服务端重算，客户端发来的只有「选哪条、怎么买」。
+import { vehicleDuty } from './finance.ts';
+import { areaOf } from '../data/areas-base.ts';
 import { carLoanBlocks } from './bank.ts';
 import { advance, atHome, campBlocks, clone, collapsedResult, fail, getFurniture, getLocation, getVehicle, growSkill, log, roll } from './engine.ts';
 import { getItem } from './attributes.ts';
@@ -189,9 +191,14 @@ export function swapBoard(state: PlayerState, region: Region): SwapBoard | null 
 }
 
 /** 这样买要花的钱（按标价算，砍价成功会更少）：先转账要付运费；自提家具又没车要付搬运 */
-export function buyCost(state: PlayerState, l: SwapListing, how: SwapHow, price = l.ask): { price: number; fee: number } {
+export function buyCost(state: PlayerState, l: SwapListing, how: SwapHow, price = l.ask): { price: number; fee: number; duty: number } {
 	const fee = how === 'prepay' ? SWAP.delivery[l.good.kind] : l.good.kind === 'furniture' && state.vehicle === 'none' ? SWAP.delivery.furniture : 0;
-	return { price, fee };
+	return { price, fee, duty: swapDuty(state, l, price) };
+}
+
+/** 私人之间买车也要交过户印花税（和车行一样按成交价、按所在州算，v188）；只在车到手时交，被骗了不交 */
+export function swapDuty(state: PlayerState, l: SwapListing, price = l.ask): number {
+	return l.good.kind === 'vehicle' ? vehicleDuty(price, areaOf(state.loc)?.id ?? 'wa') : 0;
 }
 
 /** 这条挂单能不能这样买；能买返回 undefined */
@@ -210,7 +217,7 @@ export function buyBlocked(state: PlayerState, l: SwapListing, how: SwapHow): st
 	}
 	if (g.kind === 'vehicle' && state.vehicle !== 'none') return '先把现在的车卖了再买。';
 	const c = buyCost(state, l, how);
-	if (state.cash < c.price + c.fee) return `需要 $${c.price + c.fee}。`;
+	if (state.cash < c.price + c.fee + c.duty) return `需要 $${c.price + c.fee + c.duty}${c.duty ? `（含过户印花税 $${c.duty}）` : ''}。`;
 	return undefined;
 }
 
@@ -267,7 +274,8 @@ export function buyListing(prev: PlayerState, region: Region, id: string, ref: s
 		note = won && price < l.ask ? `砍到了 $${price}，` : '卖家不松口，';
 	}
 	const scam = roll(state) < scamChance(l.flags, LISTING_FLAGS, SWAP.baseScam);
-	const { fee } = buyCost(state, l, how, price);
+	const { fee, duty } = buyCost(state, l, how, price);
+	const dutyNote = duty ? `，过户印花税 $${duty}` : '';
 	let msg: string;
 	if (how === 'pickup') {
 		minutes += l.good.kind === 'vehicle' ? SWAP.testDriveMinutes : SWAP.pickupMinutes;
@@ -276,9 +284,9 @@ export function buyListing(prev: PlayerState, region: Region, id: string, ref: s
 			msg = `🚩 按约好的地址上门看${l.name}，根本没有这个人。好在没先转账，一分钱没亏。`;
 			log(state, `${msg}（${SWAP_TIPS.prepay}）`);
 		} else {
-			state.cash -= price + fee;
+			state.cash -= price + fee + duty;
 			const extra = grant(state, l);
-			msg = `${l.icon} ${note}上门看过货，$${price}${fee ? ` 加搬运 $${fee}` : ''} 买下了${l.name.startsWith('二手') ? '' : '二手'}${l.name}${extra}。`;
+			msg = `${l.icon} ${note}上门看过货，$${price}${fee ? ` 加搬运 $${fee}` : ''} 买下了${l.name.startsWith('二手') ? '' : '二手'}${l.name}${dutyNote}${extra}。`;
 			log(state, msg);
 		}
 	} else {
@@ -289,8 +297,9 @@ export function buyListing(prev: PlayerState, region: Region, id: string, ref: s
 			msg = `💸 先转了 $${price + fee} 给卖${l.name}的人，对方收钱后把你拉黑了。`;
 			log(state, `${msg}（${SWAP_TIPS.prepay}）`);
 		} else {
+			state.cash -= duty;
 			const extra = grant(state, l);
-			msg = `${l.icon} ${note}先转账 $${price}${fee ? `、运费 $${fee}` : ''}，${l.name.startsWith('二手') ? '' : '二手'}${l.name}送到了${extra}。`;
+			msg = `${l.icon} ${note}先转账 $${price}${fee ? `、运费 $${fee}` : ''}，${l.name.startsWith('二手') ? '' : '二手'}${l.name}送到了${dutyNote}${extra}。`;
 			log(state, msg);
 		}
 	}

@@ -1308,7 +1308,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import type { FlowData, Verdict } from '../game/ui/event-flow.ts';
 			import { VENUE_TYPES } from '../game/data/venues.ts';
 			import { SEASONS } from '../game/core/time.ts';
-			import { fmtHalf } from '../game/ui/numfmt.ts';
+			import { fmtHalf, fmtMoney } from '../game/ui/numfmt.ts';
 			import { careerGuideHtml } from '../game/ui/career-guide.ts';
 			import { handoffFor, handoffHtml } from '../game/ui/handoff.ts';
 			import { lowCashConfirm } from '../game/ui/cash-confirm.ts';
@@ -1552,7 +1552,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const push = (name: string, d: number, min: number, digits = 0, money = false) => {
 					if (Math.abs(d) < min) return;
 					const v = digits === -1 ? fmtHalf(Math.abs(d)) : digits ? Math.abs(d).toFixed(digits) : String(Math.round(Math.abs(d)));
-					out.push({ text: `${name} ${d > 0 ? '+' : '−'}${money ? '$' : ''}${money ? Math.round(Math.abs(d)).toLocaleString() : v}`, up: d > 0 });
+					out.push({ text: `${name} ${d > 0 ? '+' : '−'}${money ? '$' : ''}${money ? Math.round(Math.abs(d)).toLocaleString('en-US') : v}`, up: d > 0 });
 				};
 				push('现金', b.cash - a.cash, 1, 0, true);
 				push('健康', b.health - a.health, 1);
@@ -2838,7 +2838,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					: `<span class="sync-dot tone-${chip.tone}" title="${esc(syncStatus)}">${chip.text}</span>`;
 				const cf = Math.round(cashFx);
 				cashFx = 0;
-				const cash = `<span class="chip cash${cf ? ' bump' : ''}">$${s.cash.toLocaleString()}${cf ? `<i class="cash-delta ${cf > 0 ? 'up' : 'down'}" aria-hidden="true">${cf > 0 ? '+' : '−'}$${Math.abs(cf).toLocaleString()}</i>` : ''}</span>`;
+				const cash = `<span class="chip cash${cf ? ' bump' : ''}">$${s.cash.toLocaleString('en-US')}${cf ? `<i class="cash-delta ${cf > 0 ? 'up' : 'down'}" aria-hidden="true">${cf > 0 ? '+' : '−'}$${Math.abs(cf).toLocaleString('en-US')}</i>` : ''}</span>`;
 				// 心情签（v146）：有心事时右上角一个小圆点，读屏念出是哪几件
 				const mc = moodChip(s, m);
 				const moodBtn = `<button class="moodchip${mc.cls}${mc.dot ? ' worried' : ''}" data-tab="me" title="${esc(mc.aria)}" aria-label="${esc(mc.aria)}"><span>${esc(mc.text)}</span></button>`;
@@ -3183,8 +3183,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (tip?.urgent && tipOffer) { title = `${ill!.def.icon} ${ill!.def.name}`; text = esc(tip.why); btn = `${esc(tipOffer.care.name)} · ${tipOffer.out.cost ? '$' + tipOffer.out.cost : '免费'} · ${minutesLabel(tipOffer.out.minutes)}`; attr = `data-care="${tip.kind}"`; }
 				else if (v < 40) fixNeed();
 				else if (lawStep?.level === 'urgent') useLaw(lawStep);
-				else if (short && canWork) { title = '周结算钱不够'; text = `还差 $${short.toLocaleString()}，正好在工作的地方，先上个班`; btn = '上班'; attr = 'data-job="work"'; }
-				else if (short && earner) { title = '周结算钱不够'; text = `还差 $${short.toLocaleString()}，在${esc(loc.name)}${esc(earner.name)}能挣一点`; suggestAct(earner); }
+				else if (short && canWork) { title = '周结算钱不够'; text = `还差 $${short.toLocaleString('en-US')}，正好在工作的地方，先上个班`; btn = '上班'; attr = 'data-job="work"'; }
+				else if (short && earner) { title = '周结算钱不够'; text = `还差 $${short.toLocaleString('en-US')}，在${esc(loc.name)}${esc(earner.name)}能挣一点`; suggestAct(earner); }
 				else if (v < 60) fixNeed();
 				else if (night && s.needs.energy < 80) {
 					// 夜深了：有家回家睡，有露营车睡车里，否则找这里能补精力最多的（旅馆、露营）
@@ -3335,7 +3335,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function arrearsCard(s: PlayerState) {
 				const a = arrearsInfo(s, dayOf(s.clock));
 				if (!a) return '';
-				return `<div class="card warn" role="status"><h3>欠房租 $${a.owe.toLocaleString()} · ${a.graceLeft ? `还能宽限 ${a.graceLeft} 次结算` : '最后一次宽限'}</h3><p>${esc(a.text)}</p></div>`;
+				return `<div class="card warn" role="status"><h3>欠房租 $${a.owe.toLocaleString('en-US')} · ${a.graceLeft ? `还能宽限 ${a.graceLeft} 次结算` : '最后一次宽限'}</h3><p>${esc(a.text)}</p></div>`;
 			}
 
 			function settleCard(s: PlayerState) {
@@ -3345,10 +3345,10 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const parts = [wc.rent ? `房租 $${wc.rent}` : '', wc.arrears ? `欠的房租 $${wc.arrears}` : '', wc.property ? `房产 $${wc.property}` : '', wc.vehicle ? `车辆 $${wc.vehicle}` : '', wc.bank ? `银行还款 $${wc.bank}` : '', wc.tax ? `欠税分期 $${wc.tax}` : ''].filter(Boolean).join(' + ');
 				// 现金不够的部分周结算会先从高息储蓄里取（第二十六轮 A1）；储蓄够就只说明一句，不当成警告
 				const sav = savingsAvailable(s);
-				if (s.cash + sav >= wc.total) return `<div class="card" role="status"><h3>${days ? `${days} 天后` : '今天'}周结算</h3><p class="muted">要付 $${wc.total.toLocaleString()}（${parts}），现金 $${s.cash.toLocaleString()} 不够的约 $${(wc.total - s.cash).toLocaleString()} 会自动从高息储蓄里取。</p></div>`;
+				if (s.cash + sav >= wc.total) return `<div class="card" role="status"><h3>${days ? `${days} 天后` : '今天'}周结算</h3><p class="muted">要付 $${wc.total.toLocaleString('en-US')}（${parts}），现金 $${s.cash.toLocaleString('en-US')} 不够的约 $${(wc.total - s.cash).toLocaleString('en-US')} 会自动从高息储蓄里取。</p></div>`;
 				// 第二十六轮 U5：有租约的先记欠租、宽限几次结算；U4：银行违约满几周从储蓄强制扣还
 				const risks = [wc.rent ? (s.rental.lease ? `付不起房租先记欠租，宽限 ${RENTAL.arrearsGrace} 次结算，到期还交不上才收房（押金先抵欠租，家具半价折现）` : '付不起营地的钱会被请走（家具半价折现）') : '', wc.property ? `房产连续欠款超过 ${FINANCE.graceWeeks} 次会被强制卖掉` : '', wc.vehicle ? '付不起车辆保险麻烦值 +8' : '', wc.bank ? `还不上银行的钱会加罚金，拖满 14 天记逾期、扣信用分；违约满 ${BANK.collectAfterWeeks} 周起每周从高息储蓄强制扣还` : ''].filter(Boolean).join('；');
-				return `<div class="card warn" role="status"><h3>${days ? `${days} 天后` : '今天'}周结算，钱不够</h3><p>要付 $${wc.total.toLocaleString()}（${parts}），现在只有现金 $${s.cash.toLocaleString()}${sav ? `、高息储蓄 $${sav.toLocaleString()}` : ''}，还差 $${(wc.total - s.cash - sav).toLocaleString()}。</p><p style="margin-top:4px">${risks}。</p></div>`;
+				return `<div class="card warn" role="status"><h3>${days ? `${days} 天后` : '今天'}周结算，钱不够</h3><p>要付 $${wc.total.toLocaleString('en-US')}（${parts}），现在只有现金 $${s.cash.toLocaleString('en-US')}${sav ? `、高息储蓄 $${sav.toLocaleString('en-US')}` : ''}，还差 $${(wc.total - s.cash - sav).toLocaleString('en-US')}。</p><p style="margin-top:4px">${risks}。</p></div>`;
 			}
 
 			/** 分享用的一段文字：只放展示信息，不含存档 id 和同步码 */
@@ -3356,7 +3356,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const lv = level(s.respect);
 				const places = region.locations.filter((l) => s.visited[l.id]).length;
 				const ach = achievements(s, region);
-				return `我在「地球人生 · ${curArea().name}」里是 ${s.name}（Lv${lv.lv} ${lv.title}），过了 ${dayOf(s.clock) + 1} 天，去过 ${places}/${region.locations.length} 个地方，净资产 $${Math.round(netWorth(s)).toLocaleString()}，成就 ${ach.filter((a) => a.done).length}/${ach.length}。`;
+				return `我在「地球人生 · ${curArea().name}」里是 ${s.name}（Lv${lv.lv} ${lv.title}），过了 ${dayOf(s.clock) + 1} 天，去过 ${places}/${region.locations.length} 个地方，净资产 ${fmtMoney(netWorth(s))}，成就 ${ach.filter((a) => a.done).length}/${ach.length}。`;
 			}
 			async function shareProgress() {
 				const s = state!;
@@ -3585,7 +3585,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 入住要先付的钱单独一行（v139）：总数在前，明细在后；押金会退写明；付完剩得少标黄
 					const warn = moveInWarn(s, home);
 					const pay = moveInCost(s, home);
-					const costLine = blocked ? '' : `<p class="budget${warn ? ' tight' : ''}">${esc(`入住先付 $${pay.toLocaleString()}：${moveInNote(s, home)}${bondFor(home) ? '（押金搬走时退）' : ''}${pay !== firstRent(s, home) + rentAhead(s, home) + bondFor(home) ? '，已扣掉旧住处退回的钱' : ''}。${warn ?? `付完剩 $${Math.round(s.cash - pay).toLocaleString()}。`}`)}</p>`;
+					const costLine = blocked ? '' : `<p class="budget${warn ? ' tight' : ''}">${esc(`入住先付 $${pay.toLocaleString('en-US')}：${moveInNote(s, home)}${bondFor(home) ? '（押金搬走时退）' : ''}${pay !== firstRent(s, home) + rentAhead(s, home) + bondFor(home) ? '，已扣掉旧住处退回的钱' : ''}。${warn ?? `付完剩 $${Math.round(s.cash - pay).toLocaleString('en-US')}。`}`)}</p>`;
 
 					if (!needsLease(home)) return `<div class="row" style="margin-top:8px">${thumb('home:' + home.id)}<span class="body">${esc(home.name)} · $${rentOn(home.rentWeek, today)}/周<small>${esc(blocked ?? `${base} · 营地不签租约，直接租`)}</small></span><button data-home="rent" data-home-id="${home.id}" ${blocked ? 'disabled' : ''}>${s.home ? '搬来' : '租下'}</button></div>${costLine}${fx(blocked, 'home')}`;
 					const stage = applyStage(s.rental, loc.id, home.id, today);
@@ -3687,11 +3687,11 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const dealer = dealerAt(s, region).map((o) => (carHeld && o.blocked === undefined ? { ...o, blocked: carHeld } : o));
 				const props = propertiesAt(s, region);
 				const propHtml = props.length ? `<div class="card"><h3>房产</h3>${props.map(({ property: pr, owned, down, extra, terms, blockedCash, blockedLoan: cashLoan }) => { const note = homeLoanNote(s, pr.id); const blockedLoan = cashLoan ?? (note.ok ? undefined : note.text); const lent = note.loan ?? pr.price - down; return `
-					<div style="margin-top:10px"><div class="row">${thumb('prop:' + pr.id)}<span class="body">${owned ? '🔑 ' : ''}${esc(pr.name)} · $${pr.price.toLocaleString()}<small>${pr.isNew ? '🆕 新房，' : '二手房，'}${esc(pr.desc)} 物业费 $${pr.weekly}/周，出租 $${rentOn(pr.rentIncome, dayOf(s.clock))}/周。</small></span></div>
-					${owned ? `<div class="inline" style="margin-top:6px"><span class="muted">已是你的房产：搬进去、出租、还贷都在资产页。</span><button data-tab="me" data-metab-go="assets">去资产页</button></div>` : `<div class="inline" style="margin-top:6px"><button data-prop="buy" data-prop-id="${pr.id}" ${blockedCash ? 'disabled' : ''}>全款买</button><button data-prop="buyloan" data-prop-id="${pr.id}" ${blockedLoan ? 'disabled' : ''}>贷款买（首付 $${down.toLocaleString()}${extra ? ` + 附加费和申请费 $${extra.toLocaleString()}` : ''}）</button></div>${terms.note && !terms.blocked ? `<p class="muted" style="margin-top:4px">${esc(terms.note)}</p>` : ''}
-					<p style="margin-top:4px">${esc(blockedLoan ?? `贷款 $${lent.toLocaleString()}，每周还约 $${loanPayment(pr, lent, loanRateMult(dayOf(s.clock)))}，约 ${weeksToPayOff(pr, lent)} 周还清。${note.text}`)}</p>`}</div>`; }).join('')}</div>` : '';
+					<div style="margin-top:10px"><div class="row">${thumb('prop:' + pr.id)}<span class="body">${owned ? '🔑 ' : ''}${esc(pr.name)} · $${pr.price.toLocaleString('en-US')}<small>${pr.isNew ? '🆕 新房，' : '二手房，'}${esc(pr.desc)} 物业费 $${pr.weekly}/周，出租 $${rentOn(pr.rentIncome, dayOf(s.clock))}/周。</small></span></div>
+					${owned ? `<div class="inline" style="margin-top:6px"><span class="muted">已是你的房产：搬进去、出租、还贷都在资产页。</span><button data-tab="me" data-metab-go="assets">去资产页</button></div>` : `<div class="inline" style="margin-top:6px"><button data-prop="buy" data-prop-id="${pr.id}" ${blockedCash ? 'disabled' : ''}>全款买</button><button data-prop="buyloan" data-prop-id="${pr.id}" ${blockedLoan ? 'disabled' : ''}>贷款买（首付 $${down.toLocaleString('en-US')}${extra ? ` + 附加费和申请费 $${extra.toLocaleString('en-US')}` : ''}）</button></div>${terms.note && !terms.blocked ? `<p class="muted" style="margin-top:4px">${esc(terms.note)}</p>` : ''}
+					<p style="margin-top:4px">${esc(blockedLoan ?? `贷款 $${lent.toLocaleString('en-US')}，每周还约 $${loanPayment(pr, lent, loanRateMult(dayOf(s.clock)))}，约 ${weeksToPayOff(pr, lent)} 周还清。${note.text}`)}</p>`}</div>`; }).join('')}</div>` : '';
 				const dealerHtml = dealer.length ? `<div class="card"><h3>车行</h3>${myVeh ? `<p>${esc(carValueNote(s))}</p>` : ''}${dealer.map(({ vehicle, duty, net, blocked }) => { const bill = dealerBill(s, { vehicle, duty, net }); return `
-					<div class="row" style="margin-top:8px">${thumb('veh:' + vehicle.id, `<span class="ico">${vehicle.icon}</span>`)}<span class="body">${esc(vehicle.name)} · $${vehicle.price.toLocaleString()}<small>${esc(blocked ?? vehicle.desc)}</small></span><button data-veh="buy" data-veh-id="${vehicle.id}" ${blocked ? 'disabled' : ''}>${myVeh ? '换' : '买'}</button>${!blocked || blocked.startsWith('还差') ? carLoanButton(s, vehicle.id, net, esc, bankForm) : ''}</div>${bankDealPanel(s, bankForm, 'carloan', vehicle.id, esc, weeklyCosts(s).rent)}
+					<div class="row" style="margin-top:8px">${thumb('veh:' + vehicle.id, `<span class="ico">${vehicle.icon}</span>`)}<span class="body">${esc(vehicle.name)} · $${vehicle.price.toLocaleString('en-US')}<small>${esc(blocked ?? vehicle.desc)}</small></span><button data-veh="buy" data-veh-id="${vehicle.id}" ${blocked ? 'disabled' : ''}>${myVeh ? '换' : '买'}</button>${!blocked || blocked.startsWith('还差') ? carLoanButton(s, vehicle.id, net, esc, bankForm) : ''}</div>${bankDealPanel(s, bankForm, 'carloan', vehicle.id, esc, weeklyCosts(s).rent)}
 						${s.vehicle === vehicle.id ? '' : `<p class="budget${bill.tight ? ' tight' : ''}">${esc(bill.text)}</p>`}`; }).join('')}
 					${myVeh ? (() => { const why = carHeld ?? sellBlocked(s); return `<div class="inline" style="margin-top:8px"><button data-veh="sell" ${why ? 'disabled' : ''}>卖掉${esc(myVeh.name)}（$${resaleValue(myVeh.id, s.car.km)}）</button></div>${why && !why.includes('营业') ? `<p style="margin-top:4px">${esc(why)}</p>` : ''}`; })() : ''}</div>` : '';
 				const garage = garageAt(s, region);
@@ -3803,13 +3803,13 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const left = s.cash - chosen.cost;
 				const wc = weeklyDue(s);
 				const days = s.nextWeek - dayOf(s.clock);
-				const settle = wc.total > 0 && days <= 2 ? `，${days ? `${days} 天后` : '今天'}周结算要付 $${wc.total.toLocaleString()}${left + savingsAvailable(s) < wc.total ? '，会不够' : left < wc.total ? '，不够的从高息储蓄里取' : '，还够'}` : '';
+				const settle = wc.total > 0 && days <= 2 ? `，${days ? `${days} 天后` : '今天'}周结算要付 $${wc.total.toLocaleString('en-US')}${left + savingsAvailable(s) < wc.total ? '，会不够' : left < wc.total ? '，不够的从高息储蓄里取' : '，还够'}` : '';
 				const name = getLocation(region, destId)!.name;
 				// 法律提醒（v123）：喝酒要等多久、可一键换走法；停驾哪天恢复；麻烦值到了盘查线
 				const lawNote = lawTravelNote(s, destId, chosen, ways, esc);
 				const road = ways.some((o) => o.mode !== 'air') ? roadNote(s.loc, dayOf(s.clock)) : '';
 				return `<div class="tiles">${tiles}</div>${road ? `<p class="budget">${esc(road)}</p>` : ''}${lawNote}
-					<p class="budget${settle && left < wc.total ? ' tight' : ''}">${esc(chosen.label)}路费后剩 $${left.toLocaleString()}${settle}。</p>
+					<p class="budget${settle && left < wc.total ? ' tight' : ''}">${esc(chosen.label)}路费后剩 $${left.toLocaleString('en-US')}${settle}。</p>
 					<button class="primary wide" data-go="${destId}" data-mode="${chosen.mode}">出发去${esc(name)} · ${esc(chosen.label)} $${chosen.cost}</button>`;
 			}
 
@@ -3912,7 +3912,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				}).join('、');
 				const skills = SKILL_KEYS.map((k) => `<div class="skill"><span>${SKILL_META[k].icon}</span><div>${SKILL_META[k].name} <span class="muted">${SKILL_META[k].hint}</span>${trainers(k) ? `<small class="train">怎么练：${esc(trainers(k))}</small>` : ''}${skillBar(k, s.skills[k], esc)}</div><b title="含特质、装备、心情的检定分">${checkScore(s, k).total}</b></div>`).join('');
 				const vdef = getVehicle(s.vehicle);
-				const veh = vdef ? `${vdef.icon} ${vdef.name}（值 $${resaleValue(vdef.id, s.car.km).toLocaleString()}）· 开了 ${s.car.km.toLocaleString()} 公里，离上次保养 ${s.car.since.toLocaleString()} 公里${breakdownChance(s) > 0 ? `，该保养了（每趟抛锚几率 ${Math.round(breakdownChance(s) * 100)}%${(() => { const g = nearestGarage(s, region); return g ? (g.id === s.loc ? '，这里就有修车厂' : `，最近的修车厂在${g.name}`) : ''; })()}）` : ''}` : '无（坐巴士）';
+				const veh = vdef ? `${vdef.icon} ${vdef.name}（值 $${resaleValue(vdef.id, s.car.km).toLocaleString('en-US')}）· 开了 ${s.car.km.toLocaleString('en-US')} 公里，离上次保养 ${s.car.since.toLocaleString('en-US')} 公里${breakdownChance(s) > 0 ? `，该保养了（每趟抛锚几率 ${Math.round(breakdownChance(s) * 100)}%${(() => { const g = nearestGarage(s, region); return g ? (g.id === s.loc ? '，这里就有修车厂' : `，最近的修车厂在${g.name}`) : ''; })()}）` : ''}` : '无（坐巴士）';
 				const titles = areaTitles(s);
 				const album = Object.entries(AREAS).map(([id, a]) => {
 					const all = EXPERIENCES.filter((e) => e.area === id);
@@ -3933,7 +3933,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (!pr) return '';
 					const living = s.home?.owned === op.id;
 					const status = living ? '自住' : op.rented ? (op.fresh ? `刚挂牌，下个结算日后起收租 $${rentOn(pr.rentIncome, settleDay(s))}/周` : `出租中 +$${rentOn(pr.rentIncome, settleDay(s))}/周`) : '空置';
-					return `<div style="margin-top:10px"><div class="row">${thumb('prop:' + pr.id)}<span class="body">${esc(pr.name)} · ${esc(getLocation(region, pr.loc)!.name)}<small>${status} · 物业费 $${pr.weekly}/周${op.loan ? ` · 贷款 $${op.loan.toLocaleString()}，每周还 $${loanPayment(pr, op.loan, loanRateMult(settleDay(s)))}` : ' · 无贷款'}${op.missed ? ` · ⚠️ 已欠款 ${op.missed} 次（超过 ${FINANCE.graceWeeks} 次强制卖房）` : ''}</small></span><span class="meta">卖出到手<br/>$${saleProceeds(pr, op.loan).toLocaleString()}</span></div>
+					return `<div style="margin-top:10px"><div class="row">${thumb('prop:' + pr.id)}<span class="body">${esc(pr.name)} · ${esc(getLocation(region, pr.loc)!.name)}<small>${status} · 物业费 $${pr.weekly}/周${op.loan ? ` · 贷款 $${op.loan.toLocaleString('en-US')}，每周还 $${loanPayment(pr, op.loan, loanRateMult(settleDay(s)))}` : ' · 无贷款'}${op.missed ? ` · ⚠️ 已欠款 ${op.missed} 次（超过 ${FINANCE.graceWeeks} 次强制卖房）` : ''}</small></span><span class="meta">卖出到手<br/>$${saleProceeds(pr, op.loan).toLocaleString('en-US')}</span></div>
 					<div class="inline" style="margin-top:6px;flex-wrap:wrap">${living ? '' : `<button data-prop="movein" data-prop-id="${op.id}">搬进去</button>`}<button data-prop="rentout" data-prop-id="${op.id}">${op.rented ? '停止出租' : '出租'}</button>${op.loan ? `<button data-prop="repay" data-prop-id="${op.id}">提前还贷</button>` : ''}<button data-prop="sell" data-prop-id="${op.id}">卖掉</button></div></div>`;
 				}).join('');
 				const life = `
@@ -3971,7 +3971,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					return [r.cash ? `$${r.cash}` : '', r.respect ? `声望 +${r.respect}` : '', r.title ? `称号「${a.def.name}」` : ''].filter(Boolean).join('、');
 				};
 				const achReady = ach.filter((a) => a.done && !a.claimed).length;
-				const achHtml = `<div class="card" id="card-ach" tabindex="-1"><h3>成就 ${achDone}/${ach.length}</h3><p>达成后点「领取」拿奖励，每个只能领一次。</p>${achReady > 1 ? `<button class="primary" data-claim-all="1" style="margin-top:8px">全部领取（${achReady} 项）</button>` : ''}<div class="ach-grid">${ach.map((a) => `<div class="ach${a.done ? ' done' : ''}"><span class="ach-ico" aria-hidden="true">${a.def.icon}</span><span><b>${esc(a.def.name)}</b><small>${esc(a.def.desc)}${a.done ? '' : ` · ${a.cur.toLocaleString()}/${a.goal.toLocaleString()}`}</small><small>${a.claimed ? '已领' : `奖励：${esc(achPrize(a))}`}</small></span>${a.done && !a.claimed ? `<button class="claim" data-claim="${esc(a.def.id)}">领取</button>` : ''}<span class="sr">${a.done ? '（已达成）' : '（未达成）'}</span></div>`).join('')}</div></div>`;
+				const achHtml = `<div class="card" id="card-ach" tabindex="-1"><h3>成就 ${achDone}/${ach.length}</h3><p>达成后点「领取」拿奖励，每个只能领一次。</p>${achReady > 1 ? `<button class="primary" data-claim-all="1" style="margin-top:8px">全部领取（${achReady} 项）</button>` : ''}<div class="ach-grid">${ach.map((a) => `<div class="ach${a.done ? ' done' : ''}"><span class="ach-ico" aria-hidden="true">${a.def.icon}</span><span><b>${esc(a.def.name)}</b><small>${esc(a.def.desc)}${a.done ? '' : ` · ${a.cur.toLocaleString('en-US')}/${a.goal.toLocaleString('en-US')}`}</small><small>${a.claimed ? '已领' : `奖励：${esc(achPrize(a))}`}</small></span>${a.done && !a.claimed ? `<button class="claim" data-claim="${esc(a.def.id)}">领取</button>` : ''}<span class="sr">${a.done ? '（已达成）' : '（未达成）'}</span></div>`).join('')}</div></div>`;
 				// 称号：拿到的可以戴一个，显示在名牌上；没拿到的告诉怎么拿
 				const earned = earnedTitles(s);
 				const earnedIds = new Set(earned.map((t) => t.id));
@@ -4054,7 +4054,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 							<p style="margin-top:8px">明天接着来能领 $${tomorrow.cash}${tomorrow.full ? `（满 ${DAILY.cap} 天大礼，含额外 $${DAILY.bonus}）` : ''}。断一天从头算（$${DAILY.base} 起）。</p></div>`;
 					})(),
 					world: worldCard(dayOf(s.clock), { impacts: worldImpacts(s), seen: worldSeenNow() }), // 世界事件（第 43 批；第 2 期界面带「对你的影响」）
-					assets: `<div class="card"><h3>资产 · 净值 $${netWorth(s).toLocaleString()}</h3><p>现金 $${s.cash.toLocaleString()}${vdef ? ` · ${esc(vdef.name)} $${resaleValue(vdef.id, s.car.km).toLocaleString()}` : ''}${furnitureValue(s) ? ` · 家具 $${furnitureValue(s)}` : ''}${holdingsValue(s) ? ` · 理财 $${holdingsValue(s).toLocaleString()}` : ''}${bankDebt(s.bank) ? ` · 欠银行 −$${bankDebt(s.bank).toLocaleString()}` : ''}${s.tax?.debt ? ` · 欠税 −$${s.tax.debt.toLocaleString()}` : ''}${s.law?.owed ? ` · 没交的罚款 −$${s.law.owed.toLocaleString()}` : ''}</p>${estate || emptyArt('empty:estate') + `<p>还没有房产。在${[...new Set(PROPERTIES.map((x) => x.loc))].map((id) => getLocation(region, id)?.name).filter(Boolean).map((n) => esc(n!)).join('、') || '有房产出售的地方'}可以买房。`+'</p>'}</div>${taxCard(s, esc)}`,
+					assets: `<div class="card"><h3>资产 · 净值 ${fmtMoney(netWorth(s))}</h3><p>现金 $${s.cash.toLocaleString('en-US')}${vdef ? ` · ${esc(vdef.name)} $${resaleValue(vdef.id, s.car.km).toLocaleString('en-US')}` : ''}${furnitureValue(s) ? ` · 家具 $${furnitureValue(s)}` : ''}${holdingsValue(s) ? ` · 理财 $${holdingsValue(s).toLocaleString('en-US')}` : ''}${bankDebt(s.bank) ? ` · 欠银行 −$${bankDebt(s.bank).toLocaleString('en-US')}` : ''}${s.tax?.debt ? ` · 欠税 −$${s.tax.debt.toLocaleString('en-US')}` : ''}${s.law?.owed ? ` · 没交的罚款 −$${s.law.owed.toLocaleString('en-US')}` : ''}</p>${estate || emptyArt('empty:estate') + `<p>还没有房产。在${[...new Set(PROPERTIES.map((x) => x.loc))].map((id) => getLocation(region, id)?.name).filter(Boolean).map((n) => esc(n!)).join('、') || '有房产出售的地方'}可以买房。`+'</p>'}</div>${taxCard(s, esc)}`,
 					invest: investCard(s),
 					bank: bankCardHtml(s, esc, bankForm, weeklyCosts(s).rent), // 银行、信用分和贷款（banking.md）
 					album: `<div class="card"><h3>收藏册 ${s.collected.length}/${EXPERIENCES.length}</h3>${titles.length ? `<div class="tags">${titles.map((t) => `<span class="tag">🏅 ${esc(t)}</span>`).join('')}</div>` : '<p>在各地体验收费项目，集齐一个片区可获得称号。</p>'}${album}</div>`,
@@ -5186,7 +5186,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 							const mine = state.properties.find((x) => x.id === id);
 							const lived = state.home?.owned === id;
 							const furn = lived ? furnitureValue(state) : 0;
-							if (!confirm(`确定卖掉${pr.name}？${mine ? `到手约 $${saleProceeds(pr, mine.loan).toLocaleString()}。` : ''}${lived ? `\n这是你住的房子：卖掉后要另找住处${furn ? `，家具按折旧价折现约 $${furn}` : ''}。` : ''}`)) return;
+							if (!confirm(`确定卖掉${pr.name}？${mine ? `到手约 $${saleProceeds(pr, mine.loan).toLocaleString('en-US')}。` : ''}${lived ? `\n这是你住的房子：卖掉后要另找住处${furn ? `，家具按折旧价折现约 $${furn}` : ''}。` : ''}`)) return;
 						}
 						if (d.prop === 'movein' && state.home && !confirm('搬进去会退掉现在的住处，家具半价折现。确定？')) return;
 						a = { t: 'property', op: d.prop as 'sell' | 'movein' | 'rentout', id };
@@ -5863,6 +5863,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			$('c-import').addEventListener('click', () => {
 				const c = parseSyncCode(($('c-code') as HTMLInputElement).value);
 				if (!c) return toast('同步码格式不对');
+				const kept = parseCred(readJson(CRED_KEY));
+				if (kept && kept.id !== c.id && !confirm('这台设备上还保存着另一个角色的同步码（本机缓存坏了，还没能从云端恢复）。恢复这个角色会替换它，旧角色只能靠你记下的同步码找回。继续？')) return;
 				void restoreFrom(c);
 			});
 			/**
@@ -5877,7 +5879,13 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const inc = parseSyncCode(code)!;
 				const act = hashAction(state ? cred : null, inc);
 				if (act === 'same') { toast('这台设备已经是这个角色了'); return false; }
-				if (act === 'restore') { await restoreFrom(inc); return true; }
+				if (act === 'restore') {
+					// v188：本机缓存坏了、还没恢复，但还存着另一个角色的同步码时，和「新建角色」一样先问一句，不悄悄覆盖
+					const kept = parseCred(readJson(CRED_KEY));
+					if (kept && kept.id !== inc.id && !confirm('这台设备上还保存着另一个角色的同步码（本机缓存坏了，还没能从云端恢复）。换成扫码带来的角色会替换它，旧角色只能靠你记下的同步码找回。继续？')) return false;
+					await restoreFrom(inc);
+					return true;
+				}
 				// 这台设备已经有别的角色：换之前问一句；服务器认这个码、存档合格才换，换完重新载入页面
 				if (!confirm(`这台设备上已经有角色「${state!.name}」。换成扫码带来的角色吗？\n原来的角色要记下它的同步码（我 · 设置）才能再找回。`)) return false;
 				try {

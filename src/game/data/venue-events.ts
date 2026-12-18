@@ -19,7 +19,7 @@ export const VENUE_EVENTS: GameEvent[] = [
 		choices: [
 			{ label: '客气地说明一下', check: { skill: 'charisma', dc: 30 }, ok: { text: '店员连声道歉，送了你一份小点心。', fx: { needs: { hunger: 10, fun: 5 }, respect: 0.5 } }, fail: { text: '换回来花了点时间，好在没人不高兴。', fx: { minutes: 15 } } },
 			{ label: '算了，就吃这份', ok: { text: '其实也挺好吃。', fx: { needs: { fun: 5 } } } },
-			{ label: '跟邻桌换着尝尝', ok: { text: '邻桌是两个刚来珀斯的交换生，你们聊了半天。', fx: { minutes: 20, needs: { social: 20 }, moodlet: 'good-time' } } },
+			{ label: '跟邻桌换着尝尝', ok: { text: '邻桌是两个刚来澳洲的交换生，你们聊了半天。', fx: { minutes: 20, needs: { social: 20 }, moodlet: 'good-time' } } },
 		],
 	},
 	{
@@ -44,7 +44,7 @@ export const VENUE_EVENTS: GameEvent[] = [
 		id: 'v-pub-quiz', title: '酒吧问答夜', icon: '❓', venueTypes: ['pub'], weight: 10,
 		text: '今晚是问答夜，一桌人缺一个队友，冲你招手。',
 		choices: [
-			{ label: '入队', check: { skill: 'street', dc: 35 }, ok: { text: '你答对了那道关于天鹅河的冷门题，你们队拿了第一，奖品是一张酒水券。', fx: { cash: 20, needs: { social: 30, fun: 20 }, moodlet: 'good-time' } }, fail: { text: '你们队倒数第二，但笑得最大声。', fx: { needs: { social: 25, fun: 10 } } } },
+			{ label: '入队', check: { skill: 'street', dc: 35 }, ok: { text: '你答对了那道关于本地老地名的冷门题，你们队拿了第一，奖品是一张酒水券。', fx: { cash: 20, needs: { social: 30, fun: 20 }, moodlet: 'good-time' } }, fail: { text: '你们队倒数第二，但笑得最大声。', fx: { needs: { social: 25, fun: 10 } } } },
 			{ label: '婉拒，坐吧台', ok: { text: '酒保跟你聊了会儿今天的球赛。', fx: { needs: { social: 8 } } } },
 		],
 	},

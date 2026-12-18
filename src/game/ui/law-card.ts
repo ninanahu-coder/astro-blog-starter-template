@@ -133,7 +133,7 @@ export function lawCardHtml(s: PlayerState, region: Region, esc: Esc): string {
 	if (v.owed) {
 		const enough = s.cash >= v.owed;
 		const when = v.payDay <= today ? '今天' : `第 ${v.payDay + 1} 天`;
-		rows.push(`<div class="law-row ${enough ? '' : 'warn'}"><b>没交的罚款 $${esc(v.owed.toLocaleString())}</b><small>${esc(when)}周结算时自动补交。${enough ? '手上的钱够。' : `手上只有 $${esc(s.cash.toLocaleString())}，交不清的话麻烦值会上涨。`}</small></div>`);
+		rows.push(`<div class="law-row ${enough ? '' : 'warn'}"><b>没交的罚款 $${esc(v.owed.toLocaleString('en-US'))}</b><small>${esc(when)}周结算时自动补交。${enough ? '手上的钱够。' : `手上只有 $${esc(s.cash.toLocaleString('en-US'))}，交不清的话麻烦值会上涨。`}</small></div>`);
 	}
 	if (v.banDays) {
 		rows.push(`<div class="law-row warn"><b>驾照暂停，还剩 ${esc(v.banDays)} 天</b><small>到第 ${esc((v.banEndDay ?? today) + 1)} 天恢复。这段时间有车也只能坐大巴、火车或公交。</small></div>`);

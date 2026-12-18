@@ -51,7 +51,9 @@ export function wishMatches(w: WishDef, a: GameAction, before: PlayerState, afte
 		case 'buy': return a.t === 'buy' || (a.t === 'furniture' && a.op === 'buy') || (a.t === 'grocery' && after.cash < before.cash);
 		case 'travel': return (a.t === 'travel' || a.t === 'gps') && after.loc !== before.loc;
 		case 'newplace': return Object.keys(after.visited).length > Object.keys(before.visited).length;
-		case 'photo': return after.photos.length > before.photos.length;
+		// v188：天气相册多一张（到一个地方赶上没拍过的天气）、完成一个摄影任务、摄影爱好在没拍过的地方出了作品，都算「拍一张没拍过的照片」
+		case 'photo': return after.photos.length > before.photos.length || after.photoQuest > before.photoQuest
+			|| Object.keys(after.hobby.works).length > Object.keys(before.hobby.works).length;
 		case 'fish': return a.t === 'fish' && fishCount(after) > fishCount(before);
 	}
 }

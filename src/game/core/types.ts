@@ -467,6 +467,10 @@ export interface ExperienceDef {
 	/** 只在现实里这几个月有（1–12，首尾都算；[11, 3] 表示跨年的十一月到三月）。游戏日按 sky.ts 的换算对应到现实月份 */
 	months?: [number, number];
 	exposed?: 'sea'; // 要出海或坐船：风暴天取消（v117）
+	/** 只在星期几开（0 = 周一 … 6 = 周日，同 time.ts 的 weekdayOf）；不写就是天天开（v188） */
+	days?: number[];
+	/** 看星星、看日出：下雨、风暴天做不了（v188） */
+	clearSky?: true;
 	vipLevel?: number; // 声望到这一级起给「熟人价」（U11，见 docs/earth-game/level-perks.md）；不到也能做，只是按原价
 	fx: Effect;
 	desc: string;
