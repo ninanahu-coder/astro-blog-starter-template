@@ -159,9 +159,10 @@ export function tripDaysBlocked(state: PlayerState, kind: TripKind, days: number
 }
 
 /** 回来时按顺序看事件规则，第一个满足条件且掷骰过了的触发 */
-function pickReturnEvent(state: PlayerState, kind: TripKind): string | null {
+function pickReturnEvent(state: PlayerState, kind: TripKind, jetlag: boolean): string | null {
 	for (const r of RETURN_EVENTS) {
 		if (!r.kinds.includes(kind)) continue;
+		if (r.needJetlag && !jetlag) continue;
 		if (r.needHome && !state.home) continue;
 		if (!EVENTS.some((e) => e.id === r.id)) continue;
 		if (roll(state) < r.chance) return r.id;
@@ -221,7 +222,7 @@ export function takeTrip(prev: PlayerState, region: Region, destId: string, days
 	const item = getItem(dest.souvenir.item);
 	if (item) state.inventory[item.id] = Math.min(item.max, (state.inventory[item.id] ?? 0) + dest.souvenir.n);
 	log(state, `从${dest.name}回到${here}${item ? `，带回了${item.icon}${item.name}` : ''}。`);
-	const ev = pickReturnEvent(state, dest.kind);
+	const ev = pickReturnEvent(state, dest.kind, Math.abs(opt.fare.tz) >= JETLAG_TZ);
 	if (ev) state.pending = { eventId: ev };
 	const parts = [
 		`在${dest.name}待了 ${days} 天，回到${here}。`,

@@ -115,8 +115,8 @@ export const DRINK = {
 	venueOps: ['drink'],
 	/** 请你喝酒的 NPC 福利：比尔「老酒吧请客」、葛蕾塔「酒窖午餐」 */
 	npcPerks: ['bill', 'greta'],
-	/** 带酒的付费体验：酒庄晚宴、酒庄长桌宴 */
-	experiences: ['margaret-dinner', 'fest-long-table'],
+	/** 带酒的付费体验：酒庄晚宴、酒庄长桌宴、南澳两处酒窖品酒（v188） */
+	experiences: ['margaret-dinner', 'fest-long-table', 'barossa-tasting', 'darenberg-cube'],
 	windowMin: 4 * 60,
 };
 

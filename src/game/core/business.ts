@@ -181,7 +181,10 @@ export function doGig(prev: PlayerState, region: Region, id: string): ActionResu
 	const good = !lost && r >= 0.5;
 	state.cash -= gig.cost; // blocked 已检查过付得起
 	const fx: Effect = { minutes: gig.minutes, cash: gross - gst, needs: gig.needs, skills: { [gig.skill]: gig.growth }, respect: good ? gig.respect : 0 };
-	if (applyEffect(state, fx, region)) return collapsedResult(state);
+	if (applyEffect(state, fx, region)) {
+		recordBiz(state, day, 0, -gig.cost); // v188：做到一半晕倒，货款已经花了，也要记进生意账
+		return collapsedResult(state);
+	}
 	logWork(state, gig.minutes, prev.clock); // 算进签证工时（合并 main 后）
 	const extra = recordBiz(state, day, gross, gross - gst - gig.cost);
 	const parts = [lost ? `${gig.icon} ${gig.name}：货出了意外，$${gig.cost} 货款收不回来。` : `${gig.icon} ${gig.name} ${Math.round(gig.minutes / 60)} 小时，收入 $${gross}${gig.cost ? `（成本 $${gig.cost}）` : ''}${gst ? `，GST $${gst}` : ''}。`];
@@ -518,7 +521,10 @@ export function settleBiz(state: PlayerState, _region?: Region, visa: PlayerStat
 			const bond = state.biz.shop!.bond;
 			state.biz.shop = null;
 			state.respect = Math.max(0, state.respect + SHOP_RULES.closeRespect);
-			const text = `${type.name}欠下 $${owed.toLocaleString('en-US')} 的租金和工资，撑不下去倒闭了。押金 $${bond.toLocaleString('en-US')} 被房东扣下抵债${owed > bond ? '，剩下的欠款一笔勾销（现实里要个人偿还）' : ''}，声望 ${SHOP_RULES.closeRespect}。`;
+			// v188：押金只扣到欠款为止，多出来的退回（以前整笔押金都被扣下）
+			const back = Math.max(0, bond - owed);
+			state.cash += back;
+			const text = `${type.name}欠下 $${owed.toLocaleString('en-US')} 的租金和工资，撑不下去倒闭了。押金 $${bond.toLocaleString('en-US')} 被房东扣下抵债${owed > bond ? '，剩下的欠款一笔勾销（现实里要个人偿还）' : `，退回 $${back.toLocaleString('en-US')}`}，声望 ${SHOP_RULES.closeRespect}。`;
 			log(state, text);
 			return ` 💸 ${text}`;
 		}

@@ -144,7 +144,7 @@ export function sportsCard(s: PlayerState, region: Region, esc: Esc): string {
 		? `<h4 style="margin-top:12px">最近成绩</h4>${results.map((x) => {
 			const name = getRace(x.race)?.name ?? x.race;
 			const pb = x.secs > 0 && s.sport.pb[x.race] === x.secs;
-			const detail = x.secs ? `${fmtSecs(x.secs)} · 第 ${x.place.toLocaleString()} 名` : '未完赛';
+			const detail = x.secs ? `${fmtSecs(x.secs)} · 第 ${x.place.toLocaleString('en-US')} 名` : '未完赛';
 			return `<div class="row" style="margin-top:6px"><span class="ico">${MEDALS[x.medal].icon}</span><span class="body">${esc(name)}${pb ? ' <span class="pill up">个人最好</span>' : ''}<small>${esc(`${dateLabel(x.day * 1440)} · ${detail}`)}</small></span></div>`;
 		}).join('')}`
 		: '';

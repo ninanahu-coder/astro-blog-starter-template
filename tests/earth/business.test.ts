@@ -329,14 +329,22 @@ test('倒闭：欠款到 3 周租金时关门，押金抵债、声望下降；�
 	s.cash = 0;
 	s.respect = 20;
 	let msg = '';
+	let bond = 0;
+	let owed = 0;
 	for (let d = 1; d < 80 && s.biz.shop; d++) {
+		bond = shopOf(s).bond;
 		s.clock = at(10, shopOf(s).day + d);
 		msg = settleBiz(s, R);
+		const m = /欠下 \$([\d,]+)/.exec(msg);
+		if (m) owed = Number(m[1].replace(/,/g, ''));
 	}
 	assert.equal(s.biz.shop, null);
 	assert.match(msg, /倒闭/);
 	assert.equal(s.respect, 20 + SHOP_RULES.closeRespect);
-	assert.equal(s.cash, 0);
+	// v188：押金只扣到欠款为止，多出来的退回
+	assert.ok(owed > 0 && bond > owed, `押金 ${bond} 欠款 ${owed}`);
+	assert.equal(s.cash, bond - owed);
+	assert.match(msg, /退回 \$/);
 	assert.ok(shopOffersAt(withLic({ ...s, cash: 50_000 }, ['abn', 'bizname'])).some((o) => !o.blocked));
 });
 

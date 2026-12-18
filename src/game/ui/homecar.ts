@@ -8,7 +8,7 @@ import { weatherOn } from '../core/weather.ts';
 import { DEPRECIATION, GARAGE, SERVICE_KM } from '../data/vehicles.ts';
 import type { PlayerState, Region } from '../core/types.ts';
 
-const usd = (n: number) => `$${Math.round(n).toLocaleString()}`;
+const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 /** 车行一行的账：车价 + 印花税 − 旧车折抵 = 要付；付完剩多少，剩得少时提醒（只提示，不拦） */
 export function dealerBill(s: PlayerState, o: { vehicle: { price: number }; duty: number; net: number }): { text: string; tight: boolean } {
@@ -29,16 +29,16 @@ export function carValueNote(s: PlayerState): string {
 	const now = resaleValue(v.id, s.car.km), fresh = resaleValue(v.id, 0);
 	const km = Math.max(0, Math.round(s.car.km));
 	const per10k = Math.round(v.price * DEPRECIATION.perKm * 10000);
-	return `你的${v.name}开了 ${km.toLocaleString()} 公里，现在能折抵 ${usd(now)}${now < fresh ? `（没开过时 ${usd(fresh)}）` : ''}；每多开 1 万公里少 ${usd(per10k)}，最低 ${usd(v.price * DEPRECIATION.floor)}。`;
+	return `你的${v.name}开了 ${km.toLocaleString('en-US')} 公里，现在能折抵 ${usd(now)}${now < fresh ? `（没开过时 ${usd(fresh)}）` : ''}；每多开 1 万公里少 ${usd(per10k)}，最低 ${usd(v.price * DEPRECIATION.floor)}。`;
 }
 
 /** 车况一句话：还能开多少公里才要保养，或者已经超了、每趟抛锚几率多少 */
 export function serviceNote(s: PlayerState): string {
 	if (!getVehicle(s.vehicle)) return '';
 	const chance = breakdownChance(s);
-	if (chance > 0) return `离上次保养 ${Math.round(s.car.since).toLocaleString()} 公里，超过 ${SERVICE_KM.toLocaleString()} 了：每趟自驾抵达有 ${Math.round(chance * 100)}% 几率抛锚，越拖越高。`;
+	if (chance > 0) return `离上次保养 ${Math.round(s.car.since).toLocaleString('en-US')} 公里，超过 ${SERVICE_KM.toLocaleString('en-US')} 了：每趟自驾抵达有 ${Math.round(chance * 100)}% 几率抛锚，越拖越高。`;
 	const left = SERVICE_KM - s.car.since;
-	return `离上次保养 ${Math.round(s.car.since).toLocaleString()} 公里，再开 ${Math.round(left).toLocaleString()} 公里该保养。`;
+	return `离上次保养 ${Math.round(s.car.since).toLocaleString('en-US')} 公里，再开 ${Math.round(left).toLocaleString('en-US')} 公里该保养。`;
 }
 
 /** 离这里最近的修车厂（这里就有时返回这里）；没有车返回 null */

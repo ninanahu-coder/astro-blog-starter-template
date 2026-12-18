@@ -40,7 +40,7 @@ import { CERTS } from '../data/certs.ts';
 import { credentialName, VISA_GIGS } from '../data/education.ts';
 import { logWork, visaBlocked } from './visa.ts';
 import { AREAS, EXPERIENCES, REPEAT_FUN_SHARE } from '../data/experiences.ts';
-import { dateOf, dayOf, hourOf, hoursLabel, inSpan, isOpen, period, SEASONS } from './time.ts';
+import { dateOf, dayOf, hourOf, hoursLabel, inSpan, isOpen, period, SEASONS, weekdayOf, WEEKDAYS } from './time.ts';
 import { WEATHERS } from '../data/weather.ts';
 import { FESTIVALS } from '../data/festivals.ts';
 import { JOY_COOLDOWN_DAYS, MOODLET_MAX, MOODLETS } from '../data/moodlets.ts';
@@ -689,8 +689,11 @@ export function activitiesAt(state: PlayerState, region: Region): { act: Activit
 	const loc = getLocation(region, state.loc);
 	if (!loc) return [];
 	const today = weatherAt(state).id;
-	return ACTIVITIES.filter((a) => activityAvailableAt(a, loc) && (!a.weather || a.weather.includes(today))).map((act) => ({ act, blocked: blockedReason(state, act) ?? activityClosed(loc, dayOf(state.clock), act.id) }));
+	return ACTIVITIES.filter((a) => activityAvailableAt(a, loc) && (!a.weather || a.weather.includes(today))).map((act) => ({ act, blocked: blockedReason(state, act) ?? gigStopped(loc, state, act) ?? activityClosed(loc, dayOf(state.clock), act.id) }));
 }
+
+/** 打零工（咖啡店、矿场、农场）和正式上班一样：灾害停工那天不开工 */
+const gigStopped = (loc: GameLocation, state: PlayerState, act: Activity) => (VISA_GIGS.includes(act.id) ? workStopped(loc, dayOf(state.clock)) : undefined);
 
 function blockedReason(state: PlayerState, act: Activity): string | undefined {
 	if (!isOpen(act.hours, state.clock)) return `营业时间 ${hoursLabel(act.hours!)}`;
@@ -726,7 +729,7 @@ export function performActivity(prev: PlayerState, region: Region, activityId: s
 	const act = ACTIVITIES.find((a) => a.id === activityId);
 	if (!loc || !act || !activityAvailableAt(act, loc)) return fail(prev, '这里做不了这件事。');
 	if (act.weather && !act.weather.includes(weatherAt(prev).id)) return fail(prev, '今天的天气做不了这件事。');
-	const blocked = blockedReason(prev, act) ?? activityClosed(loc, dayOf(prev.clock), act.id);
+	const blocked = blockedReason(prev, act) ?? gigStopped(loc, prev, act) ?? activityClosed(loc, dayOf(prev.clock), act.id);
 	if (blocked) return fail(prev, blocked);
 	const state = clone(prev);
 	const fx = scaledFx(prev, act);
@@ -1998,6 +2001,9 @@ export function inExpSeason(exp: ExperienceDef, clock: number): boolean {
 	return a <= b ? m >= a && m <= b : m >= a || m <= b;
 }
 
+/** 看星星、看日出要的天气（和「看星星」活动一致）：下雨、风暴天看不到 */
+const CLEAR_SKY = ['sunny', 'cloudy', 'hot', 'cold'];
+
 export const expSeasonLabel = (exp: ExperienceDef) => exp.months ? `${exp.months[0]}–${exp.months[1]} 月才有` : '';
 
 export function experiencesAt(state: PlayerState, region: Region): ExperienceOffer[] {
@@ -2008,7 +2014,7 @@ export function experiencesAt(state: PlayerState, region: Region): ExperienceOff
 			exp,
 			first: !state.collected.includes(exp.id),
 			price,
-			blocked: !inExpSeason(exp, state.clock) ? `季节限定，每年 ${expSeasonLabel(exp)}` : !isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : exp.exposed === 'sea' && weatherAt(state).closesSea ? '今天有风暴，出海的项目取消了' : state.cash < price ? `需要 $${price}` : undefined,
+			blocked: !inExpSeason(exp, state.clock) ? `季节限定，每年 ${expSeasonLabel(exp)}` : exp.days && !exp.days.includes(weekdayOf(state.clock)) ? `只在${exp.days.map((d) => WEEKDAYS[d]).join('、')}开` : !isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : exp.clearSky && !CLEAR_SKY.includes(weatherAt(state).id) ? '今天下雨，看不清天空，改天再来' : exp.exposed === 'sea' && weatherAt(state).closesSea ? '今天有风暴，出海的项目取消了' : state.cash < price ? `需要 $${price}` : undefined,
 		};
 	});
 }

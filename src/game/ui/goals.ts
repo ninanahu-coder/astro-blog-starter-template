@@ -19,7 +19,8 @@ import { PROPERTIES } from '../data/properties.ts';
 import { SIDE_QUESTS } from '../data/quests.ts';
 import { VISA_KINDS, type VisaKind } from '../data/visas.ts';
 import { openCost } from '../core/business.ts';
-import { downPayment } from '../core/finance.ts';
+import { buyTerms } from '../core/estate.ts';
+import { areaOf } from '../data/areas-base.ts';
 import { checkMet, noVisaRoute, stepNeed, stepText } from '../core/steps.ts';
 import { daysLeft, visaKindNow } from '../core/visa.ts';
 import { nextSkillMark, PET_STAGES, petStage, skillMarks } from './growth.ts';
@@ -130,7 +131,7 @@ function achGoal(s: PlayerState, region: Region, id?: string): Goal | undefined 
 	// 没指定：已经动过手的里面做得最多的；并列时按数据表里的先后（sort 稳定）
 	const a = id ? open.find((x) => x.def.id === id) : open.filter((x) => x.cur > 0).sort((x, y) => y.cur / y.goal - x.cur / x.goal)[0];
 	if (!a) return undefined;
-	return { id: `ach:${a.def.id}`, kind: 'ach', tag: '成就', title: a.def.name, detail: `${a.def.desc} · ${a.cur.toLocaleString()}/${a.goal.toLocaleString()}`, pct: clampPct((a.cur / a.goal) * 100), go: { tab: 'grow', card: 'ach' } };
+	return { id: `ach:${a.def.id}`, kind: 'ach', tag: '成就', title: a.def.name, detail: `${a.def.desc} · ${a.cur.toLocaleString('en-US')}/${a.goal.toLocaleString('en-US')}`, pct: clampPct((a.cur / a.goal) * 100), go: { tab: 'grow', card: 'ach' } };
 }
 
 // ---------- 长线目标（第二十六轮 U1）：身份、买房、开店、支线 ----------
@@ -150,14 +151,22 @@ function visaGoal(s: PlayerState): Goal | undefined {
 
 const money = (n: number) => `$${Math.max(0, Math.floor(n)).toLocaleString('en-US')}`;
 
+/** 人在哪个州就在哪个州里找（v188：全图合并后不再把西澳玩家指去南澳开店） */
+function localLocs(s: PlayerState, region: Region): Set<string> {
+	const here = areaOf(s.loc)?.id;
+	return new Set(region.locations.filter((l) => !here || areaOf(l.id)?.id === here).map((l) => l.id));
+}
+
 /** 买房：名下还没有房时，指向这个区域首付最低的那套；钉住的那套按 id 取 */
 function houseGoal(s: PlayerState, region: Region, id?: string): Goal | undefined {
 	if (s.properties.length) return undefined;
-	const locs = new Set(region.locations.map((l) => l.id));
-	const list = PROPERTIES.filter((p) => locs.has(p.loc) && (!id || p.id === id));
-	const p = [...list].sort((a, b) => downPayment(a) - downPayment(b))[0];
+	const locs = localLocs(s, region);
+	// v188：按这个玩家自己的买房条件挑（临时签证只能买新房、首付比例更高、另付附加费和申请费），不能买的不指
+	const list = PROPERTIES.filter((p) => (id ? p.id === id : locs.has(p.loc)) && !buyTerms(s, p).blocked);
+	const cashOf = (p: (typeof PROPERTIES)[number]) => { const t = buyTerms(s, p); return t.down + t.extra; };
+	const p = [...list].sort((a, b) => cashOf(a) - cashOf(b))[0];
 	if (!p) return undefined;
-	const down = downPayment(p);
+	const down = cashOf(p);
 	const where = getLocation(region, p.loc)?.name ?? '';
 	const detail = s.cash >= down ? `首付 ${money(down)} 够了 · 去${where}看房` : `首付 ${money(down)} · 还差 ${money(down - Math.max(0, s.cash))}`;
 	return { id: `house:${p.id}`, kind: 'house', tag: '买房', title: `买下${where}的${p.name}`, detail, pct: clampPct((Math.max(0, s.cash) / Math.max(1, down)) * 100), go: { tab: 'place', drawer: 'garage' } };
@@ -166,7 +175,7 @@ function houseGoal(s: PlayerState, region: Region, id?: string): Goal | undefine
 /** 开店：没开过店时，指向这个区域开张花费最低的铺面和店型 */
 function shopGoal(s: PlayerState, region: Region, typeId?: string, siteId?: string): Goal | undefined {
 	if (s.biz.shop || s.biz.opened) return undefined;
-	const locs = new Set(region.locations.map((l) => l.id));
+	const locs = localLocs(s, region);
 	const offers = SHOP_SITES.filter((x) => locs.has(x.loc) && (!siteId || x.id === siteId))
 		.flatMap((site) => SHOP_TYPES.filter((t) => !typeId || t.id === typeId).map((type) => ({ type, site, cost: openCost(type, site) })));
 	const o = offers.sort((a, b) => a.cost - b.cost)[0];

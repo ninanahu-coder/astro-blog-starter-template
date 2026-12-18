@@ -122,7 +122,7 @@ export const EVENTS: GameEvent[] = [
 		choices: [{ label: '看', ok: { text: '地面抖了一下，半面坑壁滑了下去。', fx: { needs: { fun: 18 } } } }],
 	},
 	{
-		id: 'flat-tyre', title: '爆胎', icon: '🛞', arrivedBy: ['road', 'track'], kinds: ['outback', 'park', 'mining'], weight: 4,
+		id: 'flat-tyre', title: '爆胎', icon: '🛞', arrivedBy: ['road', 'track'], driving: true, kinds: ['outback', 'park', 'mining'], weight: 4,
 		text: '快到的时候“砰”的一声，车子往一边歪。',
 		choices: [
 			{ label: '自己换备胎', check: { skill: 'strength', dc: 40 }, ok: { text: '二十分钟搞定，手上全是红土。', fx: { minutes: 20, needs: { hygiene: -10 }, skills: { strength: 2, survival: 1 } } }, fail: { text: '千斤顶打滑，折腾了两小时。', fx: { minutes: 120, needs: { energy: -15, hygiene: -15 }, skills: { strength: 1 } } } },
@@ -200,7 +200,7 @@ export const EVENTS: GameEvent[] = [
 		],
 	},
 	{
-		id: 'roo-dusk', animal: 'grey-kangaroo', title: '黄昏的袋鼠', icon: '🌅', arrivedBy: ['road', 'track'], weight: 3,
+		id: 'roo-dusk', animal: 'grey-kangaroo', title: '黄昏的袋鼠', icon: '🌅', arrivedBy: ['road', 'track'], driving: true, weight: 3,
 		text: '夕阳正对着挡风玻璃，一只袋鼠突然跳上公路。',
 		choices: [
 			{ label: '稳住方向，点刹', check: { skill: 'driving', dc: 35 }, ok: { text: '它从车头前一跃而过。', fx: { skills: { driving: 2 } } }, fail: { text: '擦到了保险杠，人没事，车要修。', fx: { cash: -300, health: -5, skills: { driving: 1 } } } },

@@ -44,7 +44,7 @@ function listingItem(s: PlayerState, l: SwapListing, chance: number): string {
 	const head = `<summary class="wall-sum"><span class="ico">${esc(icon)}</span><span class="body">${esc(name)}<small>${where}${off ? ` · 比新的便宜 ${off}%` : ''}</small></span><span class="wall-price"><b>${money(l.ask)}</b>${l.done ? '<span class="wall-chip done">今天看过了</span>' : riskChip(l.flags.length)}</span></summary>`;
 	if (l.done) return `<details class="wall-item done" data-open-key="wall-${esc(l.id)}">${head}<div class="wall-body"><p class="muted">这条你今天已经处理过了，明天墙上会换一批。</p></div></details>`;
 	const facts: string[] = [`新的要 ${money(newPrice(l.good))}`];
-	if (l.good.kind === 'vehicle') facts.push(`已开 ${l.km.toLocaleString('en-US')} 公里`, `离上次保养 ${l.since.toLocaleString('en-US')} 公里`);
+	if (l.good.kind === 'vehicle') facts.push(`已开 ${l.km.toLocaleString('en-US')} 公里`, `离上次保养 ${l.since.toLocaleString('en-US')} 公里`, `车到手时另交过户印花税 ${money(buyCost(s, l, 'pickup').duty)}`);
 	const swapOut = replacedFurniture(s, l);
 	if (swapOut) facts.push(`买下会替换你现在的${swapOut.name}（旧的折现 ${money(swapOut.back)}）`);
 	const pickBlocked = buyBlocked(s, l, 'pickup');

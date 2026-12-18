@@ -61,7 +61,8 @@ test('事件数据：法律后果的 id 都存在；交通事件只在自己开�
 				assert.ok(!(fx.cash! > 0) && !fx.skills && !(fx.respect! > 0) && !(fx.heat! < 0), `${e.id}「${c.label}」不能美化违法`);
 			}
 		}
-		if (e.driving) assert.deepEqual(e.arrivedBy, ['road'], `${e.id}`);
+		// 交通执法事件只在公路上；v188 起爆胎、黄昏袋鼠也标 driving（坐大巴不该遇到），它们在越野土路上也会出现——走土路一定是自己开车
+		if (e.driving) assert.ok(e.arrivedBy!.every((m) => m === 'road' || m === 'track') && (e.arrivedBy!.length === 1 || !e.choices.some((c) => c.ok.law || c.fail?.law)), `${e.id}`);
 	}
 	assert.ok(n >= 5);
 	assert.ok(EVENTS.find((e) => e.id === 'rbt')!.driving);

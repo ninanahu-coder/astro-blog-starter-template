@@ -54,7 +54,7 @@ const SAVE_BODY_MAX = 48 * 1024;
 const SAVE_WINDOW_MS = 60 * 1000;
 const CLOCK_BACK_MAX_MS = 24 * 60 * 60 * 1000; // 时钟回拨最多按这么久处理
 const SAVE_LIMIT = 90; // 每 IP 每分钟（每个动作一次请求）
-const EMOTES = ['👋', '🤝', '🍻', '📸', '❤️', '😂'];
+const EMOTES = ['👋', '🤝', '🍻', '📷', '❤️', '😄']; // v188：只用 emoji-set.ts 里有的（以前的 📸、😂 没有 Fluent 图，会用系统字体显示）
 const ID_RE = /^[a-zA-Z0-9_-]{6,40}$/;
 const LOBBY_RE = /^[a-f0-9]{8}$/;
 const COOP_OPEN_MS = 5 * 60 * 1000; // 没开始的共同事件大厅 5 分钟后解散
@@ -195,6 +195,7 @@ export class EarthWorld {
 	private kicked = new Map<string, number>(); // 刚删号的哈希 -> 到什么时候为止只能旁观（v106）
 	private guests = new Set<WebSocket>(); // 没有存档的连接（v106）：只能旁观，不能聊天、发表情
 	private sockIp = new Map<WebSocket, string>(); // 连接 -> 来源限流键（只在内存，不广播、不落盘）
+	private sockId = new Map<WebSocket, string>(); // 连接 -> 真实 id（只在内存，不广播、不落盘；换地点时向存档实例核对用，v188）
 	private sweeper: ReturnType<typeof setInterval> | null = null;
 	private locks = new Map<string, Promise<unknown>>(); // 同一存档的请求排队执行，避免并发读改写
 	// 排行榜（docs/earth-game/leaderboard.md）：所有存档都写在这个实例里，榜单在这里聚合。
@@ -261,8 +262,8 @@ export class EarthWorld {
 				await this.ctx.storage.put('h:' + kh, kid);
 			}
 			// 原样给出去，由区域实例握手时清洗（名字过 checkedName，头像只认白名单）；存档读不到就给空的，那边回退成「旅人」
-			const kst = krec?.state as { name?: unknown; avatar?: unknown } | undefined;
-			return json({ ok: true, known, name: typeof kst?.name === 'string' ? kst.name.slice(0, 64) : '', avatar: typeof kst?.avatar === 'string' ? kst.avatar.slice(0, 16) : '' });
+			const kst = krec?.state as { name?: unknown; avatar?: unknown; loc?: unknown } | undefined;
+			return json({ ok: true, known, name: typeof kst?.name === 'string' ? kst.name.slice(0, 64) : '', avatar: typeof kst?.avatar === 'string' ? kst.avatar.slice(0, 16) : '', loc: typeof kst?.loc === 'string' ? kst.loc.slice(0, 64) : '' });
 		}
 		// 删号后断开这名玩家的在线连接（v106，存档实例发给各区域实例；外部请求到不了这个路径）：握手时核对过存档，删号后不能留着连接继续说话
 		if (url.pathname === KICK_PATH) {
@@ -310,6 +311,7 @@ export class EarthWorld {
 		this.sockets.set(server, me);
 		if (guest) this.guests.add(server);
 		this.sockIp.set(server, ip);
+		this.sockId.set(server, id);
 		this.lastSeen.set(server, Date.now());
 		this.send(server, { t: 'hello', you: me.id, players: this.roster(), emotes: EMOTES });
 		this.broadcast({ t: 'join', p: me }, server);
@@ -323,6 +325,21 @@ export class EarthWorld {
 		server.addEventListener('close', drop);
 		server.addEventListener('error', drop);
 		return new Response(null, { status: 101, webSocket: pair[0] } as ResponseInit);
+	}
+
+	/** 换地点要和存档里的位置一致才算（v188）：客户端说去哪儿就进哪儿的频道，能在不在场的地方聊天、看聊天。查不到就不换 */
+	private async verifyMove(ws: WebSocket, me: Presence, loc: string) {
+		const id = this.sockId.get(ws);
+		if (!id || !this.rooms) return;
+		try {
+			const ip = this.sockIp.get(ws);
+			const res = await this.rooms.get(this.rooms.idFromName(SAVES_ROOM)).fetch(new Request('https://internal' + KNOWN_PATH + '?id=' + encodeURIComponent(id), ip ? { headers: { 'CF-Connecting-IP': ip } } : undefined));
+			if (!res.ok) return;
+			const who = ((await res.json()) as { loc?: unknown } | null) ?? {};
+			if (who.loc !== loc || this.sockets.get(ws) !== me || me.loc === loc) return;
+			me.loc = loc;
+			this.broadcast({ t: 'move', id: me.id, loc: me.loc });
+		} catch {}
 	}
 
 	private connsFrom(ip: string): number {
@@ -355,10 +372,7 @@ export class EarthWorld {
 				this.send(ws, { t: 'pong' });
 				break;
 			case 'move':
-				if (typeof m.loc === 'string' && locs.has(m.loc) && m.loc !== me.loc) {
-					me.loc = m.loc;
-					this.broadcast({ t: 'move', id: me.id, loc: me.loc });
-				}
+				if (typeof m.loc === 'string' && locs.has(m.loc) && m.loc !== me.loc && !this.guests.has(ws)) void this.verifyMove(ws, me, m.loc);
 				break;
 			case 'chat': {
 				if (this.guests.has(ws)) {
@@ -413,6 +427,7 @@ export class EarthWorld {
 		this.sockets.delete(ws);
 		this.guests.delete(ws);
 		this.sockIp.delete(ws);
+		this.sockId.delete(ws);
 		this.lastSeen.delete(ws);
 		this.msgCount.delete(ws);
 		try {
@@ -487,8 +502,9 @@ export class EarthWorld {
 		if (request.method !== 'POST') return json({ ok: false }, 405);
 		const now = Date.now();
 		if (!this.statsRate.hit(ipKey(request.headers.get('CF-Connecting-IP')), now)) return json({ ok: false }, 429);
-		const text = await request.text();
-		if (text.length > STATS_BODY_MAX) return json({ ok: false }, 413);
+		// v188：和 /save 一样边读边数，超过就停（以前整个请求体读进内存才看大小）
+		const text = await readBounded(request, STATS_BODY_MAX);
+		if (text === null) return json({ ok: false }, 413);
 		let raw: unknown;
 		try {
 			raw = JSON.parse(text);
@@ -1982,7 +1998,7 @@ export function routeEarth(request: Request, env: any): Promise<Response> | null
 		// 明确没有存档：只能旁观（见 EarthWorld.fetch）。查询出错或被限流：503，页面过几秒自己重连——不能把真玩家当成旁观者留在线上
 		return (async () => {
 			let known: unknown;
-			let who: { name?: unknown; avatar?: unknown } = {};
+			let who: { name?: unknown; avatar?: unknown; loc?: unknown } = {};
 			try {
 				const ip = request.headers.get('CF-Connecting-IP');
 				const res = await env.EARTH_WORLD.get(env.EARTH_WORLD.idFromName(SAVES_ROOM)).fetch(new Request('https://internal' + KNOWN_PATH + '?id=' + encodeURIComponent(id), ip ? { headers: { 'CF-Connecting-IP': ip } } : undefined));
@@ -1996,6 +2012,8 @@ export function routeEarth(request: Request, env: any): Promise<Response> | null
 			// 名字、头像以存档为准（v114）：客户端自己带的一律覆盖，握手参数冒不了名
 			url.searchParams.set('name', known && typeof who.name === 'string' ? who.name : '');
 			url.searchParams.set('avatar', known && typeof who.avatar === 'string' ? who.avatar : '');
+			// 所在地点也以存档为准（v188）：以前握手地址里写哪儿就进哪儿的频道，能在别处聊天、看别处的聊天
+			url.searchParams.set('loc', known && typeof who.loc === 'string' ? who.loc : '');
 			return env.EARTH_WORLD.get(env.EARTH_WORLD.idFromName(region)).fetch(new Request(url.toString(), request));
 		})();
 	}

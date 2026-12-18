@@ -145,13 +145,15 @@ export interface ReturnEventRule {
 	id: string;
 	kinds: TripKind[];
 	needHome?: boolean;
+	/** 只在有时差（|tz| ≥ JETLAG_TZ）的行程后出现（v188） */
+	needJetlag?: boolean;
 	chance: number;
 }
 
 export const RETURN_EVENTS: ReturnEventRule[] = [
 	{ id: 'trip-biosecurity', kinds: ['home'], chance: 0.7 },
 	{ id: 'trip-mailbox', kinds: ['interstate', 'home'], needHome: true, chance: 0.5 },
-	{ id: 'trip-jetlag-night', kinds: ['interstate', 'home'], chance: 0.4 },
+	{ id: 'trip-jetlag-night', kinds: ['interstate', 'home'], needJetlag: true, chance: 0.4 },
 ];
 
 /** 州内自驾游规划：每天最多开几小时（待平衡） */
