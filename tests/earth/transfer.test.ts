@@ -1,7 +1,7 @@
 // 换设备（第 32 轮）：同步码解析、二维码链接、扫码打开时的处理、二维码画成 SVG
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { codeOf, hashAction, makeQr, parseSyncCode, qrSvg, readSyncHash, syncLink } from '../../src/game/ui/transfer.ts';
+import { codeOf, exportName, hashAction, makeQr, parseSyncCode, qrSvg, readSyncHash, syncLink } from '../../src/game/ui/transfer.ts';
 
 const c = { id: 'player_01', key: 'a'.repeat(24) };
 
@@ -45,4 +45,12 @@ test('二维码：真的生成矩阵，SVG 留白边、白底黑格、有读屏�
 	let dark = 0;
 	for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) dark++;
 	assert.equal(svg.match(/h1v1h-1z/g)!.length, dark);
+});
+
+test('导出文件名：按设备当地日期，珀斯凌晨不会写成前一天；不传时区按 UTC，坏值不抛错', () => {
+	const t = Date.UTC(2026, 11, 17, 17, 9); // 珀斯 12-18 01:09
+	assert.equal(exportName(t, -480), 'earth-save-20261218.json');
+	assert.equal(exportName(t), 'earth-save-20261217.json');
+	assert.equal(exportName(Date.UTC(2026, 0, 1, 2), 300), 'earth-save-20251231.json', '西半球跨年往前一天');
+	assert.equal(exportName('x', 'y'), 'earth-save-19700101.json');
 });
