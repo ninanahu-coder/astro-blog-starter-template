@@ -100,15 +100,15 @@ export function resolveFlatEvent(prev: PlayerState, region: Region, choice: numb
 	return { ok: true, state, msg };
 }
 
-/** 转租现在不能办的原因 */
-export function subletBlocked(state: PlayerState, on: boolean): string | undefined {
+/** 转租现在不能办的原因。trip：出远门时一起转租（第二十八轮 A15），人这会儿还在住处也行 */
+export function subletBlocked(state: PlayerState, on: boolean, trip = false): string | undefined {
 	if (!state.home || state.home.owned) return '只有租的住处能转租';
 	const home = HOMES.find((h) => h.id === state.home!.type);
 	if (home?.vehicleSleep) return '营地车位不能转租';
 	if (home?.employerCareer) return '公司床位不能转租';
 	if (on && state.flatshare.sublet) return '已经转租出去了';
 	if (!on && !state.flatshare.sublet) return '房间没有转租';
-	if (on && atHome(state)) return '人还住在这里；出远门时再转租';
+	if (on && !trip && atHome(state)) return '人还住在这里；出远门时再转租';
 	return undefined;
 }
 

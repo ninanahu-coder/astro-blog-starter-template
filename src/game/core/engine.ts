@@ -1392,7 +1392,8 @@ function weeklyTick(state: PlayerState, region: Region) {
 				log(state, `${owe ? `欠租宽限期满还没交清（共欠 $${owe + rent}），` : `付不起${place}${def.name}的房租，`}房东收回了房子${kept ? `，押金扣了 $${kept} 抵房租` : ''}${got ? `，家具折现 $${got}` : ''}${bondNote(back)}。${lease ? `留了一条被收房记录，${RENTAL.markDays} 天内影响租房申请。` : ''}`);
 			}
 		}
-		if (state.home && !state.home.owned && state.flatshare.sublet) state.flatshare.subFrom = weekEnd; // 下一周的转租从这个结算日算起
+		// 下一周的转租从这个结算日算起；只往后推，不往前挪（旧存档 nextWeek 过期时补跑的结算早于转租那天，原来会多算几天，第二十八轮审查修正）
+		if (state.home && !state.home.owned && state.flatshare.sublet) state.flatshare.subFrom = Math.max(state.flatshare.subFrom ?? weekEnd, weekEnd);
 		const cf = state.cash;
 		if (state.home) settleFlatWeek(state, weekEnd, { log: (t) => log(state, t), mood: (id) => addMoodlet(state, id) });
 		const flatCash = state.cash - cf;
