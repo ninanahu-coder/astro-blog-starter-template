@@ -2,7 +2,7 @@
 // 设计见 docs/earth-game/travel.md。
 import { AWAY_DESTS, FARE_SEASONS, JETLAG_TZ, JOB_LEAVE_DAYS, PACKING, PACKING_REMINDERS, RETURN_EVENTS, RETURN_NEEDS, ROAD_TRIP_DRIVE_MIN_PER_DAY, TRIP_DAY_MIN, TRIP_DAYS, type AwayDest, type FareSeason, type TripFare, type TripKind } from '../data/trips.ts';
 import { EVENTS } from '../data/events.ts';
-import { addMoodlet, awayTime, clone, fail, getLocation, log, releaseEmployerHome, roll, travelOptions } from './engine.ts';
+import { addMoodlet, awayTime, clone, fail, getLocation, log, releaseEmployerHome, roll, startEvent, travelOptions } from './engine.ts';
 import { petTravelBlocked } from './pets.ts';
 import { PET } from '../data/pets.ts';
 import { bankWeekly } from './credit.ts';
@@ -222,8 +222,9 @@ export function takeTrip(prev: PlayerState, region: Region, destId: string, days
 	const item = getItem(dest.souvenir.item);
 	if (item) state.inventory[item.id] = Math.min(item.max, (state.inventory[item.id] ?? 0) + dest.souvenir.n);
 	log(state, `从${dest.name}回到${here}${item ? `，带回了${item.icon}${item.name}` : ''}。`);
-	const ev = pickReturnEvent(state, dest.kind, Math.abs(opt.fare.tz) >= JETLAG_TZ);
-	if (ev) state.pending = { eventId: ev };
+	const evId = pickReturnEvent(state, dest.kind, Math.abs(opt.fare.tz) >= JETLAG_TZ);
+	const ev = evId ? EVENTS.find((e) => e.id === evId) : undefined;
+	if (ev) startEvent(state, ev, 'forced'); // 第二十八轮 A10：走 startEvent，事件记忆（冷却、最近触发）才记得到
 	const parts = [
 		`在${dest.name}待了 ${days} 天，回到${here}。`,
 		settlements ? `离开期间过了 ${settlements} 次周结算。` : '',

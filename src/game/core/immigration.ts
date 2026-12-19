@@ -169,8 +169,16 @@ export function routeUnmet(s: PlayerState, region: Region, id: VisaRoute): strin
 		case 'regional': {
 			const best = bestOccupation(s, id);
 			if (!best?.days) {
-				if (id === 'regional') return '这份职业不在州担保偏远地区清单上（可以走 482 雇主担保）';
-				if (id === 'state') return '要有州担保（190）清单职业的工作经验';
+				// 第二十八轮 A7：没工作、在清单职业上但级别不够、级别够了还没攒到天数，分开说（以前一律写「不在清单上」）
+				if (id === 'regional' || id === 'state') {
+					const list = id === 'regional' ? '州担保偏远地区清单' : '州担保（190）清单';
+					const listed = s.job ? OCCUPATIONS.find((o) => o.career === s.job!.career && o[id]) : undefined;
+					if (!s.job) return `要有${list}职业的工作经验（先找一份清单上的工作）`;
+					if (listed && s.job.level < listed.minLevel) return `要升到「${getCareer(listed.career)?.levels[listed.minLevel]?.title ?? listed.title}」才算${list}职业的经验`;
+					if (listed) return `要有${list}职业的工作经验（继续上班就会攒）`;
+					if (id === 'regional') return '这份职业不在州担保偏远地区清单上（可以走 482 雇主担保）';
+					return '要有州担保（190）清单职业的工作经验';
+				}
 				// v111：游戏里没有职业在 189 用的长期技术清单（MLTSSL）上；以后加了在列的职业，会走上面的 bestOccupation
 				return OCCUPATIONS.some((o) => o.skilled) ? '要有技术移民（189）清单职业的工作经验' : '游戏里的职业都不在 189 的长期技术清单上（可以走 190 / 491 州担保）';
 			}

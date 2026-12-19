@@ -266,6 +266,8 @@ export function careOutcome(state: PlayerState, kind: CareKind): CareOutcome {
 	notes.unshift(`自付 $${cost}${rebate ? `（标价 $${listPrice}）` : ''}`);
 	const base: CareOutcome = { cost, listPrice, rebate, minutes, health, factor, script, fillRx, notes };
 	if (!cur && state.health >= 100) return { ...base, blocked: '没病没伤，不用看' };
+	// 第二十八轮 A18：急诊只给病了伤了的人；只是累、健康不满，去看 GP 或者休息（以前 Medicare 持有人能拿急诊当免费回血）
+	if (kind === 'ed' && !cur) return { ...base, blocked: '没病没伤不用去急诊；身体虚可以看 GP 或者休息' };
 	if (cur && done && !fillRx && state.health >= 100) return { ...base, blocked: `这次${cur.def.name}已经${care.name}过了` };
 	if (state.cash < cost) return { ...base, blocked: `需要 $${cost}` };
 	return base;

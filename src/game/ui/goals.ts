@@ -218,7 +218,9 @@ function nearest(s: PlayerState, region: Region, wheres: Where[]): string | unde
 export function goalPlace(s: PlayerState, region: Region, g: Goal): string | undefined {
 	const [, a = ''] = g.id.split(':');
 	if (g.kind === 'story') {
-		const at = storyProgress(s)?.steps.find((x) => x.got < x.need)?.step.at;
+		const step = storyProgress(s)?.steps.find((x) => x.got < x.need)?.step;
+		// 第二十八轮 A11：「去过某地」的步骤没写 at，路标指到要去的那个地点
+		const at = step?.at ?? (step?.state?.t === 'visited' ? step.state.loc : undefined);
 		return at && getLocation(region, at) ? at : undefined;
 	}
 	if (g.kind === 'paper') { const p = getPaper(a); return p ? paperPlace(s, region, p) : undefined; }

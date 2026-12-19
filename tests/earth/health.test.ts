@@ -368,20 +368,19 @@ test('效果可以直接指定病：热浪事件「硬顶着」失败记中暑�
 	assert.equal(currentIllness(s2)?.def.id, 'flu');
 });
 
-test('看病：候诊跨午夜换了一场新病，这次就医不算在新病上（合并 main 后复核）', () => {
-	// 没病时去急诊、半夜开始生病：新病的就诊记录是空的
-	let found = false;
-	for (let d = 0; d < 200 && !found; d++) {
-		const s = make({ clock: at(22, d), health: 60, loc: WA.locations.find((l) => careAt({ ...make(), loc: l.id, clock: at(22, d) } as PlayerState, WA).some((c) => c.care.id === 'ed' && !c.blocked))?.id ?? WA.spawn, cash: 5000 });
+test('看病：没病没伤挂不了急诊（第二十八轮 A18；以前「没病去急诊、候诊时半夜发病」这条路径因此走不到了）', () => {
+	const loc = WA.locations.find((l) => l.tags.includes('hospital'))!.id;
+	for (const health of [60, 99]) {
+		const s = make({ clock: at(22, 3), health, loc, cash: 5000 });
+		assert.equal(currentIllness(s), null, '前提：没病');
+		const out = careOutcome(s, 'ed');
+		assert.match(out.blocked ?? '', /急诊/);
 		const r = applyAction(s, WA, { t: 'care', kind: 'ed' } as never);
-		if (!r.ok) continue;
-		const ill = currentIllness(r.state);
-		if (ill && ill.ill.since > s.clock) {
-			found = true;
-			assert.deepEqual(ill.ill.care, [], '新病没有就诊记录');
-		}
+		assert.equal(r.ok, false, '服务端同样拦下');
+		assert.equal(r.state.cash, s.cash);
+		// GP 照样能看（白天）
+		assert.equal(careOutcome({ ...s, clock: at(10, 3) }, 'gp').blocked, undefined);
 	}
-	assert.ok(found, '扫描范围内找到候诊时半夜发病的情况');
 });
 
 test('病程按午夜切段：半夜新得的病从那个午夜起就掉精力；午夜时还没好的病挡住当晚发病（合并 main 后复核）', () => {

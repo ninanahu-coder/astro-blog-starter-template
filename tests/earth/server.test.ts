@@ -862,6 +862,17 @@ async function weeklyScenario(k: number) {
 	let expect = 1;
 	if (goal.metric === 'travel') {
 		assert.ok((await w.call({ action: 'act', ...A, rev: a0.rev, act: { t: 'travel', to: 'fremantle', mode: 'road' } })).data.ok);
+		// 第二十八轮 A16：真实定位打卡到了另一个地点也算一次；原地再打一次不算
+		const gps = { t: 'gps', lat: -31.96, lon: 115.832, acc: 10 };
+		const rec = w.data.get('save:' + A.id);
+		rec.state.pending = null; // 路上可能抽到事件，先放下
+		w.data.set('save:' + A.id, rec);
+		const g1 = await w.call({ action: 'act', ...A, rev: rec.state.rev, act: gps });
+		assert.ok(g1.data.ok, g1.data.msg);
+		assert.equal(g1.data.state.loc, 'perth', '前提：打卡回到珀斯');
+		const g2 = await w.call({ action: 'act', ...A, rev: g1.data.state.rev, act: gps });
+		assert.equal(g2.data.state?.loc ?? 'perth', 'perth');
+		expect = 2;
 	} else if (goal.metric === 'experience') {
 		const exp = EXPERIENCES.find((e) => e.loc === 'perth' && !e.festival)!;
 		const rec = w.data.get('save:' + A.id);
@@ -884,7 +895,7 @@ async function weeklyScenario(k: number) {
 	}
 	const after = await w.call({ action: 'weekly', op: 'status', ...A });
 	assert.equal(after.data.week.count, expect, `${goal.metric} 算进全服`);
-	assert.equal(after.data.week.mine.n, 1, '自己记一份力');
+	assert.equal(after.data.week.mine.n, goal.metric === 'travel' ? 2 : 1, '自己记一份力（出行这周走路一次、定位打卡一次）');
 	assert.equal(w.data.get('week:' + week), expect, '全服计数落盘');
 	// 没达成不能领；把全服计数调到达成后能领一次
 	const rev1 = w.data.get('save:' + A.id).state.rev;
