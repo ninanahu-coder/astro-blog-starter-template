@@ -12,6 +12,7 @@ import { test } from 'node:test';
 import { build } from 'esbuild';
 import { EarthWorld } from '../../src/game/server/world.ts';
 import { WA, WORLD } from '../../src/game/data/wa.ts';
+import { awayPreview, takeTrip, tripOptions } from '../../src/game/core/trips.ts';
 import { achievements, achReward } from '../../src/game/core/achievements.ts';
 import { SEASON_DAYS } from '../../src/game/core/time.ts';
 import { weatherOn } from '../../src/game/core/weather.ts';
@@ -2205,6 +2206,56 @@ test('界面：落地清单 v149——在岛上时「下一件」带你去最近
 	assert.match(study, /重型卡车驾照[\s\S]*?要先办好「换驾照：路考」（今天页「在这里」· 落地清单）[\s\S]*?<button data-drawer="papers">去落地清单<\/button>/);
 	assert.doesNotMatch(study, /data-cert="hr-licence"/);
 	assert.match(opened, /<p class="paper-prog">/, '点了直接打开落地清单');
+});
+
+test('界面：出远门时一起转租（第二十八轮 A15）——租的房间才有这一行，点一下账单减去转租收回，出发时带上，回来自动收回', async () => {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, 'trip-sublet-ui', '转租甲');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.cash = 8000;
+	rec.state.loc = 'perth';
+	rec.state.home = { type: 'room', loc: 'perth', furniture: {} };
+	rec.state.nextWeek = Math.floor(rec.state.clock / 1440) + 1; // 离开期间过一次结算：结算少扣和回来零头两部分都有
+	data.set('save:' + a.cred.id, rec);
+	const clock0 = rec.state.clock;
+	const before = structuredClone(rec.state);
+	let off = '', on = '', reopened = '', saved: any = null;
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ tab: 'go' });
+			await click({ tripdest: 'sydney' });
+			off = el('panel').innerHTML;
+			await click({ tripsublet: '1' });
+			on = el('panel').innerHTML;
+			await click({ tripdest: 'sydney' }); // 收起再打开：回到不勾
+			await click({ tripdest: 'sydney' });
+			reopened = el('panel').innerHTML;
+			await click({ tripsublet: '1' });
+			await click({ trip: 'sydney', days: '3', tripsub: '1' });
+			for (let i = 0; i < 100 && (data.get('save:' + a.cred.id) as any).state.clock === clock0; i++) await pause(20);
+			saved = (data.get('save:' + a.cred.id) as any).state;
+		},
+	});
+	assert.match(off, /data-tripsublet="1" aria-pressed="false"/);
+	assert.match(off, /离开期间把房间转租出去<small>整周收回 \$\d+（你那份房租的 90%），这趟约 \$\d+/);
+	assert.doesNotMatch(off, /data-tripsub="1"/, '没勾时出发按钮不带转租');
+	assert.doesNotMatch(off, /回来那天收回转租的零头/);
+	assert.match(on, /data-tripsublet="1" aria-pressed="true"/);
+	assert.match(on, /回来那天收回转租的零头<\/dt><dd>约 −\$\d+/);
+	assert.match(on, /data-trip="sydney" data-days="3" data-tripsub="1"/);
+	assert.match(reopened, /data-tripsublet="1" aria-pressed="false"/, '换目的地或收起后不再默认勾着');
+	const total = (h: string) => Number(/合计约<\/dt><dd>\$([\d,]+)/.exec(h)![1].replace(/,/g, ''));
+	const o = tripOptions(before).find((x) => x.dest.id === 'sydney')!;
+	const pv0 = awayPreview(before, 3, o.price + o.packing), pv1 = awayPreview(before, 3, o.price + o.packing, true);
+	assert.ok(pv1.settlements === 1 && pv1.subletReturn > 0 && pv1.subletBack > pv1.subletReturn, '前提：结算少扣、回来零头两部分都有');
+	assert.ok(on.includes(`回来那天收回转租的零头</dt><dd>约 −$${pv1.subletReturn}<`), '零头金额');
+	assert.match(on, /1 次周结算（房租、车险、还款，已减去转租收回）/);
+	assert.equal(total(off) - total(on), pv1.subletBack, `合计正好少了这趟转租收回的 $${pv1.subletBack}`);
+	assert.equal(total(off), o.price + o.packing + pv0.weeklyDue);
+	assert.ok(saved && saved.clock > clock0, '出发了');
+	assert.equal(saved.cash, takeTrip(before, WORLD, 'sydney', 3, true).state.cash, '服务端按转租结算（和直接算的一致）');
+	assert.equal(saved.flatshare.sublet, false, '回来自动收回');
+	assert.ok(saved.journal.some((j: any) => /回来收回了房间/.test(j.text)));
 });
 
 test('界面：跨州旅行和回国探亲（第 43 批）——珀斯机场列出航线、票价出处、行李和请假提示；点了以后离开几天再回来', async () => {

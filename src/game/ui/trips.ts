@@ -1,12 +1,13 @@
 // 出行页的旅行卡片（体验优化）：跨州旅行和回国探亲改成「先选目的地 → 选天数 → 看账单 → 一个出发按钮」，
 // 不在机场时给一行「去哪个机场出发」；自驾游建议能直接出发去第一站。只拼 HTML，不改规则、不进存档。
 // 设计见 docs/earth-game/travel.md §10。
-import { awayPreview, cheaperLater, packingList, packingReminders, tripDaysBlocked, type RoadTripPlan, type TripOption } from '../core/trips.ts';
+import { awayPreview, cheaperLater, packingList, packingReminders, tripDaysBlocked, tripSublet, type RoadTripPlan, type TripOption } from '../core/trips.ts';
 import { getLocation, shopAt, type TravelOption } from '../core/engine.ts';
 import { haversineKm } from '../core/geo.ts';
 import { savingsAvailable } from '../core/market.ts';
 import { dateLabel, WEEKDAYS, weekdayOf } from '../core/time.ts';
 import { AWAY_DESTS, JOB_LEAVE_DAYS, PACKING } from '../data/trips.ts';
+import { FLAT_RULES } from '../data/flatmates.ts';
 import { lu } from './lu.ts';
 import type { PlayerState, Region } from '../core/types.ts';
 
@@ -42,10 +43,12 @@ function packingRows(s: PlayerState, region: Region, o: TripOption, esc: Esc): s
 }
 
 /** 选中的那条航线：天数方块、账单、工作和回来的日子、行李、出发按钮 */
-function planHtml(s: PlayerState, region: Region, o: TripOption, days: number, esc: Esc): string {
+function planHtml(s: PlayerState, region: Region, o: TripOption, days: number, subletOn: boolean, esc: Esc): string {
 	const why = tripWhy(s, o, days);
 	const upfront = o.price + o.packing;
-	const pv = awayPreview(s, days, upfront);
+	const sub = tripSublet(s);
+	const subOn = subletOn && !sub.blocked && !sub.already;
+	const pv = awayPreview(s, days, upfront, subOn);
 	const tiles = o.dest.days.map((d) => {
 		const on = d === days;
 		const no = tripWhy(s, o, d);
@@ -54,9 +57,14 @@ function planHtml(s: PlayerState, region: Region, o: TripOption, days: number, e
 	const bill = [
 		['往返机票', money(o.price)],
 		...(o.packing ? [['到了当地补买行李', money(o.packing)]] : []),
-		[pv.settlements ? `离开期间 ${pv.settlements} 次周结算（房租、车险、还款）` : '离开期间没有周结算', pv.settlements ? `约 ${money(pv.weeklyDue)}` : money(0)],
+		[pv.settlements ? `离开期间 ${pv.settlements} 次周结算（房租、车险、还款${subOn && pv.subletBack > pv.subletReturn ? '，已减去转租收回' : ''}）` : '离开期间没有周结算', pv.settlements ? `约 ${money(pv.weeklyDue)}` : money(0)],
+		...(pv.subletReturn ? [['回来那天收回转租的零头', `约 −${money(pv.subletReturn)}`]] : []),
 	].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
-	const total = upfront + pv.weeklyDue;
+	const total = upfront + pv.weeklyDue - pv.subletReturn;
+	// 出远门时一起转租（第二十八轮 A15）：租的住处才有；已经转租着的只说一句
+	const subRow = sub.already ? `<p class="muted">房间已经转租着，回来后仍然转租。</p>`
+		: sub.blocked ? ''
+		: `<button class="row sublet-toggle${subOn ? ' sel' : ''}" data-tripsublet="1" aria-pressed="${subOn}"><span class="ico" aria-hidden="true">${lu(subOn ? 'circle-check' : 'circle')}</span><span class="body">离开期间把房间转租出去<small>整周收回 ${money(sub.perWeek)}（你那份房租的 ${Math.round(FLAT_RULES.subletRate * 100)}%），这趟约 ${money(sub.back(days))}；离开期间不能回去住，回来自动收回</small></span></button>`;
 	const job = !s.job ? ''
 		: pv.loseJob ? `<p class="warn-text">超过可保留工作的请假（今年还剩 ${pv.leaveLeft} 天），工作会丢。</p>`
 		: `<p>工作保留，不带薪（今年还剩 ${pv.leaveLeft} 天，这趟用 ${days} 天）。</p>`;
@@ -67,7 +75,7 @@ function planHtml(s: PlayerState, region: Region, o: TripOption, days: number, e
 	const remind = packingReminders(o.dest.kind).map(esc).join('；');
 	const go = why
 		? `<p class="warn-text">${esc(why)}。</p><button class="primary wide" data-trip="${esc(o.dest.id)}" data-days="${days}" disabled>去不了</button>`
-		: `<button class="primary wide" data-trip="${esc(o.dest.id)}" data-days="${days}">出发去${esc(o.dest.name)} · ${days} 天 · 现在付 ${money(upfront)}</button>`;
+		: `<button class="primary wide" data-trip="${esc(o.dest.id)}" data-days="${days}"${subOn ? ' data-tripsub="1"' : ''}>出发去${esc(o.dest.name)} · ${days} 天 · 现在付 ${money(upfront)}</button>`;
 	return `<div class="trip-plan" id="trip-plan-${esc(o.dest.id)}">
 		<p>${esc(o.dest.blurb)}</p>
 		<p class="muted">${esc(o.fare.carrier)}${fly}${o.fare.note === 'verify' ? ' · <span class="warn-text">票价待核对</span>' : ''}</p>
@@ -76,7 +84,7 @@ function planHtml(s: PlayerState, region: Region, o: TripOption, days: number, e
 		<p class="trip-step">账单</p>
 		<dl class="trip-bill">${bill}<div class="sum"><dt>合计约</dt><dd>${esc(money(total))}</dd></div></dl>
 		<p>回来是${esc(backLabel(pv.returnClock))}，回到${esc(getLocation(region, s.loc)?.name ?? '')}。</p>
-		${job}${short}${laterHtml}
+		${subRow}${job}${short}${laterHtml}
 		<p class="trip-step">行李</p>
 		<ul class="trip-pack">${packingRows(s, region, o, esc)}</ul>
 		<p class="muted">别忘了：${remind}</p>
@@ -87,9 +95,9 @@ function planHtml(s: PlayerState, region: Region, o: TripOption, days: number, e
 
 /**
  * 跨州旅行和回国探亲卡片：每个目的地一行（往返价、航司），点开一条只展开那一条。
- * pick：展开的目的地 id；days：各目的地选过的天数
+ * pick：展开的目的地 id；days：各目的地选过的天数；sublet：玩家勾了「一起转租」（只在内存里）
  */
-export function tripsCard(s: PlayerState, region: Region, opts: TripOption[], seasons: string[], pick: string | null, days: Record<string, number>, esc: Esc): string {
+export function tripsCard(s: PlayerState, region: Region, opts: TripOption[], seasons: string[], pick: string | null, days: Record<string, number>, esc: Esc, sublet = false): string {
 	if (!opts.length) return '';
 	const rows = opts.map((o) => {
 		const open = o.dest.id === pick;
@@ -99,7 +107,7 @@ export function tripsCard(s: PlayerState, region: Region, opts: TripOption[], se
 			<span class="ico" aria-hidden="true">${esc(o.dest.icon)}</span>
 			<span class="body">${esc(o.dest.name)}<small>${sub}</small></span>
 			<span class="meta"><b>${money(o.price)}</b>往返</span></button>`;
-		return open ? row + planHtml(s, region, o, d, esc) : row;
+		return open ? row + planHtml(s, region, o, d, sublet, esc) : row;
 	}).join('');
 	const season = seasons.length ? `现在是${seasons.map(esc).join('、')}，机票偏贵。` : '';
 	return `<div class="card trips"><h3>${lu('ticket')}跨州旅行和回国探亲</h3>

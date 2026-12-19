@@ -7,7 +7,12 @@ import { petTravelBlocked } from './pets.ts';
 import { PET } from '../data/pets.ts';
 import { bankWeekly } from './credit.ts';
 import { savingsAvailable } from './market.ts';
-import { leaseOwed } from './rental.ts';
+import { leaseOwed, rentDue } from './rental.ts';
+import { HOMES } from '../data/housing.ts';
+import { subletBlocked } from './flat-actions.ts';
+import { rentShare, subletIncome } from './flatmates.ts';
+import { tallyCash } from './tally.ts';
+import { FLAT_RULES } from '../data/flatmates.ts';
 import { settleBiz } from './business.ts';
 import { currentIllness } from './health.ts';
 import { TAX_GAME } from '../data/tax.ts';
@@ -80,6 +85,10 @@ export interface AwayPreview {
 	settlements: number;
 	/** 按现在的固定开销估的这几次结算合计（房租、车险、房产） */
 	weeklyDue: number;
+	/** 一起转租时这趟大约收回多少（离开期间的结算少扣的 + 回来那天收回的零头）；不转租为 0。weeklyDue 已经减去结算时少扣的部分 */
+	subletBack: number;
+	/** 其中回来那天收回的零头（最后一次结算以后转租的天数） */
+	subletReturn: number;
 	/** 有工作而且请假超过上限：回来就没工作了 */
 	loseJob: boolean;
 	/** 有工作时今年还能请几天可保留工作的假（不带薪）；没工作为 Infinity */
@@ -90,7 +99,7 @@ export interface AwayPreview {
 }
 
 /** 出发前的预估：离开 days 天会发生什么 */
-export function awayPreview(state: PlayerState, days: number, upfront: number): AwayPreview {
+export function awayPreview(state: PlayerState, days: number, upfront: number, sublet = false): AwayPreview {
 	const returnClock = state.clock + days * TRIP_DAY_MIN;
 	const settlements = Math.max(0, Math.floor((dayOf(returnClock) - state.nextWeek) / 7) + 1);
 	// 合并 main 时复核：周结算还会扣银行的还款（信用卡最低还款、贷款、先买后付）、欠税的分期，第一次结算还会补交欠的罚款
@@ -101,7 +110,56 @@ export function awayPreview(state: PlayerState, days: number, upfront: number): 
 	// 第二十六轮 U5 复核：欠的房租第一次结算要和这周房租一起交（和 bank.weeklyDue().arrears 同步），以前出行预估漏算
 	const weeklyDue = perWeek * settlements + wc.ahead * Math.max(0, settlements - 1) + (settlements ? (state.law?.owed ?? 0) + leaseOwed(state) : 0);
 	// 周结算现金不够会先从高息储蓄补（第二十六轮 A1），所以储蓄也算能付的钱
-	return { days, settlements, weeklyDue, loseJob: leaveLeft(state) < days, leaveLeft: leaveLeft(state), short: state.cash + savingsAvailable(state) - upfront < weeklyDue, returnClock };
+	// 第二十八轮 A15：一起转租时，离开期间的结算按转租的天数少扣房租；最后一次结算以后的零头回来那天收回。
+	// weeklyCosts 只按第一次结算的转租天数算了一次房租，出发前已经转租着的，后面几次结算是整周转租，也要补上差额
+	const sub = tripSublet(state);
+	const start = dayOf(state.clock);
+	const plan = sub.already ? subletSchedule(state, days, state.flatshare.subFrom ?? start, settlements)
+		: sublet && !sub.blocked ? subletSchedule(state, days, start, settlements) : undefined;
+	const first = sub.already ? subletIncome(state) : 0; // weeklyCosts().rent 里已经减掉的那份（按第一次结算算）
+	const atSettle = plan ? plan.settle.reduce((a, b) => a + b, 0) - first * settlements : 0;
+	const subletBack = plan && !sub.already ? plan.settle.reduce((a, b) => a + b, 0) + plan.atReturn : 0;
+	const subletReturn = plan && !sub.already ? plan.atReturn : 0;
+	const due = Math.max(0, weeklyDue - atSettle);
+	return { days, settlements, weeklyDue: due, subletBack, subletReturn, loseJob: leaveLeft(state) < days, leaveLeft: leaveLeft(state), short: state.cash + savingsAvailable(state) - upfront < due, returnClock };
+}
+
+/**
+ * 出远门时一起转租（第二十八轮 A15）：能不能转、转了大约能收回多少。
+ * already：出发前已经转租着（回来后照旧转租，不用再选）；perWeek：整周收回的钱；back(days)：这趟 days 天大约收回多少
+ */
+export interface TripSublet {
+	already: boolean;
+	blocked?: string;
+	perWeek: number;
+	back: (days: number) => number;
+}
+/**
+ * 转租着出远门时每次周结算、回来那天各收回多少（第二十八轮 A15）：和 weeklyTick、回程收回同一套按天折算、各自取整。
+ * from：转租从哪天算起；按现在的房租算（离开期间涨租不预估）
+ */
+export function subletSchedule(state: PlayerState, days: number, from: number, settlements: number): { settle: number[]; atReturn: number } {
+	// 每次按那个结算日的房租算（租金指数、租约涨租都按日子定），和 weeklyTick 扣的一致
+	const def = state.home && !state.home.owned ? HOMES.find((h) => h.id === state.home!.type) : undefined;
+	const pay = (d: number, rentDay: number) => def ? Math.round((rentShare(state, rentDue(state, def, rentDay)) * FLAT_RULES.subletRate * Math.max(0, Math.min(7, d))) / 7) : 0;
+	const settle: number[] = [];
+	let f = from;
+	for (let k = 0; k < settlements; k++) {
+		const w = state.nextWeek + 7 * k;
+		settle.push(pay(w - Math.max(f, w - 7), w));
+		f = Math.max(f, w); // 结算只把起点往后推（engine.ts weeklyTick 同步）
+	}
+	const back = dayOf(state.clock) + days;
+	const next = state.nextWeek + 7 * settlements; // 回来以后的下一个结算日：回程收回的零头按它的房租算（subletIncome 默认口径）
+	return { settle, atReturn: pay(back - Math.max(f, back - 7), next) };
+}
+
+export function tripSublet(state: PlayerState): TripSublet {
+	const already = !!state.flatshare.sublet && !!state.home && !state.home.owned;
+	const blocked = already ? undefined : subletBlocked(state, true, true);
+	const share = blocked || !state.home ? 0 : rentShare(state);
+	const perWeek = Math.round(share * FLAT_RULES.subletRate);
+	return { already, ...(blocked ? { blocked } : {}), perWeek, back: (days) => Math.round((share * FLAT_RULES.subletRate * days) / 7) };
 }
 
 export interface TripOption {
@@ -175,7 +233,8 @@ function pickReturnEvent(state: PlayerState, kind: TripKind, jetlag: boolean): s
  * 1. 付机票和补买行李  2. 时钟走 days 天，跨周结算照常（房租、车险、房产）  3. 请假超过上限丢工作
  * 4. 需求按旅行类型重置，发心情、纪念品  5. 可能抽一个回来的事件
  */
-export function takeTrip(prev: PlayerState, region: Region, destId: string, days: number): ActionResult {
+/** sublet：出发时把租的住处一起转租出去，回来自动收回（第二十八轮 A15）；出发前已经转租着的不动 */
+export function takeTrip(prev: PlayerState, region: Region, destId: string, days: number, sublet = false): ActionResult {
 	if (prev.pending) return fail(prev, '先处理眼前的事件。');
 	const dest = getAwayDest(destId);
 	if (!dest) return fail(prev, '没有这条航线。');
@@ -185,12 +244,21 @@ export function takeTrip(prev: PlayerState, region: Region, destId: string, days
 	if (opt.blocked) return fail(prev, `${opt.blocked}。`);
 	const why = tripDaysBlocked(prev, dest.kind, days);
 	if (why) return fail(prev, `${why}。`);
+	const sub = sublet ? tripSublet(prev) : undefined;
+	if (sub?.blocked) return fail(prev, `转租办不了：${sub.blocked}。`);
 	const state = clone(prev);
 	const here = getLocation(region, state.loc)?.name ?? '';
 	const debtBefore = debtNow(prev);
 	const settlements = awayPreview(prev, days, opt.price + opt.packing).settlements;
 	state.cash -= opt.price + opt.packing;
 	log(state, `从${here}出发去${dest.name}，机票 $${opt.price}${opt.packing ? `，在当地补买没带的东西 $${opt.packing}` : ''}，要离开 ${days} 天。`);
+	const subletHome = sub && !sub.already ? state.home!.loc : '';
+	if (subletHome) {
+		state.flatshare.sublet = true;
+		state.flatshare.ev = null;
+		state.flatshare.subFrom = dayOf(state.clock);
+		log(state, `把${getLocation(region, subletHome)?.name ?? ''}的房间短期转租出去了，整周能收回 $${sub!.perWeek}（按实际转租的天数折算），回来自动收回。`);
+	}
 	let lostJob = false, lostHome = '', keptLeft = -1;
 	if (state.job && days > leaveLeft(state)) {
 		state.job = null;
@@ -213,6 +281,18 @@ export function takeTrip(prev: PlayerState, region: Region, destId: string, days
 	if (bizLast) log(state, bizLast);
 	if (lostJob) log(state, `今年可保留工作的请假（不带薪）累计超过 ${JOB_LEAVE_DAYS} 天，老板另外找了人，工作没了。${lostHome}`);
 	else if (keptLeft >= 0 && state.job) log(state, `请假 ${days} 天，工作保留；这几天不上班没有工资，今年可保留工作的请假还剩 ${keptLeft} 天。`);
+	// 回来收回转租：上一次周结算以后转租的天数，这时按天折算付给你（不然要等下次结算时已经不在转租、一分拿不到）
+	let subBack = -1;
+	if (subletHome) {
+		if (state.flatshare.sublet && state.home && !state.home.owned && state.home.loc === subletHome) {
+			subBack = subletIncome(state, undefined, dayOf(state.clock));
+			state.cash += subBack;
+			if (subBack) tallyCash(state, 'housing', subBack); // 和结算里少扣的转租同记「住房」，不抵机票（审查修正）
+			log(state, `回来收回了房间${subBack ? `，上次结算以后转租的 ${dayOf(state.clock) - Math.max(state.flatshare.subFrom ?? 0, dayOf(state.clock) - 7)} 天收回 $${subBack}` : ''}。`);
+		}
+		state.flatshare.sublet = false;
+		delete state.flatshare.subFrom;
+	}
 	for (const k of NEED_KEYS) state.needs[k] = RETURN_NEEDS[dest.kind][k];
 	// 合并时间和睡眠后：在外面每晚都睡了觉——醒来时间从回到机场算起，欠的觉每晚按普通一觉还一部分（见 time-sleep.md §2.4）
 	const perNight = (SLEEP.fullMinutes / 60) * TRIP_SLEEP_Q * SLEEP.repayPerHour;
@@ -229,6 +309,7 @@ export function takeTrip(prev: PlayerState, region: Region, destId: string, days
 		`在${dest.name}待了 ${days} 天，回到${here}。`,
 		settlements ? `离开期间过了 ${settlements} 次周结算。` : '',
 		item ? `带回了${item.icon}${item.name}。` : '',
+		subBack >= 0 ? `房间已经收回${subBack ? `（这几天的转租收回 $${subBack}）` : ''}。` : '',
 		lostJob ? `工作已经没了。${lostHome}` : keptLeft >= 0 && state.job ? `工作还在，今年可保留工作的请假还剩 ${keptLeft} 天。` : '',
 	];
 	return { ok: true, state, msg: parts.join('') };
