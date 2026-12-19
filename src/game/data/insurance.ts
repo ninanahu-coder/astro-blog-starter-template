@@ -1,5 +1,6 @@
 // 保险（第一版，数值全部「待平衡」）。设计和来源见 docs/earth-game/insurance.md。
 // 保费按真实年保费 ÷ 365 × 保期天数取整；真实数字的出处写在每一项的 source 里，没查到的写「未查」。
+import { YEAR_DAYS } from '../core/time.ts';
 import type { LossKind } from '../core/types.ts';
 
 export interface PolicyDef {
@@ -94,7 +95,7 @@ export const DISASTER_LOSS: Record<'cyclone' | 'bushfire' | 'flood', { chance: n
  * 真实保险公司出险后会调高保费（无赔款优待取消），具体幅度各家不同、未查。
  */
 export const CLAIM_LOADING = { perClaim: 0.2, max: 0.6 };
-export const CLAIM_WINDOW = 365;
+export const CLAIM_WINDOW = YEAR_DAYS; // 第二十八轮 A8：「近一年」按游戏年（以前写死 365 天，约 3.3 个游戏年）。待平衡
 /** 每张保单最多记几条理赔日期（存档上限） */
 export const CLAIMS_MAX = 10;
 /** 保单到期日最多能续到今天之后多少天（存档上限，也防止一次刷满几年） */

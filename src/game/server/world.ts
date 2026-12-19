@@ -1007,11 +1007,11 @@ export class EarthWorld {
 			if (!act) return json({ ok: false, msg: '动作无效' }, 400);
 			// 版本号按领奖前的存档比对（上面已检查），动作在领奖后的存档上执行
 			const r = applyAction(live, region, act, now);
-			// 全服周目标：出行抵达新地点、完成收费体验各算一次（只算这周目标对应的那类）
+			// 全服周目标：出行抵达新地点（走路出行或真实定位打卡都算，第二十八轮 A16）、完成收费体验各算一次（只算这周目标对应的那类）
 			// 周和现实日都按这个存档单调不倒退的时间算（防时钟回拨把旧周重开）
 			const week = weekOf(realDayOf(now));
 			const paid = act.t === 'experience' && (EXPERIENCES.find((e) => e.id === act.id)?.price ?? 0) > 0; // 免费的节日体验不算「收费体验」
-			const metric: WeeklyMetric | null = !r.ok || r.collapsed ? null : act.t === 'travel' && r.state.loc !== live.loc ? 'travel' : paid ? 'experience' : null;
+			const metric: WeeklyMetric | null = !r.ok || r.collapsed ? null : (act.t === 'travel' || act.t === 'gps') && r.state.loc !== live.loc ? 'travel' : paid ? 'experience' : null;
 			const after = metric !== null && goalOfWeek(week).metric === metric ? addWeekly(r.state, week) : r.state;
 			const counted = after !== r.state;
 			const next = after !== live ? canon(after) : after;

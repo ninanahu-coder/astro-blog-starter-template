@@ -293,6 +293,7 @@ export function openShop(prev: PlayerState, region: Region, typeId: string, site
 		// 签了租约、装修付了：晕倒也已经开张（钱已经花出去，不能当保险箱）
 		state.biz.shop = newShop(offer, day);
 		state.biz.opened = true; // 晕倒这次没拿到声望，但店开着清洗时也会算领过，这里写成一致
+		recordBiz(state, day, 0, -offer.type.fitout); // 第二十八轮 A9：装修费已经付了，生意账（报税抵扣）照记
 		return collapsedResult(state);
 	}
 	state.biz.shop = newShop(offer, day);
