@@ -542,6 +542,8 @@ export interface Poi {
 	category: string;
 	source: string; // seed / osm / wikidata ...
 	license?: string;
+	/** 一句话简介（≤40 字），按维基百科或官网写，打卡点列表里显示 */
+	blurb?: string;
 }
 
 export interface Region {

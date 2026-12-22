@@ -6,7 +6,8 @@ import { WA } from '../../src/game/data/wa.ts';
 import venuesData from '../../src/game/data/wa.venues.json' with { type: 'json' };
 import saVenuesData from '../../src/game/data/sa.venues.json' with { type: 'json' };
 import poisData from '../../src/game/data/wa.pois.json' with { type: 'json' };
-import { checkPoi, checkVenue, dedupeVenues } from '../../tools/earth/openclaw/checks.mjs';
+import { readdirSync } from 'node:fs';
+import { checkPoi, checkVenue, dedupeVenues, isPoiBatchFile } from '../../tools/earth/openclaw/checks.mjs';
 import excludeData from '../../tools/earth/openclaw/venue-exclude.json' with { type: 'json' };
 
 const fre = WA.locations.find((l) => l.id === 'fremantle')!;
@@ -25,6 +26,12 @@ test('导入器：地点归属必须和运行时判定一致（半径重叠时�
 	assert.match(checkPoi(poi({ lat: fre.lat + 360 })) ?? '', /经纬度/);
 	assert.match(checkVenue(venue({ loc: 'atlantis' })) ?? '', /未知地点/);
 	assert.match(checkPoi(poi({ source: 'blog' })) ?? '', /source/);
+	// 简介（v192 起）：可选，≤40 字，不能有尖括号
+	assert.equal(checkPoi(poi({ blurb: '弗里曼特尔老城边的海滩。' })), null);
+	assert.match(checkPoi(poi({ blurb: '长'.repeat(41) })) ?? '', /blurb/);
+	assert.match(checkPoi(poi({ blurb: '<b>x</b>' })) ?? '', /blurb/);
+	assert.match(checkPoi(poi({ blurb: ' ' })) ?? '', /blurb/);
+	assert.match(checkPoi(poi({ blurb: 1 })) ?? '', /blurb/);
 });
 
 test('导入器：仓库里现有的地点和打卡点全部通过校验', () => {
@@ -74,4 +81,19 @@ test('导入器：同一场所的重复记录只留一条，不同的场所不�
 	assert.deepEqual(kept.map((v: { id: string }) => v.id), ['osm-node-1', 'osm-node-3', 'osm-node-4', 'osm-node-5'], '每组留 id 靠前的');
 	assert.deepEqual(dropped.map((d: { venue: { id: string }; keep: string }) => [d.venue.id, d.keep]), [['osm-node-2', 'osm-node-1'], ['osm-way-9', 'osm-node-1']]);
 	assert.equal(input.length, 6, '不修改入参');
+});
+
+test('导入器：打卡点只读 inbox/wa-*.json，同目录别的原始数据不会被当成打卡点', () => {
+	const files = readdirSync(new URL('../../tools/earth/openclaw/inbox/', import.meta.url)).filter((f) => f.endsWith('.json'));
+	const picked = files.filter(isPoiBatchFile);
+	assert.ok(picked.includes('wa-2026-12-20.json'), '西澳地标批次要被读到');
+	for (const f of picked) assert.match(f, /^wa-/);
+	// 12-07 的体验原始数据、自然现象、南澳地点、真实地点、小知识都在同一个目录里
+	for (const prefix of ['things-to-do-', 'nature-', 'sa-locations-', 'venues-', 'facts-']) {
+		const same = files.filter((f) => f.startsWith(prefix));
+		assert.ok(same.length > 0, `inbox 里应该有 ${prefix} 文件，测试才有意义`);
+		for (const f of same) assert.equal(isPoiBatchFile(f), false, `${f} 不能当打卡点批次`);
+	}
+	assert.equal(isPoiBatchFile('wa-2026-12-20.json.bak'), false);
+	assert.equal(isPoiBatchFile('sa-2026-12-20.json'), false);
 });

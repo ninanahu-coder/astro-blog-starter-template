@@ -11,7 +11,7 @@ const VENUE_TYPE_IDS = new Set(VENUE_TYPES.map((t) => t.id));
 const VENUE_FIELDS = ['id', 'loc', 'name', 'lat', 'lon', 'type', 'source', 'tier'];
 const POI_CATEGORIES = new Set(['park', 'beach', 'landmark', 'heritage', 'market', 'museum', 'lookout', 'food', 'pub', 'wildlife', 'trail']);
 const POI_SOURCES = new Set(['osm', 'wikidata', 'seed']);
-const POI_FIELDS = ['id', 'loc', 'name', 'lat', 'lon', 'category', 'source', 'license'];
+const POI_FIELDS = ['id', 'loc', 'name', 'lat', 'lon', 'category', 'source', 'license', 'blurb'];
 
 /** 真实地点（venue）：返回错误信息；合法返回 null */
 export function checkVenue(v) {
@@ -35,6 +35,12 @@ export function checkVenue(v) {
 	return null;
 }
 
+/**
+ * inbox 里哪些文件是打卡点批次：只认 TASK.md 约定的 wa-<日期>.json。
+ * 同目录的 venues-*、facts-*、nature-*、things-to-do-*、sa-locations-* 是别的导入脚本、数据来源注释和测试在读的原始数据，不能当打卡点读进来。
+ */
+export const isPoiBatchFile = (name) => /^wa-.+\.json$/.test(name);
+
 /** 打卡点（POI）：返回错误信息；合法返回 null */
 export function checkPoi(p) {
 	if (!p || typeof p !== 'object') return '不是对象';
@@ -44,6 +50,7 @@ export function checkPoi(p) {
 	if (typeof p.name !== 'string' || !p.name.trim() || p.name.length > 60 || /[<>]/.test(p.name)) return 'name 不合法';
 	if (!POI_CATEGORIES.has(p.category)) return `category 不合法: ${p.category}`;
 	if (!POI_SOURCES.has(p.source)) return `source 不合法: ${p.source}`;
+	if (p.blurb !== undefined && (typeof p.blurb !== 'string' || !p.blurb.trim() || [...p.blurb].length > 40 || /[<>]/.test(p.blurb))) return 'blurb 不合法（≤40 字，不含尖括号）';
 	if (!Number.isFinite(p.lat) || !Number.isFinite(p.lon)) return '坐标不是数字';
 	if (p.lat < -90 || p.lat > 90 || p.lon < -180 || p.lon > 180) return '坐标超出经纬度范围';
 	const loc = LOCS.get(p.loc);
