@@ -21,7 +21,8 @@
           "lon": { "type": "number", "minimum": 112.3, "maximum": 129.7 },
           "category": { "enum": ["park", "beach", "landmark", "heritage", "market", "museum", "lookout", "food", "pub", "wildlife", "trail"] },
           "source": { "enum": ["osm", "wikidata", "seed"] },
-          "license": { "type": "string" }
+          "license": { "type": "string" },
+          "blurb": { "type": "string", "maxLength": 40, "description": "一句话简介，按维基百科或官网写，打卡点列表里显示" }
         }
       }
     }

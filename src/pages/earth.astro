@@ -3542,7 +3542,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const laterActs = allActs.filter((x) => x.blocked);
 				const pois = region.pois.filter((p) => p.loc === loc.id);
 				const poiHtml = pois.length ? `<div class="card"><h3>打卡点</h3><p>人到现场、打开定位即可打卡（${pois.filter((p) => s.checkins.includes(p.id)).length}/${pois.length}）</p>
-					<div class="list" style="margin-top:8px">${pois.map((p) => `<div class="row"><span class="ico">${s.checkins.includes(p.id) ? '✅' : '📌'}</span><span class="body">${esc(p.name)}<small>${esc(p.category)}</small></span></div>`).join('')}</div></div>` : '';
+					<div class="list" style="margin-top:8px">${pois.map((p) => `<div class="row"><span class="ico">${s.checkins.includes(p.id) ? '✅' : '📌'}</span><span class="body">${esc(p.name)}<small>${esc(p.blurb ?? p.category)}</small></span></div>`).join('')}</div></div>` : '';
 				const people = npcsAt(s, region);
 				const absent = NPCS.filter((n) => !people.some((a) => a.npc.id === n.id)).map((n) => ({ n, plan: npcStatus(n, s.clock).plan }))
 					.filter(({ n, plan }) => plan.loc === loc.id || n.loc === loc.id);
