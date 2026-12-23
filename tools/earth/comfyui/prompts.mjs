@@ -17,6 +17,7 @@ import { FISH } from '../../../src/game/data/fish.ts';
 import { NATURE } from '../../../src/game/data/nature.ts';
 import { NPCS } from '../../../src/game/data/npcs.ts';
 import { TRAIL_EVENTS } from '../../../src/game/data/trail-events.ts';
+import { UI_ART, uiJobs } from './ui-art.mjs';
 
 export const STYLE = 'cinematic CGI game key art, stylized realism, warm golden light, wide landscape shot, main subject centred in the middle band of the frame, highly detailed, no text, no lettering on signs, no logos, no watermark, no identifiable people';
 export const NEGATIVE = 'text, watermark, logo, signature, lowres, blurry, deformed, extra limbs, real person likeness';
@@ -440,11 +441,7 @@ const FISH_SCENE = {
 };
 
 // 页头横幅和空状态：宽图，页面里只显示一条（object-fit: cover）
-const BANNER_SCENE = {
-	grow: 'an open travel journal with blank pages, loose photo prints, a compass and a pressed wildflower on a timber table',
-	social: 'a group of friends seen from behind sharing a beach barbecue at sunset',
-	near: 'an ordinary suburban main street with cafes and small shops in morning light, shopfronts without any signage',
-};
+// 页头横幅和空状态插图（banner:<页>、empty:<空状态>）从 2026-12-23 起改用远程 ComfyUI 的雕版画，任务在 ui-art.mjs
 // 自然现象：自然现象卡和自然图鉴的缩略图（nature:<id>），方图
 const NATURE_SCENE = {
 	'staircase-moon': 'a huge full moon rising over glistening tidal mudflats at dusk, moonlight reflecting in rows of shallow pools forming glowing steps toward the moon',
@@ -467,11 +464,6 @@ const NATURE_SCENE = {
 	'dinosaur-footprints': 'three-toed dinosaur footprint fossils pressed into a flat rock shelf exposed at low tide beneath red sandstone cliffs',
 };
 
-const EMPTY_SCENE = {
-	bag: 'an empty canvas backpack lying open on timber floorboards in soft light',
-	rels: 'two empty chairs facing each other on a sunny timber verandah',
-	estate: 'an empty grassy suburban block at sunset with a single gum tree and a garden gate',
-};
 
 /** 界面配图任务：键名前缀 → 场景表；square 的出 1024×1024 并压成 256 宽，其余 1536×1024 */
 function screenJobs() {
@@ -489,8 +481,7 @@ function screenJobs() {
 	for (const c of CERTS) if (CERT_SCENE[c.id]) square(`cert:${c.id}`, `cert-${c.id}.png`, CERT_SCENE[c.id], GENERIC_PLACE);
 	for (const f of FISH) if (FISH_SCENE[f.id]) square(`fish:${f.id}`, `fish-${f.id}.png`, `side view of ${FISH_SCENE[f.id]} freshly caught, lying on wet timber jetty boards`, 'Western Australian coast');
 	for (const n of NATURE) if (NATURE_SCENE[n.id]) square(`nature:${n.id}`, `nature-${n.id}.png`, NATURE_SCENE[n.id], placeOf(n.locs[0]));
-	for (const [id, scene] of Object.entries(BANNER_SCENE)) wide(`banner:${id}`, `banner-${id}.png`, scene, GENERIC_PLACE, 960);
-	for (const [id, scene] of Object.entries(EMPTY_SCENE)) wide(`empty:${id}`, `empty-${id}.png`, scene, GENERIC_PLACE, 640);
+	jobs.push(...uiJobs());
 	return jobs;
 }
 /** 界面配图的类别：键名前缀、尺寸和「每项都要有图」用的数据（测试和文档共用） */
@@ -506,8 +497,8 @@ export const SCREEN_KINDS = {
 	cert: { square: true, ids: Object.keys(CERT_SCENE) },
 	fish: { square: true, ids: Object.keys(FISH_SCENE) },
 	nature: { square: true, ids: Object.keys(NATURE_SCENE) },
-	banner: { square: false, ids: Object.keys(BANNER_SCENE) },
-	empty: { square: false, ids: Object.keys(EMPTY_SCENE) },
+	banner: { square: false, ids: UI_ART.filter((a) => a.kind === 'wide').map((a) => a.key.split(':')[1]) },
+	empty: { square: false, ids: UI_ART.filter((a) => a.kind === 'empty').map((a) => a.key.split(':')[1]) },
 };
 
 export function buildJobs() {

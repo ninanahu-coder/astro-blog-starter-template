@@ -67,9 +67,9 @@ const cardBtn = (kind: CardKind, label: string, busy: CardKind | null, primary =
 	`<button${primary ? ' class="primary"' : ''} data-cs-card="${kind}"${busy ? ` disabled${busy === kind ? ' aria-busy="true"' : ''}` : ''}>${busy === kind ? '正在画…' : label}</button>`;
 
 /**
- * 「我 · 生涯」页的 HTML。placeName 由页面传入（按地点 id 查名字）；名字只出现在页面上，不进分享卡。
+ * 「我 · 生涯」页的 HTML。placeName 由页面传入（按地点 id 查名字）；名字只出现在页面上，不进分享卡。 art 是里程碑为空时的插图（页面按清单拼好、已转义的 HTML，没有图传空串）。
  */
-export function careerHtml(s: PlayerState, placeName: (id: string) => string, busy: CardKind | null = null): string {
+export function careerHtml(s: PlayerState, placeName: (id: string) => string, busy: CardKind | null = null, art = ''): string {
 	const c = careerSummary(s);
 	const since = c.from > 0 ? `收支、公里从第 ${c.from + 1} 天开始统计（这之前的没有记录）` : '从落地那天开始统计';
 	const outs = c.outs.slice(0, 6).map((o) => `<li><span>${esc(o.label)}</span><b>${money(o.amt)}<small> · ${Math.round(o.share * 100)}%</small></b><i class="cs-bar" role="img" aria-label="${esc(o.label)}占支出 ${Math.round(o.share * 100)}%"><i style="width:${Math.max(2, Math.round(o.share * 100))}%"></i></i></li>`).join('');
@@ -80,7 +80,7 @@ export function careerHtml(s: PlayerState, placeName: (id: string) => string, bu
 	const older = recent.slice(TIMELINE_OPEN);
 	const timeline = c.timeline.length
 		? `<ol class="cs-time">${recent.slice(0, TIMELINE_OPEN).map(row).join('')}</ol>${older.length ? `<details class="cs-more"><summary>更早的 ${older.length} 个</summary><ol class="cs-time">${older.map((m, i) => row(m, i + TIMELINE_OPEN)).join('')}</ol></details>` : ''}`
-		: `<p class="cs-empty">还没有里程碑。找份工作、租个住处，或者出门走走，做到了会记下是哪一天。</p>${GO}`;
+		: `${art}<p class="cs-empty">还没有里程碑。找份工作、租个住处，或者出门走走，做到了会记下是哪一天。</p>${GO}`;
 	const nx = nextMilestone(s);
 	const next = nx ? `<div class="cs-next"><p><b>下一个：${esc(nx.title)}</b><small>${esc(nx.left)}</small></p><i class="cs-bar" role="progressbar" aria-label="${esc(nx.title)}的进度" aria-valuenow="${nx.pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(2, nx.pct)}%"></i></i></div>` : '';
 	return `<div class="card cs">

@@ -332,11 +332,12 @@ function dueLine(s: PlayerState): string {
 }
 
 /** 「我 · 资产」页的银行卡片；form 是现在展开的面板（没有就传 null） */
-export function bankCardHtml(s: PlayerState, esc: Esc, form: BankForm | null = null, rent = 0): string {
+/** art：没开户时卡片里的空状态插图（页面按清单拼好、已转义；没有图传空串） */
+export function bankCardHtml(s: PlayerState, esc: Esc, form: BankForm | null = null, rent = 0, art = ''): string {
 	const b = s.bank;
 	const foot = '<p style="margin-top:8px"><small>游戏机制参照澳洲公开的规则简化，不是理财建议。</small></p>';
 	if (!b.open) {
-		return `<div class="card"><h3>🏦 银行</h3><p>还没有银行账户。开户免费，用护照在手机上验证身份，送一张借记卡。</p><p><small>有了账户才能申请信用卡、贷款（包括房贷、车贷）和先买后付。开户本身不查信用、不影响信用分。</small></p><div class="inline" style="margin-top:6px"><button class="primary" data-bank="open">开户</button></div>${foot}</div>`;
+		return `<div class="card"><h3>🏦 银行</h3>${art}<p>还没有银行账户。开户免费，用护照在手机上验证身份，送一张借记卡。</p><p><small>有了账户才能申请信用卡、贷款（包括房贷、车贷）和先买后付。开户本身不查信用、不影响信用分。</small></p><div class="inline" style="margin-top:6px"><button class="primary" data-bank="open">开户</button></div>${foot}</div>`;
 	}
 	const day = dayOf(s.clock);
 	const cap = bankCapacity(s);

@@ -17,7 +17,7 @@ const args = process.argv.slice(2);
 const flag = (n) => args.includes(`--${n}`);
 const only = args.find((a) => a.startsWith('--only='))?.slice(7).split(',');
 
-let jobs = buildJobs();
+let jobs = buildJobs().filter((j) => !j.engine); // 界面插图（engine: comfy-qwen）走 generate-ui.mjs
 if (only) jobs = jobs.filter((j) => only.includes(j.key));
 
 if (flag('dry-run')) {
