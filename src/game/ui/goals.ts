@@ -16,12 +16,11 @@ import { PROGRAMS } from '../data/education.ts';
 import { STORY } from '../data/story.ts';
 import { SHOP_SITES, SHOP_TYPES } from '../data/business.ts';
 import { PROPERTIES } from '../data/properties.ts';
-import { SIDE_QUESTS } from '../data/quests.ts';
 import { VISA_KINDS, type VisaKind } from '../data/visas.ts';
 import { openCost } from '../core/business.ts';
 import { buyTerms } from '../core/estate.ts';
 import { areaOf } from '../data/areas-base.ts';
-import { checkMet, noVisaRoute, stepNeed, stepText } from '../core/steps.ts';
+import { activeSide, noVisaRoute } from '../core/steps.ts';
 import { daysLeft, visaKindNow } from '../core/visa.ts';
 import { nextSkillMark, PET_STAGES, petStage, skillMarks } from './growth.ts';
 import type { PlayerState, Region, SkillKey, Where } from '../core/types.ts';
@@ -186,16 +185,7 @@ function shopGoal(s: PlayerState, region: Region, typeId?: string, siteId?: stri
 
 /** 支线：已经接下、还没做完的里面做得最多的（并列按数据表里的先后） */
 function sideGoal(s: PlayerState, id?: string): Goal | undefined {
-	let best: { id: string; title: string; r: number; next: string } | undefined;
-	for (const q of SIDE_QUESTS) {
-		if (id && q.id !== id) continue;
-		if (s.side.done.includes(q.id) || !q.unlock.every((c) => checkMet(s, c))) continue;
-		const cur = s.side.cur[q.id] ?? {};
-		const rows = q.steps.map((st) => ({ st, got: Math.min(stepNeed(st), st.state && checkMet(s, st.state) ? stepNeed(st) : cur[st.id] ?? 0) }));
-		const left = rows.find((x) => x.got < stepNeed(x.st));
-		const r = rows.filter((x) => x.got >= stepNeed(x.st)).length / Math.max(1, q.steps.length);
-		if (!best || r > best.r) best = { id: q.id, title: q.title, r, next: left ? `下一步：${stepText(s, left.st)}${stepNeed(left.st) > 1 ? `（${left.got}/${stepNeed(left.st)}）` : ''}` : '马上完成' };
-	}
+	const best = activeSide(s, id);
 	if (!best) return undefined;
 	return { id: `side:${best.id}`, kind: 'side', tag: '支线', title: best.title, detail: best.next, pct: clampPct(best.r * 100), go: { tab: 'grow' } };
 }

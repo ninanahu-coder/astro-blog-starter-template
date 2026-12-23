@@ -7,6 +7,7 @@ import { wishMatches } from './wishes.ts';
 import { ORIGIN_CERTS } from '../data/origin-certs.ts';
 import { paperDone } from './paperwork.ts';
 import { visaKindNow } from './visa.ts';
+import { SIDE_QUESTS, type SideQuest } from '../data/quests.ts';
 
 export const stepNeed = (step: StoryStep): number => step.n ?? 1;
 
@@ -76,3 +77,18 @@ export function advanceSteps(steps: StoryStep[], done: Record<string, number>, b
 }
 
 export const stepsDone = (steps: StoryStep[], done: Record<string, number>): boolean => steps.every((s) => (done[s.id] ?? 0) >= stepNeed(s));
+
+/** 进行中的支线：已经接下、还没做完的里面做得最多的（并列按数据表里的先后）；id 只看这一条。给「下一步」目标和回流卡片共用（第二十九轮 A12） */
+export function activeSide(s: PlayerState, id?: string, quests: SideQuest[] = SIDE_QUESTS): { id: string; title: string; r: number; next: string } | undefined {
+	let best: { id: string; title: string; r: number; next: string } | undefined;
+	for (const q of quests) {
+		if (id && q.id !== id) continue;
+		if (s.side.done.includes(q.id) || !q.unlock.every((c) => checkMet(s, c))) continue;
+		const cur = s.side.cur[q.id] ?? {};
+		const rows = q.steps.map((st) => ({ st, got: Math.min(stepNeed(st), st.state && checkMet(s, st.state) ? stepNeed(st) : cur[st.id] ?? 0) }));
+		const left = rows.find((x) => x.got < stepNeed(x.st));
+		const r = rows.filter((x) => x.got >= stepNeed(x.st)).length / Math.max(1, q.steps.length);
+		if (!best || r > best.r) best = { id: q.id, title: q.title, r, next: left ? `下一步：${stepText(s, left.st)}${stepNeed(left.st) > 1 ? `（${left.got}/${stepNeed(left.st)}）` : ''}` : '马上完成' };
+	}
+	return best;
+}

@@ -471,6 +471,8 @@ export interface ExperienceDef {
 	days?: number[];
 	/** 看星星、看日出：下雨、风暴天做不了（v188） */
 	clearSky?: true;
+	/** 价钱里有多少是西澳国家公园的一日车票（第二十九轮）：同一天已经买过就不再收这部分（现实里一张一日票能进所有收费公园） */
+	parkPass?: number;
 	vipLevel?: number; // 声望到这一级起给「熟人价」（U11，见 docs/earth-game/level-perks.md）；不到也能做，只是按原价
 	fx: Effect;
 	desc: string;
@@ -940,6 +942,8 @@ export interface PlayerState {
 	daily: { day: number; streak: number }; // 每日奖励：最近领取的现实日序号、连续天数
 	collected: string[]; // 已完成的收费体验 id
 	nature: { seen: string[]; sets: string[] }; // 自然图鉴：看到过的自然现象 id；已发过集齐奖的分组（sky/sea/land，不收回、不重发）。见 core/nature.ts
+	/** 最近一次买西澳国家公园一日票的游戏日；没买过是 -1（第二十九轮） */
+	parkDay: number;
 	areas: string[]; // 已获得称号的体验片区 id：集齐时记下，之后加了新体验也不收回、不重复发奖
 	courseDays: Record<string, number>; // 课程 id -> 最近一次上课的游戏日
 	certs: string[]; // 已考到的职业证书 id 和学历 id（跟人走，换工作不丢）

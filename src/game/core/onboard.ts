@@ -4,6 +4,12 @@ import type { ChangelogEntry } from '../data/changelog.ts';
 import { FEATURES, MARKS, RETURN_DAYS, RETURN_SHOW_DAYS, TIPS, type FeatureDef, type OnboardPage, type TipDef } from '../data/onboard.ts';
 import { STORY, stepText } from '../data/story.ts';
 import type { ActionResult, PlayerState } from './types.ts';
+import { activeSide } from './steps.ts';
+
+function sideLine(s: PlayerState): { title: string; step: string } | null {
+	const q = activeSide(s);
+	return q ? { title: q.title, step: q.next } : null;
+}
 
 export type Onboard = PlayerState['onboard'];
 
@@ -102,6 +108,8 @@ export const realDate = (day: number) => new Date(day * 86_400_000).toISOString(
 export interface ReturnView {
 	gap: number; // 离开了几天
 	story: { title: string; step: string } | null; // 主线停在哪一步
+	/** 主线写完以后：进行中的支线停在哪一步（第二十九轮 A12）；主线没写完时不显示，免得卡片太长 */
+	side: { title: string; step: string } | null;
 	news: ChangelogEntry[]; // 离开期间的更新（最多 3 条，新的在前）
 	low: boolean; // 有需求低于 30：先补一补
 }
@@ -120,6 +128,7 @@ export function returnView(s: PlayerState, today: number, changelog: readonly Ch
 	return {
 		gap: b.gap,
 		story: ch && step ? { title: ch.title, step: stepText(s, step) } : null,
+		side: ch && step ? null : sideLine(s),
 		news: changelog.filter((e) => e.date > left).slice(0, 3),
 		low: Object.values(s.needs).some((v) => v < 30),
 	};

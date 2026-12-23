@@ -215,6 +215,7 @@ export function createCharacter(opts: {
 		collected: [],
 		nature: { seen: [], sets: [] },
 		areas: [],
+		parkDay: -1,
 		courseDays: {},
 		certs: [...(origin.certs ?? [])],
 		study: {},
@@ -610,6 +611,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		cooking: cleanCooking(r.cooking, num(r.clock, 0, CAPS.clock, START_CLOCK)),
 		tally: cleanTally(r.tally, tallyCtx(r, visited)),
 		trails: cleanTrails(r.trails, opts.now),
+		parkDay: cleanParkDay(r.parkDay, num(r.clock, 0, CAPS.clock, START_CLOCK)),
 		tipsHeard: cleanTipsHeard(r.tipsHeard, knownLocs),
 		rest: cleanRest(r.rest, num(r.clock, 0, CAPS.clock, START_CLOCK), r.journal),
 		journal,
@@ -812,6 +814,12 @@ function cleanRest(v: any, clock: number, journal?: unknown): PlayerState['rest'
 }
 
 /** 主要路线进度：只留已知路线；站数钳到 0..站数；沿途标记只在走到一半时有意义；时间不能在未来 */
+/** 买国家公园一日票的游戏日：整数、不晚于存档的今天；旧存档没有或坏值记 -1（没买过） */
+export function cleanParkDay(raw: unknown, clock: number): number {
+	if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw > dayOf(clock)) return -1;
+	return raw;
+}
+
 function cleanTrails(raw: any, now?: number): PlayerState['trails'] {
 	const tMax = now === undefined ? 1e15 : now + FUTURE_SLACK_MS;
 	const out: PlayerState['trails'] = {};

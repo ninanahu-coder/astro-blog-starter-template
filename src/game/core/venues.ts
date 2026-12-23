@@ -1,7 +1,7 @@
 // 真实地点：玩家拿着手机真的走到某家餐馆、健身房、公园，就能在游戏里做对应的事。
 // 纯函数：现实时间 now（毫秒）由服务端传入，客户端无法伪造；坐标来自手机定位，可以伪造，所以做了精度、距离和速度三道检查。
 import { careerPayMult } from './world.ts';
-import { canWork, VISA_EXPIRED_MSG } from './visa.ts';
+import { canWork, logWork, visaBlocked, VISA_EXPIRED_MSG, workMinutesLeft } from './visa.ts';
 import { workStopped } from './disasters.ts';
 import { noteDrink } from './law.ts';
 import { realDayOf } from './daily.ts';
@@ -189,6 +189,8 @@ function workBlocked(state: PlayerState, region: Region, type: VenueTypeDef, ven
 	if (stop) return stop;
 	const today = realDayOf(now);
 	if (state.realWork.day === today && state.realWork.min >= FIX_RULES.dayMaxMin) return `今天已经计满 ${FIX_RULES.dayMaxMin / 60} 小时`;
+	// 学生签证两周工时（D26）：实地打卡上班也算签证工时，这两周已打满就不能打上班卡（和游戏内上班 visaBlocked 一致）
+	if (workMinutesLeft(state) === 0) return visaBlocked(state, 1);
 	return undefined;
 }
 
@@ -284,12 +286,22 @@ function work(prev: PlayerState, region: Region, venue: Venue, type: VenueTypeDe
 	const terms = settleTerms(state, type, venue, ci)!; // 结算不了的情况在上面已经清卡返回
 	const today = realDayOf(now);
 	if (state.realWork.day !== today) state.realWork = { day: today, min: 0 };
-	const minutes = Math.min(elapsed, FIX_RULES.shiftMaxMin, FIX_RULES.dayMaxMin - state.realWork.min);
+	// 学生签证两周工时（D26）：只计到签证允许的上限，超出的部分不计薪
+	const visaLeft = workMinutesLeft(state);
+	const dayLeft = FIX_RULES.dayMaxMin - state.realWork.min;
+	const uncapped = Math.min(elapsed, FIX_RULES.shiftMaxMin, dayLeft);
+	const minutes = Math.min(uncapped, visaLeft ?? Infinity);
 	state.clockIn = null;
 	if (minutes <= 0) {
+		if (dayLeft > 0 && visaLeft !== null) {
+			const why = visaBlocked(state, 1) ?? '签证工时已满';
+			log(state, `在${venue.name}打了下班卡，签证工时已满，这次不计薪。`);
+			return { ok: true, state, msg: `${why}，这次不计薪。` };
+		}
 		log(state, `在${venue.name}打了下班卡，今天的计薪时长已满。`);
 		return { ok: true, state, msg: `今天已经计满 ${FIX_RULES.dayMaxMin / 60} 小时，这次不计薪。` };
 	}
+	const visaCut = minutes < uncapped;
 	const w = workPay(state, terms.hourly, minutes, terms.skill);
 	const hours = minutes / 60;
 	state.realWork.min += minutes;
@@ -297,7 +309,8 @@ function work(prev: PlayerState, region: Region, venue: Venue, type: VenueTypeDe
 	const split = wageSplit(state, w.pay);
 	if (applyEffect(state, { minutes, cash: split.net, needs: { energy: -w.energy, fun: -Math.round(hours * 2), social: Math.round(hours * 3) } }, region)) return collapsedResult(state);
 	recordWage(state, w.pay, split.withheld);
-	let msg = `在${venue.name}上班 ${Math.round(hours * 10) / 10} 小时，收入 $${w.pay}（${w.notes.join('，')}）${split.withheld ? `，预扣税 $${split.withheld}，到手 $${split.net}` : ''}。`;
+	logWork(state, minutes, prev.clock); // 算进学生签证两周工时（D26）：和游戏内上班一样，晕倒的一班不记，按开始那一刻所在的两周记
+	let msg = `在${venue.name}上班 ${Math.round(hours * 10) / 10} 小时，收入 $${w.pay}（${w.notes.join('，')}）${split.withheld ? `，预扣税 $${split.withheld}，到手 $${split.net}` : ''}。${visaCut ? '签证工时到这里就满了，多待的时间不计薪。' : ''}`;
 	const job = state.job;
 	const c = job ? getCareer(job.career) : undefined;
 	if (terms.career && job && c && minutes >= c.minutes / 2 && job.lastDay !== dayOf(prev.clock)) {

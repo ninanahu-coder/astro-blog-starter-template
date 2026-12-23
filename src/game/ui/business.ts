@@ -5,7 +5,7 @@
 // - 人不在店里时给「去店里」（data-loc，打开出行页选中店铺所在地）；
 // - 花大钱、不能反悔的操作（开店、辞退、关店）弹确认框，确认文字带上具体金额（data-biz-confirm）。
 import {
-	closeRefund, getLicenseDef, licenseExpires, gigsAt, licenseOffers, licenseValid, openBudget, resolveLicense, shopActions, shopBond, shopLicenses, shopOffersAt,
+	closeRefund, getLicenseDef, licenseExpires, gigsAt, licenseOffers, licenseValid, openBudget, openEstimate, resolveLicense, shopActions, shopBond, shopLicenses, shopOffersAt,
 	shopSummary, stateOf,
 } from '../core/business.ts';
 import { dayOf } from '../core/time.ts';
@@ -25,9 +25,12 @@ const why = (text: string | undefined, esc: Esc) => (text ? `<small class="muted
 export const restockLot = (stock: number, max: number) => Math.max(1, Math.min(100, max - stock));
 
 /** 开店预算提示（第十四轮）：开张后第一周还要备多少钱；钱只够开门时提醒，但不拦 */
-export function budgetNote(type: ShopTypeDef, site: ShopSiteDef, cash: number): string {
+export function budgetNote(type: ShopTypeDef, site: ShopSiteDef, cash: number, s?: PlayerState): string {
 	const b = openBudget(type, site);
-	const base = `开张后还要备：第一批货 ${money(b.stock)}、一周店租 ${money(b.rent)}（雇一个人每周再加 ${money(b.staffWeek)}），手里最好有 ${money(b.total)} 以上。`;
+	// 第二十九轮 A19：雇一个人看店以后一天大约净赚多少，开店前就能看出这家店养不养得起员工
+	const e = s ? openEstimate(s, type, site) : undefined;
+	const est = e ? `雇一个人看店：刚开张一天约卖 ${e.sold} 单，毛利 ${money(e.margin)}，减去店租和工资 ${money(e.fixed)}${e.gst ? `、GST ${money(e.gst)}` : ''}，一天约${e.net >= 0 ? '净赚' : '亏'} ${money(Math.abs(e.net))}（口碑起来后会变）。` : '';
+	const base = `开张后还要备：第一批货 ${money(b.stock)}、一周店租 ${money(b.rent)}（雇一个人每周再加 ${money(b.staffWeek)}），手里最好有 ${money(b.total)} 以上。${est}`;
 	return cash >= b.cost && cash < b.total ? `${base}⚠️ 现在的钱只够开门：进不了货就卖不出东西，店租照付会欠款。` : base;
 }
 
@@ -204,7 +207,7 @@ export function bizCard(s: PlayerState, region: Region, esc: Esc): string {
 			${offers.filter((o) => o.site.id === site.id).map(({ type, cost, blocked }) => {
 				const ids = shopLicenses(type, site);
 				const fix = blocked?.startsWith('要先办') ? licenseFix(s, ids, esc) : '';
-				return `<div class="row" style="margin-top:6px"><span class="ico">${type.icon}</span><span class="body">${esc(type.name)} · 开店 ${money(cost)}<small>${esc(type.desc)} 证照：${licenseChecklist(s, ids, esc)}</small><small>${esc(budgetNote(type, site, s.cash))}</small>${blocked && !fix ? `<small class="warn-text" style="display:block;margin-top:2px">${esc(blocked)}</small>` : ''}</span>
+				return `<div class="row" style="margin-top:6px"><span class="ico">${type.icon}</span><span class="body">${esc(type.name)} · 开店 ${money(cost)}<small>${esc(type.desc)} 证照：${licenseChecklist(s, ids, esc)}</small><small>${esc(budgetNote(type, site, s.cash, s))}</small>${blocked && !fix ? `<small class="warn-text" style="display:block;margin-top:2px">${esc(blocked)}</small>` : ''}</span>
 				${fix || `<button data-biz="open" data-biz-shop="${esc(type.id)}" data-biz-site="${esc(site.id)}" data-biz-confirm="${esc(openConfirm(type, site) + (selfEmployHtml(s, esc) ? `\n\n${SELF_EMPLOY_NOTE}` : ''))}" data-cash-cost="${cost}" data-cash-label="开店" ${blocked ? 'disabled' : ''}>开店</button>`}</div>`;
 			}).join('')}`).join('')}</details>`;
 	}

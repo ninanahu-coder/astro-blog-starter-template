@@ -3283,6 +3283,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (!news) void loadNews();
 				const lines = [
 					r.story ? `<li><b>主线停在</b>${esc(r.story.title)}：${esc(r.story.step)}</li>` : '',
+					r.side ? `<li><b>支线进行中</b>${esc(r.side.title)}：${esc(r.side.step)}</li>` : '',
 					r.low ? '<li><b>先补一补</b>有需求低于 30，「下一步」会告诉你去哪补</li>' : '',
 					r.news.length ? `<li><b>离开期间更新了 ${r.news.length} 次</b>${r.news.map((n) => esc(n.title)).join('、')}（「我 · 更新」里看详情）</li>` : '',
 				].join('');
@@ -3623,8 +3624,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const flatAwayHtml = flatAway ? `<div class="card"><h3>你的住处</h3>${flatAway}</div>` : '';
 				const myVeh = getVehicle(s.vehicle);
 				const exps = experiencesAt(s, region);
-				const expHtml = exps.length ? `<div class="card"><h3>体验</h3>${exps.map(({ exp, first, price, blocked }) => `
-					<div class="row" style="margin-top:8px">${thumb('exp:' + exp.id)}<span class="body">${first ? '✨ ' : '✅ '}${esc(exp.name)} · $${price}${price < exp.price ? `<s class="muted">$${exp.price}</s> 熟人价` : ''}<small>${esc(blocked ?? `${exp.months ? `季节限定（${expSeasonLabel(exp)}）· ` : ''}${first ? `${exp.desc} 首次：声望 +${exp.respect}，进收藏册` : '已收藏，再来一次只加心情'}`)}</small></span><button data-exp="${exp.id}" ${blocked ? 'disabled' : ''}>去</button></div>${fx(blocked, 'fun')}`).join('')}</div>` : '';
+				const expHtml = exps.length ? `<div class="card"><h3>体验</h3>${exps.map(({ exp, first, price, passSaved, blocked }) => `
+					<div class="row" style="margin-top:8px">${thumb('exp:' + exp.id)}<span class="body">${first ? '✨ ' : '✅ '}${esc(exp.name)} · $${price}${passSaved ? ` <span class="muted">今天的公园门票已买，省 $${passSaved}</span>` : price < exp.price ? `<s class="muted">$${exp.price}</s> 熟人价` : ''}<small>${esc(blocked ?? `${exp.months ? `季节限定（${expSeasonLabel(exp)}）· ` : ''}${first ? `${exp.desc} 首次：声望 +${exp.respect}，进收藏册` : '已收藏，再来一次只加心情'}`)}</small></span><button data-exp="${exp.id}" ${blocked ? 'disabled' : ''}>去</button></div>${fx(blocked, 'fun')}`).join('')}</div>` : '';
 				const vols = volunteerAt(s, region, srvNow()); // 现实日上限按服务端校正过的时间算，和服务端的判断一致（合并 main 后复核）
 				const nat = natureCard(s, region, esc, thumb); // 自然现象：季节、月相、潮汐、天气对了才看得到（ui/nature-card.ts）
 				const volHtml = volunteerCard(s, region, vols, srvNow(), esc, (m) => timeConflict(s, m)); // 卡片拆到 ui/volunteer-card.ts
