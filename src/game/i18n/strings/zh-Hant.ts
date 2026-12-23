@@ -80,6 +80,9 @@ export const ZH_HANT: Record<StrKey, string> = {
 	'pref.haptic.none': '做成一件事輕震一下，沒做成震兩下；這個瀏覽器不支援震動（iPhone 的瀏覽器都不行，裝「地球人生」app 可以）',
 	'pref.basemap': '真實地圖',
 	'pref.basemap.hint': '出行頁用 OpenStreetMap 真實地圖，圖磚向 OpenFreeMap 請求；關掉或離線時用手繪地圖',
+	'pref.basemap.google': '。已設定 Google 地圖：優先用 Google 圖磚，載入不了再用 OpenFreeMap',
+	'pref.basemap.src.google': '（現在用的是 Google 地圖）',
+	'pref.basemap.src.osm': '（現在用的是 OpenFreeMap）',
 	'pref.basemap.failed': '。這次沒載入出來，正在用手繪地圖',
 	'clock.day': '第{day}天 {time}',
 };

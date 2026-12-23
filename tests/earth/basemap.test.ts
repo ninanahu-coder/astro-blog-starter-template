@@ -245,3 +245,117 @@ test('页面模板（v42）：真实地图的标记带上跨区域出口，手�
 	assert.match(astro, /pins: \[\.\.\.area\.locations\.map\([^\n]*\.\.\.exitPins\]/, '出口标记和地点一起交给底图');
 	assert.match(astro, /map\.setAttribute\('aria-label', mapLabel\(area\.name, false\)\)/, '手绘地图读屏说明跟区域');
 });
+
+// ---- Google 图块接入（本地准备）：有 key 先试 Google，失败依次退回 OpenFreeMap、手绘 ----
+import { basemapSources, googleMapsKey, googleTileStyle } from '../../src/game/ui/basemap.ts';
+const KEY = 'AIzaSyA0123456789abcdefghijklmnopqrstu';
+const okJson = (j: unknown) => ({ ok: true, json: async () => j });
+
+test('Google key：只认像样的 key；没配 key 只有 OpenFreeMap', () => {
+	assert.equal(googleMapsKey(undefined), '');
+	assert.equal(googleMapsKey(' bad key '), '');
+	assert.equal(googleMapsKey(` ${KEY} `), KEY);
+	assert.deepEqual(basemapSources({ bounds: [[0, 0], [1, 1]] }).map((s) => s.name), ['openfreemap']);
+	assert.deepEqual(basemapSources({ googleKey: KEY, bounds: [[0, 0], [1, 1]], fetch: async () => okJson({}) }).map((s) => s.name), ['google', 'openfreemap']);
+});
+
+test('Google 图块样式：先建会话，图块地址带会话和 key，版权按视野取并转义', async () => {
+	const calls: string[] = [];
+	const style = (await googleTileStyle({
+		key: KEY, bounds: [[115, -33], [116, -31]],
+		fetch: async (u) => { calls.push(u); return u.includes('createSession') ? okJson({ session: 'S1' }) : okJson({ copyright: 'Map data ©2026 Google <b>' }); },
+	})) as { sources: { base: { tiles: string[]; attribution: string } } };
+	assert.match(calls[0], /\/v1\/createSession\?key=/);
+	assert.match(calls[1], /\/tile\/v1\/viewport\?session=S1&key=.+north=-31&south=-33&east=116&west=115/);
+	assert.match(style.sources.base.tiles[0], /^https:\/\/tile\.googleapis\.com\/v1\/2dtiles\/\{z\}\/\{x\}\/\{y\}\?session=S1&key=/);
+	assert.match(style.sources.base.attribution, /gmaps-logo">Google<\/span> Map data ©2026 Google &lt;b&gt;/);
+	await assert.rejects(googleTileStyle({ key: KEY, bounds: [[0, 0], [1, 1]], fetch: async () => ({ ok: false, json: async () => ({}) }) }));
+	await assert.rejects(googleTileStyle({ key: KEY, bounds: [[0, 0], [1, 1]], fetch: async () => okJson({}) }), '没拿到会话也算失败');
+});
+
+test('底图来源依次退：Google 建会话失败用 OpenFreeMap；Google 图块加载前出错也换 OpenFreeMap；都不行才退回手绘', async () => {
+	const states: string[] = [];
+	const used: string[] = [];
+	// 1. 建会话失败 → 直接用 OpenFreeMap
+	const a = fakeLib();
+	const bmA = createBasemap({ container: {}, bounds: [[0, 0], [1, 1]], doc: a.doc, routeColor: '#000', onState: (s) => states.push(s), onSource: (n) => used.push(n), load: async () => a.lib,
+		sources: basemapSources({ googleKey: KEY, bounds: [[0, 0], [1, 1]], fetch: async () => ({ ok: false, json: async () => ({}) }) }) });
+	await tick(); await tick();
+	assert.equal(a.log.maps, 1);
+	assert.equal(a.log.opts!.style, BASEMAP_STYLE);
+	a.handlers.load();
+	assert.deepEqual(used, ['openfreemap']);
+	bmA.destroy();
+	// 2. Google 样式拿到了，但加载好之前出错 → 拆掉重建成 OpenFreeMap
+	const b = fakeLib();
+	const bmB = createBasemap({ container: {}, bounds: [[0, 0], [1, 1]], doc: b.doc, routeColor: '#000', onState: (s) => states.push(s), onSource: (n) => used.push(n), load: async () => b.lib,
+		sources: basemapSources({ googleKey: KEY, bounds: [[0, 0], [1, 1]], fetch: async (u) => okJson(u.includes('createSession') ? { session: 'S' } : {}) }) });
+	await tick(); await tick(); await tick();
+	assert.equal(typeof b.log.opts!.style, 'object', '先用 Google 样式');
+	b.handlers.error();
+	await tick();
+	assert.equal(b.log.maps, 2);
+	assert.equal(b.log.removed, 1);
+	assert.equal(b.log.opts!.style, BASEMAP_STYLE);
+	assert.equal(bmB.failed, false);
+	b.handlers.load();
+	assert.equal(bmB.ready, true);
+	assert.deepEqual(used, ['openfreemap', 'openfreemap']);
+	// 3. OpenFreeMap 也出错 → 失败，页面退回手绘
+	const c = fakeLib();
+	const bmC = createBasemap({ container: {}, bounds: [[0, 0], [1, 1]], doc: c.doc, routeColor: '#000', onState: (s) => states.push(s), load: async () => c.lib });
+	await tick();
+	c.handlers.error();
+	await tick();
+	assert.equal(bmC.failed, true);
+	assert.deepEqual(states, ['ready', 'ready', 'failed']);
+});
+
+test('页面：Google key 只从构建变量读，三种语言都有来源说明', () => {
+	const astro = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	assert.match(astro, /googleMapsKey\(import\.meta\.env\?\.PUBLIC_GOOGLE_MAPS_KEY\)/);
+	assert.doesNotMatch(astro, /AIza[0-9A-Za-z_-]{20,}/, '仓库里不能有写死的 key');
+	for (const l of Object.keys(TABLES) as Locale[]) for (const k of ['pref.basemap.google', 'pref.basemap.src.google', 'pref.basemap.src.osm'] as const) assert.ok(t(l, k), `${l} ${k}`);
+});
+
+test('审查 12-18：建地图时就抛错（WebGL 建不起来）也换下一种来源，都抛错才退回手绘', async () => {
+	const states: string[] = [];
+	const used: string[] = [];
+	let made = 0;
+	const lib = fakeLib();
+	const Throwing = class { constructor() { made++; throw new Error('Failed to initialize WebGL'); } };
+	const bm = createBasemap({ container: {}, bounds: [[0, 0], [1, 1]], doc: lib.doc, routeColor: '#000', onState: (s) => states.push(s), onSource: (n) => used.push(n), load: async () => ({ ...lib.lib, Map: Throwing } as unknown as MapLib),
+		sources: basemapSources({ googleKey: KEY, bounds: [[0, 0], [1, 1]], fetch: async (u) => okJson(u.includes('createSession') ? { session: 'S' } : {}) }) });
+	for (let i = 0; i < 6; i++) await tick();
+	assert.equal(made, 2, 'Google 和 OpenFreeMap 各试一次');
+	assert.equal(bm.failed, true);
+	assert.deepEqual(states, ['failed']);
+});
+
+test('审查 12-18：Google 来源不收起版权角标，视野变了重新取版权；OpenFreeMap 照旧收起', async () => {
+	const removed: string[] = [];
+	const inner = { innerHTML: '' };
+	const container = { querySelector: (sel: string) => (sel.includes('attrib-inner') ? inner : { classList: { remove: (c: string) => removed.push(c), add() {} } }) };
+	const calls: string[] = [];
+	const g = fakeLib();
+	const handlers = g.handlers;
+	const lib = { ...g.lib, Map: class extends (g.lib.Map as unknown as new (o: Record<string, unknown>) => object) { getBounds() { return { getWest: () => 115, getSouth: () => -32, getEast: () => 116, getNorth: () => -31 }; } getZoom() { return 11.4; } } } as unknown as MapLib;
+	const bm = createBasemap({ container, bounds: [[0, 0], [1, 1]], doc: g.doc, routeColor: '#000', onState: () => {}, load: async () => lib,
+		sources: basemapSources({ googleKey: KEY, bounds: [[0, 0], [1, 1]], fetch: async (u) => { calls.push(u); return okJson(u.includes('createSession') ? { session: 'S9' } : { copyright: 'Map data ©2026 Google, Landgate <x>' }); } }) });
+	for (let i = 0; i < 4; i++) await tick();
+	handlers.load();
+	assert.deepEqual(removed, [], 'Google 不收起');
+	handlers.moveend();
+	await new Promise((r) => setTimeout(r, 450));
+	await tick();
+	assert.match(calls.at(-1)!, /viewport\?session=S9&key=.+zoom=11&north=-31&south=-32&east=116&west=115/);
+	assert.match(inner.innerHTML, /gmaps-logo">Google<\/span> Map data ©2026 Google, Landgate &lt;x&gt;/);
+	bm.destroy();
+	// OpenFreeMap：收起
+	const o = fakeLib();
+	const bm2 = createBasemap({ container, bounds: [[0, 0], [1, 1]], doc: o.doc, routeColor: '#000', onState: () => {}, load: async () => o.lib });
+	await tick();
+	o.handlers.load();
+	assert.deepEqual(removed, ['maplibregl-compact-show']);
+	bm2.destroy();
+});

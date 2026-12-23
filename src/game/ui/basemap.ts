@@ -4,6 +4,79 @@
 
 export const BASEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 
+// ---- Google 地图图块（本地准备，未上线）----
+// 构建时配了 PUBLIC_GOOGLE_MAPS_KEY（浏览器 key，须在 Google Cloud 里限制 HTTP 来源、只开 Map Tiles API）才会用 Google 2D 图块；
+// 没配 key、建会话失败、或图块加载出错，依次退回 OpenFreeMap，再退回手绘 SVG。地点标记和路线照旧由 MapLibre 叠在上面。
+// 接口：https://developers.google.com/maps/documentation/tile/2d-tiles-overview（createSession → 2dtiles/{z}/{x}/{y} → viewport 取版权）
+
+export const GOOGLE_TILES_ORIGIN = 'https://tile.googleapis.com';
+
+/** 可用的浏览器 key：去掉空白；明显不像 key 的（太短、带奇怪字符）当没配 */
+export const googleMapsKey = (raw: unknown): string => {
+	const k = typeof raw === 'string' ? raw.trim() : '';
+	return /^[A-Za-z0-9_-]{30,60}$/.test(k) ? k : '';
+};
+
+/** 一种底图来源：name 给设置页和日志看，style 返回 MapLibre 样式（URL 或样式对象），出错就换下一种 */
+export interface BasemapSource {
+	name: 'google' | 'openfreemap';
+	style: () => Promise<string | Record<string, unknown>>;
+	/** 按视野取版权文字（Google 要求随视野更新）；没有就用样式里写死的 */
+	credit?: (bounds: Bounds, zoom: number) => Promise<string>;
+}
+
+type FetchLike = (url: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
+
+/** 只有栅格图块的 MapLibre 样式（不需要字体和雪碧图） */
+export const rasterStyle = (tiles: string, attribution: string, tileSize = 256) => ({
+	version: 8,
+	sources: { base: { type: 'raster', tiles: [tiles], tileSize, attribution, maxzoom: 22 } },
+	layers: [{ id: 'base', type: 'raster', source: 'base' }],
+});
+
+/** 建一个 Google 2D 图块会话，并按当前区域取版权文字；任何一步失败都抛出，由调用方换下一种来源 */
+/** 按视野取 Google 版权文字；取不到返回空串 */
+export async function googleCredit(fetch: FetchLike, sq: string, bounds: Bounds, zoom: number): Promise<string> {
+	const [[w, south], [e, north]] = bounds;
+	const z = Math.max(0, Math.min(22, Math.round(zoom)));
+	const v = await fetch(`${GOOGLE_TILES_ORIGIN}/tile/v1/viewport?${sq}&zoom=${z}&north=${north}&south=${south}&east=${e}&west=${w}`);
+	const c = v.ok ? ((await v.json()) as { copyright?: unknown }).copyright : '';
+	return typeof c === 'string' ? c.trim().slice(0, 200) : '';
+}
+
+export async function googleTileStyle(o: { key: string; bounds: Bounds; fetch: FetchLike; language?: string; region?: string; onSession?: (sq: string) => void }) {
+	const q = `key=${encodeURIComponent(o.key)}`;
+	const r = await o.fetch(`${GOOGLE_TILES_ORIGIN}/v1/createSession?${q}`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ mapType: 'roadmap', language: o.language ?? 'zh-CN', region: o.region ?? 'AU', scale: 'scaleFactor2x', highDpi: true }),
+	});
+	if (!r.ok) throw new Error('google session');
+	const j = (await r.json()) as { session?: unknown; tileWidth?: unknown };
+	const session = typeof j.session === 'string' ? j.session : '';
+	if (!session) throw new Error('google session');
+	const sq = `session=${encodeURIComponent(session)}&${q}`;
+	// 版权文字按视野取，取不到就用最基本的一句（Google 要求一定要显示）
+	const copyright = (await googleCredit(o.fetch, sq, o.bounds, 7).catch(() => '')) || 'Map data \u00a9Google';
+	o.onSession?.(sq);
+	// 高清图块 512 像素，按 256 的格子摆（和 Google 文档里 scaleFactor2x 的用法一致）
+	return rasterStyle(`${GOOGLE_TILES_ORIGIN}/v1/2dtiles/{z}/{x}/{y}?${sq}`, `<span class="gmaps-logo">Google</span> ${esc(copyright)}`, 256);
+}
+
+/** 按配置排出底图来源：有 Google key 先试 Google，OpenFreeMap 永远垫底 */
+export function basemapSources(o: { googleKey?: string; bounds: Bounds; fetch?: FetchLike; language?: string }): BasemapSource[] {
+	const osm: BasemapSource = { name: 'openfreemap', style: async () => BASEMAP_STYLE };
+	const key = googleMapsKey(o.googleKey);
+	const f = o.fetch;
+	if (!key || !f) return [osm];
+	let sq = '';
+	return [{
+		name: 'google',
+		style: () => googleTileStyle({ key, bounds: o.bounds, fetch: f, language: o.language, onSession: (v) => { sq = v; } }),
+		credit: (bounds, zoom) => (sq ? googleCredit(f, sq, bounds, zoom) : Promise.resolve('')),
+	}, osm];
+}
+
 /** 地图上的一个地点 */
 export interface Pin {
 	id: string;
@@ -114,6 +187,8 @@ export interface MapLike {
 	addSource(id: string, s: unknown): unknown;
 	addLayer(l: unknown): unknown;
 	getSource(id: string): { setData(d: unknown): unknown } | undefined;
+	getBounds?(): { getWest(): number; getSouth(): number; getEast(): number; getNorth(): number };
+	getZoom?(): number;
 	resize(): unknown;
 	remove(): unknown;
 	touchZoomRotate?: { disableRotation(): unknown };
@@ -179,6 +254,12 @@ const LOCALE = {
 	'NavigationControl.ZoomOut': '缩小',
 };
 
+/** 把 MapLibre 的版权角标收起（只改类名，内容和链接都还在） */
+export function collapseAttribution(container: unknown) {
+	const el = (container as { querySelector?: (s: string) => { classList?: { remove(c: string): void; add(c: string): void } } | null })?.querySelector?.('.maplibregl-ctrl-attrib.maplibregl-compact');
+	el?.classList?.remove('maplibregl-compact-show');
+}
+
 export interface Basemap {
 	readonly ready: boolean;
 	readonly failed: boolean;
@@ -198,7 +279,12 @@ export function createBasemap(o: {
 	routeColor: string;
 	onState: (s: 'ready' | 'failed') => void;
 	load?: () => Promise<MapLib>;
+	/** 底图来源，按顺序试（默认只有 OpenFreeMap）；加载好之前出错就换下一个，都不行才算失败 */
+	sources?: BasemapSource[];
+	/** 实际用上的来源（设置页显示） */
+	onSource?: (name: BasemapSource['name']) => void;
 }): Basemap {
+	const sources = o.sources?.length ? o.sources : [{ name: 'openfreemap', style: async () => BASEMAP_STYLE } as BasemapSource];
 	let map: MapLike | null = null;
 	let lib: MapLib | null = null;
 	let ready = false;
@@ -239,13 +325,25 @@ export function createBasemap(o: {
 		}
 		map.getSource('game-routes')?.setData(routesGeoJson(v.routes));
 	};
-	(o.load ?? loadMapLibre)()
-		.then((ml) => {
-			if (gone || failed) return;
-			lib = ml;
+	let tries = 0;
+	const next = () => {
+		if (gone || failed) return;
+		if (tries >= sources.length || !lib) return fail();
+		const src = sources[tries++];
+		// 样式拿不到、或建地图时就抛错（WebGL 建不起来、样式对象不合法）都换下一种来源
+		src.style().then((style) => start(style, src), () => next()).catch(() => {
+			try { map?.remove(); } catch {}
+			map = null;
+			next();
+		});
+	};
+	const start = (style: string | Record<string, unknown>, src: BasemapSource) => {
+			const name = src.name;
+			if (gone || failed || !lib) return;
+			const ml = lib;
 			map = new ml.Map({
 				container: o.container,
-				style: BASEMAP_STYLE,
+				style,
 				bounds: o.bounds,
 				fitBoundsOptions: { padding: 16 },
 				attributionControl: { compact: true },
@@ -255,18 +353,49 @@ export function createBasemap(o: {
 				locale: LOCALE,
 			});
 			map.touchZoomRotate?.disableRotation();
-			map.on('error', () => { if (!ready) fail(); });
+			const mine = map;
+			map.on('error', () => {
+				if (ready || map !== mine) return;
+				// 这种来源加载不出来：拆掉，换下一种（Google → OpenFreeMap → 手绘）
+				try { mine.remove(); } catch {}
+				map = null;
+				next();
+			});
 			map.on('load', () => {
 				if (!map || gone) return;
 				map.addSource('game-routes', { type: 'geojson', data: routesGeoJson([]) });
 				map.addLayer({
 					id: 'game-routes', type: 'line', source: 'game-routes',
-					paint: { 'line-color': o.routeColor, 'line-width': ['case', ['get', 'live'], 2.5, 1.2], 'line-opacity': ['case', ['get', 'live'], 0.9, 0.4], 'line-dasharray': [2, 1.5] },
+					paint: { 'line-color': o.routeColor, 'line-width': ['case', ['get', 'live'], 2, 1], 'line-opacity': ['case', ['get', 'live'], 0.85, 0.3], 'line-dasharray': [3, 2] },
 				});
 				ready = true;
+				// OpenFreeMap：版权角标收起成一个「i」（MapLibre 窄屏下默认展开，会盖住地图下沿三分之一），点它照样能展开。
+				// Google：条款要求标志和当前视野的版权一直看得见，不收起；视野变了重新取版权（审查 12-18）
+				if (name === 'openfreemap') collapseAttribution(o.container);
+				if (src.credit && map.getBounds && map.getZoom) {
+					const m2 = map;
+					const refresh = () => {
+						const bb = m2.getBounds?.();
+						if (!bb) return;
+						void src.credit!([[bb.getWest(), bb.getSouth()], [bb.getEast(), bb.getNorth()]], Math.round(m2.getZoom?.() ?? 7)).then((txt) => {
+							if (map !== m2 || gone) return;
+							const el = (o.container as { querySelector?: (s: string) => { innerHTML: string } | null })?.querySelector?.('.maplibregl-ctrl-attrib-inner');
+							if (el && txt) el.innerHTML = `<span class="gmaps-logo">Google</span> ${esc(txt)}`;
+						}, () => {});
+					};
+					let timer: ReturnType<typeof setTimeout> | undefined;
+					m2.on('moveend', () => { clearTimeout(timer); timer = setTimeout(refresh, 400); });
+				}
 				if (last) apply(last);
+				o.onSource?.(name);
 				o.onState('ready');
 			});
+	};
+	(o.load ?? loadMapLibre)()
+		.then((ml) => {
+			if (gone || failed) return;
+			lib = ml;
+			next();
 		})
 		.catch(fail);
 	return {

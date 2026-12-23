@@ -1,0 +1,331 @@
+{
+  "note": "界面插图的生成记录：npm run earth:cgi:ui 追加写入，每个 key 只留最后一次",
+  "images": {
+    "banner:grow": {
+      "file": "ui-banner-grow.webp",
+      "seed": 2312041,
+      "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors",
+      "steps": 8,
+      "cfg": 1.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "width": 1536,
+      "height": 640,
+      "out": [
+        960,
+        320
+      ],
+      "kind": "wide",
+      "prompt": "黑白细线凹版雕刻插画，像护照内页和老邮票上的风景版画，细密平行线和交叉线排线表现明暗，大面积留白，线条干净，中性灰调，纸面平整，画面里没有任何文字、字母、数字、签名、印章文字或标志。monochrome fine-line intaglio engraving illustration in the style of a passport visa page vignette, delicate hatching and cross-hatching, generous white space, clean linework。单幅连续的横向全景画面，一整张图，不是拼图，不分栏，不分成左右两联；插画满版出血铺满整个画面，不是放在桌上或墙上的一张画，没有画框、纸边和桌面背景。one single continuous full-bleed panoramic scene filling the whole canvas, not a diptych, not a framed print lying on a table, no picture frame, no paper edges。前景草地里长出一株桉树幼苗，旁边一根老木栅栏柱，中景是起伏的牧场和一条小土路，远处一排高大的桉树和低缓的山丘。a young eucalyptus sapling growing from the grass in the foreground beside an old timber fence post, rolling paddocks and a small dirt track in the middle ground, a row of tall gum trees and low hills in the distance",
+      "negative": "文字，汉字，字母，数字，签名，水印，标志，徽标，商标，品牌，招牌字，印章文字，人脸，真人，儿童，卡通，可爱，Q版，彩色，渐变，照片，写实照片，3D渲染，模糊，低质量，边框，相框。text, letters, words, numbers, typography, caption, signature, watermark, logo, emblem, brand, trademark, signage text, stamp text, human face, portrait, real person, child, cartoon, cute, chibi, colourful, gradient, photograph, photorealistic, 3d render, blurry, low quality, frame, border",
+      "palette": [
+        "#15284d",
+        "#4d6a80",
+        "#9db8b0",
+        "#f3f7f5"
+      ],
+      "raw_sha256": "18091d00e26527a5",
+      "webp_sha256": "3f21280b776142a2",
+      "bytes": 66636,
+      "prompt_id": "9928521b-3efc-4fc3-aeee-145e3ccf6797",
+      "server": "https://comfy.fluffyhorde.com",
+      "date": "2026-12-23"
+    },
+    "empty:bag": {
+      "file": "ui-empty-bag.webp",
+      "seed": 2312011,
+      "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors",
+      "steps": 8,
+      "cfg": 1.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "width": 1536,
+      "height": 768,
+      "out": [
+        640,
+        320
+      ],
+      "kind": "empty",
+      "prompt": "黑白细线凹版雕刻插画，像护照内页和老邮票上的风景版画，细密平行线和交叉线排线表现明暗，大面积留白，线条干净，中性灰调，纸面平整，画面里没有任何文字、字母、数字、签名、印章文字或标志。monochrome fine-line intaglio engraving illustration in the style of a passport visa page vignette, delicate hatching and cross-hatching, generous white space, clean linework。单幅画面，主体在正中，一整张图，插画满版出血铺满画面，没有画框和纸边。one single full-bleed scene, subject centred, not a diptych, no picture frame, no paper edges。一只空的帆布背包敞着口放在木地板上，旁边一双系好鞋带的帆布鞋。an empty open canvas backpack on timber floorboards beside a pair of laced canvas shoes",
+      "negative": "文字，汉字，字母，数字，签名，水印，标志，徽标，商标，品牌，招牌字，印章文字，人脸，真人，儿童，卡通，可爱，Q版，彩色，渐变，照片，写实照片，3D渲染，模糊，低质量，边框，相框。text, letters, words, numbers, typography, caption, signature, watermark, logo, emblem, brand, trademark, signage text, stamp text, human face, portrait, real person, child, cartoon, cute, chibi, colourful, gradient, photograph, photorealistic, 3d render, blurry, low quality, frame, border",
+      "palette": [
+        "#15284d",
+        "#4d6a80",
+        "#9db8b0",
+        "#f3f7f5"
+      ],
+      "raw_sha256": "8cc3a0a8967d846a",
+      "webp_sha256": "5d3cafef7a86b1ea",
+      "bytes": 59492,
+      "prompt_id": "a68f7fdc-87e4-413e-8631-e44e03bcd648",
+      "server": "https://comfy.fluffyhorde.com",
+      "date": "2026-12-23"
+    },
+    "ui:rosette": {
+      "file": "ui-rosette.webp",
+      "seed": 2312021,
+      "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors",
+      "steps": 8,
+      "cfg": 1.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "width": 1024,
+      "height": 1024,
+      "out": [
+        192,
+        192
+      ],
+      "kind": "mask",
+      "prompt": "黑白细线扭索纹图案，矢量感，线条极细均匀。monochrome fine-line guilloche pattern, vector-like, very thin even lines, no shading。正中一个圆形的钞票防伪玫瑰花饰，由许多细密的同心波浪线和花瓣状扭索纹组成，纯白背景，左右对称，四周留白。a single circular guilloche rosette like a banknote security pattern, many fine concentric wavy lines forming petal shapes, perfectly centred and symmetrical on a pure white background, empty margins",
+      "negative": "文字，汉字，字母，数字，签名，水印，标志，徽标，商标，品牌，招牌字，印章文字，人脸，真人，儿童，卡通，可爱，Q版，彩色，渐变，照片，写实照片，3D渲染，模糊，低质量，边框，相框。text, letters, words, numbers, typography, caption, signature, watermark, logo, emblem, brand, trademark, signage text, stamp text, human face, portrait, real person, child, cartoon, cute, chibi, colourful, gradient, photograph, photorealistic, 3d render, blurry, low quality, frame, border",
+      "palette": "alpha-mask",
+      "raw_sha256": "1ebede1f031fc821",
+      "webp_sha256": "77026b408b73984f",
+      "bytes": 22876,
+      "prompt_id": "21dc15a3-cda1-4467-b7e8-a0250c893964",
+      "server": "https://comfy.fluffyhorde.com",
+      "date": "2026-12-23"
+    },
+    "banner:social": {
+      "file": "ui-banner-social.webp",
+      "seed": 2312032,
+      "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors",
+      "steps": 8,
+      "cfg": 1.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "width": 1536,
+      "height": 640,
+      "out": [
+        960,
+        320
+      ],
+      "kind": "wide",
+      "prompt": "黑白细线凹版雕刻插画，像护照内页和老邮票上的风景版画，细密平行线和交叉线排线表现明暗，大面积留白，线条干净，中性灰调，纸面平整，画面里没有任何文字、字母、数字、签名、印章文字或标志。monochrome fine-line intaglio engraving illustration in the style of a passport visa page vignette, delicate hatching and cross-hatching, generous white space, clean linework。单幅连续的横向全景画面，一整张图，不是拼图，不分栏，不分成左右两联；插画满版出血铺满整个画面，不是放在桌上或墙上的一张画，没有画框、纸边和桌面背景。one single continuous full-bleed panoramic scene filling the whole canvas, not a diptych, not a framed print lying on a table, no picture frame, no paper edges。河边草地上一张野餐桌，桌上两只杯子和一篮面包，大桉树的树荫，远处河面上有一条小帆船，没有人。a picnic table on a riverside lawn with two cups and a bread basket under a large gum tree, a small sailboat on the river beyond, no people",
+      "negative": "文字，汉字，字母，数字，签名，水印，标志，徽标，商标，品牌，招牌字，印章文字，人脸，真人，儿童，卡通，可爱，Q版，彩色，渐变，照片，写实照片，3D渲染，模糊，低质量，边框，相框。text, letters, words, numbers, typography, caption, signature, watermark, logo, emblem, brand, trademark, signage text, stamp text, human face, portrait, real person, child, cartoon, cute, chibi, colourful, gradient, photograph, photorealistic, 3d render, blurry, low quality, frame, border",
+      "palette": [
+        "#15284d",
+        "#4d6a80",
+        "#9db8b0",
+        "#f3f7f5"
+      ],
+      "raw_sha256": "042031f516a6fc97",
+      "webp_sha256": "c00d4662af0dc12a",
+      "bytes": 56356,
+      "prompt_id": "c3e1b332-8387-40f6-bdc4-dfc2556bb07b",
+      "server": "https://comfy.fluffyhorde.com",
+      "date": "2026-12-23"
+    },
+    "banner:near": {
+      "file": "ui-banner-near.webp",
+      "seed": 2312003,
+      "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors",
+      "steps": 8,
+      "cfg": 1.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "width": 1536,
+      "height": 640,
+      "out": [
+        960,
+        320
+      ],
+      "kind": "wide",
+      "prompt": "黑白细线凹版雕刻插画，像护照内页和老邮票上的风景版画，细密平行线和交叉线排线表现明暗，大面积留白，线条干净，中性灰调，纸面平整，画面里没有任何文字、字母、数字、签名、印章文字或标志。monochrome fine-line intaglio engraving illustration in the style of a passport visa page vignette, delicate hatching and cross-hatching, generous white space, clean linework。单幅连续的横向全景画面，一整张图，不是拼图，不分栏，不分成左右两联；插画满版出血铺满整个画面，不是放在桌上或墙上的一张画，没有画框、纸边和桌面背景。one single continuous full-bleed panoramic scene filling the whole canvas, not a diptych, not a framed print lying on a table, no picture frame, no paper edges。澳洲小镇的主街，两边是带铁皮雨棚和木柱回廊的老式店铺，店面上没有招牌字，街边停着一辆自行车，路旁有桉树。an Australian country town main street with old verandah shopfronts on timber posts and corrugated iron awnings, blank shopfronts without signs, a bicycle by the kerb, gum trees",
+      "negative": "文字，汉字，字母，数字，签名，水印，标志，徽标，商标，品牌，招牌字，印章文字，人脸，真人，儿童，卡通，可爱，Q版，彩色，渐变，照片，写实照片，3D渲染，模糊，低质量，边框，相框。text, letters, words, numbers, typography, caption, signature, watermark, logo, emblem, brand, trademark, signage text, stamp text, human face, portrait, real person, child, cartoon, cute, chibi, colourful, gradient, photograph, photorealistic, 3d render, blurry, low quality, frame, border",
+      "palette": [
+        "#15284d",
+        "#4d6a80",
+        "#9db8b0",
+        "#f3f7f5"
+      ],
+      "raw_sha256": "137b66ea34b49389",
+      "webp_sha256": "52cc4de5dac07139",
+      "bytes": 62870,
+      "prompt_id": "af885460-a92d-49b3-b0e5-360550f7fdb7",
+      "server": "https://comfy.fluffyhorde.com",
+      "date": "2026-12-23"
+    },
+    "banner:me": {
+      "file": "ui-banner-me.webp",
+      "seed": 2312004,
+      "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors",
+      "steps": 8,
+      "cfg": 1.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "width": 1536,
+      "height": 640,
+      "out": [
+        960,
+        320
+      ],
+      "kind": "wide",
+      "prompt": "黑白细线凹版雕刻插画，像护照内页和老邮票上的风景版画，细密平行线和交叉线排线表现明暗，大面积留白，线条干净，中性灰调，纸面平整，画面里没有任何文字、字母、数字、签名、印章文字或标志。monochrome fine-line intaglio engraving illustration in the style of a passport visa page vignette, delicate hatching and cross-hatching, generous white space, clean linework。单幅连续的横向全景画面，一整张图，不是拼图，不分栏，不分成左右两联；插画满版出血铺满整个画面，不是放在桌上或墙上的一张画，没有画框、纸边和桌面背景。one single continuous full-bleed panoramic scene filling the whole canvas, not a diptych, not a framed print lying on a table, no picture frame, no paper edges。窗边的书桌上放着一串钥匙、一个折好的纸质地图、一只登山水壶和一盆小多肉，窗外是郊区的屋顶和一棵蓝花楹。a desk by a window with a bunch of house keys, a folded paper map, a drink bottle and a small succulent pot, suburban rooftops and a jacaranda tree outside the window",
+      "negative": "文字，汉字，字母，数字，签名，水印，标志，徽标，商标，品牌，招牌字，印章文字，人脸，真人，儿童，卡通，可爱，Q版，彩色，渐变，照片，写实照片，3D渲染，模糊，低质量，边框，相框。text, letters, words, numbers, typography, caption, signature, watermark, logo, emblem, brand, trademark, signage text, stamp text, human face, portrait, real person, child, cartoon, cute, chibi, colourful, gradient, photograph, photorealistic, 3d render, blurry, low quality, frame, border",
+      "palette": [
+        "#15284d",
+        "#4d6a80",
+        "#9db8b0",
+        "#f3f7f5"
+      ],
+      "raw_sha256": "5185f003d5db65ae",
+      "webp_sha256": "7a1baabc0a77442f",
+      "bytes": 73546,
+      "prompt_id": "6c123611-5f44-4c60-894d-4c2abbe97c0d",
+      "server": "https://comfy.fluffyhorde.com",
+      "date": "2026-12-23"
+    },
+    "empty:rels": {
+      "file": "ui-empty-rels.webp",
+      "seed": 2312012,
+      "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors",
+      "steps": 8,
+      "cfg": 1.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "width": 1536,
+      "height": 768,
+      "out": [
+        640,
+        320
+      ],
+      "kind": "empty",
+      "prompt": "黑白细线凹版雕刻插画，像护照内页和老邮票上的风景版画，细密平行线和交叉线排线表现明暗，大面积留白，线条干净，中性灰调，纸面平整，画面里没有任何文字、字母、数字、签名、印章文字或标志。monochrome fine-line intaglio engraving illustration in the style of a passport visa page vignette, delicate hatching and cross-hatching, generous white space, clean linework。单幅画面，主体在正中，一整张图，插画满版出血铺满画面，没有画框和纸边。one single full-bleed scene, subject centred, not a diptych, no picture frame, no paper edges。木头回廊上两把面对面的空椅子，中间一张小圆桌上放着两只茶杯，栏杆外是花园。two empty chairs facing each other on a timber verandah, a small round table with two teacups between them, a garden beyond the railing",
+      "negative": "文字，汉字，字母，数字，签名，水印，标志，徽标，商标，品牌，招牌字，印章文字，人脸，真人，儿童，卡通，可爱，Q版，彩色，渐变，照片，写实照片，3D渲染，模糊，低质量，边框，相框。text, letters, words, numbers, typography, caption, signature, watermark, logo, emblem, brand, trademark, signage text, stamp text, human face, portrait, real person, child, cartoon, cute, chibi, colourful, gradient, photograph, photorealistic, 3d render, blurry, low quality, frame, border",
+      "palette": [
+        "#15284d",
+        "#4d6a80",
+        "#9db8b0",
+        "#f3f7f5"
+      ],
+      "raw_sha256": "68122f8189b53308",
+      "webp_sha256": "c2e324150a14d55e",
+      "bytes": 28596,
+      "prompt_id": "ac8c4088-d4e9-457d-b40d-d200f7f606fd",
+      "server": "https://comfy.fluffyhorde.com",
+      "date": "2026-12-23"
+    },
+    "empty:estate": {
+      "file": "ui-empty-estate.webp",
+      "seed": 2312013,
+      "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors",
+      "steps": 8,
+      "cfg": 1.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "width": 1536,
+      "height": 768,
+      "out": [
+        640,
+        320
+      ],
+      "kind": "empty",
+      "prompt": "黑白细线凹版雕刻插画，像护照内页和老邮票上的风景版画，细密平行线和交叉线排线表现明暗，大面积留白，线条干净，中性灰调，纸面平整，画面里没有任何文字、字母、数字、签名、印章文字或标志。monochrome fine-line intaglio engraving illustration in the style of a passport visa page vignette, delicate hatching and cross-hatching, generous white space, clean linework。单幅画面，主体在正中，一整张图，插画满版出血铺满画面，没有画框和纸边。one single full-bleed scene, subject centred, not a diptych, no picture frame, no paper edges。一块长着草的空地，中间一棵桉树，前面一扇小木门和一段矮栅栏，远处有几栋平房。an empty grassy suburban block with a single gum tree, a small timber garden gate and a low picket fence, a few bungalows in the distance",
+      "negative": "文字，汉字，字母，数字，签名，水印，标志，徽标，商标，品牌，招牌字，印章文字，人脸，真人，儿童，卡通，可爱，Q版，彩色，渐变，照片，写实照片，3D渲染，模糊，低质量，边框，相框。text, letters, words, numbers, typography, caption, signature, watermark, logo, emblem, brand, trademark, signage text, stamp text, human face, portrait, real person, child, cartoon, cute, chibi, colourful, gradient, photograph, photorealistic, 3d render, blurry, low quality, frame, border",
+      "palette": [
+        "#15284d",
+        "#4d6a80",
+        "#9db8b0",
+        "#f3f7f5"
+      ],
+      "raw_sha256": "ea6624f7ce61481c",
+      "webp_sha256": "22df1b43e9d96246",
+      "bytes": 41514,
+      "prompt_id": "71a65d3f-3dac-41cb-a2d3-1801fbf517e0",
+      "server": "https://comfy.fluffyhorde.com",
+      "date": "2026-12-23"
+    },
+    "empty:bank": {
+      "file": "ui-empty-bank.webp",
+      "seed": 2312014,
+      "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors",
+      "steps": 8,
+      "cfg": 1.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "width": 1536,
+      "height": 768,
+      "out": [
+        640,
+        320
+      ],
+      "kind": "empty",
+      "prompt": "黑白细线凹版雕刻插画，像护照内页和老邮票上的风景版画，细密平行线和交叉线排线表现明暗，大面积留白，线条干净，中性灰调，纸面平整，画面里没有任何文字、字母、数字、签名、印章文字或标志。monochrome fine-line intaglio engraving illustration in the style of a passport visa page vignette, delicate hatching and cross-hatching, generous white space, clean linework。单幅画面，主体在正中，一整张图，插画满版出血铺满画面，没有画框和纸边。one single full-bleed scene, subject centred, not a diptych, no picture frame, no paper edges。桌上一只打开的空皮夹，旁边一只空的储蓄罐和几枚散放的光面硬币，硬币上没有图案。an empty open leather wallet on a table beside an empty piggy bank and a few plain blank coins",
+      "negative": "文字，汉字，字母，数字，签名，水印，标志，徽标，商标，品牌，招牌字，印章文字，人脸，真人，儿童，卡通，可爱，Q版，彩色，渐变，照片，写实照片，3D渲染，模糊，低质量，边框，相框。text, letters, words, numbers, typography, caption, signature, watermark, logo, emblem, brand, trademark, signage text, stamp text, human face, portrait, real person, child, cartoon, cute, chibi, colourful, gradient, photograph, photorealistic, 3d render, blurry, low quality, frame, border",
+      "palette": [
+        "#15284d",
+        "#4d6a80",
+        "#9db8b0",
+        "#f3f7f5"
+      ],
+      "raw_sha256": "2275767a6d9172c0",
+      "webp_sha256": "eb6e15a695a7d805",
+      "bytes": 31382,
+      "prompt_id": "bda985e1-4907-46e9-ac20-c394c167e499",
+      "server": "https://comfy.fluffyhorde.com",
+      "date": "2026-12-23"
+    },
+    "empty:story": {
+      "file": "ui-empty-story.webp",
+      "seed": 2312015,
+      "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors",
+      "steps": 8,
+      "cfg": 1.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "width": 1536,
+      "height": 768,
+      "out": [
+        640,
+        320
+      ],
+      "kind": "empty",
+      "prompt": "黑白细线凹版雕刻插画，像护照内页和老邮票上的风景版画，细密平行线和交叉线排线表现明暗，大面积留白，线条干净，中性灰调，纸面平整，画面里没有任何文字、字母、数字、签名、印章文字或标志。monochrome fine-line intaglio engraving illustration in the style of a passport visa page vignette, delicate hatching and cross-hatching, generous white space, clean linework。单幅画面，主体在正中，一整张图，插画满版出血铺满画面，没有画框和纸边。one single full-bleed scene, subject centred, not a diptych, no picture frame, no paper edges。一条土路蜿蜒穿过草原伸向远方的山丘，路边立着一根空白的木头路标柱，天边有几只飞鸟。a dirt road winding through grassland toward distant hills, a blank wooden waymarker post by the road, a few birds in the sky",
+      "negative": "文字，汉字，字母，数字，签名，水印，标志，徽标，商标，品牌，招牌字，印章文字，人脸，真人，儿童，卡通，可爱，Q版，彩色，渐变，照片，写实照片，3D渲染，模糊，低质量，边框，相框。text, letters, words, numbers, typography, caption, signature, watermark, logo, emblem, brand, trademark, signage text, stamp text, human face, portrait, real person, child, cartoon, cute, chibi, colourful, gradient, photograph, photorealistic, 3d render, blurry, low quality, frame, border",
+      "palette": [
+        "#15284d",
+        "#4d6a80",
+        "#9db8b0",
+        "#f3f7f5"
+      ],
+      "raw_sha256": "7e17d0d47d50b402",
+      "webp_sha256": "aad4404ebd0bfb8a",
+      "bytes": 43094,
+      "prompt_id": "05ae4e4c-6f3a-405a-88a6-44f15cd6f9ed",
+      "server": "https://comfy.fluffyhorde.com",
+      "date": "2026-12-23"
+    },
+    "empty:board": {
+      "file": "ui-empty-board.webp",
+      "seed": 2312016,
+      "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors",
+      "steps": 8,
+      "cfg": 1.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "width": 1536,
+      "height": 768,
+      "out": [
+        640,
+        320
+      ],
+      "kind": "empty",
+      "prompt": "黑白细线凹版雕刻插画，像护照内页和老邮票上的风景版画，细密平行线和交叉线排线表现明暗，大面积留白，线条干净，中性灰调，纸面平整，画面里没有任何文字、字母、数字、签名、印章文字或标志。monochrome fine-line intaglio engraving illustration in the style of a passport visa page vignette, delicate hatching and cross-hatching, generous white space, clean linework。单幅画面，主体在正中，一整张图，插画满版出血铺满画面，没有画框和纸边。one single full-bleed scene, subject centred, not a diptych, no picture frame, no paper edges。墙上一块空的软木公告板，上面只有几枚图钉和一张空白卡片，旁边窗台上一盆绿植。an empty cork noticeboard on a wall with only a few pins and one blank card, a potted plant on the windowsill beside it",
+      "negative": "文字，汉字，字母，数字，签名，水印，标志，徽标，商标，品牌，招牌字，印章文字，人脸，真人，儿童，卡通，可爱，Q版，彩色，渐变，照片，写实照片，3D渲染，模糊，低质量，边框，相框。text, letters, words, numbers, typography, caption, signature, watermark, logo, emblem, brand, trademark, signage text, stamp text, human face, portrait, real person, child, cartoon, cute, chibi, colourful, gradient, photograph, photorealistic, 3d render, blurry, low quality, frame, border",
+      "palette": [
+        "#15284d",
+        "#4d6a80",
+        "#9db8b0",
+        "#f3f7f5"
+      ],
+      "raw_sha256": "34f808e1942b6b03",
+      "webp_sha256": "22a1d43d7a1cf048",
+      "bytes": 39778,
+      "prompt_id": "c29fbea1-2b9f-4092-8719-2f0a0d189f17",
+      "server": "https://comfy.fluffyhorde.com",
+      "date": "2026-12-23"
+    }
+  },
+  "ckpt": "Qwen-Rapid-AIO-NSFW-v19.safetensors"
+}

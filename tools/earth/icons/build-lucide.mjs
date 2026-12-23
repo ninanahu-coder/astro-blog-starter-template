@@ -1,5 +1,5 @@
 // 体验改造 P2：界面图标（按钮、分组、状态）统一用 Lucide 线条图标（ISC 许可，界面里不用署名），和底部标签同一种画法。
-// 用法：git clone --depth 1 --filter=blob:none --sparse https://github.com/lucide-icons/lucide.git <dir>（sparse 只要 /LICENSE 和 /icons/*.svg）
+// 用法（也可直接用本机已有的 node_modules/lucide-static 目录）：git clone --depth 1 --filter=blob:none --sparse https://github.com/lucide-icons/lucide.git <dir>（sparse 只要 /LICENSE 和 /icons/*.svg）
 //       node tools/earth/icons/build-lucide.mjs <dir>
 // 只收下面这几个图标，生成 src/game/ui/lucide-sprite.ts：页面在构建时把雪碧图写进 HTML（不进首屏脚本），用时 <use href="#lu-名字">。
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -17,7 +17,13 @@ export function isSafeIcon(inner) {
 	});
 	return rest.trim() === '';
 }
-export const NAMES = ['sparkles', 'shopping-bag', 'briefcase-business', 'house', 'users', 'ticket', 'graduation-cap', 'car', 'paw-print', 'map-pin', 'locate-fixed', 'chevron-right', 'circle-check', 'circle', 'x', 'notebook-pen', 'camera', 'fish', 'gift', 'landmark', 'trophy', 'receipt', 'heart', 'life-buoy'];
+export const NAMES = ['sparkles', 'shopping-bag', 'briefcase-business', 'house', 'users', 'ticket', 'graduation-cap', 'car', 'paw-print', 'map-pin', 'locate-fixed', 'chevron-right', 'circle-check', 'circle', 'x', 'notebook-pen', 'camera', 'fish', 'gift', 'landmark', 'trophy', 'receipt', 'heart', 'life-buoy',
+	// 任务和能力图标（本地 lucide-static 0.577 生成，12-18）
+	'footprints', 'dumbbell', 'waves', 'smile', 'compass', 'dices', 'book-open', 'star', 'award', 'file-text', 'id-card', 'store', 'map', 'target',
+	// 需求环和顶栏的需求图标（代替系统 emoji）
+	'utensils', 'zap', 'shower-head', 'party-popper', 'message-circle',
+	// 任务卡
+	'lock', 'binoculars'];
 function main() {
 	const dir = process.argv[2];
 	if (!dir || !existsSync(join(dir, 'icons'))) { console.error('用法：node tools/earth/icons/build-lucide.mjs <lucide 目录>'); process.exit(2); }

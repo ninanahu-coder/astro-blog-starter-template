@@ -28,7 +28,7 @@ const opt = (n) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3
 const only = opt('only')?.split(',');
 const parallel = Math.max(1, Math.min(4, Number(opt('jobs') ?? 3)));
 
-let jobs = buildJobs().map((j) => ({ ...j, webp: j.file.replace(/\.png$/, '.webp') }));
+let jobs = buildJobs().filter((j) => !j.engine).map((j) => ({ ...j, webp: j.file.replace(/\.png$/, '.webp') }));
 if (only) jobs = jobs.filter((j) => only.includes(j.key));
 if (flag('dry-run')) {
 	for (const j of jobs) console.log(`${j.key} → ${j.webp}\n  ${j.prompt}\n`);

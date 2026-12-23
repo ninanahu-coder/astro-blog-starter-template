@@ -84,6 +84,9 @@ export const ZH_HANS = {
 	'pref.haptic.none': '做成一件事轻震一下，没做成震两下；这个浏览器不支持震动（iPhone 的浏览器都不行，装「地球人生」app 可以）',
 	'pref.basemap': '真实地图',
 	'pref.basemap.hint': '出行页用 OpenStreetMap 真实地图，图块向 OpenFreeMap 请求；关掉或离线时用手绘地图',
+	'pref.basemap.google': '。已配置 Google 地图：优先用 Google 图块，加载不了再用 OpenFreeMap',
+	'pref.basemap.src.google': '（现在用的是 Google 地图）',
+	'pref.basemap.src.osm': '（现在用的是 OpenFreeMap）',
 	'pref.basemap.failed': '。这次没加载出来，正在用手绘地图',
 	// 游戏内时间（core 的 formatClock 的本地化版）
 	'clock.day': '第{day}天 {time}',

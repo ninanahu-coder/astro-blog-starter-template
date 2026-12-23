@@ -1,5 +1,6 @@
 // 成长看得见（v116，方向 B 一期）：只读的派生和小片段，不改任何规则、不加存档字段。
 // 设计见 docs/earth-game/growth-ui-design.md 第 7 节。页面（earth.astro）和测试共用。
+import { growStyle } from './motif.ts';
 import { level } from '../core/attributes.ts';
 import { careerPay, getCareer } from '../core/engine.ts';
 import { ACTIVITIES } from '../data/activities.ts';
@@ -79,7 +80,7 @@ export function marksCrossed(k: SkillKey, from: number, to: number): { v: number
 export const nextSkillMark = (k: SkillKey, cur: number): SkillMark | undefined => skillMarks(k, cur).find((m) => !m.passed);
 
 /** 能力条：进度 + 刻度 + 「下一个」一行。fmt：一位小数的写法 */
-export function skillBar(k: SkillKey, cur: number, esc: Esc): string {
+export function skillBar(k: SkillKey, cur: number, esc: Esc, prev?: number): string {
 	const marks = skillMarks(k, cur);
 	const next = marks.find((m) => !m.passed);
 	const v = Math.max(0, Math.min(100, cur));
@@ -89,7 +90,7 @@ export function skillBar(k: SkillKey, cur: number, esc: Esc): string {
 		? `<small class="mark-next">下一个：${next.v} · ${esc(next.label)}（还差 ${gap}）</small>`
 		: marks.length ? '<small class="mark-next">这项能力的门槛都过了。</small>' : '';
 	const label = `${SKILL_META[k].name} ${Math.floor(v)}/100${next ? `，下一个门槛 ${next.v}：${next.label}` : ''}`;
-	return `<div class="bar marked" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(v)}"><i style="width:${v}%"></i>${ticks}</div>${line}`;
+	return `<div class="bar marked" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(v)}"><i style="${growStyle(v, prev)}"></i>${ticks}</div>${line}`;
 }
 
 // ---------- 通用进度条 ----------
