@@ -1,6 +1,6 @@
 # 地球人生 第二十六轮体检报告：游戏模型与大循环
 
-> 2026-12-06。A 列第一批 A1–A6 已在 v158 修完（测试 tests/earth/r26-loop.test.ts）；2026-12-19 第二十八轮复核：A7–A11、A16、A18 在 v190 修完（tests/earth/r28-loop.test.ts，A16 在 server.test.ts，A18 在 health.test.ts），A14 早已做完；A12、A13 部分做了；其余 A 列、B 列（模拟器覆盖）、C 列（交 Codex 的数值问题）和 U1–U14（待用户拍板）未做。
+> 2026-12-06。A 列第一批 A1–A6 已在 v158 修完（测试 tests/earth/r26-loop.test.ts）；2026-12-19 第二十八轮复核：A7–A11、A16、A18 在 v190 修完（tests/earth/r28-loop.test.ts，A16 在 server.test.ts，A18 在 health.test.ts），A14 早已做完；A12、A13 部分做了；2026-12-23 第二十九轮：A12 余下部分（回流卡片写进行中的支线）、A19、D26 在 v193 修完（tests/earth/r29-loop.test.ts）；其余 A 列、B 列（模拟器覆盖）、C 列（交 Codex 的数值问题）和 U1–U14（待用户拍板）未做。
 
 ## 一句话结论
 

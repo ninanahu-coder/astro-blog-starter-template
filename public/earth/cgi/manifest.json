@@ -355,6 +355,13 @@
     "veh:car": "/earth/cgi/veh-car.webp",
     "veh:motorbike": "/earth/cgi/veh-motorbike.webp",
     "victor-harbor": "/earth/cgi/victor-harbor.webp",
-    "wave-rock": "/earth/cgi/wave-rock.webp"
+    "wave-rock": "/earth/cgi/wave-rock.webp",
+    "event:chain-jack-net": "/earth/cgi/event-dawn-boats.webp",
+    "event:chain-jack-boat": "/earth/cgi/event-dawn-boats.webp",
+    "event:chain-jack-tale": "/earth/cgi/event-mandurah-crabs.webp",
+    "event:chain-mia-flyer": "/earth/cgi/event-v-cafe-laptop.webp",
+    "event:chain-mia-contest": "/earth/cgi/event-v-cafe-laptop.webp",
+    "event:chain-linda-feed": "/earth/cgi/event-quokka-selfie.webp",
+    "event:chain-linda-survey": "/earth/cgi/event-quokka-selfie.webp"
   }
 }
