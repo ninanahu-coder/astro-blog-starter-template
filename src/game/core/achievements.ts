@@ -8,7 +8,9 @@ import { ACH_DEFAULT_REWARD, ACHIEVEMENTS } from '../data/achievements.ts';
 import { COOP_EVENTS } from '../data/coop.ts';
 import { SKILL_KEYS } from './types.ts';
 
-export type AchievementMetric = 'places' | 'checkins' | 'collected' | 'friends' | 'besties' | 'home' | 'properties' | 'topJob' | 'worth' | 'level' | 'photos' | 'stormPhotos' | 'rainPhotos' | 'coops' | 'festivals' | 'topSkill' | 'trips' | 'dex' | 'fish' | 'facts';
+export type AchievementMetric = 'places' | 'checkins' | 'collected' | 'friends' | 'besties' | 'home' | 'properties' | 'topJob' | 'worth' | 'level' | 'photos' | 'stormPhotos' | 'rainPhotos' | 'coops' | 'festivals' | 'topSkill' | 'trips' | 'dex' | 'fish' | 'facts'
+	// 第二十九轮：运动、开店、志愿、做饭、信用（以前这几条玩法没有成就）
+	| 'races' | 'shop' | 'volunteer' | 'refs' | 'recipes' | 'creditOk';
 
 export interface AchievementDef {
 	id: string;
@@ -66,6 +68,12 @@ export function achievementMetric(state: PlayerState, region: Region, m: Achieve
 		case 'dex': return state.dex.length;
 		case 'fish': return Object.keys(state.fish).length;
 		case 'facts': return region.locations.reduce((n, l) => n + placeFacts(state, l.id).filter((f) => f.unlocked).length, 0);
+		case 'races': return Object.keys(state.sport.pb).length; // 完赛过的不同比赛（个人最好成绩只记完赛的）
+		case 'shop': return state.biz.opened || state.biz.shop ? 1 : 0;
+		case 'volunteer': return Object.values(state.volunteer.n).reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
+		case 'refs': return state.volunteer.refs.length;
+		case 'recipes': return Object.keys(state.cooking.made).length;
+		case 'creditOk': return state.bank.hist.ok; // 按时还款的结算周数（逾期会扣回去）
 		case 'trips': return Object.values(state.visited).reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
 	}
 }

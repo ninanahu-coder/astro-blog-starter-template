@@ -2,6 +2,7 @@
 // 第 28 批起成就可以领奖：达成后在成长页点「领取」，服务端核对达成、没领过才发，领过的 id 记进存档 achClaimed。
 // 没写 reward 的按 ACH_DEFAULT_REWARD 发；title: true 表示另外获得一个和成就同名的称号（id 为 ach.<成就 id>）。
 // 奖励数值全部「待平衡」：33 条全领合计声望 +43、12 个称号（见 docs/earth-game/quests-design.md 的预算表），等 Codex 分析后由用户拍板。
+// 第二十九轮加了 8 条（运动、开店、志愿、做饭、信用）：合计声望再 +10、称号再 +3，同样待平衡。
 import type { AchievementDef, AchievementReward } from '../core/achievements.ts';
 
 export const ACH_DEFAULT_REWARD: AchievementReward = { respect: 1 };
@@ -37,6 +38,15 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 	{ id: 'trips-50', icon: '🧳', name: '在路上', desc: '累计到达各地 50 次', metric: 'trips', goal: 50 },
 	{ id: 'dex-5', icon: '🔭', name: '观察家', desc: '野生动物图鉴里记下 5 种动物', metric: 'dex', goal: 5 },
 	{ id: 'dex-15', icon: '🦘', name: '博物学家', desc: '野生动物图鉴里记下 15 种动物', metric: 'dex', goal: 15, reward: { respect: 2, title: true } },
+	// 第二十九轮：运动、开店、志愿、做饭、信用这几条玩法补上成就（奖励同样待平衡）
+	{ id: 'race-1', icon: '🏃', name: '第一次完赛', desc: '跑完、游完或骑完 1 项比赛', metric: 'races', goal: 1 },
+	{ id: 'race-4', icon: '🏆', name: '赛场常客', desc: '完赛过 4 项不同的比赛', metric: 'races', goal: 4, reward: { respect: 2, title: true } },
+	{ id: 'shop-1', icon: '🏪', name: '自己当老板', desc: '开过一家自己的店', metric: 'shop', goal: 1, reward: { respect: 1, title: true } },
+	{ id: 'vol-5', icon: '🙋', name: '热心肠', desc: '做过 5 次志愿者', metric: 'volunteer', goal: 5 },
+	{ id: 'vol-ref', icon: '📋', name: '有人作保', desc: '拿到 1 封志愿推荐信', metric: 'refs', goal: 1 },
+	{ id: 'cook-5', icon: '🍳', name: '下得了厨', desc: '做过 5 道不同的菜', metric: 'recipes', goal: 5 },
+	{ id: 'cook-10', icon: '🍲', name: '一桌好菜', desc: '做过 10 道不同的菜', metric: 'recipes', goal: 10, reward: { respect: 2, title: true } },
+	{ id: 'credit-26', icon: '💳', name: '信用良好', desc: '按时还款 26 周（逾期会扣掉进度）', metric: 'creditOk', goal: 26 },
 	{ id: 'fish-5', icon: '🎣', name: '钓友', desc: '钓到 5 种不同的鱼', metric: 'fish', goal: 5, reward: { respect: 1, title: true } },
 	{ id: 'facts-15', icon: '📖', name: '百事通', desc: '解锁 15 张地点小知识卡', metric: 'facts', goal: 15 },
 	{ id: 'storm-3', icon: '⛈️', name: '追风者', desc: '在 3 个地方拍到风暴', metric: 'stormPhotos', goal: 3, reward: { respect: 1, title: true } },

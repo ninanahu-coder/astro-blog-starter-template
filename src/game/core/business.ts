@@ -215,6 +215,21 @@ export function openBudget(type: ShopTypeDef, site: ShopSiteDef): { cost: number
 	return { cost, stock, rent: site.rent, staffWeek, total: cost + stock + site.rent };
 }
 
+/**
+ * 雇一个人看店时一天大约赚多少（第二十九轮 A19，只做提示）：按开张时的口碑，平日、周末（客流 × weekend）各自和人手上限取小后按一周平均，
+ * 不算随机波动和店里的随机事件；毛利 = 卖出单数 ×（售价 − 进价），再减去店租、一个人的工资、养老金和保险，GST 按现在有没有登记算。
+ * 和 settleShopDay 用同一套客流、人手公式。
+ */
+export function openEstimate(state: PlayerState, type: ShopTypeDef, site: ShopSiteDef): { sold: number; margin: number; fixed: number; gst: number; net: number } {
+	const day = type.customers * site.traffic * (0.6 + (SHOP_RULES.repStart / 100) * 0.8);
+	// 和每天结算一样先按当天客流和人手上限取小，再按一周 5 个平日、2 个周末平均
+	const sold = Math.round((5 * Math.min(day, type.perHand) + 2 * Math.min(day * SHOP_RULES.weekend, type.perHand)) / 7);
+	const margin = sold * (type.price - type.unitCost);
+	const fixed = shopDailyCost({ site: site.id, staff: 1 }).total;
+	const gst = gstDue(state, sold * type.price, sold * type.unitCost);
+	return { sold, margin, fixed, gst, net: margin - fixed - gst };
+}
+
 export interface ShopOffer {
 	type: ShopTypeDef;
 	site: ShopSiteDef;
@@ -240,7 +255,7 @@ export function shopOffersAt(state: PlayerState): ShopOffer[] {
 }
 
 /** 每天的固定开销：租金 + 店员工资 + 养老金 + 工伤保险 */
-export function shopDailyCost(shop: ShopState): { rent: number; wages: number; superPay: number; comp: number; total: number } {
+export function shopDailyCost(shop: Pick<ShopState, 'site' | 'staff'>): { rent: number; wages: number; superPay: number; comp: number; total: number } {
 	const site = getShopSite(shop.site)!;
 	const rent = Math.round(site.rent / 7);
 	const wages = shop.staff * SHOP_RULES.staffWage;

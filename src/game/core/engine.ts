@@ -1989,10 +1989,15 @@ export function takeCert(prev: PlayerState, region: Region, id: string): ActionR
 export interface ExperienceOffer {
 	exp: ExperienceDef;
 	first: boolean;
-	/** 这次要付多少（声望够了有熟人价，U11） */
+	/** 这次要付多少（声望够了有熟人价，U11；今天买过国家公园一日票就减去票钱） */
 	price: number;
+	/** 今天已经买过国家公园一日票，这次省下的钱（第二十九轮） */
+	passSaved?: number;
 	blocked?: string;
 }
+
+/** 今天已经买过西澳国家公园一日票：这个项目里的票钱不再收 */
+export const parkPassToday = (state: PlayerState) => state.parkDay === dayOf(state.clock);
 
 /** 季节限定的体验：现实里这个月有没有（months 首尾都算，可跨年） */
 export function inExpSeason(exp: ExperienceDef, clock: number): boolean {
@@ -2010,11 +2015,14 @@ export const expSeasonLabel = (exp: ExperienceDef) => exp.months ? `${exp.months
 export function experiencesAt(state: PlayerState, region: Region): ExperienceOffer[] {
 	void region;
 	return EXPERIENCES.filter((e) => e.loc === state.loc && (!e.festival || festivalActive(e.festival, state.clock))).map((exp) => {
-		const price = expPrice(state, exp);
+		const base = expPrice(state, exp);
+		const passSaved = exp.parkPass && parkPassToday(state) ? Math.min(base, exp.parkPass) : 0;
+		const price = base - passSaved;
 		return {
 			exp,
 			first: !state.collected.includes(exp.id),
 			price,
+			...(passSaved ? { passSaved } : {}),
 			blocked: !inExpSeason(exp, state.clock) ? `季节限定，每年 ${expSeasonLabel(exp)}` : exp.days && !exp.days.includes(weekdayOf(state.clock)) ? `只在${exp.days.map((d) => WEEKDAYS[d]).join('、')}开` : !isOpen(exp.hours, state.clock) ? `开放时间 ${hoursLabel(exp.hours!)}` : exp.clearSky && !CLEAR_SKY.includes(weatherAt(state).id) ? '今天下雨，看不清天空，改天再来' : exp.exposed === 'sea' && weatherAt(state).closesSea ? '今天有风暴，出海的项目取消了' : state.cash < price ? `需要 $${price}` : undefined,
 		};
 	});
@@ -2042,6 +2050,7 @@ export function doExperience(prev: PlayerState, region: Region, id: string): Act
 	const e = offer.exp;
 	const state = clone(prev);
 	state.cash -= offer.price;
+	if (e.parkPass) state.parkDay = dayOf(prev.clock); // 买了（或用了）今天的国家公园一日票
 	if (offer.first) {
 		// 没体验完不收进收藏册
 		if (applyEffect(state, { ...e.fx, minutes: e.minutes, respect: e.respect, moodlet: 'experience' }, region)) return collapsedResult(state);
@@ -2051,7 +2060,7 @@ export function doExperience(prev: PlayerState, region: Region, id: string): Act
 		if (applyEffect(state, { minutes: e.minutes, needs: { fun }, moodlet: 'good-time' }, region)) return collapsedResult(state);
 	}
 	noteDrink(state, e.id, 'experience');
-	let msg = offer.first ? `体验了${e.name}，收进了收藏册（声望 +${e.respect}）。` : `又体验了一次${e.name}。`;
+	let msg = (offer.first ? `体验了${e.name}，收进了收藏册（声望 +${e.respect}）。` : `又体验了一次${e.name}。`) + (offer.passSaved ? `今天已经买过国家公园一日票，省了 $${offer.passSaved}。` : '');
 	// 称号奖励每个片区只发一次：记进存档，以后加了新体验再补齐也不重复发
 	const gained = completeAreas(state).filter((id) => !(state.areas ?? []).includes(id));
 	if (gained.length) {
