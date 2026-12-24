@@ -15,6 +15,50 @@
       "blurb": "修复后的老监狱，现在作为博物馆开放。"
     },
     {
+      "id": "wd-q23073774",
+      "loc": "albany",
+      "name": "草莓山农场与花园 Strawberry Hill Farm & Gardens",
+      "lat": -35.018194,
+      "lon": 117.900139,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "据称是西澳最早的农场。"
+    },
+    {
+      "id": "wd-q23641155",
+      "loc": "albany",
+      "name": "切恩海滩捕鲸站 Cheyne Beach Whaling Station",
+      "lat": -35.094722,
+      "lon": 117.959722,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "奥尔巴尼的旧捕鲸站，现在是旅游景点。"
+    },
+    {
+      "id": "wd-q24185446",
+      "loc": "albany",
+      "name": "圣约翰圣公会教堂 St John's Anglican Church, Albany",
+      "lat": -35.025468,
+      "lon": 117.883172,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "西澳最早祝圣的教堂，1848年祝圣。"
+    },
+    {
+      "id": "wd-q24185471",
+      "loc": "albany",
+      "name": "皇家公主堡垒 Princess Royal Fortress",
+      "lat": -35.030722,
+      "lon": 117.91125,
+      "category": "museum",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "阿德莱德山上的旧要塞，俯瞰乔治王湾，现在是博物馆。"
+    },
+    {
       "id": "wd-q24190625",
       "loc": "albany",
       "name": "帕特里克·泰勒小屋 Patrick Taylor Cottage",
@@ -24,6 +68,17 @@
       "source": "wikidata",
       "license": "CC0",
       "blurb": "奥尔巴尼的小屋博物馆，据称是西澳现存最古老的住宅。"
+    },
+    {
+      "id": "wd-q24882797",
+      "loc": "albany",
+      "name": "禧年音乐亭 Jubilee Bandstand",
+      "lat": -35.0272,
+      "lon": 117.8853,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "俯瞰女王公园和皇家公主港的音乐亭，列入遗产。"
     },
     {
       "id": "wd-q60578839",
@@ -68,6 +123,61 @@
       "blurb": "离布鲁姆 24 公里，三四月能看到成群涉禽飞往北半球。"
     },
     {
+      "id": "wd-q55606009",
+      "loc": "broome",
+      "name": "布鲁姆电报站旧址 Broome Cable House",
+      "lat": -17.95695,
+      "lon": 122.24033,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "从前的海底电缆电报站，现在是布鲁姆法院。"
+    },
+    {
+      "id": "wd-q66974651",
+      "loc": "broome",
+      "name": "圣母领报圣公会教堂 Anglican Church of the Annunciation, Broome",
+      "lat": -17.960425,
+      "lon": 122.240817,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "木头和波纹铁皮搭的小白教堂，1903年启用。"
+    },
+    {
+      "id": "wd-q66974876",
+      "loc": "broome",
+      "name": "布鲁姆唐人街 Chinatown Conservation Area",
+      "lat": -17.952289,
+      "lon": 122.244173,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "布鲁姆的唐人街，整片列入遗产。"
+    },
+    {
+      "id": "wd-q66976041",
+      "loc": "broome",
+      "name": "罗巴克湾酒店 Roebuck Bay Hotel",
+      "lat": -17.954864,
+      "lon": 122.244247,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "布鲁姆列入遗产的老酒店。"
+    },
+    {
+      "id": "wd-q66976413",
+      "loc": "broome",
+      "name": "斯特里特栈桥 Streeter's Jetty",
+      "lat": -17.95338,
+      "lon": 122.245526,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "布鲁姆的老栈桥，列入遗产。"
+    },
+    {
       "id": "wd-q7638432",
       "loc": "broome",
       "name": "太阳露天影院 Sun Picture Gardens",
@@ -77,6 +187,50 @@
       "source": "wikidata",
       "license": "CC0",
       "blurb": "世界上仍在营业的最古老的露天影院，一晚放好几部片。"
+    },
+    {
+      "id": "wd-q1049994",
+      "loc": "bunbury",
+      "name": "卡苏里娜角灯塔 Casuarina Point Lighthouse",
+      "lat": -33.3191,
+      "lon": 115.633,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "班伯里的灯塔。"
+    },
+    {
+      "id": "wd-q105224066",
+      "loc": "bunbury",
+      "name": "马尔斯顿山观景台 Marlston Hill Lookout",
+      "lat": -33.318224,
+      "lon": 115.635881,
+      "category": "lookout",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "班伯里的观景台。"
+    },
+    {
+      "id": "wd-q105257140",
+      "loc": "bunbury",
+      "name": "惠灵顿酒店 Wellington Hotel, Bunbury",
+      "lat": -33.322764,
+      "lon": 115.637061,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "班伯里列入遗产的老酒店。"
+    },
+    {
+      "id": "wd-q21970648",
+      "loc": "bunbury",
+      "name": "澳新军团公园 Anzac Park",
+      "lat": -33.32737,
+      "lon": 115.63703,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "班伯里的公园。"
     },
     {
       "id": "wd-q4997430",
@@ -101,6 +255,17 @@
       "blurb": "南班伯里的椭圆形体育场，主要办澳式足球比赛。"
     },
     {
+      "id": "wd-q66975966",
+      "loc": "bunbury",
+      "name": "威尔士亲王酒店 Prince of Wales Hotel",
+      "lat": -33.326433,
+      "lon": 115.638453,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "班伯里的老酒店，1882年开业，列入遗产。"
+    },
+    {
       "id": "wd-q12073126",
       "loc": "busselton",
       "name": "沃纳普故居 Wonnerup House",
@@ -110,6 +275,17 @@
       "source": "wikidata",
       "license": "CC0",
       "blurb": "遗产农场建筑群，现在的主屋建于 1859 年。"
+    },
+    {
+      "id": "wd-q21955601",
+      "loc": "busselton",
+      "name": "沃纳普海滩 Wonnerup Beach",
+      "lat": -33.6225,
+      "lon": 115.406111,
+      "category": "beach",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "巴瑟尔顿一带的海滩。"
     },
     {
       "id": "wd-q5002024",
@@ -134,6 +310,50 @@
       "blurb": "1845 年启用，可能是西澳最古老的石砌教堂。"
     },
     {
+      "id": "wd-q53434972",
+      "loc": "busselton",
+      "name": "巴瑟尔顿先驱者公墓 Busselton Pioneer Cemetery",
+      "lat": -33.64675,
+      "lon": 115.34686,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "巴瑟尔顿的先驱者公墓。"
+    },
+    {
+      "id": "wd-q66974820",
+      "loc": "busselton",
+      "name": "旧法院与警察局建筑群 Busselton Court House and Police Complex",
+      "lat": -33.647137,
+      "lon": 115.343224,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "巴瑟尔顿的法院和警察局建筑群，列入遗产。"
+    },
+    {
+      "id": "wd-q66975801",
+      "loc": "busselton",
+      "name": "旧黄油工厂 Old Butter Factory",
+      "lat": -33.652703,
+      "lon": 115.34986,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "巴瑟尔顿的旧黄油工厂，列入遗产。"
+    },
+    {
+      "id": "wd-q66976616",
+      "loc": "busselton",
+      "name": "韦尔德会堂剧院 Weld Hall Theatre",
+      "lat": -33.647555,
+      "lon": 115.344133,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "巴瑟尔顿的历史建筑。"
+    },
+    {
       "id": "wd-q124022628",
       "loc": "coral-bay",
       "name": "莫兹登陆点 Mauds Landing",
@@ -156,6 +376,72 @@
       "blurb": "珊瑚湾镇前的海湾。"
     },
     {
+      "id": "wd-q124458960",
+      "loc": "esperance",
+      "name": "港景观景亭 Port View Shelter, Esperance",
+      "lat": -33.875887,
+      "lon": 121.897315,
+      "category": "lookout",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "埃斯佩兰斯的观景点。"
+    },
+    {
+      "id": "wd-q124504882",
+      "loc": "esperance",
+      "name": "天文台角观景台 Observatory Point",
+      "lat": -33.908279,
+      "lon": 121.794297,
+      "category": "lookout",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "埃斯佩兰斯的观景台。"
+    },
+    {
+      "id": "wd-q124530778",
+      "loc": "esperance",
+      "name": "埃斯佩兰斯博物馆与历史村 Esperance Museum and Historical Village",
+      "lat": -33.85817,
+      "lon": 121.894923,
+      "category": "museum",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "埃斯佩兰斯的博物馆和历史村。"
+    },
+    {
+      "id": "wd-q124531731",
+      "loc": "esperance",
+      "name": "埃斯佩兰斯战争纪念碑 Esperance War Memorial",
+      "lat": -33.859828,
+      "lon": 121.893116,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "埃斯佩兰斯的战争纪念碑。"
+    },
+    {
+      "id": "wd-q21955614",
+      "loc": "esperance",
+      "name": "暮光海滩 Twilight Beach",
+      "lat": -33.892222,
+      "lon": 121.824167,
+      "category": "beach",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "埃斯佩兰斯的海滩。"
+    },
+    {
+      "id": "wd-q28375586",
+      "loc": "exmouth",
+      "name": "弗拉明角灯塔 Vlamingh Head lighthouse",
+      "lat": -21.808294,
+      "lon": 114.110371,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "埃克斯茅斯以北17公里，同一处能看日出和日落。"
+    },
+    {
       "id": "seed-freo-markets",
       "loc": "fremantle",
       "name": "弗里曼特尔市集 Fremantle Markets",
@@ -172,6 +458,17 @@
       "lon": 115.7536,
       "category": "heritage",
       "source": "seed"
+    },
+    {
+      "id": "wd-q17008192",
+      "loc": "fremantle",
+      "name": "J 号仓库艺术工作室 J Shed",
+      "lat": -32.055953,
+      "lon": 115.740629,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "1913年建的港口仓库，后来迁到浴者海滩，改成艺术家工作室。"
     },
     {
       "id": "wd-q28220377",
@@ -196,6 +493,50 @@
       "blurb": "又名捕鲸人海滩，弗里曼特尔老城边的一段海岸。"
     },
     {
+      "id": "wd-q5034007",
+      "loc": "fremantle",
+      "name": "坎顿门特山 Cantonment Hill",
+      "lat": -32.04369,
+      "lon": 115.75526,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "俯瞰弗里曼特尔港城的小山丘，过去主要作军事用途。"
+    },
+    {
+      "id": "wd-q510611",
+      "loc": "fremantle",
+      "name": "圣帕特里克圣殿 St Patrick's Basilica, Fremantle",
+      "lat": -32.0509,
+      "lon": 115.75,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "弗里曼特尔的天主教堂，1994年升为宗座圣殿。"
+    },
+    {
+      "id": "wd-q5501470",
+      "loc": "fremantle",
+      "name": "弗里曼特尔艺术中心 Fremantle Arts Centre",
+      "lat": -32.047469,
+      "lon": 115.754137,
+      "category": "museum",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "1860年代囚犯建造的精神病院旧址，现在是艺术中心。"
+    },
+    {
+      "id": "wd-q7056133",
+      "loc": "fremantle",
+      "name": "北防波堤灯塔 Fremantle North Mole Lighthouse",
+      "lat": -32.053889,
+      "lon": 115.724528,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "弗里曼特尔港入口的灯塔，1906年启用。"
+    },
+    {
       "id": "wd-q7926747",
       "loc": "fremantle",
       "name": "维多利亚音乐厅 Victoria Hall",
@@ -205,6 +546,50 @@
       "source": "wikidata",
       "license": "CC0",
       "blurb": "1897 年落成，原为教区礼堂，为纪念维多利亚女王登基六十年改名。"
+    },
+    {
+      "id": "wd-q130239919",
+      "loc": "geraldton",
+      "name": "圣乔治圣公会教堂 St George's Anglican Church, Bluff Point",
+      "lat": -28.74253,
+      "lon": 114.6215,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "1935年建成的圣公会教堂，列入遗产，现在仍在使用。"
+    },
+    {
+      "id": "wd-q21236459",
+      "loc": "geraldton",
+      "name": "圣方济各·沙勿略主教座堂 St Francis Xavier's Cathedral, Geraldton",
+      "lat": -28.777389,
+      "lon": 114.611806,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "杰拉尔顿的天主教主教座堂。"
+    },
+    {
+      "id": "wd-q28376315",
+      "loc": "geraldton",
+      "name": "摩尔角灯塔 Point Moore Lighthouse",
+      "lat": -28.782769,
+      "lon": 114.579412,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "杰拉尔顿的灯塔。"
+    },
+    {
+      "id": "wd-q60579882",
+      "loc": "geraldton",
+      "name": "悉尼号二号舰纪念碑 HMAS Sydney II Memorial",
+      "lat": -28.773164,
+      "lon": 114.615918,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "杰拉尔顿的战争纪念碑。"
     },
     {
       "id": "wd-q66974649",
@@ -218,6 +603,72 @@
       "blurb": "1964 年祝圣的圣公会主教座堂，至今仍在使用。"
     },
     {
+      "id": "wd-q85762090",
+      "loc": "geraldton",
+      "name": "共济会酒店 Freemasons Hotel",
+      "lat": -28.772719,
+      "lon": 114.61032,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "杰拉尔顿海滨大道上的老酒店。"
+    },
+    {
+      "id": "wd-q21887013",
+      "loc": "kalbarri",
+      "name": "南希海滩 Nancy Beach",
+      "lat": -27.8,
+      "lon": 114.116667,
+      "category": "beach",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡尔巴里的海滩。"
+    },
+    {
+      "id": "wd-q21933865",
+      "loc": "kalbarri",
+      "name": "马拉德公园 Mallard Park",
+      "lat": -27.70389,
+      "lon": 114.1722,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡尔巴里的公园。"
+    },
+    {
+      "id": "wd-q21955647",
+      "loc": "kalbarri",
+      "name": "红崖海滩 Red Bluff Beach",
+      "lat": -27.7432,
+      "lon": 114.1436,
+      "category": "beach",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡尔巴里以南的海滩。"
+    },
+    {
+      "id": "wd-q5608057",
+      "loc": "kalbarri",
+      "name": "格雷泉 Grey's Spring",
+      "lat": -27.712697,
+      "lon": 114.166632,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "石砌的老水井，得名于探险家乔治·格雷。"
+    },
+    {
+      "id": "wd-q105319541",
+      "loc": "kalgoorlie",
+      "name": "卡尔古利邮局 Kalgoorlie Post Office",
+      "lat": -30.7465,
+      "lon": 121.4731,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡尔古利的邮局建筑，列入遗产。"
+    },
+    {
       "id": "wd-q16931135",
       "loc": "kalgoorlie",
       "name": "交易所酒店 Exchange Hotel",
@@ -229,6 +680,28 @@
       "blurb": "卡尔古利的老牌地标酒店。"
     },
     {
+      "id": "wd-q17059469",
+      "loc": "kalgoorlie",
+      "name": "约克酒店 York Hotel",
+      "lat": -30.748402,
+      "lon": 121.472141,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡尔古利汉南街上的老酒店，列入遗产。"
+    },
+    {
+      "id": "wd-q20085695",
+      "loc": "kalgoorlie",
+      "name": "卡尔古利酒店 Kalgoorlie Hotel",
+      "lat": -30.7492,
+      "lon": 121.471,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡尔古利汉南街上的老酒店。"
+    },
+    {
       "id": "wd-q29026435",
       "loc": "kalgoorlie",
       "name": "海伊街 Hay Street",
@@ -238,6 +711,171 @@
       "source": "wikidata",
       "license": "CC0",
       "blurb": "卡尔古利的老街，历史上长期是有名的红灯区。"
+    },
+    {
+      "id": "wd-q45919937",
+      "loc": "kalgoorlie",
+      "name": "卡尔古利市政厅 Kalgoorlie Town Hall",
+      "lat": -30.748696,
+      "lon": 121.470515,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡尔古利的市政厅，列入遗产。"
+    },
+    {
+      "id": "wd-q56052609",
+      "loc": "kalgoorlie",
+      "name": "卡尔古利城市市场 City Markets",
+      "lat": -30.747906,
+      "lon": 121.471383,
+      "category": "market",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡尔古利的市场建筑，列入遗产。"
+    },
+    {
+      "id": "wd-q98073220",
+      "loc": "karijini",
+      "name": "乔弗尔峡谷 Joffre Gorge",
+      "lat": -22.390746,
+      "lon": 118.268582,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡瑞吉尼的峡谷。"
+    },
+    {
+      "id": "wd-q98073244",
+      "loc": "karijini",
+      "name": "戴尔斯峡谷 Dales Gorge",
+      "lat": -22.478812,
+      "lon": 118.561377,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡瑞吉尼的峡谷。"
+    },
+    {
+      "id": "wd-q98073292",
+      "loc": "karijini",
+      "name": "韦阿诺峡谷 Weano Gorge",
+      "lat": -22.356685,
+      "lon": 118.287152,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡瑞吉尼的峡谷。"
+    },
+    {
+      "id": "wd-q98073369",
+      "loc": "karijini",
+      "name": "汉考克峡谷 Hancock Gorge",
+      "lat": -22.358858,
+      "lon": 118.284481,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡瑞吉尼的峡谷。"
+    },
+    {
+      "id": "wd-q98073384",
+      "loc": "karijini",
+      "name": "卡尔米纳峡谷 Kalmina Gorge",
+      "lat": -22.416728,
+      "lon": 118.40285,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "卡瑞吉尼的峡谷。"
+    },
+    {
+      "id": "wd-q21931350",
+      "loc": "kununurra",
+      "name": "约翰·法伊尔公园 John File Park",
+      "lat": -15.844167,
+      "lon": 128.792778,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "库努纳拉的公园。"
+    },
+    {
+      "id": "wd-q21970827",
+      "loc": "kununurra",
+      "name": "麦奎公园 McQuie Park",
+      "lat": -15.7944,
+      "lon": 128.7304,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "库努纳拉的公园。"
+    },
+    {
+      "id": "wd-q66975546",
+      "loc": "kununurra",
+      "name": "库努纳拉主泵站 Main Pump Station, Kununurra",
+      "lat": -15.791984,
+      "lon": 128.717495,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "库努纳拉的泵站，列入遗产。"
+    },
+    {
+      "id": "wd-q108866656",
+      "loc": "mandurah",
+      "name": "曼杜拉基督堂 Christ’s Church Anglican Church, Mandurah",
+      "lat": -32.534286,
+      "lon": 115.721606,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "曼杜拉的圣公会教堂。"
+    },
+    {
+      "id": "wd-q108874728",
+      "loc": "mandurah",
+      "name": "曼杜拉战争纪念碑 Mandurah War Memorial",
+      "lat": -32.531904,
+      "lon": 115.714592,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "曼杜拉的战争纪念碑。"
+    },
+    {
+      "id": "wd-q111426976",
+      "loc": "mandurah",
+      "name": "马多拉海滩 Madora Beach",
+      "lat": -32.469183,
+      "lon": 115.746542,
+      "category": "beach",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "曼杜拉一带的海滩。"
+    },
+    {
+      "id": "wd-q112243503",
+      "loc": "mandurah",
+      "name": "克里里湿地保护区 Creery Wetlands Reserve",
+      "lat": -32.555827,
+      "lon": 115.731443,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "曼杜拉的湿地保护区。"
+    },
+    {
+      "id": "wd-q121435824",
+      "loc": "mandurah",
+      "name": "黄金湾阶梯观景点 Golden Bay's Ladder",
+      "lat": -32.426933,
+      "lon": 115.763974,
+      "category": "lookout",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "曼杜拉以北黄金湾的观景点。"
     },
     {
       "id": "wd-q135653605",
@@ -284,6 +922,50 @@
       "blurb": "玛格丽特河镇以南 21 公里的大石灰岩洞，发现过灭绝动物化石。"
     },
     {
+      "id": "wd-q14935814",
+      "loc": "margaret-river",
+      "name": "霍姆斯阿科特美术馆 Holmes à Court Gallery",
+      "lat": -33.8237,
+      "lon": 115.0483,
+      "category": "museum",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "考拉马普的美术馆，设在瓦塞费利克斯酒庄的旧址里。"
+    },
+    {
+      "id": "wd-q21955705",
+      "loc": "margaret-river",
+      "name": "格诺卡杜普海滩 Gnoocardup Beach",
+      "lat": -33.92826,
+      "lon": 114.991,
+      "category": "beach",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "玛格丽特河一带的海滩。"
+    },
+    {
+      "id": "wd-q21955706",
+      "loc": "margaret-river",
+      "name": "纳拉巴普海滩 Gnarabup Beach",
+      "lat": -33.98437,
+      "lon": 114.9899,
+      "category": "beach",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "玛格丽特河一带的海滩。"
+    },
+    {
+      "id": "wd-q71088383",
+      "loc": "margaret-river",
+      "name": "玛格丽特河酒店 Margaret River Hotel",
+      "lat": -33.951431,
+      "lon": 115.074073,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "玛格丽特河镇的老酒店，列入州遗产名录。"
+    },
+    {
       "id": "wd-q71255018",
       "loc": "margaret-river",
       "name": "埃伦斯布鲁克庄园 Ellensbrook",
@@ -306,6 +988,17 @@
       "blurb": "高 75 米的卡里树，1988 年为澳洲两百周年钉上攀爬铁钉。"
     },
     {
+      "id": "wd-q21936423",
+      "loc": "pemberton",
+      "name": "彭伯顿森林公园 Pemberton Forest Park",
+      "lat": -34.44408,
+      "lon": 116.0218,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "彭伯顿的公园。"
+    },
+    {
       "id": "wd-q257151",
       "loc": "pemberton",
       "name": "格洛斯特树 Gloucester Tree",
@@ -315,6 +1008,39 @@
       "source": "wikidata",
       "license": "CC0",
       "blurb": "高 61 米的卡里巨树，曾用作防火瞭望树。"
+    },
+    {
+      "id": "wd-q66975639",
+      "loc": "pemberton",
+      "name": "木材厂工人会堂 Mill Workers' Hall",
+      "lat": -34.447119,
+      "lon": 116.030136,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "彭伯顿木材厂工人的会堂，列入遗产。"
+    },
+    {
+      "id": "wd-q66975901",
+      "loc": "pemberton",
+      "name": "彭伯顿游泳池 Pemberton Swimming Pool",
+      "lat": -34.441702,
+      "lon": 116.031854,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "彭伯顿的游泳池，列入遗产。"
+    },
+    {
+      "id": "wd-q66975905",
+      "loc": "pemberton",
+      "name": "彭伯顿联合教会教堂 Pemberton Uniting Church",
+      "lat": -34.446035,
+      "lon": 116.033231,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "彭伯顿的教堂，列入遗产。"
     },
     {
       "id": "seed-cottesloe",
@@ -344,6 +1070,17 @@
       "source": "seed"
     },
     {
+      "id": "wd-q1371068",
+      "loc": "perth",
+      "name": "西澳大利亚州议会大厦 Parliament House",
+      "lat": -31.9516,
+      "lon": 115.847,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "西澳州议会所在地，上院和下院都在这里。"
+    },
+    {
       "id": "wd-q23808595",
       "loc": "perth",
       "name": "珀斯博物馆 Museum of Perth",
@@ -353,6 +1090,50 @@
       "source": "wikidata",
       "license": "CC0",
       "blurb": "私立非营利博物馆，讲珀斯的社会、文化和建筑历史。"
+    },
+    {
+      "id": "wd-q2942506",
+      "loc": "perth",
+      "name": "珀斯圣母主教座堂 St Mary's Cathedral, Perth",
+      "lat": -31.955368,
+      "lon": 115.866437,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "天主教珀斯总教区的主教座堂。"
+    },
+    {
+      "id": "wd-q3082583",
+      "loc": "perth",
+      "name": "珀斯动物园 Perth Zoo",
+      "lat": -31.975561,
+      "lon": 115.852216,
+      "category": "wildlife",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "南珀斯的动物园，占地17公顷，1898年开园。"
+    },
+    {
+      "id": "wd-q3567483",
+      "loc": "perth",
+      "name": "西澳大利亚博物馆 Western Australian Museum",
+      "lat": -31.949629,
+      "lon": 115.862402,
+      "category": "museum",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "西澳州立博物馆，主馆位于珀斯文化中心"
+    },
+    {
+      "id": "wd-q4796833",
+      "loc": "perth",
+      "name": "西澳大利亚美术馆 Art Gallery of Western Australia",
+      "lat": -31.950588,
+      "lon": 115.860943,
+      "category": "museum",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "珀斯文化中心里的公共美术馆。"
     },
     {
       "id": "wd-q7981500",
@@ -386,6 +1167,17 @@
       "blurb": "尖峰石阵所在的国家公园，沙地上立着上千根石灰岩柱。"
     },
     {
+      "id": "wd-q21937311",
+      "loc": "pinnacles",
+      "name": "韦斯顿街冒险游乐场 Weston Street Adventure Playground",
+      "lat": -30.502778,
+      "lon": 115.065556,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "尖峰石阵附近的公园和冒险游乐场。"
+    },
+    {
       "id": "wd-q6478020",
       "loc": "pinnacles",
       "name": "塞提斯湖 Lake Thetis",
@@ -395,6 +1187,39 @@
       "source": "wikidata",
       "license": "CC0",
       "blurb": "瑟万提斯镇东边的咸水湖，离印度洋约 2 公里。"
+    },
+    {
+      "id": "wd-q21929237",
+      "loc": "port-hedland",
+      "name": "科林·马西森椭圆球场 Colin Matheson Oval",
+      "lat": -20.302778,
+      "lon": 118.634167,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "黑德兰港的公园和椭圆球场。"
+    },
+    {
+      "id": "wd-q21936400",
+      "loc": "port-hedland",
+      "name": "黑德兰港社区公园 Port Hedland Community Park",
+      "lat": -20.308056,
+      "lon": 118.605556,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "黑德兰港的社区公园。"
+    },
+    {
+      "id": "wd-q21972258",
+      "loc": "port-hedland",
+      "name": "库姆巴纳公园 Koombana Park",
+      "lat": -20.42028,
+      "lon": 118.6094,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "黑德兰港的公园。"
     },
     {
       "id": "wd-q5293392",
@@ -408,6 +1233,50 @@
       "blurb": "露天陈列退役的矿山机械和铁路车辆。"
     },
     {
+      "id": "wd-q66975047",
+      "loc": "port-hedland",
+      "name": "达尔盖蒂之家 Dalgety House",
+      "lat": -20.313545,
+      "lon": 118.576715,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "黑德兰港列入遗产的老建筑。"
+    },
+    {
+      "id": "wd-q66976369",
+      "loc": "port-hedland",
+      "name": "圣马太圣公会教堂 St Matthew's Anglican Church",
+      "lat": -20.311952,
+      "lon": 118.576849,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "黑德兰港的圣公会教堂。"
+    },
+    {
+      "id": "wd-q105351530",
+      "loc": "rottnest",
+      "name": "弗拉明纪念碑 Vlamingh Memorial",
+      "lat": -31.998177,
+      "lon": 115.536667,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "纪念荷兰船长威廉·德·弗拉明的纪念碑。"
+    },
+    {
+      "id": "wd-q108416989",
+      "loc": "rottnest",
+      "name": "比克利炮台 Bickley Battery",
+      "lat": -32.008845,
+      "lon": 115.552762,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "罗特尼斯岛上的二战炮台。"
+    },
+    {
       "id": "wd-q21896302",
       "loc": "rottnest",
       "name": "总督府湖 Government House Lake",
@@ -417,6 +1286,39 @@
       "source": "wikidata",
       "license": "CC0",
       "blurb": "罗特尼斯岛上的咸水湖，南岸有一部分填成了机场。"
+    },
+    {
+      "id": "wd-q29789427",
+      "loc": "rottnest",
+      "name": "品基海滩 Pinky Beach",
+      "lat": -31.989111,
+      "lon": 115.53875,
+      "category": "beach",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "罗特尼斯岛上的海滩。"
+    },
+    {
+      "id": "wd-q56053238",
+      "loc": "rottnest",
+      "name": "金斯敦兵营 Kingstown Barracks",
+      "lat": -32.004713,
+      "lon": 115.553554,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "罗特尼斯岛上的旧兵营。"
+    },
+    {
+      "id": "wd-q605609",
+      "loc": "rottnest",
+      "name": "巴瑟斯特灯塔 Bathurst Lighthouse",
+      "lat": -31.989369,
+      "lon": 115.540643,
+      "category": "landmark",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "罗特尼斯岛东北角的灯塔，1900年启用。"
     },
     {
       "id": "wd-q7959291",
@@ -439,6 +1341,39 @@
       "source": "seed"
     },
     {
+      "id": "wd-q100272964",
+      "loc": "wave-rock",
+      "name": "海登铁路旧址 Hyden Railway Siding Precinct",
+      "lat": -32.450665,
+      "lon": 118.863597,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "海登镇的铁路旧址，在波浪岩附近。"
+    },
+    {
+      "id": "wd-q100273067",
+      "loc": "wave-rock",
+      "name": "海登先驱者纪念碑 The Pioneer Memorial, Hyden",
+      "lat": -32.448988,
+      "lon": 118.865431,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "海登镇上的先驱者纪念碑。"
+    },
+    {
+      "id": "wd-q100273142",
+      "loc": "wave-rock",
+      "name": "海登狮子会公园 Hyden Lions Park",
+      "lat": -32.449773,
+      "lon": 118.86335,
+      "category": "park",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "海登镇上的公园。"
+    },
+    {
       "id": "wd-q12656497",
       "loc": "wave-rock",
       "name": "河马哈欠岩 Hippo's Yawn",
@@ -448,6 +1383,17 @@
       "source": "wikidata",
       "license": "CC0",
       "blurb": "波浪岩附近的一块巨岩。"
+    },
+    {
+      "id": "wd-q45919739",
+      "loc": "wave-rock",
+      "name": "海登纪念礼堂 Hyden Memorial Hall",
+      "lat": -32.448667,
+      "lon": 118.865029,
+      "category": "heritage",
+      "source": "wikidata",
+      "license": "CC0",
+      "blurb": "海登镇的社区礼堂。"
     }
   ]
 }

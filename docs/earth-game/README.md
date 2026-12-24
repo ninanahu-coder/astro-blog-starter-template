@@ -81,7 +81,7 @@ src/game/
   data/wa.ts          完整版：WA / WORLD（含真实地点，服务器和测试用）
   data/volunteer.ts   志愿活动表、真实组织（带来源）、防刷与推荐信数值（待平衡）
   data/changelog.ts   游戏内更新日志（「我 · 更新」页）
-  data/wa.pois.json   打卡点（OpenClaw 写入；v192 起 8 个种子 + 34 个 Wikidata 地标，可带一句 blurb 简介；批次 inbox/wa-2026-12-20.json，导入只读 inbox/wa-*.json）
+  data/wa.pois.json   打卡点（OpenClaw 写入；v195 起 8 个种子 + 120 个 Wikidata 地标，可带一句 blurb 简介；批次 inbox/wa-2026-12-20.json、wa-2026-12-23.json，导入只读 inbox/wa-*.json）
   data/venues.ts      真实地点的类型、动作和定位规则
   data/wa.venues.json 真实地点（OpenClaw 从 OSM 采集写入）
   data/activities.ts  地点互动表（数值调参都在这里）
