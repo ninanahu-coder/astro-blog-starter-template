@@ -415,12 +415,25 @@ const cardLines = guilloche(400, 260, 14, 9);
 			#map-wrap.real #basemap { visibility: visible; }
 			#map-wrap.real #map { visibility: hidden; }
 			.p-night #basemap .maplibregl-canvas { filter: invert(0.92) hue-rotate(180deg) brightness(0.85); }
-			#basemap .pin { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; min-height: 44px; font: inherit; font-size: 12px; color: #18263f; cursor: pointer; }
+			/* 标记（v197）：按钮本身是圆点周围 24px，中心就是地点；名字绝对定位在 at-* 那一边，点名字也算点它 */
+			#basemap .pin { display: grid; place-items: center; width: 24px; height: 24px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; color: #18263f; cursor: pointer; }
+			#basemap .pin.exit { z-index: 1; }
+			#basemap .pin.goal { z-index: 2; }
+			#basemap .pin.here { z-index: 3; }
+			#basemap .pin.sel, #basemap .pin:focus-visible { z-index: 4; }
 			#basemap .pin-dot { width: 10px; height: 10px; border-radius: 50%; background: #1d3fbf; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.25); flex: none; }
 			#basemap .pin.new .pin-dot { background: #fff; border-color: #b3155c; }
 			#basemap .pin.here .pin-dot { width: 14px; height: 14px; background: #15284d; }
 			#basemap .pin.sel .pin-dot { box-shadow: 0 0 0 3px #1d3fbf; }
-			#basemap .pin-label { padding: 1px 5px; border-radius: 4px; background: rgba(247,250,248,0.9); white-space: nowrap; }
+			#basemap .pin-label { position: absolute; top: 50%; left: 22px; transform: translateY(-50%); height: 22px; line-height: 22px; padding: 0 5px; border-radius: 4px; background: rgba(247,250,248,0.9); white-space: nowrap; }
+			#basemap .pin.at-left .pin-label { left: auto; right: 22px; }
+			#basemap .pin.at-top .pin-label { top: auto; bottom: 22px; left: 50%; transform: translateX(-50%); }
+			#basemap .pin.at-bottom .pin-label { top: 22px; left: 50%; transform: translateX(-50%); }
+			/* 斜角：从圆点左右 12px 处开始往一边伸（24px 的按钮边缘） */
+			#basemap .pin.at-tr .pin-label, #basemap .pin.at-tl .pin-label { top: auto; bottom: 22px; left: 0; transform: none; }
+			#basemap .pin.at-br .pin-label, #basemap .pin.at-bl .pin-label { top: 22px; left: 0; transform: none; }
+			#basemap .pin.at-tl .pin-label, #basemap .pin.at-bl .pin-label { left: auto; right: 0; }
+			#basemap .pin.at-none:not(:focus-visible) .pin-label { display: none; }
 			#basemap .pin.here .pin-label { font-weight: 700; }
 			#basemap .pin.goal .pin-label { font-weight: 700; box-shadow: 0 0 0 2px #b8860b; }
 			#map { display: block; width: 100%; height: 36vh; min-height: 220px; touch-action: manipulation; }
@@ -740,8 +753,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			.npc-away .meta small { font-size: 12px; color: var(--text2); }
 			#map .exit-label { font-size: 10px; font-weight: 700; fill: var(--accent); paint-order: stroke; stroke: var(--halo); stroke-width: 3px; }
 			#map .route.exit { stroke-dasharray: 2 3; }
-			/* 真实地图的跨区域出口（v42）：往东的出口圆点在右边，字往左排 */
-			#basemap .pin.exit.end { flex-direction: row-reverse; }
+			/* 真实地图的跨区域出口（v42）：名字放哪边由 placeLabels 定 */
 			#basemap .pin.exit .pin-dot { background: var(--accent); border-radius: 3px; }
 			#basemap .pin.exit .pin-label { font-weight: 700; color: #1d4fa8; }
 			/* 深色模式（v42）：系统是深色时，白天也把真实地图压暗，和夜里同一个滤镜；标记的白底标签保持可读 */
