@@ -3,6 +3,7 @@
 // 另有保留实例 '@SAVES' 负责云存档（跨设备同步）。
 // 权威结算：客户端只发送动作（create / act），由本实例调用规则引擎结算并保存；
 // 客户端不能上传存档，改本地数据不会影响服务器上的进度。
+import { peerIndex, peerViewIn, WATCH_MAX, type Presence } from './presence.ts';
 import { applyAction, applyBlock, applyCoop, applyTrade, applyWeeklyClaim, parseAction, publicState } from '../core/actions.ts';
 import { addReport, BLOCK_MAX, EMOTE_PAIR_MS, isBlocked, isReportReason, REPORTS_PER_DAY, reportHidden, type ReportRec } from '../core/safety.ts';
 import { addWeekly, goalOfWeek, weekDaysLeft, weeklyMine, weekOf, type WeeklyMetric } from '../core/weekly.ts';
@@ -64,8 +65,29 @@ const COOP_PER_LOC = 4;
 const COOP_HINT_MS = 1000; // 同一连接的「队伍有变化」提醒最多 1 秒转发一次（客户端另外合并成 3 秒一拉），防止刷提醒让别人不停拉列表
 /** 动作编号（客户端发出前生成，断网重交时沿用同一个）：服务器记住每个存档最近处理过的几个，重复到达的不再执行 */
 const OP_RE = /^[a-z0-9]{8,32}$/;
-const OPS_KEEP = 16;
-interface OpDone { op: string; ok: boolean; msg: string }
+// 动作编号去重记录（v196 改，S1）：以前只记最近 16 条，而且所有设备共用一份。
+// 设备 A 回复丢了、带着原编号排队离线，玩家在设备 B 上玩满 16 个动作后，A 补交时查不到记录，同一动作会再结算一次。
+// 现在按时间留：覆盖离线排队的有效期（QUEUE_TTL_MS 24 小时）再加 1 小时余量。条数上限 1000 只防存储撑大（正常玩一天远到不了）；
+// 只有最近 OPS_FULL 条留结果原文（重复到达时原样回给客户端），更早的只留编号、成败和时间，整份约 60 KB，在单个存储值 128 KiB 以内。
+// 仍是数组、每条 {op, ok, msg}：切回旧代码时它照样读得懂（只看最后 16 条，正好都带原文）。
+// 时间在「未来」的记录不丢：服务器时钟回拨时丢掉会让刚结算过的动作再算一次（复审 S1-clock）
+const OPS_TTL_MS = 25 * 60 * 60 * 1000;
+const OPS_MAX = 1000;
+const OPS_FULL = 16;
+const OPS_MSG_MAX = 200;
+interface OpDone { op: string; ok: boolean; msg: string; at?: number }
+/** 读出的去重记录：去掉过期的（没有时间的旧记录照留，靠条数上限挤掉），最多 OPS_MAX 条 */
+const opsLive = (ops: OpDone[], now: number) => ops.filter((o) => o.at === undefined || now - o.at < OPS_TTL_MS).slice(-OPS_MAX);
+/** 按码点截（不会把表情的代理对切开），截了加省略号 */
+const clipMsg = (m: string) => {
+	const cps = Array.from(m);
+	return cps.length > OPS_MSG_MAX ? cps.slice(0, OPS_MSG_MAX).join('') + '…' : m;
+};
+/** 写回的去重记录：加上这次的，最多 OPS_MAX 条，只有最近 OPS_FULL 条留原文 */
+const opsNext = (kept: OpDone[], add: OpDone) => {
+	const all = [...kept, add].slice(-OPS_MAX);
+	return all.map((o, i) => (i < all.length - OPS_FULL && o.msg ? { ...o, msg: '' } : o));
+};
 const CONFLICT_MSG = '进度刚刚更新过（另一台设备，或别的玩家和你一起做的事、和你的交易），已载入最新进度，请再操作一次';
 const OFFER_RE = /^[a-f0-9]{10}$/;
 const NOTE_RE = /^[a-f0-9]{8}$/;
@@ -150,12 +172,6 @@ const KICK_PATH = '/api/earth/kick';
 /** 随机数密钥的存储键前缀：rk:<id> = { key, day } */
 const RK_PREFIX = 'rk:';
 
-interface Presence {
-	id: string;
-	name: string;
-	avatar: string;
-	loc: string;
-}
 
 const json = (data: unknown, status = 200) =>
 	new Response(JSON.stringify(data), {
@@ -213,6 +229,12 @@ export class EarthWorld {
 	private hintAt = new WeakMap<WebSocket, Record<string, number>>();
 	/** 每个连接屏蔽了谁（id 哈希前缀，客户端按自己存档里的屏蔽名单发来）：这些人的聊天和表情不转给这个连接 */
 	private mutes = new WeakMap<WebSocket, Set<string>>();
+	/** 每个连接关注谁（客户端发来的「常遇见的人」哈希）：双方互相关注，不在同一地点也能看到对方在哪（presence.ts） */
+	private watches = new WeakMap<WebSocket, Set<string>>();
+	/** 上次发给这个连接的在线名单（序列化后）：没变就不重发 */
+	private lastView = new WeakMap<WebSocket, string>();
+	/** 握手没带 pv=2 的旧页面：在线名单用 hello 快照推（见 pushPeers） */
+	private legacy = new WeakSet<WebSocket>();
 	private offers = new Map<string, Offer>();
 	private week: { week: number; count: number } | null = null; // 这周全服累计数（内存里一份，落盘在 'week:<序号>'）
 	private weekLoading: Promise<void> | null = null;
@@ -310,11 +332,14 @@ export class EarthWorld {
 		server.accept();
 		this.sockets.set(server, me);
 		if (guest) this.guests.add(server);
+		if (url.searchParams.get('pv') !== '2') this.legacy.add(server);
 		this.sockIp.set(server, ip);
 		this.sockId.set(server, id);
 		this.lastSeen.set(server, Date.now());
-		this.send(server, { t: 'hello', you: me.id, players: this.roster(), emotes: EMOTES });
-		this.broadcast({ t: 'join', p: me }, server);
+		const view = this.viewOf(server);
+		this.lastView.set(server, JSON.stringify(view));
+		this.send(server, { t: 'hello', you: me.id, ...view, emotes: EMOTES });
+		this.pushPeers();
 		this.ensureSweeper();
 		server.addEventListener('message', (e) => {
 			try {
@@ -338,7 +363,7 @@ export class EarthWorld {
 			const who = ((await res.json()) as { loc?: unknown } | null) ?? {};
 			if (who.loc !== loc || this.sockets.get(ws) !== me || me.loc === loc) return;
 			me.loc = loc;
-			this.broadcast({ t: 'move', id: me.id, loc: me.loc });
+			this.pushPeers();
 		} catch {}
 	}
 
@@ -348,11 +373,39 @@ export class EarthWorld {
 		return n;
 	}
 
-	/** 同一玩家多设备在线时只列一次（取最新连接） */
-	private roster(): Presence[] {
-		const byId = new Map<string, Presence>();
-		for (const p of this.sockets.values()) byId.set(p.id, p);
-		return [...byId.values()];
+	private conn(ws: WebSocket, p: Presence) {
+		return { p, guest: this.guests.has(ws), mutes: this.mutes.get(ws) ?? new Set<string>(), watch: this.watches.get(ws) ?? new Set<string>() };
+	}
+
+	/** 这个连接能看到的在线名单：同地点的人、互相关注的人，其他地点只给人数（SYNC-1，规则见 presence.ts） */
+	private viewOf(ws: WebSocket) {
+		const all = peerIndex([...this.sockets].map(([w, p]) => this.conn(w, p)));
+		return peerViewIn(all, this.conn(ws, this.sockets.get(ws)!));
+	}
+
+	/** 有人进出、换地点、改屏蔽或关注后：给名单有变化的连接各发一份自己能看的（不再整区广播 join/move/leave） */
+	// 旧页面（握手没带 pv=2）不认 peers：给它发整份 hello 快照（旧页面收到 hello 就整份替换名单），不然名单停在握手那一刻
+	private pushPeers() {
+		const all = peerIndex([...this.sockets].map(([w, p]) => this.conn(w, p)));
+		for (const [ws, p] of this.sockets) {
+			const view = peerViewIn(all, this.conn(ws, p));
+			const raw = JSON.stringify(view);
+			if (this.lastView.get(ws) === raw) continue;
+			this.lastView.set(ws, raw);
+			try {
+				ws.send(this.legacy.has(ws) ? JSON.stringify({ t: 'hello', you: p.id, players: view.players, emotes: EMOTES }) : '{"t":"peers",' + raw.slice(1));
+			} catch {}
+		}
+	}
+	/** 屏蔽或关注名单整份换掉：和原来一样就不重算（每条消息都触发全区重算会被拿来刷 CPU，复审 SYNC1-dos） */
+	private setList(map: WeakMap<WebSocket, Set<string>>, ws: WebSocket, ids: unknown, max: number) {
+		if (!Array.isArray(ids)) return;
+		const next = new Set(ids.filter((x: unknown): x is string => typeof x === 'string' && HASH_RE.test(x)).slice(0, max));
+		const cur = map.get(ws);
+		if (cur && cur.size === next.size && [...next].every((x) => cur.has(x))) return;
+		if (!cur && !next.size) return;
+		map.set(ws, next);
+		this.pushPeers();
 	}
 
 	private onMessage(ws: WebSocket, raw: string, locs: Set<string>) {
@@ -393,7 +446,11 @@ export class EarthWorld {
 			}
 			case 'mute':
 				// 屏蔽名单（第 24 批）：整份替换，只收合法的哈希，最多 BLOCK_MAX 个
-				if (Array.isArray(m.ids)) this.mutes.set(ws, new Set(m.ids.filter((x: unknown): x is string => typeof x === 'string' && HASH_RE.test(x)).slice(0, BLOCK_MAX)));
+				this.setList(this.mutes, ws, m.ids, BLOCK_MAX);
+				break;
+			case 'watch':
+				// 关注名单（v196）：客户端按存档里「常遇见的人」整份发来；旁观连接的不算，也不触发重算
+				if (!this.guests.has(ws)) this.setList(this.watches, ws, m.ids, WATCH_MAX);
 				break;
 			case 'coop':
 			case 'trade': {
@@ -433,7 +490,7 @@ export class EarthWorld {
 		try {
 			ws.close();
 		} catch {}
-		if (![...this.sockets.values()].some((p) => p.id === me.id)) this.broadcast({ t: 'leave', id: me.id });
+		this.pushPeers();
 		if (this.sockets.size === 0 && this.sweeper) {
 			clearInterval(this.sweeper);
 			this.sweeper = null;
@@ -453,21 +510,14 @@ export class EarthWorld {
 			ws.send(JSON.stringify(data));
 		} catch {}
 	}
-	private broadcast(data: unknown, except?: WebSocket) {
-		const raw = JSON.stringify(data);
-		for (const ws of this.sockets.keys()) {
-			if (ws === except) continue;
-			try {
-				ws.send(raw);
-			} catch {}
-		}
-	}
-	/** from：发消息的人的 id 哈希前缀；屏蔽了他的连接收不到 */
+	/** from：发消息的人的 id 哈希前缀；屏蔽了他的连接收不到，他屏蔽了的人也收不到（屏蔽双向，和在线名单一致，复审 F3） */
 	private broadcastAt(loc: string, data: unknown, from?: string) {
 		const raw = JSON.stringify(data);
+		const fromMutes = new Set<string>();
+		if (from) for (const [ws, p] of this.sockets) if (p.id === from) for (const x of this.mutes.get(ws) ?? []) fromMutes.add(x);
 		for (const [ws, p] of this.sockets) {
 			if (p.loc !== loc) continue;
-			if (from && this.mutes.get(ws)?.has(from)) continue;
+			if (from && (this.mutes.get(ws)?.has(from) || fromMutes.has(p.id))) continue;
 			try {
 				ws.send(raw);
 			} catch {}
@@ -998,10 +1048,11 @@ export class EarthWorld {
 			// 先认动作编号：重交的动作带着新版本号来（客户端先同步过），不先查就会再执行一遍
 			const op = typeof body.op === 'string' && OP_RE.test(body.op) ? body.op : null;
 			const opsRaw = op ? await this.ctx.storage.get<unknown>('ops:' + id) : undefined;
-			const ops: OpDone[] = Array.isArray(opsRaw) ? opsRaw.filter((o): o is OpDone => !!o && typeof o === 'object' && typeof o.op === 'string' && typeof o.ok === 'boolean' && typeof o.msg === 'string').slice(-OPS_KEEP) : [];
-			const seen = op ? ops.find((o) => o.op === op) : undefined;
+			const ops: OpDone[] = Array.isArray(opsRaw) ? opsRaw.filter((o): o is OpDone => !!o && typeof o === 'object' && typeof o.op === 'string' && typeof o.ok === 'boolean' && typeof o.msg === 'string') : [];
+			const opsKept = opsLive(ops, now);
+			const seen = op ? opsKept.find((o) => o.op === op) : undefined;
 			// 不带这次没落定的每日奖励：返回已落盘的存档
-			if (seen) return json({ ok: seen.ok, msg: seen.msg, dup: true, state: publicState(current), at: now });
+			if (seen) return json({ ok: seen.ok, msg: seen.msg || (seen.ok ? '这个动作已经处理过了。' : '这个动作之前没有做成。'), dup: true, state: publicState(current), at: now });
 			if (body.rev !== current.rev) return json({ ok: false, conflict: true, msg: CONFLICT_MSG, state: publicState(current), at: now }, 409);
 			const act = parseAction(body.act);
 			if (!act) return json({ ok: false, msg: '动作无效' }, 400);
@@ -1011,12 +1062,12 @@ export class EarthWorld {
 			// 周和现实日都按这个存档单调不倒退的时间算（防时钟回拨把旧周重开）
 			const week = weekOf(realDayOf(now));
 			const paid = act.t === 'experience' && (EXPERIENCES.find((e) => e.id === act.id)?.price ?? 0) > 0; // 免费的节日体验不算「收费体验」
-			const metric: WeeklyMetric | null = !r.ok || r.collapsed ? null : (act.t === 'travel' || act.t === 'gps') && r.state.loc !== live.loc ? 'travel' : paid ? 'experience' : null;
+			const metric: WeeklyMetric | null = !r.ok || r.collapsed ? null : (act.t === 'travel' || (act.t === 'gps' && (r.state.visited[r.state.loc] ?? 0) > (live.visited[r.state.loc] ?? 0))) && r.state.loc !== live.loc ? 'travel' : paid ? 'experience' : null;
 			const after = metric !== null && goalOfWeek(week).metric === metric ? addWeekly(r.state, week) : r.state;
 			const counted = after !== r.state;
 			const next = after !== live ? canon(after) : after;
 			// 结算结果和存档一起记下（同一次写入）：要么都落盘，要么重交时照常再算
-			const opEntry = op ? { ['ops:' + id]: [...ops, { op, ok: r.ok, msg: String(r.msg ?? '') }].slice(-OPS_KEEP) } : {};
+			const opEntry = op ? { ['ops:' + id]: opsNext(opsKept, { op, ok: r.ok, msg: clipMsg(String(r.msg ?? '')), at: now }) } : {};
 			// 存档和全服周计数一次写入
 			if (next !== current) await this.persistMany([{ id, keyHash, state: next, at: now, raw }], counted ? { week, k: 1 } : undefined, opEntry);
 			// 动作没改动存档（被规则拒绝）但校验时修过存档：把修好的写回，不带这次没落定的每日奖励

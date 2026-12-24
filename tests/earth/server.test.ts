@@ -1138,12 +1138,15 @@ test('服务端：动作编号去重——同一编号的动作只结算一次�
 	const bad = await w.call({ action: 'act', ...cred, rev: rev1 + 1, act: { t: 'activity', id: 'rest' }, op: 'BAD!' });
 	assert.ok(bad.data.ok);
 	assert.equal((await w.call({ action: 'act', ...cred, rev: rev1 + 1, act: { t: 'activity', id: 'rest' }, op: 'BAD!' })).status, 409);
-	// 只记最近 16 个，不会无限长；存储里的记录不外泄到响应
+	// v196 起按时间留（25 小时内的都记着，条数上限见 r30-sync-geo.test.ts）；存储里的记录不外泄到响应
 	let r = w.data.get('save:' + ID).state.rev;
 	for (let i = 0; i < 20; i++) r = (await w.call({ action: 'act', ...cred, rev: r, act: { t: 'activity', id: 'rest' }, op: 'bbbbbbbbbbbbbb' + String(i).padStart(2, '0') })).data.state.rev;
 	const ops = w.data.get('ops:' + ID);
-	assert.equal(ops.length, 16);
+	assert.equal(ops.length, 23);
 	assert.equal(ops.at(-1).op, 'bbbbbbbbbbbbbb19');
+	assert.ok(ops.every((o: any) => typeof o.at === 'number'));
+	// 前面挤了 20 个动作，最早那个编号重交仍认得出来（以前只记 16 个，会再结算一次）
+	assert.equal((await w.call({ action: 'act', ...cred, rev: r, act: { t: 'activity', id: 'rest' }, op })).data.dup, true);
 	assert.ok(!('ops' in next.data.state));
 });
 

@@ -1488,7 +1488,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import type { MarketData, MarketView, SellPick, SwapPick } from '../game/ui/market.ts'; // 界面模块按需加载，见 marketUi
 			import { EXCHANGE, feeOf, swapReceiverBlocked } from '../game/core/exchange.ts';
 			import type { SwapSide } from '../game/core/exchange.ts';
-			import { metList } from '../game/core/social.ts';
+			import { metList, WATCH_MIN_MET } from '../game/core/social.ts';
 			import { liveBlocked, liveCalendar, liveDateLabel } from '../game/core/live.ts';
 			import { emoteGate, isBlocked, REPORT_REASONS } from '../game/core/safety.ts';
 			import type { WeeklyGoal } from '../game/core/weekly.ts';
@@ -1684,6 +1684,19 @@ const cardLines = guilloche(400, 260, 14, 9);
 			let wsArea = '';
 			let myPeerId = '';
 			let peers = new Map<string, Peer>();
+			// v196：服务端只发同地点和互相关注的人的名字（SYNC-1），各地点人数和全区人数单独给。旧服务端（join/move/leave）没有这两项，就按 peers 现算
+			let peerCounts: Map<string, number> | null = null;
+			let peerTotal = 0;
+			let watchSent = '';
+			function clearPeers() { peers.clear(); peerCounts = null; peerTotal = 0; watchSent = ''; }
+			/** 某地点除自己以外的在线人数 */
+			function countAt(loc: string) {
+				if (peerCounts) return peerCounts.get(loc) ?? 0;
+				let n = 0;
+				for (const p of peers.values()) if (p.loc === loc && p.id !== myPeerId) n++;
+				return n;
+			}
+			const onlineTotal = () => (peerCounts ? peerTotal : peers.size);
 			let chats: Chat[] = [];
 			let emotes: string[] = [];
 			let syncStatus = '未同步';
@@ -2326,6 +2339,15 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function sendMute() {
 				if (state && ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'mute', ids: Object.keys(state.blocked ?? {}) }));
 			}
+			/** 常遇见的人发给在线频道（v196）：双方互相在对方名单里，不在同一地点也能看到对方在哪。名单没变不重发 */
+			function sendWatch() {
+				if (!state || ws?.readyState !== WebSocket.OPEN) return;
+				// 只发一起做过 WATCH_MIN_MET 次以上事的人：做过一次买卖的陌生人不能跨地点看到你在哪（复审 F1）
+				const raw = JSON.stringify({ t: 'watch', ids: metList(state).filter((m) => m.n >= WATCH_MIN_MET).map((m) => m.hash).slice(0, 50) });
+				if (raw === watchSent) return;
+				watchSent = raw;
+				ws.send(raw);
+			}
 			/** 改名（只有名字不合规的玩家看得到入口）：服务端说了算；成功后在线频道用新名字重连 */
 			async function renameMe(name: string) {
 				if (!state || !cred || busy) return;
@@ -2349,7 +2371,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 在线频道的名字是连接时带上的：断开重连（照换区域那段，先置空再关，不走断线重连的等待）
 					const old = ws;
 					ws = null;
-					peers.clear();
+					clearPeers();
 					old.close();
 					connect();
 				}
@@ -2472,6 +2494,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const moved = !state || state.loc !== clean.loc;
 				if (state && clean.rev !== state.rev && !busy) { lastDelta = []; ringFx = {}; cashFx = 0; }
 				state = clean;
+				sendWatch();
 				syncStatus = `已同步 · 版本 ${clean.rev}`;
 				cache();
 				if (moved && ws && wsArea && wsArea !== curArea().id) {
@@ -2479,7 +2502,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 					// 旧区域的聊天记录也清掉：社交页只显示所在区域的频道（第 9 批审查问题 1）
 					const old = ws;
 					ws = null;
-					peers.clear();
+					clearPeers();
 					chats = [];
 					old.close();
 					connect();
@@ -2626,12 +2649,20 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (tab === 'social') renderPanel();
 				}, 150);
 			}
+			function takePeers(m: any) {
+				peers = new Map((Array.isArray(m.players) ? (m.players as Peer[]) : []).map((p) => [p.id, p]));
+				if (m.counts && typeof m.counts === 'object') {
+					peerCounts = new Map(Object.entries(m.counts as Record<string, unknown>).filter((e): e is [string, number] => typeof e[1] === 'number' && e[1] > 0));
+					peerTotal = typeof m.total === 'number' ? m.total : peers.size;
+				} else peerCounts = null;
+			}
 			function connect() {
 				if (!state || !cred || syncing || (ws && ws.readyState <= WebSocket.OPEN)) return;
 				if (wsRetry) { clearTimeout(wsRetry); wsRetry = null; }
 				// 在线频道按区域分：连的是所在地点的区域，记下来，跨区域后重连
 				wsArea = curArea().id;
-				const q = new URLSearchParams({ region: wsArea, id: cred.id, name: state.name, avatar: state.avatar, loc: state.loc });
+				// pv=2：认得 peers 消息（v196）；不带的旧页面服务端改发 hello 快照
+				const q = new URLSearchParams({ region: wsArea, id: cred.id, name: state.name, avatar: state.avatar, loc: state.loc, pv: '2' });
 				const sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/earth/ws?${q}`);
 				ws = sock;
 				sock.onmessage = (e) => {
@@ -2643,11 +2674,13 @@ const cardLines = guilloche(400, 260, 14, 9);
 						wsDelay = 5000;
 						myPeerId = m.you;
 						emotes = m.emotes || [];
-						peers = new Map((m.players as Peer[]).map((p) => [p.id, p]));
+						takePeers(m);
 						sendMute();
-					} else if (m.t === 'join') peers.set(m.p.id, m.p);
-					else if (m.t === 'leave') peers.delete(m.id);
-					else if (m.t === 'move') { const p = peers.get(m.id); if (p) p.loc = m.loc; }
+						sendWatch();
+					} else if (m.t === 'peers') takePeers(m);
+					else if (m.t === 'join') { peerCounts = null; peers.set(m.p.id, m.p); }
+					else if (m.t === 'leave') { peerCounts = null; peers.delete(m.id); }
+					else if (m.t === 'move') { peerCounts = null; const p = peers.get(m.id); if (p) p.loc = m.loc; }
 					else if (m.t === 'notice') {
 						if (typeof m.msg !== 'string') return;
 						toast(m.msg, true);
@@ -2668,7 +2701,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				sock.onclose = () => {
 					if (ws !== sock) return;
 					ws = null;
-					peers.clear();
+					clearPeers();
 					// 断开后在线人数清零：标签角标、地图和社交页跟着更新
 					renderTabs();
 					renderMap();
@@ -2968,7 +3001,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						<div class="hud-chips"><span class="chip">${esc(role)}</span>${starHtml}${warningChip(warningsAt(s, region), esc, tomorrowWarnings(loc, dayOf(s.clock)))}${fireChip(s)}${uvChip(s)}${moodBtn}${sndBtn}${sync}</div>`;
 				} else {
 					// 其他页：副标题 + 页名；右边现金和心情，下面一条迷你需求条
-					const here = [...peers.values()].filter((p) => p.loc === s.loc && p.id !== myPeerId).length;
+					const here = countAt(s.loc);
 					const sub: Record<string, string> = {
 						go: `从${loc.name}出发 · ${time}`,
 						near: '真实地点 · 本人到场才能用',
@@ -3050,7 +3083,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 						<circle class="hit" data-loc="${far.id}" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="${hitR}"/>`;
 				}).join('');
 				const counts = new Map<string, number>();
-				for (const p of peers.values()) if (p.id !== myPeerId) counts.set(p.loc, (counts.get(p.loc) || 0) + 1);
+				for (const l of area.locations) { const n = countAt(l.id); if (n) counts.set(l.id, n); }
 				const dots = area.locations.map((l) => {
 					const [x, y] = proj.project(l.lon, l.lat);
 					const here = l.id === s.loc;
@@ -4216,7 +4249,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			function coopCard(s: PlayerState) {
 				loadCoop();
 				const loc = getLocation(region, s.loc)!;
-				const others = [...peers.values()].filter((p) => p.loc === s.loc && p.id !== myPeerId).length;
+				const others = countAt(s.loc);
 				const defs = coopsAt(s, region);
 				const inLobby = coopLobbies.some((l) => l.mine);
 				if (!defs.length && !coopLobbies.length) return `<div class="card coop"><h3>一起做点什么</h3><p class="muted">${esc(loc.name)}没有能和别人一起做的事。海滩、城里、小镇、港口、峡谷和内陆都有。</p></div>`;
@@ -4366,7 +4399,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 							? `<div class="row"><span class="body">${esc(npc.name)} · ${esc(npc.role)}<small>${sub}</small></span><span class="meta">${st === 'after' ? '今天已经走了' : '还没到时间'}</span></div>`
 							: `<button class="row" data-loc="${plan.loc}"><span class="body">${esc(npc.name)} · ${esc(npc.role)}<small>${sub}</small></span><span class="meta"><b>怎么去</b></span></button>`;
 				}).join('')}</div></div>` : '';
-				return `${banner('banner:social')}${reportPick && !reportPick.note ? reportCard() : ''}${knownHtml}<div class="card"><h3>${esc(getLocation(region, s.loc)!.name)}的人</h3><p>${online ? `全区在线 ${peers.size} 人` : '未连接，稍后自动重连…'}</p><div class="list" style="margin-top:8px">${people}</div>${more}</div>
+				return `${banner('banner:social')}${reportPick && !reportPick.note ? reportCard() : ''}${knownHtml}<div class="card"><h3>${esc(getLocation(region, s.loc)!.name)}的人</h3><p>${online ? `全区在线 ${onlineTotal()} 人` : '未连接，稍后自动重连…'}</p><div class="list" style="margin-top:8px">${people}</div>${more}</div>
 					${weekCard(s)}
 					${tradeCard(s)}
 					${cred && !credBad ? (loadMarket(), needMarketUi()?.marketCard(esc, s, market, marketPick, srvNow(), marketView) ?? '<div class="card market"><p class="muted">正在打开交易所…</p></div>') : ''}
@@ -4626,7 +4659,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 
 			/** 底部标签栏；社交标签上显示同地点在线的其他玩家数 */
 			function renderTabs() {
-				const hereCount = state ? [...peers.values()].filter((p) => p.loc === state!.loc && p.id !== myPeerId).length : 0;
+				const hereCount = state ? countAt(state.loc) : 0;
 				// 附近是出行的分页：在附近时出行标签也亮
 				const on = (id: string) => id === tab || (id === 'go' && tab === 'near');
 				// 成长标签：有奖可领才亮（只数可领的成就，不标「有新内容」）

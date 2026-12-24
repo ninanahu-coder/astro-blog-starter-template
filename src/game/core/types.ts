@@ -944,6 +944,8 @@ export interface PlayerState {
 	nature: { seen: string[]; sets: string[] }; // 自然图鉴：看到过的自然现象 id；已发过集齐奖的分组（sky/sea/land，不收回、不重发）。见 core/nature.ts
 	/** 最近一次买西澳国家公园一日票的游戏日；没买过是 -1（第二十九轮） */
 	parkDay: number;
+	/** 地点 id -> 最近一次用真实定位「算到访」地抵达这里的现实时间（毫秒，服务端时间）；冷却内再抵达只换位置（v196，GEO-1） */
+	gpsArr: Record<string, number>;
 	areas: string[]; // 已获得称号的体验片区 id：集齐时记下，之后加了新体验也不收回、不重复发奖
 	courseDays: Record<string, number>; // 课程 id -> 最近一次上课的游戏日
 	certs: string[]; // 已考到的职业证书 id 和学历 id（跟人走，换工作不丢）
