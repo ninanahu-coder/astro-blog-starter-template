@@ -75,6 +75,8 @@ export const SA_EVENTS: GameEvent[] = [
 		choices: [
 			{ label: '上船帮一天忙', exposed: 'sea', check: { skill: 'strength', dc: 35 }, ok: { text: '一桶桶沙丁鱼倒进网箱，金枪鱼翻腾起来像开了锅。', fx: { cash: 150, minutes: 300, needs: { energy: -25, hygiene: -20 }, skills: { strength: 2 } } }, fail: { text: '晕船晕了一路，船长让你在码头下了。', fx: { minutes: 120, health: -3, needs: { fun: -10 } } } },
 			{ label: '在码头吃一份炸鱼（$18）', cost: 18, ok: { text: '鱼是今天早上才上岸的。', fx: { needs: { hunger: 35 } } } },
+			// 风暴天下不了海、钱又不够 $18 时，前两个都选不了，玩家会卡住（v196 检查 core F1）
+			{ label: '在码头看一会儿卸货', ok: { text: '吊车把金枪鱼一条条吊上岸，码头工人边干活边跟你聊这一季的收成。', fx: { minutes: 30, needs: { fun: 5 } } } },
 		],
 	},
 	{

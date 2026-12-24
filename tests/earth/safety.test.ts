@@ -408,10 +408,12 @@ test('在线频道：屏蔽了谁就收不到他的聊天和表情；带联系�
 	const locs = new Set(WA.locations.map((l) => l.id));
 	w.onMessage(b, JSON.stringify({ t: 'mute', ids: ['aaaaaaaaaaaa', 'not-a-hash'] }), locs);
 	w.onMessage(a, JSON.stringify({ t: 'chat', text: '大家好' }), locs);
-	assert.equal(b.got.length, 0, 'B 屏蔽了 A');
+	// v196：改屏蔽名单后服务端会给有变化的连接发一份在线名单（peers），这里只看聊天和表情
+	const talk = (x: { got: any[] }) => x.got.filter((m) => m.t === 'chat' || m.t === 'emote');
+	assert.equal(talk(b).length, 0, 'B 屏蔽了 A');
 	assert.equal(c.got.filter((m) => m.t === 'chat').length, 1, 'C 照常收到');
 	w.onMessage(a, JSON.stringify({ t: 'emote', to: 'bbbbbbbbbbbb', kind: '👋' }), locs);
-	assert.equal(b.got.length, 0, '表情也收不到');
+	assert.equal(talk(b).length, 0, '表情也收不到');
 	w.onMessage(a, JSON.stringify({ t: 'emote', to: 'cccccccccccc', kind: '👋' }), locs);
 	assert.equal(c.got.filter((m) => m.t === 'emote').length, 1);
 	const before = c.got.length;

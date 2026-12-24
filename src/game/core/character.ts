@@ -216,6 +216,7 @@ export function createCharacter(opts: {
 		nature: { seen: [], sets: [] },
 		areas: [],
 		parkDay: -1,
+		gpsArr: {},
 		courseDays: {},
 		certs: [...(origin.certs ?? [])],
 		study: {},
@@ -612,6 +613,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		tally: cleanTally(r.tally, tallyCtx(r, visited)),
 		trails: cleanTrails(r.trails, opts.now),
 		parkDay: cleanParkDay(r.parkDay, num(r.clock, 0, CAPS.clock, START_CLOCK)),
+		gpsArr: cleanGpsArr(r.gpsArr, knownLocs, opts.now),
 		tipsHeard: cleanTipsHeard(r.tipsHeard, knownLocs),
 		rest: cleanRest(r.rest, num(r.clock, 0, CAPS.clock, START_CLOCK), r.journal),
 		journal,
@@ -818,6 +820,24 @@ function cleanRest(v: any, clock: number, journal?: unknown): PlayerState['rest'
 export function cleanParkDay(raw: unknown, clock: number): number {
 	if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw > dayOf(clock)) return -1;
 	return raw;
+}
+
+const GPS_ARR_MAX = 40;
+const LOC_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
+/** 真实定位抵达冷却：只留已知地点（没给清单时按 id 格式）、时间非负且不在未来；最多 GPS_ARR_MAX 条（留最近的），按键排序输出（幂等） */
+export function cleanGpsArr(raw: unknown, knownLocs: Set<string> | undefined, now?: number): Record<string, number> {
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+	const tMax = now === undefined ? 1e15 : now + FUTURE_SLACK_MS;
+	const rows: [string, number][] = [];
+	for (const k of Object.keys(raw)) {
+		const v = (raw as Record<string, unknown>)[k];
+		if (!(knownLocs ? knownLocs.has(k) : LOC_KEY.test(k)) || !finiteIn(v, 0, tMax)) continue;
+		rows.push([k, Math.floor(v as number)]);
+	}
+	rows.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+	const out: Record<string, number> = {};
+	for (const [k, v] of rows.slice(0, GPS_ARR_MAX).sort((a, b) => (a[0] < b[0] ? -1 : 1))) out[k] = v;
+	return out;
 }
 
 function cleanTrails(raw: any, now?: number): PlayerState['trails'] {

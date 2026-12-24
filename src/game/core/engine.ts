@@ -777,8 +777,22 @@ export function gpsCheckIn(prev: PlayerState, region: Region, lat: number, lon: 
 	const state = clone(prev);
 	const msgs: string[] = [];
 	if (hit.id !== state.loc) {
-		arrive(state, region, hit.id, 'gps');
-		msgs.push(`真实抵达${getLocation(region, hit.id)!.name}！`);
+		// 冷却（GEO-1）：判定圈重叠的地方来回挪几十米就能反复抵达。冷却内照样换到真实所在的地点，只是不算到访
+		const cd = GPS_FIX_RULES.arriveCooldownMin * 60_000;
+		const last = state.gpsArr[hit.id];
+		const kept: Record<string, number> = {};
+		for (const [k, t] of Object.entries(state.gpsArr)) if (now - t < cd) kept[k] = t;
+		const name = getLocation(region, hit.id)!.name;
+		if (last === undefined || now - last >= cd || last > now) {
+			arrive(state, region, hit.id, 'gps');
+			kept[hit.id] = now;
+			msgs.push(`真实抵达${name}！`);
+		} else {
+			state.loc = hit.id;
+			log(state, `回到${name}（真实定位）。`);
+			msgs.push(`回到${name}。${Math.ceil(GPS_FIX_RULES.arriveCooldownMin / 60)} 小时内刚用定位到过这里，这次不算到访。`);
+		}
+		state.gpsArr = kept;
 	}
 	for (const p of region.pois) {
 		if (p.loc !== hit.id || state.checkins.includes(p.id)) continue;

@@ -49,7 +49,8 @@ export function wishMatches(w: WishDef, a: GameAction, before: PlayerState, afte
 		// 第二十六轮 A4：在超市买食材（grocery）也算「买东西」——主线「买一样用得上的东西」、支线「自己采购一次」都指向超市，
 		// 以前只认小卖部的 buy，进了超市买菜反而不算。要真花了钱才算（买 0 件、全缺货不算）
 		case 'buy': return a.t === 'buy' || (a.t === 'furniture' && a.op === 'buy') || (a.t === 'grocery' && after.cash < before.cash);
-		case 'travel': return (a.t === 'travel' || a.t === 'gps') && after.loc !== before.loc;
+		// 真实定位抵达要算了到访才算（冷却内只换位置，GEO-1）
+		case 'travel': return (a.t === 'travel' || (a.t === 'gps' && (after.visited[after.loc] ?? 0) > (before.visited[after.loc] ?? 0))) && after.loc !== before.loc;
 		case 'newplace': return Object.keys(after.visited).length > Object.keys(before.visited).length;
 		// v188：天气相册多一张（到一个地方赶上没拍过的天气）、完成一个摄影任务、摄影爱好在没拍过的地方出了作品，都算「拍一张没拍过的照片」
 		case 'photo': return after.photos.length > before.photos.length || after.photoQuest > before.photoQuest

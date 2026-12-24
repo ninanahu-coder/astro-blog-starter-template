@@ -42,6 +42,7 @@ export const VENUE_OPS: VenueOpDef[] = [
 /** 真实定位的约束 */
 export const FIX_RULES = {
 	maxAccuracyM: 150, // 定位精度差于这个值不受理
+	minAccuracyM: 1, // 误差小于这个值视为异常：真机不会报 0 米，开发者工具和部分模拟定位会（v196 起所有真实定位都查，以前只有主要路线查，GEO-2）
 	accuracySlackM: 50, // 判定距离时最多容忍的定位误差
 	maxSpeedKmh: 200, // 两次定位之间推算的速度超过这个值视为定位异常（防“瞬移”）
 	speedFreeKm: 2, // 两次定位相距不到这么远时不查速度（GPS 漂移）
@@ -62,5 +63,8 @@ export const GPS_FIX_RULES = {
 	maxAccuracyM: FIX_RULES.maxAccuracyM, // 和真实地点一致；POI 打卡半径只有 400 米，精度太差会误打卡（待平衡）
 	maxSpeedKmh: 1000, // 民航巡航约 850–900 km/h，再留余量；超过就是瞬移（待平衡）
 	speedFreeKm: FIX_RULES.speedFreeKm, // 同城内的 GPS 漂移不查速度（待平衡）
+	// 同一个地点用真实定位抵达后，这么多真实分钟内再抵达只换位置、不算到访（不抽到达事件、不加到访次数、不算出行目标）。
+	// 几个地点的判定圈互相重叠（珀斯盖住弗里曼特尔），站在分界线两侧来回挪几十米就能无限次抵达（GEO-1）。待平衡
+	arriveCooldownMin: 360,
 };
 
