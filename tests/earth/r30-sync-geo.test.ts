@@ -254,7 +254,82 @@ test('S1：另一台设备做了 60 个动作后，原编号重交仍判为重�
 	assert.ok(ops.length <= 160);
 	assert.ok(!ops.some((o: any) => o.at !== undefined && now - o.at > 25 * HOUR), '过期的清掉');
 	assert.equal(ops.at(-1).op, 'wwwwwwwwwwwwwwww');
-	assert.ok(ops.at(-1).msg.length <= 80);
+	// 只有最近 16 条留原文；更早的命中时回通用提示
+	assert.ok(ops.slice(0, -16).every((o: any) => o.msg === ''));
+	assert.ok(ops.slice(-16).every((o: any) => o.msg !== '' || o.op.startsWith('zzz')));
+});
+
+test('S1 复审：60 个动作之前的编号重交仍判重复、回通用提示；时间在未来的记录（时钟回拨）不丢；最多 1000 条', async () => {
+	const w = makeWorld();
+	const C = { id: 'r30opsreview0000000000', key: 'o'.repeat(32) };
+	let rev = (await w.call({ action: 'create', ...C, profile })).data.state.rev;
+	const X = 'xxxxxxxxxxxx0001';
+	rev = (await w.call({ action: 'act', ...C, rev, act: { t: 'activity', id: 'rest' }, op: X })).data.state.rev;
+	for (let i = 0; i < 40; i++) rev = (await w.call({ action: 'act', ...C, rev, act: { t: 'use', item: 'no-such-item' }, op: 'yyyyyyyyyyyy' + String(i).padStart(4, '0') })).data.state?.rev ?? rev;
+	const again = await w.call({ action: 'act', ...C, rev, act: { t: 'activity', id: 'rest' }, op: X });
+	assert.equal(again.data.dup, true);
+	assert.equal(again.data.ok, true);
+	assert.match(again.data.msg, /处理过/);
+	const now = Date.now();
+	const many = Array.from({ length: 1200 }, (_, i) => ({ op: 'qqqqqqqqqqqq' + String(i).padStart(4, '0'), ok: true, msg: '', at: now - 1000 }));
+	many.push({ op: 'futurefuture0001', ok: false, msg: '被拒', at: now + 2 * HOUR });
+	w.data.set('ops:' + C.id, many);
+	const fut = await w.call({ action: 'act', ...C, rev, act: { t: 'activity', id: 'rest' }, op: 'futurefuture0001' });
+	assert.equal(fut.data.dup, true, '时钟回拨后刚记下的编号照样认得');
+	assert.equal(fut.data.msg, '被拒');
+	await w.call({ action: 'act', ...C, rev, act: { t: 'activity', id: 'rest' }, op: 'vvvvvvvvvvvvvvvv' });
+	const ops = w.data.get('ops:' + C.id);
+	assert.equal(ops.length, 1000);
+	assert.ok(JSON.stringify(ops).length < 100 * 1024, '单个存储值不超过 100 KB');
+});
+
+test('复审：重复的屏蔽/关注名单、旁观连接的关注不触发重算；旧页面收 hello 快照；屏蔽双向挡聊天', () => {
+	const w = new EarthWorld({ storage: {} } as never, {}) as any;
+	const box = () => ({ got: [] as any[], send(m: string) { this.got.push(JSON.parse(m)); } });
+	const a = box(), b = box(), g = box(), old = box();
+	w.sockets.set(a, { id: 'aaaaaaaaaaaa', name: 'A', avatar: '🧑', loc: 'perth' });
+	w.sockets.set(b, { id: 'bbbbbbbbbbbb', name: 'B', avatar: '🧑', loc: 'perth' });
+	w.sockets.set(g, { id: 'dddddddddddd', name: '旅人', avatar: '🧑', loc: 'perth' });
+	w.sockets.set(old, { id: 'eeeeeeeeeeee', name: 'E', avatar: '🧑', loc: 'perth' });
+	w.guests.add(g);
+	w.legacy.add(old);
+	const locs = new Set(WA.locations.map((l) => l.id));
+	w.pushPeers(); // 先给每个连接发一份（真实握手时 hello 就是这一份），之后只看增量
+	for (const x of [a, b, g, old]) x.got.length = 0;
+	let n = 0;
+	const orig = w.pushPeers.bind(w);
+	w.pushPeers = () => { n++; orig(); };
+	w.onMessage(a, JSON.stringify({ t: 'mute', ids: [] }), locs);
+	w.onMessage(a, JSON.stringify({ t: 'watch', ids: [] }), locs);
+	w.onMessage(g, JSON.stringify({ t: 'watch', ids: ['aaaaaaaaaaaa'] }), locs);
+	w.onMessage(a, JSON.stringify({ t: 'watch', ids: 'x' }), locs);
+	assert.equal(n, 0, '没变化的名单不重算');
+	w.onMessage(a, JSON.stringify({ t: 'mute', ids: ['bbbbbbbbbbbb'] }), locs);
+	assert.equal(n, 1);
+	assert.equal(g.got.length, 0, 'A 屏蔽 B 不改旁观者看到的名单：不给他重发');
+	w.onMessage(a, JSON.stringify({ t: 'mute', ids: ['bbbbbbbbbbbb'] }), locs);
+	assert.equal(n, 1, '同一份屏蔽名单再发不重算');
+	// 旧页面拿到的是 hello 快照，不是 peers
+	w.onMessage(b, JSON.stringify({ t: 'mute', ids: ['eeeeeeeeeeee'] }), locs);
+	assert.ok(old.got.length > 0 && old.got.every((m: any) => m.t === 'hello'));
+	assert.ok(b.got.some((m: any) => m.t === 'peers'), '新页面拿到 peers');
+	assert.ok(!old.got.at(-1).players.some((p: any) => p.id === 'bbbbbbbbbbbb'), '旧页面拿到的快照也按屏蔽筛过');
+	// A 屏蔽了 B：A 说话 B 收不到，B 说话 A 也收不到
+	const chats = (x: { got: any[] }) => x.got.filter((m) => m.t === 'chat').length;
+	w.onMessage(a, JSON.stringify({ t: 'chat', text: '大家好' }), locs);
+	assert.equal(chats(b), 0, '屏蔽双向：被屏蔽的人收不到屏蔽他的人说话');
+	assert.equal(chats(old), 1);
+	w.onMessage(b, JSON.stringify({ t: 'chat', text: '你好' }), locs);
+	assert.equal(a.got.filter((m: any) => m.t === 'chat' && m.id === 'bbbbbbbbbbbb').length, 0, 'A 屏蔽了 B，收不到 B 说话（自己说的话会回给自己）');
+});
+
+test('复审：页面只把一起做过 3 次以上事的人发进关注名单', async () => {
+	const { readFileSync } = await import('node:fs');
+	const { WATCH_MIN_MET } = await import('../../src/game/core/social.ts');
+	assert.equal(WATCH_MIN_MET, 3);
+	const page = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	assert.ok(page.includes('metList(state).filter((m) => m.n >= WATCH_MIN_MET)'));
+	assert.ok(page.includes("pv: '2'"), '新页面握手带 pv=2');
 });
 
 test('GEO-1 服务端：全服周目标「出行」只数算了到访的定位抵达，冷却内来回挪不加', async (t) => {

@@ -3,7 +3,8 @@
 // 能对一个具名玩家逐地点记下上线时间和行踪（live-social.md §2.4：任何功能都不能让别人推出你在哪）。
 // 现在：
 // - 名字、头像、地点只给同一地点的人看；
-// - 不在同一地点时，只有互相把对方列为「常遇见的人」（双方客户端各自发来 watch 名单，两边都有才算）才看得到对方在哪；
+// - 不在同一地点时，只有互相把对方列为「常遇见的人」并且一起做过 3 次以上事（双方客户端各自发来 watch 名单，两边都有才算；
+//   次数由各自的客户端按自己存档里的记录筛，WATCH_MIN_MET）才看得到对方在哪：只做过一次买卖的人看不到；
 // - 屏蔽是双向的：我屏蔽了他，或者他屏蔽了我，都互相看不到；
 // - 旁观连接（没有存档）只看得到自己和人数；
 // - 其他地点一律只给人数（按玩家去重，不含自己）。
@@ -29,6 +30,7 @@ export interface PeerView {
 }
 
 export const WATCH_MAX = 50;
+export { WATCH_MIN_MET } from '../core/social.ts';
 
 /** 按玩家合并多设备连接：在场信息取最后一个连接（和以前的 roster 一致），屏蔽和关注取各连接的并集 */
 function byPlayer(conns: readonly PeerConn[]) {
@@ -47,9 +49,16 @@ function byPlayer(conns: readonly PeerConn[]) {
 	return out;
 }
 
+export type PeerIndex = ReturnType<typeof byPlayer>;
+/** 先按玩家合并一次，给所有连接算名单时共用（推送时每个连接都要算，别每次重算） */
+export const peerIndex = (conns: readonly PeerConn[]): PeerIndex => byPlayer(conns);
+
 /** 一个连接能看到的在线名单。纯函数：输入是区域里的全部连接和这个连接自己 */
 export function peerView(conns: readonly PeerConn[], viewer: PeerConn): PeerView {
-	const all = byPlayer(conns);
+	return peerViewIn(byPlayer(conns), viewer);
+}
+
+export function peerViewIn(all: PeerIndex, viewer: PeerConn): PeerView {
 	const me = all.get(viewer.p.id) ?? { p: viewer.p, guest: viewer.guest, mutes: new Set(viewer.mutes), watch: new Set(viewer.watch) };
 	const players: Presence[] = [];
 	const counts: Record<string, number> = {};

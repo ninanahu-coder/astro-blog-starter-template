@@ -1488,7 +1488,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import type { MarketData, MarketView, SellPick, SwapPick } from '../game/ui/market.ts'; // 界面模块按需加载，见 marketUi
 			import { EXCHANGE, feeOf, swapReceiverBlocked } from '../game/core/exchange.ts';
 			import type { SwapSide } from '../game/core/exchange.ts';
-			import { metList } from '../game/core/social.ts';
+			import { metList, WATCH_MIN_MET } from '../game/core/social.ts';
 			import { liveBlocked, liveCalendar, liveDateLabel } from '../game/core/live.ts';
 			import { emoteGate, isBlocked, REPORT_REASONS } from '../game/core/safety.ts';
 			import type { WeeklyGoal } from '../game/core/weekly.ts';
@@ -2342,7 +2342,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			/** 常遇见的人发给在线频道（v196）：双方互相在对方名单里，不在同一地点也能看到对方在哪。名单没变不重发 */
 			function sendWatch() {
 				if (!state || ws?.readyState !== WebSocket.OPEN) return;
-				const raw = JSON.stringify({ t: 'watch', ids: metList(state).map((m) => m.hash).slice(0, 50) });
+				// 只发一起做过 WATCH_MIN_MET 次以上事的人：做过一次买卖的陌生人不能跨地点看到你在哪（复审 F1）
+				const raw = JSON.stringify({ t: 'watch', ids: metList(state).filter((m) => m.n >= WATCH_MIN_MET).map((m) => m.hash).slice(0, 50) });
 				if (raw === watchSent) return;
 				watchSent = raw;
 				ws.send(raw);
@@ -2660,7 +2661,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				if (wsRetry) { clearTimeout(wsRetry); wsRetry = null; }
 				// 在线频道按区域分：连的是所在地点的区域，记下来，跨区域后重连
 				wsArea = curArea().id;
-				const q = new URLSearchParams({ region: wsArea, id: cred.id, name: state.name, avatar: state.avatar, loc: state.loc });
+				// pv=2：认得 peers 消息（v196）；不带的旧页面服务端改发 hello 快照
+				const q = new URLSearchParams({ region: wsArea, id: cred.id, name: state.name, avatar: state.avatar, loc: state.loc, pv: '2' });
 				const sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/earth/ws?${q}`);
 				ws = sock;
 				sock.onmessage = (e) => {

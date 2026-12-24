@@ -27,6 +27,9 @@ export function noteMet(state: PlayerState, people: MetPerson[], day: number): P
 }
 
 /** 界面用：按一起做事的次数、再按最近见过排序 */
+/** 常遇见的人里一起做过几次事以上，才发进在线频道的关注名单、能跨地点看到对方在哪（v196，live-social.md：好友要一起做过 3 次以上事） */
+export const WATCH_MIN_MET = 3;
+
 export function metList(state: PlayerState): (MetPerson & { n: number; last: number })[] {
 	return Object.entries(state.met ?? {})
 		.map(([hash, m]) => ({ hash, ...m }))
