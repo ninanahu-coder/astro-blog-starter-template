@@ -113,6 +113,7 @@ test('cleanGpsArr：旧存档没有给空；坏值、未知地点、未来时间
 	delete s.gpsArr;
 	const once = sanitizeState(s, known, { now: T })!;
 	assert.deepEqual(once.gpsArr, {});
+	assert.deepEqual(sanitizeState({ ...once, gpsArr: { perth: T + HOUR, nowhere: T, fremantle: T - 1.5 } }, known, { now: T })!.gpsArr, { fremantle: T - 2 }, 'sanitizeState 走 cleanGpsArr');
 	once.gpsArr = { perth: T - HOUR, fremantle: T - 2 * HOUR };
 	const a = sanitizeState(once, known, { now: T })!;
 	assert.deepEqual(sanitizeState(a, known, { now: T }), a);
