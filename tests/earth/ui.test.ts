@@ -3240,11 +3240,11 @@ test('界面：衔接顺手（v128）——系统返回先关抽屉；切标签�
 	rec.state.cash = 500;
 	data.set('save:' + a.cred.id, rec);
 	const g = globalThis as any;
-	const seen = { pushed: 0, backs: 0, scrolls: [] as number[], openAfterBack: true, openAfterBtn: true, reopened: false, fast: '', slow: '', done: '', ariaSlow: '' };
-	let delay = 0;
+	const seen = { pushed: 0, backs: 0, scrolls: [] as number[], openAfterBack: true, openAfterBtn: true, reopened: false, fast: '', slow: '', slowMs: 0, done: '', ariaSlow: '' };
+	let hold: Promise<void> | null = null; // 有它时，动作的回包等测试放行才回来
 	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
-		reply: async (body, res) => { if (body.action === 'act' && delay) await pause(delay); return res(); },
-		after: async ({ click, el, win }) => {
+		reply: async (body, res) => { if (body.action === 'act' && hold) await hold; return res(); },
+		after: async ({ click, el, win, idle }) => {
 			g.history.pushState = () => { seen.pushed++; };
 			g.history.back = () => { seen.backs++; setTimeout(() => win.popstate?.({}), 60); }; // 真浏览器的 back() 也是异步的：popstate 晚一点才到
 			g.window.scrollTo = (o: { top: number }) => seen.scrolls.push(o.top);
@@ -3273,15 +3273,23 @@ test('界面：衔接顺手（v128）——系统返回先关抽屉；切标签�
 			g.window.scrollY = 0;
 			await click({ tab: 'place' });
 			await click({ tab: 'place' });
-			// 提交：300ms 内回来的不压暗；慢了才压暗、顶上走进度线，读屏知道在忙
-			delay = 500;
-			await click({ act: 'eat' });
-			seen.fast = [...g.document.body.classList.set].join(' ');
-			await pause(380);
-			seen.slow = [...g.document.body.classList.set].join(' ');
+			// 提交：300ms 内回来的不压暗；慢了才压暗、顶上走进度线，读屏知道在忙。
+			// 回包由测试放行，不掐毫秒：机器忙时「500ms 后回包」会抢在「380ms 后检查」前面，误报没压暗
+			const cls = () => [...g.document.body.classList.set].join(' ');
+			let release = () => {};
+			hold = new Promise<void>((ok) => { release = ok; });
+			const from = Date.now();
+			const clicking = click({ act: 'eat' });
+			seen.fast = cls();
+			await clicking;
+			while (!cls().includes('busy-slow') && Date.now() - from < 20_000) await pause(10);
+			seen.slowMs = Date.now() - from;
+			seen.slow = cls();
 			seen.ariaSlow = el('panel').attrs['aria-busy'];
-			await pause(400);
-			seen.done = [...g.document.body.classList.set].join(' ');
+			release();
+			await pause(30);
+			await idle();
+			seen.done = cls();
 		},
 	});
 	assert.equal(seen.openAfterBack, false, '系统返回关掉抽屉，不离开游戏');
@@ -3290,7 +3298,8 @@ test('界面：衔接顺手（v128）——系统返回先关抽屉；切标签�
 	assert.deepEqual(seen.scrolls, [0, 640, 0], '去出行回到顶部；切回今天页回到 640；再点今天页回到顶部');
 	assert.match(seen.fast, /\bbusy\b/);
 	assert.doesNotMatch(seen.fast, /busy-slow/, '刚点下去不压暗');
-	assert.match(seen.slow, /busy-slow/, '超过 300ms 才压暗');
+	assert.match(seen.slow, /busy-slow/, '一直没回来就压暗');
+	assert.ok(seen.slowMs >= 290, `超过 300ms 才压暗，实际 ${seen.slowMs}ms`);
 	assert.equal(seen.ariaSlow, 'true');
 	assert.doesNotMatch(seen.done, /busy/, '回来后全部撤掉');
 
