@@ -294,8 +294,9 @@ test('服务端：落盘的存档永远是规范形式（再校验一次不变�
 	assert.equal(created.data.state.rev + 1, saved.rev);
 	// 垃圾 id 塞满打卡记录的存档：真实打卡点的奖励只能领一次
 	const poi = WA.pois.find((x) => x.loc === 'perth')!;
+	// 上面那个班可能弹出一件事（v198 起约三成），有事没处理时不能打卡；这里测的是打卡，先拿掉
 	const cur = w.data.get('save:' + ID);
-	w.data.set('save:' + ID, { ...cur, state: { ...cur.state, checkins: Array.from({ length: 2000 }, (_, i) => `junk-${i}`) } });
+	w.data.set('save:' + ID, { ...cur, state: { ...cur.state, pending: null, checkins: Array.from({ length: 2000 }, (_, i) => `junk-${i}`) } });
 	const gps = { t: 'gps', lat: poi.lat, lon: poi.lon, acc: 10 };
 	const a = await w.call({ action: 'act', ...cred, rev: saved.rev, act: gps });
 	assert.ok(a.data.ok, a.data.msg);

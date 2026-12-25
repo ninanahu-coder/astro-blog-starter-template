@@ -12,7 +12,8 @@ import { realDayOf } from '../../src/game/core/daily.ts';
 import { weekOf } from '../../src/game/core/weekly.ts';
 import { ANIMALS } from '../../src/game/data/wildlife.ts';
 import { FISH } from '../../src/game/data/fish.ts';
-import { WA } from '../../src/game/data/wa.ts';
+import { WA, WORLD } from '../../src/game/data/wa.ts';
+import { areaOf } from '../../src/game/data/areas-base.ts';
 import { EarthWorld } from '../../src/game/server/world.ts';
 import { lbAskHtml, lbAskPref, lbCardHtml, lbKey, lbScoreText, parseLbPref, parseLbUi, type LbData } from '../../src/game/ui/board.ts';
 
@@ -696,4 +697,34 @@ test('榜单身家（soc4）：交易所替玩家保管的现金（邮箱 + 领�
 	assert.equal(parkedCash('me', [mail(NaN, null), mail(-5, null), mail(10, null)], []), 10, '坏数据不计');
 	assert.equal(parkedCash('me', [], [lot('me', 200), lot('other', 500), lot(null, 0), lot('me', 0), lot('me', NaN)]), 200);
 	assert.equal(parkedCash('me', [mail(40, null)], new Map([['a', lot('me', 60)]]).values()), 100);
+});
+
+test('排行榜 服务端：线上切到不认识新打卡点的旧代码再切回来，认回来的打卡点不算这一下新增的，不停榜；之后照常检查', async () => {
+	const ids = WORLD.pois.filter((p) => areaOf(p.loc)?.id === 'sa').slice(0, 20).map((p) => p.id);
+	assert.ok(ids.length > LB_ANOMALY.placesPerRev);
+	// 切回来以后的第一个请求：直接做动作，或者第二天打开页面（领每日奖励也会让版本号加一）
+	for (const first of ['act', 'get'] as const) {
+		const w = makeWorld();
+		const c = await join(w, `lb-switch-${first}-0000`, '来回', { cash: 500 });
+		const rank = async () => w.data.get('rank:' + (await hashOf(c.id)));
+		const act = async () => { const r = await w.call({ action: 'act', ...c, rev: w.data.get('save:' + c.id).state.rev, act: { t: 'activity', id: 'rest' } }); assert.ok(r.data.ok, r.data.msg); };
+		// 旧代码落过盘的样子：不认识的打卡点寄存在 held 里，榜单记录没数它们
+		const rec = w.data.get('save:' + c.id);
+		w.data.set('save:' + c.id, { ...rec, state: { ...rec.state, checkins: [], held: { lists: { checkins: ids } }, daily: { ...rec.state.daily, day: rec.state.daily.day - (first === 'get' ? 1 : 0) } } });
+		assert.equal((await rank()).stats.places, 0);
+		const rev = (await rank()).rev;
+		const season = [...w.data.keys()].find((k) => k.startsWith('lbs:'))!;
+		w.data.delete(season); // 正好是这一季第一次落盘
+		if (first === 'act') await act(); else assert.ok((await w.call({ action: 'get', ...c })).data.daily, '领到了每日奖励');
+		assert.equal((await rank()).rev, rev + 1, '版本号加了一');
+		assert.equal((await rank()).stats.places, ids.length, '打卡点都回来了');
+		assert.equal((await rank()).hold, null, `${first}：${(await rank()).hold?.why}`);
+		assert.equal(w.data.get(season).base.places, ids.length, '也不算进这一季的增长');
+		// 只放过认回来的那一次：之后凭空多出一批，照样挂起；还寄存着这版也不认识的 id 时也一样，不会从此都不查
+		const now = w.data.get('save:' + c.id);
+		assert.deepEqual(now.state.held, {});
+		w.data.set('save:' + c.id, { ...now, state: { ...now.state, checkins: WORLD.pois.slice(0, 60).map((p) => p.id), held: { lists: { checkins: ['osm-node-99999999999'] } } } });
+		await act();
+		assert.match((await rank()).hold?.why ?? '', /打卡 1 个动作多了/);
+	}
 });

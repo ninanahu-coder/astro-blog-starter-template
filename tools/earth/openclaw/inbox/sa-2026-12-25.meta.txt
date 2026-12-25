@@ -1,0 +1,96 @@
+南澳打卡点批次 sa-2026-12-25.json 的说明（格式同 venues-*.meta.txt）
+来源：Wikidata（https://www.wikidata.org/）29 条；OpenStreetMap（Overpass API 选点，https://api.openstreetmap.org/ 取最终坐标）31 条
+许可：Wikidata 是 CC0；OpenStreetMap 是 ODbL，© OpenStreetMap contributors
+查询日期：2026-12-25
+采集：OpenClaw market-intel 选点、写初稿；Claude 逐条核对坐标、名字和简介，另派一个只读检查员独立查证一遍，改完定稿
+范围：南澳 13 个地点，每处 4–5 个，共 60 个
+
+定稿时改过的地方
+打卡只认 400 米以内，所以坐标要落在人真正能站到的地方。下面 10 个原来用的是湖心、公园中心点或海堤中段，人在入口、停车场打不上，换成 OSM 上的观景台、入口、停车场或园内主路：
+- 门格勒山观景台：原 wd-q14935737，离观景台 518 米
+- 沙溪保护公园：原 wd-q21937590，离停车场 611 米，改到官网写的北入口
+- 昂卡帕林加河游憩公园：原 wd-q16896174，离最近的停车场 483 米以上，改到官网写的 Perrys Bend
+- 维克多港马拉电车：原 wd-q2083653 在海堤上，离卖票的站台 454 米
+- 鸸鹋湾海滩：原 OSM way 1091917926 的中心点，离停车场 617 米，改到海滩停车场（离沙滩 59 米）
+- 蓝湖：原 wd-q2790756 在湖心，改到观景台最密的一段
+- 山谷湖：原 wd-q28225114 在湖心，改到西岸
+- 洛弗蒂山植物园：原 wd-q6921866 贴着汉多夫 10 公里圈的边，园子西半边会被算到阿德莱德；改到湖区，离下停车场 329 米。从上停车场进园的人要往湖边走一段才能打
+- 凯伊马保护公园：原 wd-q21930419 在林子里，离停车场 762 米。官网写停车场在 Woodgate Hill Road 上、离 Brookman Road 约 3 公里，所有步道从这里出发；按 OSM 的路网量，拐进去的短车道（way 235747229）离 Brookman Road 3.04 公里，就是它
+- 迈勒保护公园：原 wd-q21932632 落在公园南北两块之间的缝里。官网写的走法是从 1 号门沿园内的路走到 2 号门；改到这条路（way 436374329）的中点，离北头、南头的 Whitehead Road 314 米、192 米，两个门都够得着
+换掉 3 个：
+- Arthur Reusch Park（wd-q21925617）查不到这个名字，OSM 上那里叫 Schaedel Street Reserve；换成 Seppeltsfield 酒庄
+- 移民博物馆（wd-q6844330）官网写“Temporarily Closed”，2026 年 7 月起闭馆维修约两年（https://www.history.sa.gov.au/visit/migration-museum ）；换成阿德莱德中央市场，官网写扩建期间照常营业。重新开放后可以再加回来
+- 穆拉特湾纪念碑（osm-node-14296084601）只有 2026-10-18 新加的一条 OSM 记录，找不到别的来源；换成威特尔比保护公园
+改了 id：林肯港铁路博物馆原来的 wd-q85294488 是办馆的协会，换成老火车站本身的条目 wd-q63368485（坐标一样）
+去掉或改掉查不到依据、和官方说法不符的地方：洞穴花园的“30 米深”和“可以走下去看”（坑底不开放）、大绞盘 1986 年被吹毁后重建、“埃伦”号是蒸汽船、本土植物园在 Nuriootpa
+
+关闭公告（2026-12-25 查）
+60 个点里没有查到正在长期关闭的。有门的场馆逐个搜过：南澳博物馆只有太平洋文化展厅在休整，其余照开；林肯港铁路博物馆每周只开一两个下午；库伯佩迪费伊的地下之家没有找到 2026 年的开放信息
+南澳的公园在火险最高级的日子会全部关闭，花岗岩岛的海堤遇大风会关：
+- https://www.parks.sa.gov.au/know-before-you-go/closures-and-alerts
+- 弗林德斯山脉夏季步道关闭（2026-11-30 到 2027-03-01，圣玛丽峰等，不含旺加拉观景台）：https://www.parks.sa.gov.au/know-before-you-go/closures-and-alerts/ikara-trails-summer-closure
+- 马拉电车：https://www.horsedrawntram.com.au/
+
+没有核实：各处现在的开放时间和门票；锡杜纳栈桥现在能不能上（没查到关闭通知，市政网站不让程序读）；没有到现场打过卡
+
+逐条依据（坐标来源；简介来源）
+wd-q3244627 阿德莱德动物园 Adelaide Zoo：坐标 https://www.wikidata.org/wiki/Q3244627 ；简介 https://en.wikipedia.org/wiki/Adelaide_Zoo
+wd-q2546445 南澳博物馆 South Australian Museum：坐标 https://www.wikidata.org/wiki/Q2546445 ；简介 https://en.wikipedia.org/wiki/South_Australian_Museum
+wd-q705557 南澳美术馆 Art Gallery of South Australia：坐标 https://www.wikidata.org/wiki/Q705557 ；简介 https://en.wikipedia.org/wiki/Art_Gallery_of_South_Australia
+wd-q4681685 阿德莱德中央市场 Adelaide Central Market：坐标 https://www.wikidata.org/wiki/Q4681685 ；简介 https://en.wikipedia.org/wiki/Adelaide_Central_Market 、https://adelaidecentralmarket.com.au/faqs/
+wd-q4681683 阿德莱德植物园 Adelaide Botanic Garden：坐标 https://www.wikidata.org/wiki/Q4681683 ；简介 https://en.wikipedia.org/wiki/Adelaide_Botanic_Garden
+wd-q3108007 老桉树 The Old Gum Tree：坐标 https://www.wikidata.org/wiki/Q3108007 ；简介 https://en.wikipedia.org/wiki/The_Old_Gum_Tree
+wd-q6915618 莫斯利广场 Moseley Square：坐标 https://www.wikidata.org/wiki/Q6915618 ；简介 https://en.wikipedia.org/wiki/Moseley_Square
+wd-q21973149 格莱内尔格海滩 Glenelg Beach：坐标 https://www.wikidata.org/wiki/Q21973149 ；简介 https://en.wikipedia.org/wiki/Moseley_Square
+wd-q29884232 马里诺灯塔 Marino Rocks Lighthouse：坐标 https://www.wikidata.org/wiki/Q29884232 ；简介 https://en.wikipedia.org/wiki/Marino_Conservation_Park
+wd-q7629144 斯特特峡谷游憩公园 Sturt Gorge Recreation Park：坐标 https://www.wikidata.org/wiki/Q7629144 ；简介 https://en.wikipedia.org/wiki/Sturt_Gorge_Recreation_Park
+osm-way-153931832 洛弗蒂山植物园 Mount Lofty Botanic Garden：坐标 https://www.openstreetmap.org/way/153931832 ；简介 https://www.botanicgardens.sa.gov.au/visit/mount-lofty-botanic-garden/plan-your-visit 、https://en.wikipedia.org/wiki/Mount_Lofty_Botanic_Garden
+wd-q139827586 圣保罗路德会教堂 St Paul's Lutheran Church：坐标 https://www.wikidata.org/wiki/Q139827586 ；简介 OSM 上的名字
+wd-q21970412 亚历克·约翰斯顿公园 Alec Johnston Park：坐标 https://www.wikidata.org/wiki/Q21970412 ；简介 OSM 上的名字
+osm-way-436374329 迈勒保护公园 Mylor Conservation Park：坐标 https://www.openstreetmap.org/way/436374329 ；简介 https://en.wikipedia.org/wiki/Mylor_Conservation_Park 、https://www.parks.sa.gov.au/parks/mylor-conservation-park 、OSM 上这段路的两头都在 400 米内
+osm-node-952758657 门格勒山观景台 Mengler Hill Lookout：坐标 https://www.openstreetmap.org/node/952758657 ；简介 https://en.wikipedia.org/wiki/Mengler_Hill
+osm-node-1264778423 沙溪保护公园 Sandy Creek Conservation Park：坐标 https://www.openstreetmap.org/node/1264778423 ；简介 https://www.parks.sa.gov.au/parks/sandy-creek-conservation-park
+wd-q68654764 巴罗萨本土植物园 Barossa Bushgardens：坐标 https://www.wikidata.org/wiki/Q68654764 ；简介 https://www.wikidata.org/wiki/Q68654764 、https://barossabushgardens.com.au/contact-us 、https://barossabushgardens.com.au/
+osm-node-7129624923 Seppeltsfield 酒庄：坐标 https://www.openstreetmap.org/node/7129624923 ；简介 https://en.wikipedia.org/wiki/Seppeltsfield_(wine)
+wd-q7808490 廷塔拉酒庄 Tintara：坐标 https://www.wikidata.org/wiki/Q7808490 ；简介 https://en.wikipedia.org/wiki/Tintara
+wd-q65044250 达伦伯格魔方楼 D'Arenberg Cube：坐标 https://www.wikidata.org/wiki/Q65044250 ；简介 https://en.wikipedia.org/wiki/D'Arenberg
+wd-q21891911 克里斯蒂海滩 Christies Beach：坐标 https://www.wikidata.org/wiki/Q21891911 ；简介 https://en.wikipedia.org/wiki/Christies_Beach,_South_Australia
+osm-node-1524239176 昂卡帕林加河游憩公园 Onkaparinga River Recreation Park：坐标 https://www.openstreetmap.org/node/1524239176 ；简介 https://en.wikipedia.org/wiki/Onkaparinga_River_Recreation_Park 、https://www.parks.sa.gov.au/parks/onkaparinga-river-recreation-park
+osm-way-235747229 凯伊马保护公园 Kyeema Conservation Park：坐标 https://www.openstreetmap.org/way/235747229 ；简介 https://en.wikipedia.org/wiki/Kyeema_Conservation_Park 、https://www.parks.sa.gov.au/parks/kyeema-conservation-park 、OSM 上这段路的两头都在 400 米内
+wd-q590983 花岗岩岛 Granite Island：坐标 https://www.wikidata.org/wiki/Q590983 ；简介 https://en.wikipedia.org/wiki/Victor_Harbor_Horse_Drawn_Tram 、https://en.wikipedia.org/wiki/Granite_Island_(South_Australia)
+osm-node-537641582 维克多港马拉电车 Victor Harbor Horse Drawn Tram：坐标 https://www.openstreetmap.org/node/537641582 ；简介 https://en.wikipedia.org/wiki/Victor_Harbor_Horse_Drawn_Tram 、https://www.horsedrawntram.com.au/
+wd-q47000436 维克塔影院 Victa Cinema：坐标 https://www.wikidata.org/wiki/Q47000436 ；简介 https://en.wikipedia.org/wiki/Victa_Cinema
+wd-q21888623 国王海滩 Kings Beach：坐标 https://www.wikidata.org/wiki/Q21888623 ；简介 OSM 上的海森步道离它不到 100 米 、https://www.parks.sa.gov.au/parks/newland-head-conservation-park
+wd-q18619036 杰维斯角灯塔 Cape Jervis Lighthouse：坐标 https://www.wikidata.org/wiki/Q18619036 ；简介 https://en.wikipedia.org/wiki/Cape_Jervis_Lighthouse
+wd-q21956358 喷水洞海滩 Blowhole Beach：坐标 https://www.wikidata.org/wiki/Q21956358 ；简介 https://www.parks.sa.gov.au/parks/deep-creek-national-park 、OSM 上的海森步道离它不到 100 米
+osm-node-4963779638 杰维斯角观景台 Cape Jervis Lookout：坐标 https://www.openstreetmap.org/node/4963779638 ；简介 和旁边那个点的距离
+osm-way-436845642 摩根海滩 Morgan's Beach：坐标 https://www.openstreetmap.org/way/436845642 ；简介 https://en.wikipedia.org/wiki/Cape_Jervis 、https://en.wikipedia.org/wiki/Ellen_(1883_ship)
+wd-q21956375 布朗洛海滩 Brownlow Beach：坐标 https://www.wikidata.org/wiki/Q21956375 ；简介 https://en.wikipedia.org/wiki/Brownlow_KI,_South_Australia
+osm-node-2158454124 希望小屋 Hope Cottage：坐标 https://www.openstreetmap.org/node/2158454124 ；简介 https://www.nationaltrust.org.au/places/hope-cottage/
+osm-node-1081594024 旗杆山观景点 Flagstaff Hill：坐标 https://www.openstreetmap.org/node/1081594024 ；简介 https://en.wikipedia.org/wiki/Kingscote,_South_Australia 、和旁边那个点的距离
+osm-way-254756531 鸸鹋湾海滩 Emu Bay Beach：坐标 https://www.openstreetmap.org/way/254756531 ；简介 https://en.wikipedia.org/wiki/Emu_Bay,_South_Australia
+osm-node-14206280636 里夫斯栈桥遗迹 Reeves Jetty Ruin：坐标 https://www.openstreetmap.org/node/14206280636 ；简介 https://en.wikipedia.org/wiki/Kingscote,_South_Australia
+osm-node-418752066 旺加拉观景台 Wangara Lookout：坐标 https://www.openstreetmap.org/node/418752066 ；简介 https://en.wikipedia.org/wiki/Wilpena_Pound
+osm-node-268218334 哈克斯观景台 Hucks Lookout：坐标 https://www.openstreetmap.org/node/268218334 ；简介 https://www.environment.sa.gov.au/goodliving/posts/2019/07/ikara-flinders-ranges-itinerary
+osm-node-772357603 斯托克斯山观景台 Stokes Hill Lookout：坐标 https://www.openstreetmap.org/node/772357603 ；简介 https://www.environment.sa.gov.au/goodliving/posts/2019/07/ikara-flinders-ranges-itinerary
+osm-node-432482333 布尼鲁谷观景台 Bunyeroo Valley Lookout：坐标 https://www.openstreetmap.org/node/432482333 ；简介 https://www.parks.sa.gov.au/parks/ikara-flinders-ranges-national-park
+osm-node-418751925 卡兹诺树 Cazneaux Tree：坐标 https://www.openstreetmap.org/node/418751925 ；简介 https://en.wikipedia.org/wiki/Cazneaux_Tree
+wd-q63368485 林肯港铁路博物馆 Port Lincoln Railway Museum：坐标 https://www.wikidata.org/wiki/Q63368485 ；简介 https://en.wikipedia.org/wiki/Eyre_Peninsula_Railway_Preservation_Society 、https://en.wikipedia.org/wiki/Port_Lincoln_railway_station 、OSM 上的名字
+osm-node-253016815 温特山观景台 Winter Hill Lookout：坐标 https://www.openstreetmap.org/node/253016815 ；简介 https://southaustralia.com/products/eyre-peninsula/attraction/winter-hill-lookout
+osm-node-1724122834 老磨坊观景台 Old Mill Lookout：坐标 https://www.openstreetmap.org/node/1724122834 ；简介 https://www.portlincoln.sa.gov.au/discover/port-lincoln-points-of-interest
+osm-node-4809514722 阿克塞尔·斯滕罗斯海事博物馆 Axel Stenross Maritime Museum：坐标 https://www.openstreetmap.org/node/4809514722 ；简介 https://explore.history.sa.gov.au/?p=238
+osm-way-169448137 林肯港栈桥 Town Jetty：坐标 https://www.openstreetmap.org/way/169448137 ；简介 OSM 上的名字
+wd-q16085555 圣以利亚塞尔维亚东正教堂 Serbian Orthodox Church：坐标 https://www.wikidata.org/wiki/Q16085555 ；简介 https://en.wikipedia.org/wiki/Serbian_Orthodox_Church,_Coober_Pedy
+osm-node-1858643686 大绞盘观景点 The Big Winch：坐标 https://www.openstreetmap.org/node/1858643686 ；简介 https://www.cooberpedy.com/big-winch/
+osm-node-3298279023 乌穆纳欧泊矿博物馆 Umoona Opal Mine & Museum：坐标 https://www.openstreetmap.org/node/3298279023 ；简介 https://southaustralia.com/products/flinders-ranges-and-outback/attraction/umoona-opal-mine-and-museum
+osm-node-678302346 老矿工矿洞博物馆 Old Timers Mine & Museum：坐标 https://www.openstreetmap.org/node/678302346 ；简介 https://southaustralia.com/products/flinders-ranges-and-outback/attraction/old-timers-mine 、https://explore.history.sa.gov.au/?p=409
+osm-node-9176851436 费伊的地下之家 Faye's Underground Home：坐标 https://www.openstreetmap.org/node/9176851436 ；简介 https://www.thesenior.com.au/story/9004926/tour-an-underground-dugout-home-in-opal-mining-town-coober-pedy/
+osm-node-599547975 蓝湖 Blue Lake / Warwar：坐标 https://www.openstreetmap.org/node/599547975 ；简介 https://en.wikipedia.org/wiki/Blue_Lake_(South_Australia)
+wd-q28220446 洞穴花园 Cave Garden / Thugi：坐标 https://www.wikidata.org/wiki/Q28220446 ；简介 https://southaustralia.com/products/limestone-coast/attraction/cave-garden-thugi 、https://en.wikipedia.org/wiki/Cave_Garden_/_Thugi
+osm-node-4569818201 山谷湖 Valley Lake / Ketla Malpi：坐标 https://www.openstreetmap.org/node/4569818201 ；简介 https://en.wikipedia.org/wiki/Blue_Lake_(South_Australia)
+wd-q127784592 安珀斯顿天坑花园 Umpherston Sinkhole / Balumbul：坐标 https://www.wikidata.org/wiki/Q127784592 ；简介 https://southaustralia.com/products/limestone-coast/attraction/umpherston-sinkhole-balumbul
+wd-q16894215 小蓝湖 Little Blue Lake：坐标 https://www.wikidata.org/wiki/Q16894215 ；简介 https://en.wikipedia.org/wiki/Little_Blue_Lake
+wd-q21937526 士兵纪念公园 Soldiers Memorial Park：坐标 https://www.wikidata.org/wiki/Q21937526 ；简介 OSM 上的名字
+osm-node-2130266644 锡杜纳老校舍博物馆 Ceduna School House Museum：坐标 https://www.openstreetmap.org/node/2130266644 ；简介 https://explore.history.sa.gov.au/?p=264
+osm-node-14296127001 锡杜纳栈桥 Ceduna Jetty：坐标 https://www.openstreetmap.org/node/14296127001 ；简介 OSM 上的名字 、https://en.wikipedia.org/wiki/Ceduna,_South_Australia
+wd-q18395228 威特尔比保护公园 Wittelbee Conservation Park：坐标 https://www.wikidata.org/wiki/Q18395228 ；简介 https://www.parks.sa.gov.au/parks/wittelbee-conservation-park 、https://en.wikipedia.org/wiki/Wittelbee_Conservation_Park

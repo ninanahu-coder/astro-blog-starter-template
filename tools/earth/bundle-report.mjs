@@ -32,7 +32,8 @@ async function modules() {
 	const base = (p) => p.split('/').pop();
 	const files = new Map(out.outputFiles.map((f) => [base(f.path), f.contents]));
 	const outs = out.metafile.outputs;
-	const entryName = Object.keys(outs).find((k) => outs[k].entryPoint);
+	// 按需加载的分块（更新日志……）在元数据里也标了 entryPoint，不能拿第一个当入口（同 bundle.test.ts）
+	const entryName = Object.keys(outs).find((k) => outs[k].entryPoint?.endsWith('earth-page.ts'));
 	// 首屏 = 入口 + 它静态 import 的分块（递归）
 	const first = new Set([entryName]);
 	for (const name of first) for (const i of outs[name].imports) if (i.kind === 'import-statement' && outs[i.path]) first.add(i.path);

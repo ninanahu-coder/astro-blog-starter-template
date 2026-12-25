@@ -12,8 +12,11 @@ import type { HeldIds } from './types.ts';
 
 /** 参与寄存的清单字段：都是「领过奖 / 拥有 / 解锁过」的记录，丢了就能重领或找不回 */
 export const HELD_LISTS = ['checkins', 'seen', 'photos', 'collected', 'certs', 'dex', 'dexSets', 'duos', 'achClaimed'] as const;
-/** 每个清单、背包最多寄存这么多个：被删掉的旧内容也会留在这里，要有上限 */
-export const HELD_MAX = 60;
+/**
+ * 每个清单、背包最多寄存这么多个：被删掉的旧内容也会留在这里，要有上限。
+ * 切回旧代码时起作用的是那版代码的上限，所以要在加内容之前先放宽（v199 从 60 放到 120；一批打卡点不能超过它，importers.test.ts 查）。
+ */
+export const HELD_MAX = 120;
 // 照片 id 是「地点|天气」，所以允许「|」
 const HELD_ID = /^[A-Za-z0-9][A-Za-z0-9:_.|-]{0,63}$/;
 const JOB_NUMS = ['level', 'shifts', 'good', 'lastDay'] as const;
@@ -94,4 +97,17 @@ export function stash(r: Record<string, any>, clean: Record<string, any>, knownC
 		if (j && !knownCareer(j.career as string)) out.job = j;
 	}
 	return out;
+}
+
+/**
+ * 这次落盘有没有认回寄存的 id：线上切到不认识它们的旧代码、再切回来之后的第一次落盘。raw 是落盘前的原存档，state 是要落盘的存档。
+ * 旧代码写的榜单记录没数这些 id，拿来比「这个动作涨了多少」会把它们全算成这一下新增的（core/leaderboard.ts lbEntry）。
+ */
+export function cameBack(raw: unknown, state: Record<string, any>): boolean {
+	const lists = isObj(raw) && isObj(raw.held) ? raw.held.lists : null;
+	if (!isObj(lists)) return false;
+	return HELD_LISTS.some((k) => {
+		const held = Object.hasOwn(lists, k) ? lists[k] : undefined;
+		return Array.isArray(held) && Array.isArray(state[k]) && held.some((id) => state[k].includes(id));
+	});
 }

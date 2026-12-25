@@ -1524,6 +1524,45 @@ test('界面：跨区域出行（第 43 轮）——西澳地图上有通往南�
 	assert.match(afterList, /去西澳大利亚 · /);
 });
 
+test('界面：在南澳实地打卡——点「真实定位打卡」，400 米内的几个一次打上，存档、城市抽屉、附近页都对得上（v199）', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'sa-poi-a', '南澳甲'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'adelaide';
+	rec.state.region = 'sa';
+	data.set('save:' + a.cred.id, rec);
+	// 站在南澳博物馆门口：隔壁的南澳美术馆也在 400 米内，动物园、植物园和中央市场不在
+	const spot = WORLD.pois.find((p) => p.id === 'wd-q2546445')!;
+	let before = '', after = '', near = '', nearNoFix = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		geo: { lat: spot.lat, lon: spot.lon, acc: 10 },
+		after: async ({ click, el }) => {
+			const drawer = async () => { await click({ tab: 'place' }); await click({ drawer: 'place' }); await pause(60); const h = el('modal').innerHTML; await click({ drawerClose: '' }); return h; };
+			before = await drawer();
+			await click({ tab: 'near' });
+			for (let i = 0; i < 100 && /正在载入/.test(el('panel').innerHTML); i++) await pause(20);
+			nearNoFix = el('panel').innerHTML;
+			await click({ tab: 'place' });
+			await click({ gps: '' });
+			for (let i = 0; i < 100 && !(data.get('save:' + a.cred.id) as any).state.checkins.length; i++) await pause(20);
+			await pause(60);
+			after = await drawer();
+			await click({ tab: 'near' });
+			for (let i = 0; i < 100 && !/ 米<\/span><\/h3>/.test(el('panel').innerHTML); i++) await pause(20);
+			near = el('panel').innerHTML;
+		},
+	});
+	assert.match(before, /打卡点<\/h3><p>[^<]*（0\/5）/);
+	assert.deepEqual([...(data.get('save:' + a.cred.id) as any).state.checkins].sort(), ['wd-q2546445', 'wd-q705557']);
+	assert.match(after, /（2\/5）/);
+	assert.match(after, /✅<\/span><span class="body">南澳博物馆 South Australian Museum<small>1856年创立/);
+	assert.match(after, /📌<\/span><span class="body">阿德莱德动物园 Adelaide Zoo/);
+	assert.match(near, / 米<\/span><\/h3>/, '附近页列出了真实地点');
+	assert.match(nearNoFix, /主要路线/, '还没定位，路线卡已经列出 OpenStreetMap 来的站');
+	assert.doesNotMatch(nearNoFix, / 米<\/span><\/h3>/);
+	for (const html of [near, nearNoFix]) assert.equal(html.split('https://www.openstreetmap.org/copyright').length - 1, 1, '附近页的真实地点和路线站来自 OpenStreetMap，不管定没定位都写一次署名');
+});
+
 test('界面：跨区域换在线频道（第 9 批审查问题 1）——旧区域连接还在路上的进出和聊天不混进新区域，旧区域的聊天记录清掉', async () => {
 	const { data, world } = makeWorld();
 	const a = await makeChar(world, 'cross-ws-a', '换频道甲');

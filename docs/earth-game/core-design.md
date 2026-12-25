@@ -90,7 +90,7 @@ pages/earth.astro   只渲染和接收输入；server/world.ts 校验请求、�
 | 区域 `Region` | `data/wa.ts` | 边界、海岸线、地点、路线、出生点、医院 | 一张地图；加新区域 = 加一个数据文件 |
 | 地点 `GameLocation` | 同上 | 坐标、`kind`、`tags`、打卡半径 | `kind`/`tags` 决定能做什么、能买什么、会遇到什么 |
 | 路线 `Route` | 同上 | 两端、方式（公路/土路/渡轮/航班） | 费用与耗时按真实距离算 |
-| 打卡点 `Poi` | `data/wa.pois.json` | 坐标、类别、来源 | 本人到现场 400 米内可打卡 |
+| 打卡点 `Poi` | `data/<区域>.pois.json` | 坐标、类别、来源 | 本人到现场 400 米内可打卡 |
 | 互动 `Activity` | `data/activities.ts` | 适用地点、耗时、效果、前置条件 | 吃、睡、打工、冲浪、买车…… |
 | 事件 `GameEvent` | `data/events.ts` | 触发范围、权重、一次性、选项 | 到达地点时触发 |
 | 选项 `EventChoice` | 同上 | 检定（能力 + 难度）、成功/失败结果 | 失败分支可省略 |

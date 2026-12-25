@@ -51,8 +51,8 @@ export const LB_ANOMALY = {
 	worthPerRev: 40_000,
 	/** 一小时（现实时间）内净资产最多涨多少 */
 	worthPerHour: 200_000,
-	/** 一个动作最多新增几个打卡地点 */
-	placesPerRev: 3,
+	/** 一个动作最多新增几个打卡地点。一次定位会把 400 米内的全打上，最密的卡尔古利是 6 个；比这少就会误伤老实打卡的人（tests/earth/pois.test.ts 按数据核对） */
+	placesPerRev: 6,
 	/** 一个动作图鉴完成度最多涨多少（千分比） */
 	dexPerRev: 100,
 	/** 一个动作声望最多涨多少 */

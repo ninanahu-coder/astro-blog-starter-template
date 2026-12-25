@@ -25,6 +25,7 @@
 - 样式：`https://tiles.openfreemap.org/styles/liberty`（`BASEMAP_STYLE`）。数据是 OpenStreetMap，矢量切片按 OpenMapTiles 架构。
 - 费用和配额（来源：openfreemap.org 首页，2026-11-20 查阅）：公共实例免费，不需要注册和 API key，不用 cookie；官方说公共实例对地图浏览量和请求数**没有限制**；没有 SLA，不提供个人支持。离线批量下载另有条件（每次 ≤3000 个瓦片或 50 MB、≤4 并发、独立 User-Agent），本游戏没有做离线下载。
 - 许可：OSM 数据是 ODbL，必须署名。OpenFreeMap 要求署名，MapLibre 会从样式里自动带上署名控件。
+- 地图之外也要署名：「附近」页（真实地点、路线站、上班的店都来自 OSM，不管定没定位）和含 OSM 点的打卡点卡片，底部写「© OpenStreetMap 贡献者（ODbL）」并链到版权页（v199，`osmCreditHtml`）。
 - 署名展示：`attributionControl: { compact: true }`。MapLibre 的 compact 模式加载时是**展开**的，地图被拖动后才收成 ⓘ 按钮，点 ⓘ 能再展开（MapLibre 源码 `attribution_control.ts` 的 `_updateCompact` / `_updateCompactMinimize`）。
   - OSMF《Attribution Guidelines》（osmfoundation.org/wiki/Licence/Attribution_Guidelines）允许交互地图的署名在用户与地图交互后、或 5 秒后收起，前提是收起后仍有 ⓘ 之类的入口能看到许可信息。现状符合这一条。
   - 页面宽度上限 560px，MapLibre 在 ≤640px 时本来就会自动用 compact，所以 `compact: true` 实际不改变行为。
@@ -82,7 +83,7 @@
 | --- | --- | --- |
 | 游戏地点（西澳 22 个、南澳 13 个） | 【现状】 | 圆点 + 名字 + 天气 + 在线人数；你在这里 / 没去过 / 选中有不同样式 |
 | 路线、跨区出口 | 【现状】，底图出口【v42 已做】 | |
-| 打卡点 POI（`wa.pois.json`，128 个） | 【现状】不上地图 | 在「附近」页按定位列出 |
+| 打卡点 POI（`*.pois.json`，西澳 128 个、南澳 60 个） | 【现状】不上地图 | 在城市抽屉的「打卡点」卡里列出 |
 | 真实店铺（`*.venues.json`，西澳约 1570、南澳约 900，来自 OSM） | 【现状】不上地图 | 数据在「附近」页打开时才下载 |
 | GPS 主要路线 | 【提议】 | `claude/earth-gps-route` 分支在做，需要在地图上画；建议用底图的 GeoJSON 图层（同 `game-routes` 的做法），手绘图只画起终点连线 |
 | NPC 位置 | 【提议】 | 只能画在游戏地点上（NPC 本来就只有游戏地点），按「该地点有 N 位熟人」显示，不需要新坐标 |

@@ -142,12 +142,13 @@ export const lbHeld = (e: LbEntry | null | undefined, now: number) => !!e?.hold 
 /**
  * 这次落盘后的榜单记录。prev 是上一条（存储里读出来的，不可信）。
  * 每一项数值没变时沿用上一条的达到时间（同分先达到的在前）；触发异常就挂起 LB_HOLD_DAYS 天，期间再触发就从那次重新算。
+ * back：这次认回了寄存的 id（held.ts 的 cameBack）。上一条是不认识它们的旧代码写的，和没有版本号的旧记录一样不按动作比，只做绝对值检查。
  */
-export function lbEntry(state: PlayerState, now: number, prev?: unknown, caps?: { places: number }, parked = 0): LbEntry {
+export function lbEntry(state: PlayerState, now: number, prev?: unknown, caps?: { places: number }, parked = 0, back = false): LbEntry {
 	const stats = lbStats(state, parked);
 	const old = cleanLbEntry(prev);
 	const ats = Object.fromEntries(STAT_KEYS.map((k) => [k, old && old.stats[k] === stats[k] && old.ats[k] <= now ? old.ats[k] : now])) as Record<LbStatKey, number>;
-	const why = lbAnomaly(old, stats, state.rev, now, LB_ANOMALY, caps);
+	const why = lbAnomaly(old && back ? { ...old, rev: -1 } : old, stats, state.rev, now, LB_ANOMALY, caps);
 	// 到期后也保留最近一次挂起（是否还藏着看 lbHeld 的 until）：赛季结算按它判断「这一季被挂起过」，到期就清掉会让挂起过的人照样领奖（合并 main 后复核）
 	const hold = why ? { at: now, until: now + LB_HOLD_DAYS * DAY_MS, why } : old?.hold ?? null;
 	const win = old && now - old.win.at <= HOUR_MS && old.win.at <= now ? old.win : { at: now, worth: old ? Math.min(old.stats.worth, stats.worth) : stats.worth };

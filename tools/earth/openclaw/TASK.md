@@ -1,11 +1,11 @@
-# OpenClaw 采集任务：西澳 POI
+# OpenClaw 采集任务：西澳、南澳 POI
 
 > 这份文件是给 OpenClaw 代理的任务说明（可直接作为 skill / 任务提示词使用）。
 > 产物是**纯数据 JSON**，不改游戏代码；合并由 `npm run earth:pois` 完成，Codex 负责审查合并后的 PR。
 
 ## 目标
 
-为 `src/game/data/wa-base.ts` 里的每个游戏地点采集 5–15 个值得“实地打卡”的兴趣点（POI）。
+为 `src/game/data/wa-base.ts`、`sa-base.ts` 里的每个游戏地点采集 4–15 个值得“实地打卡”的兴趣点（POI）。一个区域一个文件，一批不超过 120 个。
 
 ## 允许的数据源（只用开放许可的数据）
 
@@ -18,12 +18,14 @@
 
 ## 步骤
 
-1. 读取 `src/game/data/wa-base.ts`，拿到每个地点的 `id / lat / lon / radiusKm`。
+1. 读取 `src/game/data/<区域>-base.ts`，拿到每个地点的 `id / lat / lon / radiusKm`。
 2. 对每个地点，在其 `radiusKm` 范围内查询 OSM：`tourism=attraction|viewpoint|museum`、`natural=beach`、`leisure=park`、`historic=*`、`amenity=marketplace|pub`。
-3. 只保留有名字、且公众可进入的条目；按知名度（有 wikidata/wikipedia 标签优先）挑 5–15 个。
-4. 名字写成 `中文名 English Name`；没有通行中文名时只写英文，不要自己音译。
-5. 按 `poi.schema.json` 输出到 `tools/earth/openclaw/inbox/wa-<日期>.json`。
-6. 运行 `npm run earth:pois -- --dry-run`，校验通过后再运行不带 `--dry-run` 的版本，并提交 PR。
+3. 只保留有名字、且公众可进入的条目；按知名度（有 wikidata/wikipedia 标签优先）挑 4–15 个，凑不满就少给，不拿查不到依据的充数。
+4. 坐标写人真正能站到的地方：观景台、入口、停车场、游客中心。打卡只认 400 米以内，大公园和湖用中心点的话，人在停车场打不上（2026-12-25 南澳批次核出 10 处）。停车场的位置对照官网的描述，OSM 上步道口不一定就是停车场。
+5. 名字写成 `中文名 English Name`；没有通行中文名的按英语译音表音译，英文名不能省（玩家要拿它对路牌）。
+6. 写不出依据的内容不写进简介（≤40 字）；查不到这个名字的地方不收，只有一条新加的 OSM 记录、没有别的来源的也不收。博物馆、影院这类有门的，到官网查有没有长期闭馆，闭馆的不收。
+7. 按 `poi.schema.json` 输出到 `tools/earth/openclaw/inbox/<区域>-<日期>.json`（如 `sa-2026-12-25.json`），同名 `.meta.txt` 写来源、许可、查询日期和每条的依据链接。
+8. 运行 `npm run earth:pois -- --dry-run`，校验通过后再运行不带 `--dry-run` 的版本，并提交 PR。
 
 ## 第二项任务：核实节日与体验里的真实信息
 
@@ -43,7 +45,7 @@
 
 ## 验收
 
-- `npm run earth:pois` 无报错（schema、坐标落在所属地点半径内、id 不重复）。
+- `npm run earth:pois` 无报错（文件名和 region 一致、id 和许可跟来源对得上、坐标落在所属地点半径内、四周 400 米整圈归本镇、id 不重复）。
 - `npm test` 通过。
 - PR 描述里写明数据源、查询时间、条目数。
 
