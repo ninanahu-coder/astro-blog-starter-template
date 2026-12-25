@@ -895,7 +895,7 @@ type HashOpts = {
 	/** prompt() 的回答（默认 null，等于点了取消）；问过的话记进 seen.prompts */
 	prompt?: string | null;
 	/** 页面启动完、清理之前再做点什么（点按钮、触发联网事件） */
-	after?: (ctx: { click: (d: Record<string, string>) => Promise<void>; win: Record<string, (e: unknown) => void>; doc: Record<string, (e: unknown) => void>; el: (id: string) => El; show: () => void; hide: () => void }) => Promise<void>;
+	after?: (ctx: { click: (d: Record<string, string>) => Promise<void>; win: Record<string, (e: unknown) => void>; doc: Record<string, (e: unknown) => void>; el: (id: string) => El; show: () => void; hide: () => void; idle: () => Promise<void> }) => Promise<void>;
 	/** 页面能用的 AudioContext（不给就是没有 Web Audio 的浏览器） */
 	audio?: unknown;
 	/** AIGC 媒体清单（/earth/media/manifest.json）；不给时 404 */
@@ -950,8 +950,20 @@ async function openWithHash(hash: string, local: { cred: unknown; state: unknown
 		if (String(u) === '/earth/media/manifest.json' && opts.media) return new Response(JSON.stringify(opts.media), { status: 200 });
 		if (String(u) === '/earth/cgi/manifest.json' && opts.cgi) return new Response(JSON.stringify({ images: opts.cgi }), { status: 200 });
 		if (String(u) !== '/api/earth/save') return new Response('{}', { status: 404 });
-		const res = () => world.fetch(new Request('https://game.test/api/earth/save', { method: 'POST', body: o?.body as string }));
+		const res = async () => {
+			inflight++;
+			try { return await world.fetch(new Request('https://game.test/api/earth/save', { method: 'POST', body: o?.body as string })); } finally { inflight--; }
+		};
 		return (await opts.reply?.(JSON.parse(o?.body as string), res)) ?? res();
+	};
+	// 等服务器正在处理的请求都回来、页面也处理完（机器忙时固定等几十毫秒不够）。只数真正交给服务器的请求：测试用 reply 故意卡住的回复不算
+	let inflight = 0;
+	const idle = async () => {
+		const deadline = Date.now() + 30_000;
+		for (let quiet = 0; quiet < 10; quiet = inflight ? 0 : quiet + 1) {
+			if (Date.now() > deadline) throw new Error(`等了 30 秒，还有 ${inflight} 个请求没回来`);
+			await new Promise((ok) => setImmediate(ok));
+		}
 	};
 	const live: LiveWs[] = opts.liveWs ?? [];
 	g.WebSocket = opts.liveWs
@@ -972,8 +984,10 @@ async function openWithHash(hash: string, local: { cred: unknown; state: unknown
 		writeFileSync(file, await bundlePage({ venuesFail: opts.venuesFail }));
 		await import(pathToFileURL(file).href);
 		for (let i = 0; i < 50; i++) await pause(10);
-		const click = async (dataset: Record<string, string>) => { docLs.click({ target: { dataset, disabled: false, classList: { contains: () => false }, closest: fakeClosest } }); await pause(30); };
-		await opts.after?.({ click, win: winLs, doc: docLs, el, show: () => { g.document.hidden = false; }, hide: () => { g.document.hidden = true; } });
+		await idle();
+		const click = async (dataset: Record<string, string>) => { docLs.click({ target: { dataset, disabled: false, classList: { contains: () => false }, closest: fakeClosest } }); await pause(30); await idle(); };
+		await opts.after?.({ click, win: winLs, doc: docLs, el, show: () => { g.document.hidden = false; }, hide: () => { g.document.hidden = true; }, idle });
+		await idle();
 		return { el, store, seen, root };
 	} finally {
 		for (const id of timers) clearTimeout(id);
@@ -2004,13 +2018,13 @@ test('界面：更换同步码——本机改用新码、旧码立即失效、�
 	let dropped = 0;
 	const lost = await openWithHash('', b, world, true, {
 		reply: async (body, res) => { if (body.action === 'rekey' && !dropped) { dropped++; await res(); throw new TypeError('connection reset'); } return undefined; },
-		after: async ({ click, win, el }) => {
+		after: async ({ click, win, el, idle }) => {
 			await click({ tab: 'me' });
 			await click({ metab: 'sync' });
 			await click({ rekey: '' });
 			assert.match(el('toast').textContent, /联网后会自动把更换做完/);
 			win.online?.({});
-			await pause(60);
+			await idle();
 		},
 	});
 	const next = JSON.parse(lost.store.get('earth.cred.v1')!);
