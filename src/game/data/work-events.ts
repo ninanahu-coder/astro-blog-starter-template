@@ -1,8 +1,10 @@
 // 下班前的事（第三十一轮，docs/earth-game/work-events.md）：只在上完一个班之后抽（core/engine.ts 的 pickShiftEvent），到达城镇、真实地点都不会出现。
 // 写法：shift 写职业、等级（都不写就是哪份工作都可能遇到）；结果里可以写 job（表现、加班、谈薪）和 rel（NPC 关系）。
-// 说的都是「收工前后」的事：文案不写死钟点，别写和班次时间对不上的「早高峰」「天黑了」（矿工、司机的班固定在夜里或清晨的除外）。
+// 说的都是「收工前后」的事：文案不写死钟点，别写和班次时间对不上的「早高峰」「天黑了」「午饭」（同一份工作的收工时间能差好几个小时）。
+// 做到最高职位的玩家自己就是店长、工长、队长、主管：能在那一级遇到的事，别写这些称呼（测试会查）。
 // 效果数值都【待平衡】；文案是原创的。涉及现实规定的几条，依据写在设计文档第 1 节。
 import type { GameEvent } from '../core/types.ts';
+import { WEATHERS } from './weather.ts';
 
 /** 同一件事两周内不再出现（游戏小时） */
 const TWO_WEEKS = 336;
@@ -10,6 +12,8 @@ const TWO_WEEKS = 336;
 const OVERTIME_JOBS = ['barista', 'lifeguard', 'guide', 'bartender', 'farmhand', 'builder', 'carer', 'it-support'];
 /** 天天和客人打交道的职业 */
 const FRONT_JOBS = ['barista', 'bartender', 'guide', 'lifeguard'];
+/** 海里还会有人的天气（风暴天海滩没人下水） */
+const SEA_OPEN = WEATHERS.filter((w) => !w.closesSea).map((w) => w.id);
 
 export const WORK_EVENTS: GameEvent[] = [
 	// ---------- 到时候必出：第一个班、谈薪 ----------
@@ -35,7 +39,7 @@ export const WORK_EVENTS: GameEvent[] = [
 				ok: { text: '你一条条说清楚：哪几天缺人是你顶的，哪些活是你理顺的。老板听完点了头。', fx: { minutes: 20 }, job: { raise: true } },
 				fail: { text: '老板说今年预算紧，过阵子再谈。你把今天没说清楚的地方记了下来。', fx: { minutes: 20, needs: { fun: -4 }, skills: { charisma: 1 } } },
 			},
-			{ label: '不谈钱，想要几天轻松的班', ok: { text: '老板爽快地答应了，接下来几天给你排的都是轻松的活。', fx: { minutes: 10, needs: { energy: 15, fun: 12 } } } },
+			{ label: '不谈钱，要半天清闲', ok: { text: '老板爽快地答应了，让你把剩下的活交给别人，坐着歇了好一会儿。', fx: { minutes: 10, needs: { energy: 15, fun: 12 } } } },
 			{ label: '说现在这样就挺好', ok: { text: '老板拍了拍你的肩膀，顺口在别人面前夸了你两句。', fx: { minutes: 10, respect: 1, needs: { social: 5 } } } },
 		],
 	},
@@ -43,11 +47,11 @@ export const WORK_EVENTS: GameEvent[] = [
 	// ---------- 哪份工作都可能遇到 ----------
 	{
 		id: 'w-overtime', title: '能多留一会儿吗', icon: '⏱️', shift: { careers: OVERTIME_JOBS }, weight: 3, cooldown: 168, need: { min: { energy: 15 } },
-		text: '接班的人临时请了病假。主管问你能不能多留一会儿，按加班算钱。',
+		text: '接班的同事临时请了病假。电话打到你这儿：「能不能多留一会儿？按加班算钱。」',
 		choices: [
-			{ label: '留两个小时', ok: { text: '你把接班人的活顶了下来，主管松了一口气。', fx: { needs: { energy: -10, fun: -5 } }, job: { overtime: 120 } } },
+			{ label: '留两个小时', ok: { text: '你把接班同事的活顶了下来，电话那头松了一口气。', fx: { needs: { energy: -10, fun: -5 } }, job: { overtime: 120 } } },
 			{ label: '最多一个小时', ok: { text: '你撑到下一个人赶来，交接完就走了。', fx: { needs: { energy: -5, fun: -2 } }, job: { overtime: 60 } } },
-			{ label: '今天不行', ok: { text: '主管说理解，转头去打下一个电话。', fx: {} } },
+			{ label: '今天不行', ok: { text: '对方说理解，转头去打下一个电话。', fx: {} } },
 		],
 	},
 	{
@@ -59,7 +63,7 @@ export const WORK_EVENTS: GameEvent[] = [
 			{
 				label: '帮着一起找人', check: { skill: 'charisma', dc: 35 },
 				ok: { text: '问到第三个人就成了，两边都没耽误。', fx: { minutes: 15, respect: 1, needs: { social: 10 } } },
-				fail: { text: '问了一圈都没空，最后是主管重新排了表。', fx: { minutes: 15, needs: { social: 4 } } },
+				fail: { text: '问了一圈都没空，最后只好重新排了一遍班。', fx: { minutes: 15, needs: { social: 4 } } },
 			},
 		],
 	},
@@ -67,23 +71,23 @@ export const WORK_EVENTS: GameEvent[] = [
 		id: 'w-payslip', title: '工资单对不上', icon: '🧾', shift: {}, weight: 2, cooldown: TWO_WEEKS,
 		text: '你翻了翻最近一张工资单，有个班少记了一个小时。',
 		choices: [
-			{ label: '拿着自己记的工时去对', ok: { text: '主管翻出打卡记录，当场改了过来，一分没少。', fx: { minutes: 15, skills: { street: 1 } } } },
+			{ label: '拿着自己记的工时去对', ok: { text: '管工资的人翻出打卡记录，当场改了过来，一分没少。', fx: { minutes: 15, skills: { street: 1 } } } },
 			{
 				label: '约上几个同事一起核对', check: { skill: 'charisma', dc: 35 },
 				ok: { text: '一对才发现不止你一个人少了。系统设置改过来以后，大家都补上了。', fx: { minutes: 30, respect: 2, needs: { social: 8 } } },
 				fail: { text: '别人的都没问题，只有你的要改。好在也改过来了。', fx: { minutes: 30, needs: { social: 3 } } },
 			},
-			{ label: '算了，就一个小时', ok: { text: '你没吭声，心里却一直惦记着那点钱。', fx: { cash: -25, needs: { fun: -4 } } } },
+			{ label: '算了，就一个小时', ok: { text: '你没吭声，心里却一直惦记着那点钱。', fx: { needs: { fun: -4 } }, job: { wageHours: -1 } } },
 		],
 	},
 	{
 		id: 'w-hazard', title: '没人管的隐患', icon: '⚠️', shift: {}, weight: 2, cooldown: TWO_WEEKS,
 		text: '过道边有根电线破了皮，大家都绕着走，谁也没去报。',
 		choices: [
-			{ label: '拦起来，再写张隐患单', ok: { text: '你找了把椅子挡住，拍照交给主管。没两天线就换了，旁边还留着你写的提醒。', fx: { minutes: 15, respect: 1 }, job: { good: 1 } } },
+			{ label: '拦起来，再写张隐患单', ok: { text: '你找了把椅子挡住，拍照报了上去。没两天线就换了，旁边还留着你写的提醒。', fx: { minutes: 15, respect: 1 }, job: { good: 1 } } },
 			{
 				label: '也绕着走', risk: 0.2,
-				ok: { text: '今天没人出事。走的时候你又回头看了一眼。', fx: { needs: { fun: -2 } } },
+				ok: { text: '今天没人出事。走的时候你又回头看了一眼。', fx: {} },
 				fail: { text: '收拾东西时你自己绊了一下，手肘擦破一大块。', fx: { health: -4, needs: { fun: -6 } } },
 			},
 		],
@@ -118,16 +122,16 @@ export const WORK_EVENTS: GameEvent[] = [
 		text: '旁边的同事一边打喷嚏一边干活，说自己是临时工，不上班就没有钱。',
 		choices: [
 			{ label: '劝对方早点走，剩下的你收尾', ok: { text: '你多干了半个小时。晚上收到一条很长的消息，最后一句是谢谢。', fx: { minutes: 30, respect: 1, needs: { energy: -6, social: 8 } } } },
-			{ label: '离远一点，勤洗手', ok: { text: '你一天洗了十几次手，手都皱了。', fx: { needs: { hygiene: 4 } } } },
+			{ label: '离远一点，勤洗手', ok: { text: '你一天洗了十几次手，手都皱了，话也没说上几句。', fx: { needs: { hygiene: 4, social: -2 } } } },
 			{
 				label: '没当回事', risk: 0.3,
 				ok: { text: '什么事也没有。', fx: {} },
-				fail: { text: '第二天一早，你的嗓子也不对劲了。', fx: { health: -2, illness: 'cold', needs: { energy: -5 } } },
+				fail: { text: '还没到家，你的嗓子也开始不对劲了。', fx: { health: -2, illness: 'cold', needs: { energy: -5 } } },
 			},
 		],
 	},
 	{
-		id: 'w-firstaid', title: '下班后的急救课', icon: '⛑️', shift: {}, weight: 1, cooldown: TWO_WEEKS * 2,
+		id: 'w-firstaid', title: '下班后的急救课', icon: '⛑️', shift: {}, hours: [10, 21], weight: 1, cooldown: TWO_WEEKS * 2,
 		text: '公司请了急救员来教心肺复苏，下班后一个小时，自愿参加。',
 		choices: [
 			{ label: '留下来学', ok: { text: '你按着假人的胸口数到三十，胳膊都酸了，还学会了除颤仪怎么用。', fx: { minutes: 60, respect: 1, needs: { energy: -4 }, skills: { survival: 1 } } } },
@@ -148,7 +152,7 @@ export const WORK_EVENTS: GameEvent[] = [
 		choices: [
 			{ label: '按班次平分', ok: { text: '你分到一小把硬币和一张皱巴巴的纸币。', fx: { cash: 12, needs: { social: 4 } } } },
 			{
-				label: '提议拿去买下午茶', check: { skill: 'charisma', dc: 25 },
+				label: '提议拿去买点心', check: { skill: 'charisma', dc: 25 },
 				ok: { text: '大家都说好。一盒点心摆在后厨，几分钟就空了。', fx: { minutes: 15, needs: { hunger: 10, social: 10, fun: 6 } } },
 				fail: { text: '有人更想要现金，最后还是分了。', fx: { cash: 12 } },
 			},
@@ -158,11 +162,11 @@ export const WORK_EVENTS: GameEvent[] = [
 		id: 'w-wallet', title: '捡到一个钱包', icon: '🪪', shift: { careers: FRONT_JOBS }, weight: 1, cooldown: TWO_WEEKS * 2,
 		text: '收工打扫时，你在角落里捡到一个钱包。里面有证件，还有两张五十块。',
 		choices: [
-			{ label: '交给主管登记', ok: { text: '主管当着你的面点了钱、写了登记单，锁进抽屉。', fx: { minutes: 10, respect: 1 }, unlocks: ['w-wallet-owner'] } },
+			{ label: '按失物登记，锁好', ok: { text: '你叫来一位同事，当面点了钱、写好登记单，一起锁进抽屉。', fx: { minutes: 10, respect: 1 }, unlocks: ['w-wallet-owner'] } },
 			{
 				label: '照着证件上的名字找找看', check: { skill: 'street', dc: 25 },
 				ok: { text: '你在网上找到了同名的人，发了条消息过去。十分钟后对方就回了电话。', fx: { minutes: 20, respect: 1, skills: { street: 0.5 } }, unlocks: ['w-wallet-owner'] },
-				fail: { text: '同名的人太多，你最后还是交给主管登记了。', fx: { minutes: 30, respect: 1 }, unlocks: ['w-wallet-owner'] },
+				fail: { text: '同名的人太多，你最后还是按失物登记，锁进了抽屉。', fx: { minutes: 30, respect: 1 }, unlocks: ['w-wallet-owner'] },
 			},
 			{ label: '放回原处，当没看见', ok: { text: '你把它推回墙角，锁门走了。路上又想起那张证件照，心里不大踏实。', fx: { needs: { fun: -5 } } } },
 		],
@@ -171,7 +175,7 @@ export const WORK_EVENTS: GameEvent[] = [
 		id: 'w-wallet-owner', title: '钱包的主人来了', icon: '🤝', shift: { careers: FRONT_JOBS }, weight: 0, locked: true, unlockDays: 21,
 		text: '失主特地等到你收工，手里拎着一盒点心：「证件要是真丢了，补办得跑好几趟。」',
 		choices: [
-			{ label: '收下，拆开分给大家', ok: { text: '一盒点心很快就空了，连主管都过来拿了一块。', fx: { minutes: 15, respect: 1, needs: { hunger: 10, social: 12 } } } },
+			{ label: '收下，拆开分给大家', ok: { text: '一盒点心很快就空了，连平时不吃甜的那位都拿了一块。', fx: { minutes: 15, respect: 1, needs: { hunger: 10, social: 12 } } } },
 			{ label: '坐下来聊一会儿', ok: { text: '聊起来才知道，你们都是搬过好几次家的人。临走时对方留了电话。', fx: { minutes: 30, needs: { social: 16, fun: 5 }, moodlet: 'warm-moment' } } },
 		],
 	},
@@ -185,8 +189,8 @@ export const WORK_EVENTS: GameEvent[] = [
 				ok: { text: '第二遍就上手了。下班时新人在门口等着，跟你说了三次谢谢。', fx: { minutes: 20, respect: 1, needs: { social: 10, energy: -4 }, skills: { charisma: 1 } } },
 				fail: { text: '你讲得太快，对方还是一脸茫然。你把步骤写在纸上，贴在了旁边。', fx: { minutes: 20, needs: { social: 5, energy: -4 } } },
 			},
-			{ label: '先替对方做完', ok: { text: '活是赶出来了，新人站在旁边，一句话也没说。', fx: { minutes: 15, needs: { energy: -8 } } } },
-			{ label: '去跟主管说一声', ok: { text: '主管给新人换了个轻一点的岗位，先练两周。', fx: { minutes: 5 } } },
+			{ label: '先替对方做完', ok: { text: '活是赶出来了，新人站在旁边，一句话也没说。', fx: { minutes: 15, needs: { energy: -8 } }, job: { good: 1 } } },
+			{ label: '商量换个轻一点的岗位', ok: { text: '新人换到了轻一点的岗位，先练两周再说。', fx: { minutes: 5 } } },
 		],
 	},
 	{
@@ -250,7 +254,7 @@ export const WORK_EVENTS: GameEvent[] = [
 
 	// ---------- 海滩救生队 ----------
 	{
-		id: 'w-guard-rip', title: '被离岸流带走的人', icon: '🌊', shift: { careers: ['lifeguard'] }, weight: 3, cooldown: TWO_WEEKS,
+		id: 'w-guard-rip', title: '被离岸流带走的人', icon: '🌊', shift: { careers: ['lifeguard'] }, weather: SEA_OPEN, weight: 3, cooldown: TWO_WEEKS,
 		text: '红黄旗外面，两个人被离岸流往外带，正拼命往回游。',
 		choices: [
 			{ label: '吹哨打手势，呼叫救生艇', ok: { text: '他们看懂了：别逆着游，举起一只手，仰面浮着。没几分钟，救生艇就到了。', fx: { respect: 2, needs: { energy: -4 } }, job: { good: 1 } } },
@@ -262,8 +266,8 @@ export const WORK_EVENTS: GameEvent[] = [
 		],
 	},
 	{
-		id: 'w-guard-shark', title: '无人机上的影子', icon: '🦈', shift: { careers: ['lifeguard'] }, weight: 3, cooldown: TWO_WEEKS,
-		text: '无人机拍到三百米外有一条很长的影子，正慢慢往海滩这边来。水里还有几十个人。',
+		id: 'w-guard-shark', title: '无人机上的影子', icon: '🦈', shift: { careers: ['lifeguard'] }, weather: SEA_OPEN, weight: 3, cooldown: TWO_WEEKS,
+		text: '无人机拍到三百米外有一条很长的影子，正慢慢往海滩这边来。水里还有十几个人。',
 		choices: [
 			{
 				label: '拉警报，马上清场', check: { skill: 'charisma', dc: 30 },
@@ -272,8 +276,8 @@ export const WORK_EVENTS: GameEvent[] = [
 			},
 			{
 				label: '先看清楚是什么', risk: 0.35,
-				ok: { text: '画面拉近，是一群海豚。你还是把情况报给了队长。', fx: { needs: { fun: 6 } } },
-				fail: { text: '真是鲨鱼。清场晚了两分钟，队长事后找你谈了很久。', fx: { respect: -1, needs: { fun: -8 } }, job: { good: -1 } },
+				ok: { text: '画面拉近，是一群海豚。你还是把时间和位置记进了当天的日志。', fx: { needs: { fun: 6 } } },
+				fail: { text: '真是鲨鱼。清场晚了两分钟，事后全队坐下来复盘了很久。', fx: { respect: -1, needs: { fun: -8 } }, job: { good: -1 } },
 			},
 		],
 	},
@@ -307,12 +311,12 @@ export const WORK_EVENTS: GameEvent[] = [
 	// ---------- 矿业公司 ----------
 	{
 		id: 'w-miner-belt', title: '传送带的怪声', icon: '⛏️', shift: { careers: ['miner'] }, weight: 3, cooldown: TWO_WEEKS,
-		text: '三号传送带发出一种以前没听过的刮擦声，班长正在赶产量。',
+		text: '三号传送带发出一种以前没听过的刮擦声，大家正在赶产量。',
 		choices: [
-			{ label: '停机，挂牌上锁再查', ok: { text: '托辊的轴承已经烫得冒烟，再转下去就要起火。第二天的班前会上，班长点了你的名字。', fx: { minutes: 20, respect: 2 }, job: { good: 1 } } },
+			{ label: '停机，挂牌上锁再查', ok: { text: '托辊的轴承已经烫得冒烟，再转下去就要起火。第二天的班前会上，有人当着大家的面谢了你。', fx: { minutes: 20, respect: 2 }, job: { good: 1 } } },
 			{
-				label: '跟班长说一声，继续转', risk: 0.35,
-				ok: { text: '总算撑到了交班，下一班的人接手去查了。', fx: { needs: { fun: -2 } } },
+				label: '先记下来，继续转', risk: 0.35,
+				ok: { text: '皮带一直转到了交班，下一班的人接手去查了。', fx: {} },
 				fail: { text: '半小时后皮带断了，整条线停了好几个小时。', fx: { minutes: 30, needs: { energy: -6, fun: -6 } }, job: { good: -1 } },
 			},
 		],
@@ -332,7 +336,7 @@ export const WORK_EVENTS: GameEvent[] = [
 		id: 'w-truck-tired', title: '眼皮往下掉', icon: '😴', shift: { careers: ['trucker'] }, weight: 3, cooldown: TWO_WEEKS,
 		text: '离终点还有一百多公里，眼皮开始往下掉。再往前两公里有个休息区。',
 		choices: [
-			{ label: '停下来睡二十分钟', ok: { text: '闹钟响时天边刚泛白。你灌了半瓶水，继续上路，晚到了一会儿。', fx: { minutes: 30, needs: { energy: 8 } } } },
+			{ label: '停下来睡二十分钟', ok: { text: '闹钟响了两遍你才醒。灌了半瓶水，继续上路，晚到了一会儿。', fx: { minutes: 30, needs: { energy: 8 } } } },
 			{
 				label: '打给调度，改交货时间', check: { skill: 'charisma', dc: 30 },
 				ok: { text: '调度说安全要紧，把卸货往后推了一个小时。', fx: { minutes: 45, needs: { energy: 12 } }, job: { good: 1 } },
@@ -340,14 +344,14 @@ export const WORK_EVENTS: GameEvent[] = [
 			},
 			{
 				label: '开窗，放大音乐接着开', risk: 0.35,
-				ok: { text: '总算撑到了，下车时腿都是软的。', fx: { needs: { energy: -6 } } },
+				ok: { text: '车是开到了，下车时你的腿都是软的。', fx: { needs: { energy: -6 } } },
 				fail: { text: '你打了个盹，右边的轮子压上了路肩的碎石，惊出一身汗。', fx: { health: -3, needs: { fun: -8 }, moodlet: 'stressed' }, job: { good: -1 } },
 			},
 		],
 	},
 	{
 		id: 'w-truck-cattle', title: '路中间的牛', icon: '🛣️', shift: { careers: ['trucker'] }, weight: 3, cooldown: TWO_WEEKS,
-		text: '天快亮的时候，在一段没有围栏的路上，车灯里突然出现三头牛，就站在路中间。',
+		text: '后半夜，在一段没有围栏的路上，车灯里突然出现三头牛，就站在路中间。',
 		choices: [
 			{
 				label: '稳住方向，踩刹车', check: { skill: 'driving', dc: 45 },
@@ -372,7 +376,7 @@ export const WORK_EVENTS: GameEvent[] = [
 				ok: { text: '对方嘟囔了几句，还是坐上了车。下次再来的时候，专门跟你说了声谢谢。', fx: { minutes: 10, respect: 2 }, job: { good: 1 } },
 				fail: { text: '对方拍了桌子，最后是保安把人劝走的。', fx: { minutes: 15, respect: 1, needs: { fun: -6 } } },
 			},
-			{ label: '叫经理来处理', ok: { text: '经理说得很直接：不能再卖了。你在旁边默默记下了这句话怎么讲。', fx: { minutes: 5, skills: { street: 0.5 } } } },
+			{ label: '叫同事来一起说', ok: { text: '同事说得很直接：不能再卖了。你在旁边默默记下了这句话怎么讲。', fx: { minutes: 5, skills: { street: 0.5 } } } },
 			{
 				label: '倒上，反正是最后一杯', risk: 0.35,
 				ok: { text: '对方摇摇晃晃地走了。你一晚上没踏实。', fx: { needs: { fun: -5 } } },
@@ -396,13 +400,13 @@ export const WORK_EVENTS: GameEvent[] = [
 
 	// ---------- 农场 ----------
 	{
-		id: 'w-farm-piece', title: '按筐算钱吗', icon: '🍇', shift: { careers: ['farmhand'] }, seasons: ['summer', 'autumn'], weight: 3, cooldown: TWO_WEEKS,
+		id: 'w-farm-piece', title: '按筐算钱吗', icon: '🍇', shift: { careers: ['farmhand'], levels: [0, 1] }, seasons: ['summer', 'autumn'], weight: 3, cooldown: TWO_WEEKS,
 		text: '工头说这周可以改成按筐算钱：「手快的人挣得多。」',
 		choices: [
 			{ label: '先问：摘得慢有没有保底', ok: { text: '工头说有，按筐算也不能低于保底的时薪，每天的工时和筐数都要记下来。你心里有数了。', fx: { minutes: 5, needs: { fun: 3 }, skills: { street: 1 } } } },
 			{
 				label: '行，今天就冲一把', check: { skill: 'stamina', dc: 45 },
-				ok: { text: '你一刻没停手，比按时薪多挣了一截。', fx: { cash: 40, needs: { energy: -12 }, skills: { stamina: 1 } } },
+				ok: { text: '你一刻没停手，比按时薪多挣了一截。', fx: { needs: { energy: -12 }, skills: { stamina: 1 } }, job: { wageHours: 1.5 } },
 				fail: { text: '果子又小又难摘，最后拿的还是保底，胳膊倒是酸了两天。', fx: { needs: { energy: -12 }, moodlet: 'sore' } },
 			},
 			{ label: '还是按时薪踏实', ok: { text: '你照着自己的节奏干，一排一排往前走。', fx: {} } },
@@ -412,11 +416,11 @@ export const WORK_EVENTS: GameEvent[] = [
 		id: 'w-farm-snake', title: '筐底下有条蛇', icon: '⚠️', shift: { careers: ['farmhand'] }, seasons: ['spring', 'summer', 'autumn'], weight: 3, cooldown: TWO_WEEKS,
 		text: '你掀开一只空筐，底下盘着一条褐色的蛇，正抬着头看你。',
 		choices: [
-			{ label: '慢慢退开，叫大家离远点', ok: { text: '蛇自己钻进了草丛。工头打电话找了抓蛇的人，那一排先不进人。', fx: { minutes: 15, respect: 1 }, job: { good: 1 } } },
+			{ label: '慢慢退开，叫大家离远点', ok: { text: '蛇自己钻进了草丛。你打电话叫了抓蛇的人，那一排先不进人。', fx: { minutes: 15, respect: 1 }, job: { good: 1 } } },
 			{
 				label: '找根棍子把它挑开', risk: 0.3,
 				ok: { text: '它扭了几下溜走了。旁边的老工人直摇头：「下回别逞能。」', fx: { needs: { fun: -2 } } },
-				fail: { text: '它一口咬在你的小腿上。大家让你躺着别动，给整条腿缠上加压绷带，叫了救护车。你在医院里观察了八个小时。', fx: { minutes: 480, asleep: true, health: -9, needs: { fun: -10 } } },
+				fail: { text: '它一口咬在你的小腿上。大家让你躺着别动，给整条腿缠上加压绷带，叫了救护车。医院隔几个小时抽一次血，观察到第二天才放你走。', fx: { minutes: 720, asleep: true, health: -9, needs: { fun: -10 } } },
 			},
 		],
 	},
@@ -429,7 +433,7 @@ export const WORK_EVENTS: GameEvent[] = [
 			{
 				label: '把人喊下来，递上安全带', check: { skill: 'charisma', dc: 30 },
 				ok: { text: '对方骂骂咧咧地系上了。没过多久脚下一滑，是绳子把人拽住的。', fx: { respect: 3, needs: { social: 6 } }, job: { good: 1 } },
-				fail: { text: '对方装作没听见。你去找了工长，工地停下来重新讲了一遍安全。', fx: { minutes: 30, respect: 1, needs: { social: -4 } } },
+				fail: { text: '对方装作没听见。你叫来安全员，工地停下来重新讲了一遍安全。', fx: { minutes: 30, respect: 1, needs: { social: -4 } } },
 			},
 			{
 				label: '当没看见', risk: 0.25,
@@ -440,7 +444,7 @@ export const WORK_EVENTS: GameEvent[] = [
 	},
 	{
 		id: 'w-build-dig', title: '底下有没有管线', icon: '🔌', shift: { careers: ['builder'] }, weight: 3, cooldown: TWO_WEEKS,
-		text: '工长让你把沟先挖出来。地下有没有管线，没人说得清。',
+		text: '今天得把沟先挖出来。地下有没有管线，没人说得清。',
 		choices: [
 			{ label: '先查地下管线图再动手', ok: { text: '图上标着一根燃气管，就在你要下铲的地方往左半米。', fx: { minutes: 30, respect: 2 }, job: { good: 1 } } },
 			{
@@ -453,7 +457,7 @@ export const WORK_EVENTS: GameEvent[] = [
 
 	// ---------- 养老院 ----------
 	{
-		id: 'w-care-meal', title: '没动过的午饭', icon: '🍜', shift: { careers: ['carer'] }, weight: 3, cooldown: TWO_WEEKS,
+		id: 'w-care-meal', title: '没动过的饭菜', icon: '🍜', shift: { careers: ['carer'] }, weight: 3, cooldown: TWO_WEEKS,
 		text: '一位老人把饭推到一边，说没胃口。记录上写着，昨天也没怎么吃。',
 		choices: [
 			{
@@ -464,8 +468,8 @@ export const WORK_EVENTS: GameEvent[] = [
 			{ label: '记下来，马上告诉护士', ok: { text: '护士查了查，是新换的药影响胃口，当天就联系了医生。', fx: { minutes: 10, respect: 2 } } },
 			{
 				label: '先收走，去忙别的', risk: 0.4,
-				ok: { text: '晚班的同事后来端了碗汤过去，老人喝了大半碗。', fx: { needs: { energy: 3, fun: -3 } } },
-				fail: { text: '晚上老人头晕，差点摔倒。组长问起来，你才想起来没写记录。', fx: { needs: { fun: -8 } }, job: { good: -1 } },
+				ok: { text: '接班的同事后来端了碗汤过去，老人喝了大半碗。', fx: { needs: { energy: 3, fun: -3 } } },
+				fail: { text: '后来老人头晕，差点摔倒。大家查起来，你才想起没写记录。', fx: { needs: { fun: -8 } }, job: { good: -1 } },
 			},
 		],
 	},
@@ -527,7 +531,7 @@ export const WORK_EVENTS: GameEvent[] = [
 	},
 	{
 		id: 'w-npc-bill', title: '交班时的比尔', icon: '⛏️', shift: { careers: ['miner'], npc: 'bill' }, locs: ['kalgoorlie'], weight: 3, cooldown: TWO_WEEKS,
-		text: '更衣室门口，比尔冲你晃了晃手里的纸袋：「刚出炉的肉派，多买了一个。」',
+		text: '更衣室门口，比尔正要去老酒吧，冲你晃了晃手里的纸袋：「刚出炉的肉派，多买了一个。」',
 		choices: [
 			{ label: '坐下来跟他一起吃', ok: { text: '他一边吃一边讲，哪条巷道的顶板爱掉渣，哪台车的刹车偏软。', fx: { minutes: 20, needs: { hunger: 22, social: 10 } }, rel: { npc: 'bill', n: 4 } } },
 			{ label: '谢过他，带走路上吃', ok: { text: '他摆摆手：「趁热。」', fx: { needs: { hunger: 20 } }, rel: { npc: 'bill', n: 1 } } },

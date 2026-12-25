@@ -366,7 +366,7 @@ export function bankCardHtml(s: PlayerState, esc: Esc, form: BankForm | null = n
 	if (!b.loans.some((l) => l.kind === 'personal')) {
 		const o = personalFor(s, day, cap, BANK.personal.min);
 		const top = 'blocked' in o ? 0 : maxPersonal(s);
-		rows.push(`<div class="row" style="margin-top:8px"><span class="body">💵 个人贷款（无抵押）<small>${esc('blocked' in o ? o.blocked : `最多能借 ${money(top)}，${BANK.personal.weeks} 周还清；每周还款能力 ${money(cap)}${shopWeekly(s) > 0 ? `，店铺收入算进了 ${money(shopWeekly(s))}` : ''}`)}</small></span><button ${formAttrs(form, 'loan')} ${'blocked' in o ? 'disabled' : ''}>申请</button></div>${panel('loan')}`);
+		rows.push(`<div class="row" style="margin-top:8px"><span class="body">💵 个人贷款（无抵押）<small>${esc('blocked' in o ? o.blocked : `最多能借 ${money(top)}，${BANK.personal.weeks} 周还清；每周还款能力 ${money(cap)}${shopWeekly(s) > 0 ? `，店铺收入按 ${Math.round(BANK.bizShade * 100)}% 算进了 ${money(shopWeekly(s))}` : ''}`)}</small></span><button ${formAttrs(form, 'loan')} ${'blocked' in o ? 'disabled' : ''}>申请</button></div>${panel('loan')}`);
 	}
 	for (const p of b.bnpl) {
 		const name = FURNITURE.find((f) => f.id === p.item)?.name ?? '家具';

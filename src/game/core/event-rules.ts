@@ -192,7 +192,7 @@ const EVENT_KEYS = new Set([
 const CHOICE_KEYS = new Set(['label', 'cost', 'check', 'risk', 'exposed', 'ok', 'fail']);
 const OUTCOME_KEYS = new Set(['text', 'fx', 'unlocks', 'then', 'law', 'job', 'rel']);
 const SHIFT_KEYS = new Set(['careers', 'levels', 'npc', 'first', 'review']);
-const JOB_KEYS = new Set(['good', 'overtime', 'raise']);
+const JOB_KEYS = new Set(['good', 'overtime', 'wageHours', 'raise']);
 /** 上班事件不能写的字段：它们说的是「到达时」「在路上」「在真实地点」，下班时没有这些 */
 const NOT_ON_SHIFT = ['tags', 'kinds', 'arrivedBy', 'venueTypes', 'once', 'driving', 'breakdown', 'exposure', 'fullMoon', 'months'] as const;
 const NEED_FIELDS = new Set(['min', 'max', 'rel', 'items']);
@@ -314,6 +314,7 @@ export function validateEvents(list: readonly GameEvent[]): string[] {
 						for (const k of Object.keys(o.job)) if (!JOB_KEYS.has(k)) ce(`${name}.job 里不认识的字段「${k}」`);
 						if (o.job.good !== undefined && o.job.good !== 1 && o.job.good !== -1) ce(`${name}.job.good 只能是 1 或 -1`);
 						if (o.job.overtime !== undefined && !posInt(o.job.overtime)) ce(`${name}.job.overtime 必须是正整数分钟`);
+						if (o.job.wageHours !== undefined && !(typeof o.job.wageHours === 'number' && Math.abs(o.job.wageHours) > 0 && Math.abs(o.job.wageHours) <= 4)) ce(`${name}.job.wageHours 必须是 −4 到 4 之间的小时数，不为 0`);
 						if (o.job.raise !== undefined && o.job.raise !== true) ce(`${name}.job.raise 只能写 true`);
 						if (!ev.shift) ce(`${name}.job 只能写在上班事件里（别的事件弹出来时不一定有工作）`);
 						if (o.job.raise && !ev.shift?.review) ce(`${name}.job.raise 只能写在谈薪事件（shift.review）里`);

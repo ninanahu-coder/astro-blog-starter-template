@@ -104,7 +104,7 @@
 | `unlocks` | `string[]` | 结算到这个结果时解锁这些 `locked` 事件 |
 | `then` | `string` | 结算完立刻接着弹出这个事件（同一场景的下一幕） |
 | `rel` | `{ npc, n }` | 和这位 NPC 的关系加减 n（−20 到 20，不为 0），哪种事件都能写。算一次来往；没认识过的从 0 算起（第三十一轮） |
-| `job` | `{ good?, overtime?, raise? }` | 对这份工作的影响，只能写在上班事件里（第三十一轮），见 [work-events.md](work-events.md) |
+| `job` | `{ good?, overtime?, raise?, wageHours? }` | 对这份工作的影响，只能写在上班事件里（第三十一轮），见 [work-events.md](work-events.md) |
 
 `unlocks`、`then` 写在**结果**（`ok` / `fail`）上而不是选项上，所以检定成功和失败可以走向不同的后续。
 
@@ -147,7 +147,7 @@
 - 选项：有 `fail` 必须有 `check` 或 `risk`；`check.skill` 是七项能力之一；不能所有选项都下海；
 - 保险（第 43 批，v78）的 `exposure` 只能写 `home`，不能配 `venueTypes`；这种事件只在回到自己住处所在地点时进抽取池（`engine.ts` `atOwnHome()`）。
 - 法律（第 43 批）带来的三个字段：事件 `driving` 只能写 `true`，不能配 `venueTypes`；选项 `risk` 是 0 到 1 之间（不含两端）的几率，必须配 `fail`；结果 `law` 是违章 id 或 `breath`（取值由测试按 `data/law.ts` 另查）；
-- 上班事件（`shift`）不能写只有「到达」「在路上」「在真实地点」才有的字段；`first`、`review` 的 `weight` 必须是 0；`job.raise` 只能写在 `review` 事件里；
+- 上班事件（`shift`）不能写只有「到达」「在路上」「在真实地点」才有的字段；`first`、`review` 的 `weight` 必须是 0；`job.raise` 只能写在 `review` 事件里；`job.wageHours` 在 −4 到 4 之间，不为 0；
 - `unlocks` 指向存在的 `locked` 事件；`locked` 事件必须有人解锁；`then` 指向存在的事件且不能绕成圈。
 
 地点、真实地点类型、NPC、物品、心情等**外部 id** 在测试里按世界数据另查（`event-engine.test.ts` 第一条），不在加载时查——那需要把地图数据拉进首屏。

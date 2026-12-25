@@ -125,8 +125,9 @@ export function wageSplit(state: PlayerState, gross: number): { net: number; wit
 const cap = (n: number) => Math.min(TAX_GAME.debtMax, n);
 
 export function recordWage(state: PlayerState, gross: number, withheld: number) {
-	state.tax.book.wages = cap(state.tax.book.wages + gross);
-	state.tax.book.withheld = cap(state.tax.book.withheld + withheld);
+	// 可以是负的（少拿的工资，第三十一轮）：财年刚翻篇时台账是空的，不减成负数
+	state.tax.book.wages = Math.max(0, cap(state.tax.book.wages + gross));
+	state.tax.book.withheld = Math.max(0, cap(state.tax.book.withheld + withheld));
 }
 export function recordBiz(state: PlayerState, amount: number) {
 	// 个体户收入按本年净额带符号累计（开店装修、进货这些先发生的亏损也能扣），算税时才按不低于 0 计（assess）。合并 main 后复核：原来每笔都钳到 0，先亏后赚的亏损被丢掉

@@ -13,7 +13,7 @@ import { storyProgress } from '../core/story.ts';
 import { SKILL_KEYS } from '../core/types.ts';
 import { ACTIVITIES } from '../data/activities.ts';
 import { PAY_REVIEW, PROMOTE_GOOD, PROMOTE_SHIFTS } from '../data/careers.ts';
-import { reviewLeft } from '../core/work.ts';
+import { raisesOf, reviewLeft } from '../core/work.ts';
 import { PROGRAMS } from '../data/education.ts';
 import { STORY } from '../data/story.ts';
 import { SHOP_SITES, SHOP_TYPES } from '../data/business.ts';
@@ -87,9 +87,9 @@ function promoGoal(s: PlayerState, region: Region): Goal | undefined {
 /** 做到最高职位以后的下一步：谈薪（第三十一轮 D25）。加到头了就没有这一条 */
 function raiseGoal(s: PlayerState, region: Region): Goal | undefined {
 	const job = s.job!;
-	const left = reviewLeft(job);
+	const left = reviewLeft(s);
 	if (left === null) return undefined;
-	const n = (job.raise ?? 0) + 1;
+	const n = raisesOf(s) + 1;
 	const away = job.loc !== s.loc;
 	const where = away ? ` · 要回${getLocation(region, job.loc)?.name ?? '上班的地方'}上班` : '';
 	return { id: `promo:${job.career}:raise${n}`, kind: 'promo', tag: '加薪', title: `谈成第 ${n} 次加薪`, detail: `${left ? `再有 ${left} 个表现好的班，老板会找你谈` : '下个班上完，老板会找你谈'}${where}`, pct: clampPct((1 - left / PAY_REVIEW.good) * 100), go: away ? { tab: 'go' } : { tab: 'place', drawer: 'work' } };
@@ -307,7 +307,7 @@ export function goalState(s: PlayerState, region: Region, id: string): 'active' 
 		const step = sp.index === at ? sp.steps.find((x) => x.step.id === b) : undefined;
 		return step && step.got >= step.need ? 'done' : 'gone';
 	}
-	if (kind === 'promo' && b.startsWith('raise')) return s.job?.career === a && (s.job.raise ?? 0) >= Number(b.slice(5)) ? 'done' : 'gone';
+	if (kind === 'promo' && b.startsWith('raise')) return s.job?.career === a && raisesOf(s) >= Number(b.slice(5)) ? 'done' : 'gone';
 	if (kind === 'promo') return s.job?.career === a && s.job.level >= Number(b) ? 'done' : 'gone';
 	if (kind === 'skill') return isSkill(a) && Number(b) > 0 && s.skills[a] >= Number(b) ? 'done' : 'gone';
 	if (kind === 'study') { const p = PROGRAMS.find((x) => x.id === a); return p && s.certs.includes(p.award) ? 'done' : 'gone'; }

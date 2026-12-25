@@ -3,8 +3,8 @@
 import { GOOD_BONUS, PAY_REVIEW, SHIFT_FORM } from '../data/careers.ts';
 import { SKILL_META } from '../core/character.ts';
 import { careerPay, certBonus, getCareer, promotionStatus } from '../core/engine.ts';
-import { overtimeOf, raiseRate, reviewLeft, shiftOdds } from '../core/work.ts';
-import type { EventChoice, PlayerState } from '../core/types.ts';
+import { overtimeOf, raiseRate, raisesOf, reviewLeft, shiftOdds } from '../core/work.ts';
+import type { EventChoice, GameEvent, PlayerState } from '../core/types.ts';
 import { progressRow } from './growth.ts';
 
 type Esc = (v: unknown) => string;
@@ -13,7 +13,7 @@ const signed = (name: string, n: number) => (n ? `${name} ${n > 0 ? '+' : '−'}
 
 /** 「每班 $189（含证书 +15%、加薪 +4%）」 */
 export function payText(s: PlayerState, careerId: string, level: number): string {
-	const extra = [certBonus(s, careerId) ? `证书 +${pct(certBonus(s, careerId))}` : '', raiseRate(s.job, careerId) ? `加薪 +${pct(raiseRate(s.job, careerId))}` : ''].filter(Boolean);
+	const extra = [certBonus(s, careerId) ? `证书 +${pct(certBonus(s, careerId))}` : '', raiseRate(s, careerId) ? `加薪 +${pct(raiseRate(s, careerId))}` : ''].filter(Boolean);
 	return `每班 $${careerPay(s, careerId, level)}${extra.length ? `（含${extra.join('、')}）` : ''}`;
 }
 
@@ -40,19 +40,35 @@ export function shiftOddsHtml(s: PlayerState, esc: Esc): string {
 	if (!s.job || !c) return '';
 	const o = shiftOdds(s, c.skill, s.job.level);
 	const parts = [`${SKILL_META[c.skill].name} ${o.skill}`, signed('特质', o.trait), signed('装备', o.item), signed('心情', o.mood), signed('身体', o.form)].filter(Boolean).join(' · ');
-	const use = promotionStatus(s) ? '，攒够了能升职' : reviewLeft(s.job) !== null ? '，攒够了能谈加薪' : '';
+	const use = promotionStatus(s) ? '，攒够了能升职' : reviewLeft(s) !== null ? '，攒够了能谈加薪' : '';
 	const tip = o.form < 0 ? formTip(s) : '';
 	return `<p class="muted" style="margin-top:4px">${esc(`表现好的几率约 ${pct(o.p)}（奖金 +${pct(GOOD_BONUS)}${use}）：${parts}${tip ? `。${tip}` : ''}`)}</p>`;
 }
 
 /** 做到最高职位以后：谈成几次、离下次谈薪还差几个表现好的班 */
 export function reviewHtml(s: PlayerState, esc: Esc): string {
-	const got = s.job?.raise ?? 0;
-	const left = reviewLeft(s.job);
+	const got = raisesOf(s);
+	const left = reviewLeft(s);
 	const sum = got ? `，谈成过 ${got} 次加薪（每班 +${pct(got * PAY_REVIEW.step)}）` : '';
 	if (left === null) return `<p>${esc(`已是最高职位${sum}${got ? '，加到头了' : ''}。`)}</p>`;
 	const now = Math.max(0, PAY_REVIEW.good - left);
 	return `<p>${esc(`已是最高职位${sum}。${left ? `再有 ${left} 个表现好的班，老板会找你谈薪。` : '下个班上完，老板会找你谈薪。'}`)}</p><div class="prog-3">${progressRow(`离谈薪 ${now}/${PAY_REVIEW.good}`, now, PAY_REVIEW.good, esc)}</div>`;
+}
+
+/** 谈薪弹窗里的说明：选哪一项都算谈过一次。不是谈薪的事为空串 */
+export const reviewNote = (ev: GameEvent): string => (ev.shift?.review ? `选哪一项都算谈过一次：再攒 ${PAY_REVIEW.good} 个表现好的班，老板才会再找你谈。` : '');
+
+/** 辞职、跳槽的确认框里补的一句：谈成的加薪带不走。没谈成过为空串 */
+export function raiseLost(s: PlayerState): string {
+	const n = raisesOf(s);
+	return n ? `\n谈成的 ${n} 次加薪（每班 +${pct(n * PAY_REVIEW.step)}）也没有了，以后回来要重新谈。` : '';
+}
+
+/** 「表现好」的班次在动作前后多了还是少了（同一份工作、同一职级）；没变、升了职、换了工作为 null */
+export function goodDelta(a: PlayerState, b: PlayerState): { text: string; up: boolean } | null {
+	if (!a.job || !b.job || a.job.career !== b.job.career || a.job.loc !== b.job.loc || a.job.level !== b.job.level || b.job.shifts < a.job.shifts) return null;
+	const d = b.job.good - a.job.good;
+	return d ? { text: `表现好 ${d > 0 ? '+' : '−'}${Math.abs(d)} 班`, up: d > 0 } : null;
 }
 
 /** 选项上的加班小签：加几个小时、大约拿多少（没扣税）。选了一定会加班的才写 */

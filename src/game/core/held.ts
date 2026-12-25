@@ -34,11 +34,6 @@ function heldJob(raw: unknown): NonNullable<HeldIds['job']> | null {
 		const d = typeof lv.d === 'number' && Number.isFinite(lv.d) ? Math.max(0, Math.min(365, Math.floor(lv.d))) : 0;
 		out.leave = { y: lv.y as number, d };
 	}
-	// 谈薪记录（第三十一轮）：上限在 character.ts 的 cleanRaise 里再钳一次
-	for (const k of ['raise', 'rvAt'] as const) {
-		const n = raw[k];
-		if (typeof n === 'number' && Number.isFinite(n) && n >= 1) out[k] = Math.min(1e6, Math.floor(n));
-	}
 	return out;
 }
 

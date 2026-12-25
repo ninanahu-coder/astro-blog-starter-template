@@ -51,7 +51,7 @@ export function workTerms(state: PlayerState, type: VenueTypeDef, venue: Venue):
 	if (job && job.loc === venue.loc && c?.venues?.includes(type.id)) {
 		// 先和零工时薪取高，再乘证书加成：持证在哪家店打卡都是完整的加成（和游戏内上班一致）
 		// 世界事件：矿业景气系数乘在职业时薪上（和游戏内上班 careerPay 一致），零工时薪不受影响
-		const base = Math.max((c.levels[job.level].pay / (c.minutes / 60)) * careerPayMult(c.id, dayOf(state.clock)), type.gigRate ?? 0) * (1 + certBonus(state, c.id) + raiseRate(job, c.id));
+		const base = Math.max((c.levels[job.level].pay / (c.minutes / 60)) * careerPayMult(c.id, dayOf(state.clock)), type.gigRate ?? 0) * (1 + certBonus(state, c.id) + raiseRate(state, c.id));
 		return { hourly: Math.round(base * ON_SITE_BONUS * 10) / 10, skill: c.skill, career: true };
 	}
 	return gigTerms(type);
@@ -323,8 +323,8 @@ function work(prev: PlayerState, region: Region, venue: Venue, type: VenueTypeDe
 		const up = tryPromote(state);
 		msg += ` 算作一个班次${w.perf >= 1 ? '（表现出色）' : ''}。${up}`;
 		log(state, msg);
-		// 第一个班、谈薪这两种必出的在这里也算数（第三十一轮）；没有才轮到真实地点事件
-		return { ok: true, state, msg: msg + ((up ? '' : afterShift(state, false)) || venueEvent(state, type, now)) };
+		// 第一个班、谈薪、解锁了的后续在这里也算数（第三十一轮）；没有才轮到真实地点事件
+		return { ok: true, state, msg: msg + ((up ? '' : afterShift(state, region, false)) || venueEvent(state, type, now)) };
 	}
 	log(state, msg);
 	return { ok: true, state, msg: msg + venueEvent(state, type, now) };

@@ -95,4 +95,6 @@ for (const job of jobs) {
 	}
 }
 console.log(`失败 ${failed} 张。原图在 ${rawDir}`);
+// 省流量档用的 1 倍图：原图没换过的它自己会跳过
+execFileSync('python3', [fileURLToPath(new URL('../media/cgi-1x.py', import.meta.url))], { stdio: 'inherit' });
 process.exit(failed ? 1 : 0);

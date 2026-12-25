@@ -7,16 +7,20 @@ import { bankCapacity, bankIncome, shopWeekly } from '../../src/game/core/bank.t
 import { shopDailyCost } from '../../src/game/core/business.ts';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import {
-	afterShift, careerPay, careersAt, eventMatches, getPendingEvent, pickArrivalEvent, pickShiftEvent, pickVenueEvent, quitJob, resolveEvent, roll, startEvent, workShift,
+	afterShift, applyJob, careerPay, careersAt, eventMatches, getPendingEvent, pickArrivalEvent, pickShiftEvent, pickVenueEvent, quitJob, resolveEvent, roll, startEvent, workShift,
 } from '../../src/game/core/engine.ts';
 import { validateEvents } from '../../src/game/core/event-rules.ts';
 import { unstash } from '../../src/game/core/held.ts';
-import { planFor } from '../../src/game/core/npc-behavior.ts';
-import { wageSplit } from '../../src/game/core/tax.ts';
+import { npcWhere, planFor } from '../../src/game/core/npc-behavior.ts';
+import { carryUnknown } from '../../src/game/core/save.ts';
+import { debtNow } from '../../src/game/core/sleep.ts';
+import { recordWage, wageSplit } from '../../src/game/core/tax.ts';
+import { takeTrip, tripOptions } from '../../src/game/core/trips.ts';
 import { venueAction } from '../../src/game/core/venues.ts';
 import { fortnightOf, visaCapped } from '../../src/game/core/visa.ts';
-import { addRelation, needsOvertime, overtimeOf, raiseRate, reviewLeft, shiftForm, shiftOdds } from '../../src/game/core/work.ts';
-import type { GameEvent, Job, PlayerState, Region, ShopState, Venue } from '../../src/game/core/types.ts';
+import { weatherOn } from '../../src/game/core/weather.ts';
+import { addRelation, needsOvertime, overtimeOf, raiseRate, raisesOf, reviewLeft, shiftForm, shiftNote, shiftOdds, talkOf, wageHoursOf } from '../../src/game/core/work.ts';
+import type { GameEvent, Job, PayTalk, PlayerState, Region, ShopState, Venue } from '../../src/game/core/types.ts';
 import { SHOP_RULES, SHOP_TYPES } from '../../src/game/data/business.ts';
 import { CAREERS, OVERTIME_MULT, PAY_REVIEW, PROMOTE_GOOD, PROMOTE_SHIFTS, SHIFT_DC, SHIFT_EVENT_CHANCE, SHIFT_FORM } from '../../src/game/data/careers.ts';
 import { BANK } from '../../src/game/data/credit.ts';
@@ -30,7 +34,7 @@ import { WORK_EVENTS } from '../../src/game/data/work-events.ts';
 import { followupWhere, type FlowData } from '../../src/game/ui/event-flow.ts';
 import { goalById, goalCandidates, goalState } from '../../src/game/ui/goals.ts';
 import { stampsBetween } from '../../src/game/ui/growth.ts';
-import { offerText, overtimePill, payText, reviewHtml, shiftOddsHtml } from '../../src/game/ui/work.ts';
+import { goodDelta, offerText, overtimePill, payText, raiseLost, reviewHtml, reviewNote, shiftOddsHtml } from '../../src/game/ui/work.ts';
 
 const DAY = 1440;
 const at = (hour: number, day = 0) => day * DAY + hour * 60;
@@ -69,6 +73,8 @@ const until = (s: PlayerState, id: string, choice: number, ok: boolean) => {
 	throw new Error(`${id} 第 ${choice} 项一直没出现${ok ? '成功' : '失败'}`);
 };
 const top = (id: string) => career(id).levels.length - 1;
+/** 给一个正在上班的人配上谈薪记录（默认对得上现在这份工作） */
+const talked = (s: PlayerState, t: Partial<PayTalk> = {}): PlayerState => ({ ...s, payTalk: { career: s.job!.career, loc: s.job!.loc, raise: 0, good: 0, shifts: 1, ...t } });
 
 // ---------- 数据 ----------
 test('上班事件：数据自洽，每份工作每个等级都有够多的事', () => {
@@ -95,6 +101,39 @@ test('上班事件：数据自洽，每份工作每个等级都有够多的事',
 	}
 });
 
+test('做到最高职位的人能遇到的事，不写「主管」「队长」这类称呼：那时玩家自己就是', () => {
+	const BOSS = /主管|经理|队长|班长|班组长|组长|工头|工长|店长|领队/;
+	const words = (e: GameEvent) => [e.text, ...e.choices.flatMap((c) => [c.label, c.ok.text, c.fail?.text ?? ''])].join('\n');
+	let low = 0;
+	for (const e of WORK_EVENTS) {
+		if (e.shift!.first) continue;
+		const careers = CAREERS.filter((c) => !e.shift!.careers || e.shift!.careers.includes(c.id));
+		const atTop = careers.some((c) => !e.shift!.levels || e.shift!.levels.includes(c.levels.length - 1));
+		if (atTop) assert.doesNotMatch(words(e), BOSS, e.id);
+		else if (BOSS.test(words(e))) low++;
+	}
+	assert.ok(low >= 2, '只在低等级出的事可以这么写（当众挨说、按筐算钱）');
+});
+
+test('风暴天不出海滩上有人下水的事；急救课不排在后半夜', () => {
+	const pick = (id: string, over: Partial<PlayerState>, job: Partial<Job> = {}) => {
+		const got = new Set<string>();
+		for (let seed = 1; seed <= 500; seed++) got.add(pickShiftEvent(worker(id, job, { ...over }, seed * 7919), WA)?.ev.id ?? '');
+		return got;
+	};
+	const days = Array.from({ length: 365 }, (_, d) => d);
+	const storm = days.find((d) => weatherOn('perth', d).closesSea)!;
+	const calm = days.find((d) => !weatherOn('perth', d).closesSea)!;
+	const beach = { loc: 'perth' };
+	const bad = pick('lifeguard', { clock: at(15, storm) }, beach);
+	assert.ok(!bad.has('w-guard-rip') && !bad.has('w-guard-shark') && bad.size > 4, [...bad].join());
+	const good = pick('lifeguard', { clock: at(15, calm) }, beach);
+	assert.ok(good.has('w-guard-rip') && good.has('w-guard-shark'));
+	assert.ok(!pick('trucker', { clock: at(5, calm) }).has('w-firstaid'), '司机清早收工');
+	assert.ok(!pick('bartender', { clock: at(1, calm) }).has('w-firstaid'), '酒保后半夜收工');
+	assert.ok(pick('builder', { clock: at(15, calm) }).has('w-firstaid'));
+});
+
 test('和 NPC 一起上班的事：写的地点确实招这份工，这位 NPC 也确实会在那里', () => {
 	for (const e of WORK_EVENTS.filter((x) => x.shift!.npc)) {
 		const npc = NPCS.find((n) => n.id === e.shift!.npc)!;
@@ -115,7 +154,7 @@ test('校验：上班事件的写法错了会报出来', () => {
 	const out = (o: object) => [{ label: '好', ok: { text: '好', fx: {}, ...o } }];
 	const errs = (e: GameEvent) => validateEvents([e]).join('\n');
 	assert.equal(errs(ev({ shift: {} })), '');
-	assert.equal(errs(ev({ shift: { careers: ['barista'], levels: [0, 1], npc: 'mia' }, locs: ['perth'], choices: out({ job: { good: 1, overtime: 60 }, rel: { npc: 'mia', n: 3 } }) })), '');
+	assert.equal(errs(ev({ shift: { careers: ['barista'], levels: [0, 1], npc: 'mia' }, locs: ['perth'], choices: out({ job: { good: 1, overtime: 60, wageHours: -1 }, rel: { npc: 'mia', n: 3 } }) })), '');
 	assert.equal(errs(ev({ shift: { review: true }, weight: 0, choices: out({ job: { raise: true } }) })), '');
 	const cases: [GameEvent, RegExp][] = [
 		[ev({ shift: 1 as never }), /shift 必须是对象/],
@@ -135,6 +174,7 @@ test('校验：上班事件的写法错了会报出来', () => {
 		[ev({ shift: {}, choices: out({ job: { good: 2 } }) }), /good 只能是 1 或 -1/],
 		[ev({ shift: {}, choices: out({ job: { overtime: 0 } }) }), /overtime 必须是正整数/],
 		[ev({ shift: {}, choices: out({ job: { raise: true } }) }), /raise 只能写在谈薪事件/],
+		...[0, 5, -4.5, NaN, '1'].map((wageHours): [GameEvent, RegExp] => [ev({ shift: {}, choices: out({ job: { wageHours } }) }), /wageHours 必须是 −4 到 4/]),
 		[ev({ shift: {}, choices: out({ job: { bonus: 1 } }) }), /job 里不认识的字段「bonus」/],
 		...[{ npc: 'mia', n: 0 }, { npc: 'mia', n: 21 }, { npc: 'mia', n: 1.5 }, { npc: '', n: 2 }, 3].map((rel): [GameEvent, RegExp] => [ev({ choices: out({ rel }) }), /rel 要写 npc 和 n/]),
 	];
@@ -155,11 +195,11 @@ test('上班事件只在下班后抽：到达城镇、真实地点都抽不到�
 		const v = pickVenueEvent({ ...s, evMem: { ...s.evMem, open: { 'w-wallet-owner': 1e9 } } }, VENUE_TYPES[i % VENUE_TYPES.length].id, 1);
 		if (v) assert.ok(!shiftIds.has(v.ev.id), v.ev.id);
 		const c = CAREERS[i % CAREERS.length];
-		const w = pickShiftEvent(worker(c.id, { level: i % c.levels.length }, { clock: at(i % 24, i % 300) }, i + 1));
+		const w = pickShiftEvent(worker(c.id, { level: i % c.levels.length }, { clock: at(i % 24, i % 300) }, i + 1), WA);
 		if (w) { shifts++; assert.ok(shiftIds.has(w.ev.id), w.ev.id); }
 	}
 	assert.ok(arrivals > 200 && shifts > 200, `两边都抽到过：${arrivals} / ${shifts}`);
-	assert.equal(pickShiftEvent(make({ job: null })), null, '没有工作就没有');
+	assert.equal(pickShiftEvent(make({ job: null }), WA), null, '没有工作就没有');
 });
 
 test('第一个班：每份工作都必出一次，说的是刚入职；升职后重新数的第一个班不算', () => {
@@ -176,7 +216,7 @@ test('第一个班：每份工作都必出一次，说的是刚入职；升职�
 	}
 	let seen = 0;
 	for (let seed = 1; seed <= 200; seed++) {
-		const p = pickShiftEvent(worker('barista', { level: 1, shifts: 1, good: 1 }, {}, seed));
+		const p = pickShiftEvent(worker('barista', { level: 1, shifts: 1, good: 1 }, {}, seed), WA);
 		if (p) { seen++; assert.notEqual(p.ev.id, 'w-first-day', '升到 1 级后的第一个班不是第一天'); }
 	}
 	assert.ok(seen > 20);
@@ -185,7 +225,7 @@ test('第一个班：每份工作都必出一次，说的是刚入职；升职�
 test('随机的事：大约四个班一次，两周内不重复；升职那一班、没上完的班都不叠', () => {
 	let hit = 0;
 	const n = 2400;
-	for (let seed = 1; seed <= n; seed++) if (pickShiftEvent(worker('carer', {}, {}, seed * 31))) hit++;
+	for (let seed = 1; seed <= n; seed++) if (pickShiftEvent(worker('carer', {}, {}, seed * 31), WA)) hit++;
 	assert.ok(Math.abs(hit / n - SHIFT_EVENT_CHANCE) < 0.035, `${(hit / n).toFixed(3)} 约等于 ${SHIFT_EVENT_CHANCE}`);
 
 	// 连着上 60 天班：同一件事隔两周以上
@@ -222,14 +262,45 @@ test('随机的事：大约四个班一次，两周内不重复；升职那一�
 test('钱包这条短链：交出去以后，失主下次在你下班时来；换了别的行当就等不到', () => {
 	const r = choose(worker('barista'), 'w-wallet', 0);
 	assert.ok('w-wallet-owner' in r.state.evMem.open);
-	const next = pickShiftEvent({ ...r.state, clock: at(14, 5) });
+	const next = pickShiftEvent({ ...r.state, clock: at(14, 5) }, WA);
 	assert.equal(next?.ev.id, 'w-wallet-owner');
 	assert.equal(next?.src, 'chain');
 	const miner = worker('miner', {}, { evMem: r.state.evMem, clock: at(14, 5) });
-	for (let seed = 1; seed < 60; seed++) assert.notEqual(pickShiftEvent({ ...miner, seed })?.ev.id, 'w-wallet-owner');
-	const steal = until(worker('barista'), 'w-wallet', 2, true);
-	assert.ok(!('w-wallet-owner' in steal.state.evMem.open), '把钱拿走了就没有后续');
-	assert.equal(followupWhere({} as FlowData, byId('w-wallet-owner'), WA), '上完一个班时');
+	for (let seed = 1; seed < 60; seed++) assert.notEqual(pickShiftEvent({ ...miner, seed }, WA)?.ev.id, 'w-wallet-owner');
+	const left = choose(worker('barista'), 'w-wallet', 2);
+	assert.ok(!('w-wallet-owner' in left.state.evMem.open), '放回原处就没有后续');
+	assert.equal(followupWhere({} as FlowData, byId('w-wallet-owner'), WA), '在现在这份工作上完一个班时');
+});
+
+test('离开一份工作：在那里还没完的事、谈成的加薪都作废；和工作无关的后续留着', () => {
+	const other = EVENTS.find((e) => e.locked && !e.shift)!;
+	const s0 = choose(worker('barista', { loc: 'perth', level: top('barista'), shifts: 60, good: 45 }), 'w-wallet', 0).state;
+	const s = talked({ ...s0, evMem: { ...s0.evMem, open: { ...s0.evMem.open, [other.id]: s0.clock } } }, { raise: 3, good: 40, shifts: 50 });
+	assert.deepEqual(Object.keys(s.evMem.open).sort(), [other.id, 'w-wallet-owner'].sort());
+	assert.equal(raisesOf(s), 3);
+	const gone = (x: PlayerState, how: string) => {
+		assert.deepEqual(Object.keys(x.evMem.open), [other.id], how);
+		assert.equal(x.payTalk, null, how);
+		assert.deepEqual(sanitizeState(JSON.parse(JSON.stringify(x))), JSON.parse(JSON.stringify(x)), `${how}：落盘的就是规范形式`);
+	};
+	gone(applyAction(s, WA, { t: 'job', op: 'quit' }).state, '辞职');
+	const elsewhere = WA.locations.find((l) => l.id !== 'perth' && careersAt({ ...s, loc: l.id }, WA).some((o) => o.career.id === 'barista' && !o.blocked))!.id;
+	const moved = applyAction({ ...s, loc: elsewhere }, WA, { t: 'job', op: 'apply', career: 'barista' });
+	assert.ok(moved.ok, moved.msg);
+	gone(moved.state, '换个城市做同一行');
+	// 回来重新应聘同一家：班次从 0 数，以前的记录对不上
+	const back = applyJob({ ...quitJob(s).state, payTalk: s.payTalk }, WA, 'barista');
+	assert.ok(back.ok, back.msg);
+	assert.equal(raisesOf(back.state), 0);
+	// 请假太久、工作没了
+	const fly = { ...s, loc: 'perth', cash: 60000, health: 100 };
+	const dest = tripOptions(fly).find((o) => !o.blocked && Math.max(...o.dest.days) > 14)?.dest;
+	assert.ok(dest, '前提：有能去两周以上的地方');
+	const away = takeTrip({ ...fly, job: { ...fly.job!, leave: { y: Math.floor(Math.floor(fly.clock / DAY) / 112), d: 365 } } }, WA, dest.id, Math.max(...dest.days));
+	assert.ok(away.ok, away.msg);
+	assert.equal(away.state.job, null, '前提：工作没了');
+	assert.equal(away.state.payTalk, null);
+	assert.ok(!('w-wallet-owner' in away.state.evMem.open));
 });
 
 test('认识的人那天不在城里，就碰不上', () => {
@@ -242,7 +313,7 @@ test('认识的人那天不在城里，就碰不上', () => {
 		const here = !plan.away && plan.loc === 'perth';
 		if (!here) away++;
 		for (let seed = 1; seed <= 25; seed++) {
-			const p = pickShiftEvent(worker('barista', { loc: 'perth' }, { clock, seed: seed * 104729 + d }));
+			const p = pickShiftEvent(worker('barista', { loc: 'perth' }, { clock, seed: seed * 104729 + d }), WA);
 			if (p?.ev.id === 'w-npc-mia') { met++; assert.ok(here, `第 ${d} 天米娅不在珀斯`); }
 		}
 	}
@@ -251,7 +322,24 @@ test('认识的人那天不在城里，就碰不上', () => {
 	// 她去弗里曼特尔那天，在弗里曼特尔上班的咖啡师也不会碰上：这件事写的是珀斯
 	const freo = Array.from({ length: 224 }, (_, d) => at(11, d)).filter((c) => { const p = planFor(mia, c); return !p.away && p.loc === 'fremantle'; });
 	assert.ok(freo.length > 5, `前提：她有 ${freo.length} 天在弗里曼特尔`);
-	for (const clock of freo) for (let seed = 1; seed <= 40; seed++) assert.notEqual(pickShiftEvent(worker('barista', { loc: 'fremantle' }, { clock, seed: seed * 7907 }))?.ev.id, 'w-npc-mia');
+	for (const clock of freo) for (let seed = 1; seed <= 40; seed++) assert.notEqual(pickShiftEvent(worker('barista', { loc: 'fremantle' }, { clock, seed: seed * 7907 }), WA)?.ev.id, 'w-npc-mia');
+});
+
+test('夜班跨过午夜：看的是收工那一刻他在哪，不是那天日历上的安排', () => {
+	const dave = NPCS.find((n) => n.id === 'dave')!;
+	const draw = (clock: number) => {
+		let n = 0;
+		for (let seed = 1; seed <= 400; seed++) if (pickShiftEvent(worker('trucker', { loc: 'port-hedland' }, { clock, seed: seed * 7907 }), WA)?.ev.id === 'w-npc-dave') n++;
+		return n;
+	};
+	const dawns = Array.from({ length: 60 }, (_, d) => at(4, d));
+	const where = (c: number) => npcWhere(dave, c, WA);
+	// 日历上今天在黑德兰港，但昨晚跑布鲁姆线，凌晨四点还没回来
+	const out = dawns.filter((c) => planFor(dave, c).loc === 'port-hedland' && !planFor(dave, c).away && where(c).loc !== 'port-hedland');
+	const home = dawns.filter((c) => ['there', 'off'].includes(where(c).kind) && where(c).loc === 'port-hedland');
+	assert.ok(out.length >= 3 && home.length >= 10, `${out.length} / ${home.length}`);
+	assert.equal(out.slice(0, 3).reduce((n, c) => n + draw(c), 0), 0, '还在外地就碰不上');
+	assert.ok(home.slice(0, 3).reduce((n, c) => n + draw(c), 0) > 5);
 });
 
 // ---------- 结果：表现、加班、关系 ----------
@@ -268,6 +356,7 @@ test('加班：按平时时薪 1.5 倍、照常预扣税、记进工资和签证
 	assert.equal(r.state.tax.book.wages - s.tax.book.wages, pay);
 	assert.equal(r.state.clock - s.clock, 120, '多上了两个小时');
 	assert.equal(r.state.workLog.min - (s.workLog.f === fortnightOf(s.clock) ? s.workLog.min : 0), 120);
+	assert.equal(r.state.tally!.in.work ?? 0, w.net, '生涯统计里算工作挣的');
 	assert.equal(overtimeOf({ ...s, job: null }, 60, careerPay), null);
 	assert.match(overtimePill(s, byId('w-overtime').choices[0], esc), new RegExp(`加班 2 小时 · 加班费 &#36;${pay}|加班 2 小时 · 加班费 \\$${pay}`));
 	assert.equal(overtimePill(s, byId('w-overtime').choices[2], esc), '');
@@ -278,12 +367,53 @@ test('加班：按平时时薪 1.5 倍、照常预扣税、记进工资和签证
 	assert.ok(faint.state.cash <= s.cash);
 });
 
+test('按时薪多拿、少拿几个小时的工资：跟着职位走，税一起多扣少扣，进报税', () => {
+	const s = worker('farmhand', { level: 1 }, { tax: { ...make().tax, tfn: 0 }, skills: { ...make().skills, stamina: 100 }, clock: at(9, 3) });
+	const hour = careerPay(s, 'farmhand', 1) / (career('farmhand').minutes / 60);
+	const more = until(s, 'w-farm-piece', 1, true);
+	const w = wageHoursOf(s, 1.5, careerPay)!;
+	assert.equal(w.pay, Math.round(hour * 1.5));
+	assert.equal(w.net, w.pay - w.withheld);
+	assert.ok(w.withheld > 0);
+	assert.equal(more.state.cash - s.cash, w.net);
+	assert.equal(more.state.tax.book.wages - s.tax.book.wages, w.pay);
+	assert.equal(more.state.tax.book.withheld - s.tax.book.withheld, w.withheld);
+	assert.equal(more.state.tally!.in.work ?? 0, w.net);
+	assert.match(more.msg, new RegExp(`多拿工资 \\$${w.pay}，预扣税 \\$${w.withheld}，到手 \\$${w.net}。`));
+	assert.equal(more.state.clock, s.clock, '钱是这一班里挣的，不另外花时间');
+
+	const paid = structuredClone(s);
+	recordWage(paid, 1000, 200);
+	const less = choose(paid, 'w-payslip', 2);
+	const l = wageHoursOf(s, -1, careerPay)!;
+	assert.equal(l.pay, -Math.round(hour), '少记一个小时，就少一个小时的工资');
+	assert.equal(less.state.cash - paid.cash, l.net);
+	assert.equal(less.state.tax.book.wages, 1000 + l.pay);
+	assert.equal(less.state.tax.book.withheld, 200 + l.withheld);
+	assert.match(less.msg, new RegExp(`少拿了 \\$${-l.net} 工资。`));
+	assert.equal(choose(s, 'w-payslip', 2).state.tax.book.wages, 0, '台账是空的也不会变成负数');
+	assert.ok(choose({ ...s, cash: 3 }, 'w-payslip', 2).state.cash >= 0);
+	assert.equal(wageHoursOf({ ...s, job: null }, 1, careerPay), null);
+});
+
+test('被蛇咬了住院观察：从出院重新算醒着的时间，之前欠的觉照记', () => {
+	const s = worker('farmhand', {}, { clock: at(17, 3) });
+	s.rest = { wake: at(5, 2), debt: 1 }; // 熬了一夜又上了一天班
+	assert.ok(debtNow(s) > 3, '前提：欠着觉');
+	const r = until(s, 'w-farm-snake', 1, false);
+	assert.equal(r.state.clock - s.clock, 720);
+	assert.equal(Math.floor(r.state.clock / DAY), 4, '观察到第二天');
+	assert.deepEqual(r.state.rest, { wake: r.state.clock, debt: debtNow(s) });
+	// 没住院的选项不动作息
+	assert.deepEqual(choose(s, 'w-farm-snake', 0).state.rest, s.rest);
+});
+
 test('签证工时不够加班的学生，不会被问要不要加班；别的事照常', () => {
 	const base = createCharacter({ id: 'r31-student', name: '测', avatar: '🧑', origin: 'student', region: 'wa', spawn: WA.spawn, seed: 7 });
 	const job: Job = { career: 'barista', loc: 'perth', level: 0, shifts: 5, good: 2, lastDay: -1 };
 	const st = (left: number, seed: number): PlayerState => ({ ...base, needs: { ...REST }, health: 100, job, loc: 'perth', seed, workLog: { f: fortnightOf(base.clock), min: VISA.capHours * 60 - left } });
 	assert.ok(visaCapped(st(0, 1)), '前提：学期中受限');
-	const ids = (left: number) => new Set(Array.from({ length: 1200 }, (_, i) => pickShiftEvent(st(left, i * 7919 + 1))?.ev.id));
+	const ids = (left: number) => new Set(Array.from({ length: 1200 }, (_, i) => pickShiftEvent(st(left, i * 7919 + 1), WA)?.ev.id));
 	const full = ids(0);
 	assert.ok(![...full].some((id) => id && needsOvertime(byId(id)) > 0), '工时打满：不出加班的事');
 	assert.ok(full.size > 5, '别的事照常');
@@ -371,61 +501,92 @@ test('身体状态：吃饱睡好不扣，越累越病扣得越多；和工作�
 test('谈薪：做到最高职位，每多 20 个好班次谈一次，每次 +2%，最多 5 次', () => {
 	const lv = top('barista');
 	const ready = (job: Partial<Job> = {}, seed = 9) => worker('barista', { level: lv, shifts: 80, good: PAY_REVIEW.good, ...job }, { skills: { ...make().skills, charisma: 100 } }, seed);
-	assert.equal(reviewLeft(ready({ good: 5 }).job), PAY_REVIEW.good - 5);
-	assert.equal(reviewLeft(ready({ level: lv - 1 }).job), null, '没到顶不谈');
-	assert.equal(reviewLeft(null), null);
+	assert.equal(reviewLeft(ready({ good: 5 })), PAY_REVIEW.good - 5);
+	assert.equal(reviewLeft(ready({ level: lv - 1 })), null, '没到顶不谈');
+	assert.equal(reviewLeft(make({ job: null })), null);
 
 	const first = workShift(ready({ good: PAY_REVIEW.good }), WA);
 	assert.equal(getPendingEvent(first.state)?.id, 'w-review', first.msg);
-	assert.equal(first.state.job!.rvAt, first.state.job!.good, '从这里重新攒');
+	assert.deepEqual(first.state.payTalk, { career: 'barista', loc: first.state.loc, raise: 0, good: first.state.job!.good, shifts: first.state.job!.shifts }, '从这里重新攒');
 	const before = careerPay(first.state, 'barista', lv);
 	const won = until(first.state, 'w-review', 0, true);
-	assert.equal(won.state.job!.raise, 1);
+	assert.equal(raisesOf(won.state), 1);
 	const after = careerPay(won.state, 'barista', lv);
 	assert.equal(after, Math.round(career('barista').levels[lv].pay * (1 + PAY_REVIEW.step)));
 	assert.ok(after > before);
 	assert.match(won.msg, new RegExp(`每班工资涨到 \\$${after}`));
-	assert.equal(reviewLeft(won.state.job), PAY_REVIEW.good, '要再攒 20 个');
-	assert.equal(raiseRate(won.state.job, 'lifeguard'), 0, '只对现在这份工作有效');
+	assert.equal(reviewLeft(won.state), PAY_REVIEW.good, '要再攒 20 个');
+	assert.equal(raiseRate(won.state, 'lifeguard'), 0, '只对现在这份工作有效');
+	// 谈完以后有个班被记了一次不好：加薪还在，只是要多攒一个
+	const slip = { ...won.state, job: { ...won.state.job!, good: won.state.job!.good - 1 } };
+	assert.equal(raisesOf(slip), 1);
+	assert.equal(reviewLeft(slip), PAY_REVIEW.good + 1);
 	assert.equal(careerPay(won.state, 'lifeguard', 0), careerPay({ ...won.state, job: null }, 'lifeguard', 0));
 
 	const shy = { ...first.state, skills: { ...first.state.skills, charisma: 20 } };
 	const lost = until(shy, 'w-review', 0, false);
-	assert.equal(lost.state.job!.raise, undefined);
-	assert.equal(reviewLeft(lost.state.job), PAY_REVIEW.good, '没谈成也要再攒');
-	const chill = choose(first.state, 'w-review', 1);
-	assert.equal(chill.state.job!.raise, undefined);
+	assert.equal(raisesOf(lost.state), 0);
+	assert.equal(reviewLeft(lost.state), PAY_REVIEW.good, '没谈成也要再攒');
+	for (const i of [1, 2]) {
+		const chill = choose(first.state, 'w-review', i);
+		assert.equal(raisesOf(chill.state), 0);
+		assert.equal(reviewLeft(chill.state), PAY_REVIEW.good, '不谈钱也算谈过一次');
+	}
+	assert.match(reviewNote(byId('w-review')), new RegExp(`再攒 ${PAY_REVIEW.good} 个表现好的班`));
+	assert.equal(reviewNote(byId('w-cake')), '');
 
 	// 一路谈到头
-	const maxed = ready({ raise: PAY_REVIEW.max, rvAt: 0, good: 500 });
-	assert.equal(reviewLeft(maxed.job), null);
+	const maxed = talked(ready({ good: 500, shifts: 700 }), { raise: PAY_REVIEW.max });
+	assert.equal(reviewLeft(maxed), null);
 	assert.equal(careerPay(maxed, 'barista', lv), Math.round(career('barista').levels[lv].pay * (1 + PAY_REVIEW.max * PAY_REVIEW.step)));
-	for (let seed = 1; seed < 80; seed++) assert.notEqual(pickShiftEvent({ ...maxed, seed })?.ev.id, 'w-review');
+	for (let seed = 1; seed < 80; seed++) assert.notEqual(pickShiftEvent({ ...maxed, seed }, WA)?.ev.id, 'w-review');
 	// 早就到顶、攒了几百个好班次的老存档：先谈一次，之后照常，不会连着谈
 	const old = workShift(ready({ good: 400, shifts: 900 }), WA);
 	assert.equal(getPendingEvent(old.state)?.id, 'w-review');
-	assert.ok(reviewLeft(old.state.job)! >= PAY_REVIEW.good - 1);
+	assert.ok(reviewLeft(old.state)! >= PAY_REVIEW.good - 1);
 	// 辞职就没了
 	const quit = quitJob({ ...won.state, pending: null });
-	assert.ok(quit.ok && quit.state.job === null);
+	assert.ok(quit.ok && quit.state.job === null && quit.state.payTalk === null);
+	assert.match(raiseLost(won.state), /谈成的 1 次加薪（每班 \+2%）也没有了/);
+	assert.equal(raiseLost(first.state), '', '没谈成过就不提');
 });
 
-test('谈薪记录的存档：没谈过不写键，坏值钳回去，寄存带得走', () => {
-	const plain = worker('barista', { shifts: 9, good: 4 });
-	const once = sanitizeState(JSON.parse(JSON.stringify(plain)))!;
-	assert.deepEqual(Object.keys(once.job!).sort(), ['career', 'good', 'lastDay', 'level', 'loc', 'shifts'], '旧存档不多出字段');
+test('谈薪记录的存档：旧存档没有就是空的，对不上工作的作废，坏值钳回去', () => {
+	const plain = worker('barista', { shifts: 90, good: 60 });
+	const { payTalk: _none, ...v197 } = JSON.parse(JSON.stringify(plain));
+	const once = sanitizeState(v197)!;
+	assert.equal(once.payTalk, null, '旧存档');
+	assert.deepEqual(Object.keys(once.job!).sort(), ['career', 'good', 'lastDay', 'level', 'loc', 'shifts'], '工作的形状没变');
 	assert.equal(JSON.stringify(sanitizeState(JSON.parse(JSON.stringify(once)))), JSON.stringify(once), '再洗一遍不变');
-	const kept = sanitizeState({ ...plain, job: { ...plain.job!, raise: 3, rvAt: 44 } })!;
-	assert.deepEqual([kept.job!.raise, kept.job!.rvAt], [3, 44]);
-	for (const [raise, want] of [[99, PAY_REVIEW.max], [-3, undefined], ['x', undefined], [NaN, undefined], [2.7, 2], [null, undefined]] as const)
-		assert.equal(sanitizeState({ ...plain, job: { ...plain.job!, raise } } as never)!.job!.raise, want, String(raise));
-	for (const rvAt of [-5, 'x', NaN, {}]) assert.equal(sanitizeState({ ...plain, job: { ...plain.job!, rvAt } } as never)!.job!.rvAt, undefined);
-	// 切到不认识这份职业的版本再切回来：谈成的加薪还在
-	const raw = JSON.parse(JSON.stringify({ ...plain, job: { ...plain.job!, career: 'future-job', raise: 2, rvAt: 30 } }));
-	const cleaned = sanitizeState(raw)!;
-	assert.equal(cleaned.job, null, '这一版不认识');
-	const back = unstash(cleaned as never) as PlayerState;
-	assert.deepEqual([back.job?.raise, back.job?.rvAt], [2, 30]);
+	const clean = (t: unknown, job: Partial<Job> = {}) => sanitizeState({ ...plain, job: { ...plain.job!, ...job }, payTalk: t } as never)!.payTalk;
+	const ok = talked(plain, { raise: 3, good: 44, shifts: 70 }).payTalk!;
+	assert.deepEqual(clean(ok), ok);
+	for (const [raise, want] of [[99, PAY_REVIEW.max], [-3, 0], ['x', 0], [NaN, 0], [2.7, 2], [null, 0]] as const) assert.equal(clean({ ...ok, raise })?.raise, want, String(raise));
+	for (const good of [-5, 'x', NaN, {}]) assert.equal(clean({ ...ok, good })?.good, 0);
+	for (const bad of [null, 3, 'x', [], {}, { ...ok, career: 'miner' }, { ...ok, loc: 'broome' }, { ...ok, shifts: 91 }, { ...ok, shifts: 0 }, { ...ok, shifts: 'x' }]) assert.equal(clean(bad), null, JSON.stringify(bad));
+	assert.equal(clean(ok, { shifts: 3 }), null, '重新应聘过');
+	assert.equal(sanitizeState({ ...plain, job: null, payTalk: ok } as never)!.payTalk, null, '没有工作');
+	// 读的时候也要对得上
+	assert.equal(talkOf({ job: plain.job, payTalk: { ...ok, loc: 'broome' } }), null);
+	assert.equal(talkOf({ job: plain.job, payTalk: { ...ok, shifts: 91 } }), null);
+	assert.equal(talkOf({ job: null, payTalk: ok }), null);
+});
+
+test('线上切到旧版本再切回来：谈成的加薪还在', () => {
+	const s = talked(worker('barista', { level: top('barista'), shifts: 140, good: 110 }), { raise: 5, good: 100, shifts: 128 });
+	// 旧版本：清洗时不认识 payTalk，落盘时 carryUnknown 把它原样带着（save-sync.md §5）
+	const raw = JSON.parse(JSON.stringify(s));
+	const { payTalk: _gone, ...old } = sanitizeState(raw)!;
+	const saved = JSON.parse(JSON.stringify(carryUnknown(raw, old)));
+	const back = sanitizeState(saved)!;
+	assert.deepEqual(back.payTalk, s.payTalk);
+	assert.equal(careerPay(back, 'barista', top('barista')), careerPay(s, 'barista', top('barista')));
+	assert.ok(careerPay(back, 'barista', top('barista')) > career('barista').levels[top('barista')].pay);
+	// 切到不认识这份职业的版本：工作寄存，记录跟着留；工作回来以后还对得上
+	const cleaned = sanitizeState(JSON.parse(JSON.stringify({ ...s, job: { ...s.job!, career: 'future-job' }, payTalk: { ...s.payTalk!, career: 'future-job' } })))!;
+	assert.equal(cleaned.job, null, '前提：这一版不认识');
+	const again = unstash(sanitizeState(JSON.parse(JSON.stringify(cleaned))) as never) as PlayerState;
+	assert.equal(raisesOf(again), 5);
 });
 
 // ---------- 真实地点打卡 ----------
@@ -452,13 +613,16 @@ test('真实地点打卡算成一个班次：第一个班、谈薪照出，随�
 		if (p) { venue++; assert.ok(!p.shift, p.id); }
 	}
 	assert.ok(venue > 0, '真实地点自己的事件照常');
+	// 解锁了的后续：今天页写着「在现在这份工作上完一个班时」，在真实地点上完班也算
+	const chain = go({ shifts: 5 }, 3, { evMem: { ...make().evMem, open: { 'w-wallet-owner': at(6, 3) } } });
+	assert.equal(getPendingEvent(chain.state)?.id, 'w-wallet-owner', chain.msg);
 	// 谈成的加薪，真实地点计薪也算上
-	const pay = (raise?: number) => go({ level: top('barista'), shifts: 80, good: 1, raise }, 3).state.tax.book.wages;
-	assert.ok(pay(5) > pay() * 1.07, `${pay(5)} > ${pay()}`);
+	const pay = (raise: number) => go({ level: top('barista'), shifts: 80, good: 1 }, 3, { payTalk: { career: 'barista', loc: 'perth', raise, good: 1, shifts: 70 } }).state.tax.book.wages;
+	assert.ok(pay(5) > pay(0) * 1.07, `${pay(5)} > ${pay(0)}`);
 	// 不抽随机：同一份存档、同一个种子，不掷骰子
 	const quiet = worker('barista');
 	const seed = quiet.seed;
-	assert.equal(afterShift(quiet, false), '');
+	assert.equal(afterShift(quiet, WA, false), '');
 	assert.equal(quiet.seed, seed);
 });
 
@@ -484,16 +648,17 @@ test('银行认生意收入：满 14 天账按平均净额算，赚的打六折�
 // ---------- 界面 ----------
 test('界面：每班工资写清加薪，到顶后写还差几个好班，目标和印章跟上', () => {
 	const lv = top('barista');
-	const s = worker('barista', { loc: 'perth', level: lv, shifts: 40, good: 28, raise: 1, rvAt: 20 });
+	const s = talked(worker('barista', { loc: 'perth', level: lv, shifts: 40, good: 28 }), { raise: 1, good: 20, shifts: 30 });
+	const withRaise = (raise: number) => talked(s, { raise, good: 20, shifts: 30 });
 	assert.match(payText(s, 'barista', lv), /每班 \$\d+（含加薪 \+2%）/);
 	assert.doesNotMatch(payText(worker('barista'), 'barista', 0), /含/);
-	const left = reviewLeft(s.job)!;
+	const left = reviewLeft(s)!;
 	assert.equal(left, 12);
 	const html = reviewHtml(s, esc);
 	assert.match(html, /谈成过 1 次加薪（每班 \+2%）/);
 	assert.match(html, /再有 12 个表现好的班/);
 	assert.match(html, /aria-valuenow="8"/);
-	assert.match(reviewHtml({ ...s, job: { ...s.job!, raise: PAY_REVIEW.max } }, esc), /加到头了/);
+	assert.match(reviewHtml(withRaise(PAY_REVIEW.max), esc), /加到头了/);
 	assert.match(reviewHtml({ ...s, job: { ...s.job!, good: 40 } }, esc), /下个班上完，老板会找你谈薪/);
 
 	assert.ok(goalCandidates(s, WA).some((g) => g.id === 'promo:barista:raise2'), '出现在「最近的目标」候选里');
@@ -501,18 +666,36 @@ test('界面：每班工资写清加薪，到顶后写还差几个好班，目�
 	assert.equal(goal.tag, '加薪');
 	assert.match(goal.detail, /再有 12 个表现好的班/);
 	assert.equal(goalState(s, WA, 'promo:barista:raise2'), 'active');
-	assert.equal(goalState({ ...s, job: { ...s.job!, raise: 2 } }, WA, 'promo:barista:raise2'), 'done');
+	assert.equal(goalState(withRaise(2), WA, 'promo:barista:raise2'), 'done');
 	assert.equal(goalState({ ...s, job: null }, WA, 'promo:barista:raise2'), 'gone');
-	assert.equal(goalState({ ...s, job: { ...s.job!, raise: PAY_REVIEW.max } }, WA, `promo:barista:raise${PAY_REVIEW.max}`), 'done');
+	assert.equal(goalState(withRaise(PAY_REVIEW.max), WA, `promo:barista:raise${PAY_REVIEW.max}`), 'done');
 	assert.equal(goalState(worker('barista', { level: 1 }), WA, 'promo:barista:1'), 'done', '原来的升职目标不受影响');
 
-	const b = structuredClone(s);
-	b.job!.raise = 2;
+	const b = structuredClone(withRaise(2));
 	const cards = stampsBetween(s, b);
 	assert.deepEqual(cards.map((c) => c.stamp), ['加薪']);
 	assert.match(cards[0].got, new RegExp(`\\$${careerPay(s, 'barista', lv)} → \\$${careerPay(b, 'barista', lv)}`));
 	assert.match(cards[0].next, /最多再加 3 次/);
 	assert.deepEqual(stampsBetween(s, structuredClone(s)), []);
+});
+
+test('界面：上班结果只去掉「收工前」那一句，后面的心愿、签证提醒留着；表现好的班次多了少了看得见', () => {
+	const ev = byId('w-bar-lastdrink'); // 标题带引号和标点
+	const msg = `吧台帮手上班 6 小时，收入 $130。${shiftNote(ev)} ✨ 心愿达成：上一个班 📖 第一章 签证还剩 3 天。`;
+	assert.equal(msg.replace(shiftNote(ev), ''), '吧台帮手上班 6 小时，收入 $130。 ✨ 心愿达成：上一个班 📖 第一章 签证还剩 3 天。');
+	// 引擎接上去的就是这一句
+	const r = workShift(worker('barista', { shifts: 0, good: 0 }), WA);
+	assert.ok(r.msg.endsWith(shiftNote(byId('w-first-day'))), r.msg);
+
+	const s = worker('barista', { shifts: 5, good: 2 });
+	const job = (o: Partial<Job>) => ({ ...s, job: { ...s.job!, ...o } });
+	assert.deepEqual(goodDelta(s, job({ shifts: 6, good: 3 })), { text: '表现好 +1 班', up: true });
+	assert.deepEqual(goodDelta(s, job({ good: 1 })), { text: '表现好 −1 班', up: false });
+	assert.equal(goodDelta(s, job({ shifts: 6 })), null);
+	assert.equal(goodDelta(s, job({ level: 1, shifts: 0, good: 0 })), null, '升职清零不算少了');
+	assert.equal(goodDelta(s, job({ loc: 'broome', shifts: 0, good: 0 })), null);
+	assert.equal(goodDelta(s, job({ shifts: 0, good: 0 })), null, '重新应聘');
+	assert.equal(goodDelta(s, { ...s, job: null }), null);
 });
 
 test('界面：应聘列表写的职位和工资，就是真去应聘会拿到的', () => {
@@ -537,11 +720,10 @@ test('界面：应聘列表写的职位和工资，就是真去应聘会拿到�
 	assert.equal(back.j.level, lv);
 	assert.match(back.t.pay, /已是最高职位/);
 	// 正在别的城市做同一份工作、谈成过加薪：级别带走，加薪不带走
-	const here = worker('barista', { loc: 'perth', level: lv, raise: 3, rvAt: 40, shifts: 60, good: 45 });
+	const here = talked(worker('barista', { loc: 'perth', level: lv, shifts: 60, good: 45 }), { raise: 3, good: 40, shifts: 50 });
 	const other = WA.locations.find((l) => l.id !== 'perth' && careersAt({ ...here, loc: l.id }, WA).some((o) => o.career.id === 'barista' && !o.blocked))!.id;
 	const moved = hireCheck(here, other, 'barista');
 	assert.equal(moved.j.level, lv);
-	assert.equal(moved.j.raise, undefined);
 	assert.ok(careerPay(here, 'barista', lv) > careerPay({ ...here, job: moved.j }, 'barista', lv), '加薪没了，工资要低一点');
 });
 

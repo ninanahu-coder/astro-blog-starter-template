@@ -3,6 +3,7 @@
 import { growStyle } from './motif.ts';
 import { level } from '../core/attributes.ts';
 import { careerPay, getCareer } from '../core/engine.ts';
+import { raisesOf } from '../core/work.ts';
 import { ACTIVITIES } from '../data/activities.ts';
 import { CAREERS, PAY_REVIEW } from '../data/careers.ts';
 import { CERTS } from '../data/certs.ts';
@@ -159,9 +160,9 @@ export function stampsBetween(a: PlayerState, b: PlayerState): StampCard[] {
 		if (c && now) out.push({ kind: 'promo', stamp: '升职', title: `${c.name} · ${now.title}`, got: `每班工资 ${was ? `$${careerPay(a, a.job.career, a.job.level)}` : '?'} → $${careerPay(b, b.job.career, b.job.level)}。`, next: up ? `再往上是${up.title}（每班 $${careerPay(b, b.job.career, b.job.level + 1)}）。` : '这是这家的最高职位了。' }); // 工资用 careerPay：和工作那一行同一个数（含证书加成、矿业行情）
 	}
 	// 谈成加薪（第三十一轮）：同一份工作、职级没变
-	if (a.job && b.job && a.job.career === b.job.career && a.job.level === b.job.level && (b.job.raise ?? 0) > (a.job.raise ?? 0)) {
+	if (a.job && b.job && a.job.career === b.job.career && a.job.level === b.job.level && raisesOf(b) > raisesOf(a)) {
 		const c = getCareer(b.job.career);
-		const more = PAY_REVIEW.max - b.job.raise!;
+		const more = PAY_REVIEW.max - raisesOf(b);
 		if (c) out.push({ kind: 'promo', stamp: '加薪', title: `${c.name} · ${c.levels[b.job.level].title}`, got: `每班工资 $${careerPay(a, a.job.career, a.job.level)} → $${careerPay(b, b.job.career, b.job.level)}。`, next: more ? `再攒 ${PAY_REVIEW.good} 个表现好的班，还能谈下一次（最多再加 ${more} 次）。` : '' });
 	}
 	for (const id of b.certs) {

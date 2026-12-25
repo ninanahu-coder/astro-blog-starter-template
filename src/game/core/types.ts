@@ -180,8 +180,18 @@ export interface Job {
 	good: number; // 当前等级表现好的班次
 	lastDay: number; // 最近一次上班的游戏日，−1 表示还没上过
 	leave?: { y: number; d: number }; // 跨州旅行、回国探亲请的假：第几个游戏年、这一年请了几天（老板能等的天数按年算，见 core/trips.ts）
-	raise?: number; // 到最高职位后谈成了几次加薪（0–PAY_REVIEW.max，第三十一轮）；没谈成过就不写。换工作、换城市就没了
-	rvAt?: number; // 上次谈薪时的 good；没谈过就不写
+}
+
+/**
+ * 谈薪记录（第三十一轮）：在哪份工作上谈成了几次加薪、上次谈的时候攒了几个班。
+ * 单独放在存档顶层，不放进 job：线上代码在几个版本之间切换时，不认识的顶层字段会原样保留，job 里面不认识的会被清掉（save-sync.md §5）
+ */
+export interface PayTalk {
+	career: string;
+	loc: string;
+	raise: number; // 谈成几次（0–PAY_REVIEW.max）
+	good: number; // 上次谈的时候有几个表现好的班：从这里重新攒
+	shifts: number; // 上次谈的时候上过几个班：现在比它还少，说明中间重新应聘过，这份记录不算数
 }
 
 export interface HomeDef {
@@ -634,6 +644,8 @@ export interface JobFx {
 	good?: 1 | -1;
 	/** 加班多少分钟：按平时时薪 × OVERTIME_MULT 发，照样预扣税、算进签证工时 */
 	overtime?: number;
+	/** 按平时时薪多拿（正）或少拿（负）几个小时的工资，不另外花时间：照样预扣税、进报税 */
+	wageHours?: number;
 	/** 谈薪成功：工资加一档 */
 	raise?: true;
 }
@@ -644,7 +656,7 @@ export interface ShiftRule {
 	careers?: string[];
 	/** 只在这些等级（0 起） */
 	levels?: number[];
-	/** 这位 NPC 今天得在这个城镇（按 TA 的日程、病假、年假算，core/npc-behavior.ts 的 planFor） */
+	/** 这位 NPC 这一刻得在这个城镇（在班上或在家；出差、路上、病假、年假都不算，core/npc-behavior.ts 的 npcWhere） */
 	npc?: string;
 	/** 一份工作的第一个班必出（weight 写 0，不进随机池） */
 	first?: true;
@@ -949,6 +961,7 @@ export interface PlayerState {
 	job: Job | null;
 	/** 每个职业做过的最高等级（CareerDef.id -> 0 起等级）；换城或回聘时恢复等级，当前档班次不保留。 */
 	careerLevels: Record<string, number>;
+	payTalk: PayTalk | null; // 谈薪记录（第三十一轮）；读的时候走 core/work.ts 的 talkOf，对不上现在这份工作就不算
 	home: Home | null;
 	rental: RentalState; // 租房市场（rental 批次）：租约、看房、退租记录、待处理的押金扣款
 	properties: OwnedProperty[];

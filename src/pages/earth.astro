@@ -1432,7 +1432,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import type { Route } from '../game/core/types.ts';
 			import { ACT_TIMEOUT_MS, parseAmount, SLOW_NOTE_MS, toastDecision, syncChip, syncKindOf, waitPush, type ToastInfo } from '../game/ui/flow.ts';
 			import { carLoanBlocks, weeklyDue } from '../game/core/bank.ts';
-			import { offerText, overtimePill, payText, reviewHtml, shiftOddsHtml } from '../game/ui/work.ts';
+			import { shiftNote } from '../game/core/work.ts';
+			import { goodDelta, offerText, overtimePill, payText, raiseLost, reviewHtml, reviewNote, shiftOddsHtml } from '../game/ui/work.ts';
 			import { bankCardHtml, bankDealPanel, bankPreview, bankPreviewHtml, bnplButton, carLoanButton, homeLoanNote, openBankForm, type BankForm, type BankOp } from '../game/ui/bank.ts';
 			import { bankDebt } from '../game/core/credit.ts';
 			import { bizCard, shopBrief } from '../game/ui/business.ts';
@@ -1670,6 +1671,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 				push('健康', b.health - a.health, 1);
 				push('心情', mood(b) - mood(a), 1); // v146：每个动作之后都看得到心情变了多少
 				push('声望', b.respect - a.respect, 0.5, -1); // 整数不带 .0，半点显示 .5
+				const good = goodDelta(a, b); // 「表现好」的班次多记、少记了一次：升职和谈薪都看它（第三十一轮）
+				if (good) out.push(good);
 				for (const k of NEED_KEYS) push(NEED_META[k].name, b.needs[k] - a.needs[k], 1);
 				for (const k of SKILL_KEYS) {
 					const n = out.length;
@@ -4225,7 +4228,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 							<p>体力消耗 ×${d.exertion} · 恢复 ×${d.recovery}（上班、活动消耗的精力乘消耗，睡觉回的精力乘恢复）</p>
 							<p>精力上限 ${Math.round(energyCap(s))}（80 + 体质 × 0.2，练体能、力量、游泳会永久提高）</p>
 							<p>身心紧绷 ${Math.round(stress(s) * 100)}%（娱乐或社交低于 40 开始有，越紧绷饿得越快；和心事里的「压力」不是一回事）</p>
-							<p>状态系数 ×${d.efficiency.total}（心情 ×${d.efficiency.mood} · 健康 ×${d.efficiency.health} · 疲劳 ×${d.efficiency.fatigue}），训练收益和工作表现都乘它</p>`;
+							<p>状态系数 ×${d.efficiency.total}（心情 ×${d.efficiency.mood} · 健康 ×${d.efficiency.health} · 疲劳 ×${d.efficiency.fatigue}），训练收益乘它；健康和疲劳低了，上班表现好的几率也会降（工作卡上写着）</p>`;
 					})()}</div>`,
 				};
 				if (view === 'grow') {
@@ -4757,6 +4760,8 @@ const cardLines = guilloche(400, 260, 14, 9);
 			// 事件选完后的结果页（在弹窗里），点「继续」关闭；只在本机内存里
 			// from：结果属于哪个事件；choice：选了哪一项；verdict：检定 / 运气的结果；follow：这一步解锁的后续（链式事件）
 			let eventResult: { from: string; title: string; icon: string; text: string; choice: string; verdict: Verdict | null; follow: string[]; delta: { text: string; up: boolean }[]; ach: string[] } | null = null;
+			/** 下班前遇到事（第三十一轮）：弹窗马上盖上来，工资和变化放进弹窗上半截「刚才 · 上班」，不靠一闪而过的提示。只去掉「收工前…」那一句，后面的心愿、主线、签证提醒都留着 */
+			const shiftResult = (msg: string, ev: Parameters<typeof shiftNote>[0]): NonNullable<typeof eventResult> => ({ from: 'shift', title: '上班', icon: '💼', text: msg.replace(shiftNote(ev), ''), choice: '', verdict: null, follow: [], delta: lastDelta, ach: lastAch });
 			// 弹窗里现在显示的是哪一页（结果对象，或「事件 id@时刻」）：内容换了才移焦点，同一页重画（后台同步）不抢焦点
 			let modalShown: unknown = null;
 			// 刚点了第几个选项、还在等服务器结算（null 为没有）
@@ -4926,7 +4931,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const prev = eventResult && eventResult.from !== ev.id ? eventResult : null;
 				paint(modal, `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ev-title">
 					<div class="ev-hero">${img ? `<img src="${esc(img)}" alt="" loading="lazy" /><span class="ai-tag">AI 生成示意</span>` : loc ? `${sceneSvg({ phase: skyPhase(loc, s.clock), weather: weatherAt(s).id, kind: loc.kind, tags: loc.tags, noFigure: true })}<i class="ev-shade"></i>` : ''}<span class="ev-stamp${modalShown !== key ? ' fresh' : ''}">${prev && prev.from !== 'shift' ? '接着' : ev.locked ? '后续' : ev.shift ? '收工前' : loc ? `到达 ${esc(loc.name)}` : '事件'}${loc ? ` · ${formatClock(s.clock).split(' ')[1]}` : ''}${weatherAt(s).closesSea ? ' · 风暴天' : ''}</span><h2 id="ev-title">${ev.icon} ${esc(ev.title)}</h2></div>
-					<div class="ev-body">${prev ? `<div class="ev-prev"><small>刚才 · ${esc(prev.title)}</small><p>${esc(prev.text)}</p>${prev.delta.length ? `<div class="pills">${prev.delta.map((x) => `<span class="pill ${x.text.startsWith('用时') ? '' : x.up ? 'up' : 'bad'}">${esc(x.text)}</span>`).join('')}</div>` : ''}</div>` : ''}<p>${esc(ev.text)}</p>
+					<div class="ev-body">${prev ? `<div class="ev-prev"><small>刚才 · ${esc(prev.title)}</small><p>${esc(prev.text)}</p>${prev.delta.length ? `<div class="pills">${prev.delta.map((x) => `<span class="pill ${x.text.startsWith('用时') ? '' : x.up ? 'up' : 'bad'}">${esc(x.text)}</span>`).join('')}</div>` : ''}</div>` : ''}<p>${esc(ev.text)}</p>${reviewNote(ev) ? `<p class="muted">${esc(reviewNote(ev))}</p>` : ''}
 					<div class="list">${(() => { let lit = false; return ev.choices.map((c, i) => {
 						const poor = !!c.cost && c.cost > s.cash;
 						const stormBlocked = c.exposed === 'sea' && !!weatherAt(s).closesSea;
@@ -5309,20 +5314,20 @@ const cardLines = guilloche(400, 260, 14, 9);
 					act({ t: 'trip', dest: d.trip, days: Number(d.days), ...(d.tripsub ? { sublet: true } : {}) }).then((r) => { if (r) { if (r.ok) { tripPick = null; tripSubletOn = false; } lastOutcome = r.msg; toast(r.msg); render(); } });
 				}
 				else if (d.job) {
-					if (d.job === 'quit' && !confirm('确定辞职？当前等级的进度会清零。')) return;
+					if (d.job === 'quit' && !confirm(`确定辞职？当前等级的进度会清零。${raiseLost(state)}`)) return;
 					// 跳槽和辞职一样会清掉本级升职进度、退掉公司床位、作废没下班的那一班，先说清楚
 					if (d.job === 'apply' && state.job) {
 						const cur = getCareer(state.job.career), next = getCareer(d.career!);
 						const bed = state.home && getHome(state.home.type)?.employerCareer === state.job.career ? '\n公司提供的床位会退回，家具折现。' : '';
 						const card = state.clockIn?.career ? '\n还没打下班卡的那一班作废，不计薪。' : '';
-						if (!confirm(`辞去${cur?.name ?? '现在的工作'}，去做${next?.name ?? '新工作'}？\n${cur?.name ?? '现在的工作'}这一级的升职进度会清零（已到的等级记着）。${bed}${card}`)) return;
+						if (!confirm(`辞去${cur?.name ?? '现在的工作'}，去做${next?.name ?? '新工作'}？\n${cur?.name ?? '现在的工作'}这一级的升职进度会清零（已到的等级记着）。${raiseLost(state)}${bed}${card}`)) return;
 					}
 					const a: GameAction = d.job === 'apply' ? { t: 'job', op: 'apply', career: d.career! } : { t: 'job', op: d.job as 'work' | 'quit' };
 					act(a).then((r) => {
 						if (!r) return;
 						lastOutcome = r.msg;
-						// 下班前遇到事（第三十一轮）：弹窗马上盖上来，工资和变化放进弹窗上半截「刚才 · 上班」，不靠一闪而过的提示
-						if (r.ok && d.job === 'work' && state && getPendingEvent(state)) eventResult = { from: 'shift', title: '上班', icon: '💼', text: r.msg.replace(/ 收工前：[^]*$/, ''), choice: '', verdict: null, follow: [], delta: lastDelta, ach: lastAch };
+						const ev = r.ok && d.job === 'work' && state ? getPendingEvent(state) : null;
+						if (ev) eventResult = shiftResult(r.msg, ev);
 						else toast(r.msg);
 						render();
 					});
@@ -5792,7 +5797,13 @@ const cardLines = guilloche(400, 260, 14, 9);
 					if (!g || state.pending) { render(); return; }
 				}
 				const r = await act({ t: 'venue', venue: venueId, op, lat: f.lat, lon: f.lon, acc: f.acc });
-				if (r) { lastOutcome = r.msg; toast(r.msg); }
+				if (r) {
+					lastOutcome = r.msg;
+					// 打下班卡时遇到第一个班、谈薪这类事：工资和变化放进弹窗，和在游戏里上班一样
+					const ev = r.ok ? getPendingEvent(state) : null;
+					if (ev?.shift) eventResult = shiftResult(r.msg, ev);
+					else toast(r.msg);
+				}
 				if (state.pending) eventReturn = 'near';
 				render();
 			}

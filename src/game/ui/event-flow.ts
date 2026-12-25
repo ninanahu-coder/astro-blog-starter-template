@@ -56,7 +56,7 @@ export function followupWhere(data: FlowData, ev: GameEvent, region: Region): st
 		ev.hours ? `${ev.hours[0]}–${ev.hours[1] % 24} 点` : '',
 	].filter(Boolean);
 	if (when.length) parts.push(when.join('、'));
-	if (ev.shift) parts.push('上完一个班'); // 上班事件（第三十一轮）：不按到达哪里算
+	if (ev.shift) parts.push('在现在这份工作上完一个班'); // 上班事件（第三十一轮）：不按到达哪里算；辞职、跳槽后这类后续会作废（engine.ts 的 leaveJob）
 	else if (ev.locs?.length) {
 		const names = ev.locs.map((id) => region.locations.find((l) => l.id === id)?.name).filter((x): x is string => !!x);
 		parts.push(names.length ? `去${join(names)}` : '去合适的地方');
