@@ -132,6 +132,13 @@ test('按顺序走完一条路线：每站一次收获，到站事件挂上，�
 	assert.equal(trailsIn(s, WORLD).find((v) => v.trail.id === CITY.id)?.done, true);
 });
 
+test('「上山看城」的国王公园站在看得到市中心的地方：站在战争纪念碑前就算到站（v199 前设在园子中间的树林里）', () => {
+	const { s, now } = walk(HILL, 1, make({ story: { ch: 1, done: {} } }));
+	const r = trailStep(s, WORLD, { lat: -31.96088, lon: 115.84455, acc: 10 }, now + 40 * MIN); // 纪念碑的位置：OpenStreetMap，2026-12-25
+	assert.ok(r.ok, r.msg);
+	assert.equal(r.state.trails[HILL.id].at, 2);
+});
+
 test('站要按顺序到：直接去第二站不算，告诉玩家离下一站多远', () => {
 	const r = trailStep(make(), WORLD, at(CITY.stops[1]), T0);
 	assert.equal(r.ok, false);

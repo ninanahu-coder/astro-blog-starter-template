@@ -1,0 +1,303 @@
+{
+ "region": "wa",
+ "generatedBy": "openclaw:market-intel:2026-12-20,2026-12-23+claude-review:2026-12-25",
+ "pois": [
+  {
+   "id": "wd-q5002024",
+   "loc": "busselton",
+   "name": "巴瑟尔顿栈桥 Busselton Jetty",
+   "lat": -33.6439,
+   "lon": 115.3447,
+   "category": "landmark",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "长 1841 米，南半球最长的木桩栈桥。打卡点在桥头售票处。"
+  },
+  {
+   "id": "wd-q1362815",
+   "loc": "pinnacles",
+   "name": "南邦国家公园 Nambung National Park",
+   "lat": -30.6035,
+   "lon": 115.156,
+   "category": "park",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "尖峰石阵所在的国家公园，沙地上立着上千根石灰岩柱。打卡点在游客中心。"
+  },
+  {
+   "id": "wd-q21951076",
+   "loc": "coral-bay",
+   "name": "比尔斯湾 Bills Bay",
+   "lat": -23.142,
+   "lon": 113.7695,
+   "category": "beach",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "珊瑚湾镇前的海滩，从岸边就能下水浮潜。"
+  },
+  {
+   "id": "wd-q257151",
+   "loc": "pemberton",
+   "name": "格洛斯特树 Gloucester Tree",
+   "lat": -34.4477,
+   "lon": 116.0571,
+   "category": "park",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "高 61 米的卡里巨树，曾用作防火瞭望树。"
+  },
+  {
+   "id": "wd-q21936423",
+   "loc": "pemberton",
+   "name": "彭伯顿森林公园 Pemberton Forest Park",
+   "lat": -34.4436,
+   "lon": 116.0285,
+   "category": "park",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "镇边的一片成年卡里森林，几条步道从溪水泳池旁出发。打卡点在泳池附近。"
+  },
+  {
+   "id": "wd-q21896302",
+   "loc": "rottnest",
+   "name": "总督府湖 Government House Lake",
+   "lat": -32.0008,
+   "lon": 115.5406,
+   "category": "park",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "罗特尼斯岛上的咸水湖，南岸有一部分填成了机场。打卡点在东北岸。"
+  },
+  {
+   "id": "wd-q21931350",
+   "loc": "kununurra",
+   "name": "约翰·法伊尔公园 John File Park",
+   "lat": -15.8417,
+   "lon": 128.7925,
+   "category": "park",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "库努纳拉的公园。"
+  },
+  {
+   "id": "wd-q98073384",
+   "loc": "karijini",
+   "name": "卡拉米纳峡谷 Kalamina Gorge",
+   "lat": -22.416728,
+   "lon": 118.40285,
+   "category": "landmark",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "卡瑞吉尼的峡谷。"
+  },
+  {
+   "id": "wd-q21955706",
+   "loc": "margaret-river",
+   "name": "纳拉巴普海滩 Gnarabup Beach",
+   "lat": -33.9893,
+   "lon": 114.9914,
+   "category": "beach",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "玛格丽特河一带的海滩。打卡点在船坡道旁的停车场附近。"
+  },
+  {
+   "id": "wd-q21955614",
+   "loc": "esperance",
+   "name": "暮光海滩 Twilight Beach",
+   "lat": -33.8945,
+   "lon": 121.8224,
+   "category": "beach",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "埃斯佩兰斯的海滩。"
+  },
+  {
+   "id": "wd-q21955601",
+   "loc": "busselton",
+   "name": "沃纳普海滩 Wonnerup Beach",
+   "lat": -33.6194,
+   "lon": 115.4126,
+   "category": "beach",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "巴瑟尔顿一带的海滩。打卡点在船坡道旁的停车场。"
+  },
+  {
+   "id": "wd-q29026435",
+   "loc": "kalgoorlie",
+   "name": "海伊街 Hay Street",
+   "lat": -30.75131,
+   "lon": 121.46617,
+   "category": "landmark",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "卡尔古利的一条老街。打卡点在靠市中心的一头。"
+  },
+  {
+   "id": "wd-q98073244",
+   "loc": "karijini",
+   "name": "戴尔斯峡谷 Dales Gorge",
+   "lat": -22.4758,
+   "lon": 118.5612,
+   "category": "landmark",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "卡瑞吉尼的峡谷。打卡点在野餐区这一头，不在福蒂斯丘瀑布那边。"
+  },
+  {
+   "id": "wd-q112243503",
+   "loc": "mandurah",
+   "name": "克里里湿地保护区 Creery Wetlands Reserve",
+   "lat": -32.555,
+   "lon": 115.7333,
+   "category": "park",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "曼杜拉的湿地保护区。打卡点在木栈道的观景平台旁。"
+  },
+  {
+   "id": "wd-q12073126",
+   "loc": "busselton",
+   "name": "沃纳普故居 Wonnerup House",
+   "lat": -33.629,
+   "lon": 115.431,
+   "category": "heritage",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "遗产农场建筑群，现在的主屋建于 1859 年。"
+  },
+  {
+   "id": "wd-q21955705",
+   "loc": "margaret-river",
+   "name": "格诺卡杜普海滩 Gnoocardup Beach",
+   "lat": -33.92972,
+   "lon": 114.99167,
+   "category": "beach",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "玛格丽特河一带的海滩。"
+  },
+  {
+   "id": "wd-q21972669",
+   "loc": "kununurra",
+   "name": "名人树公园 Celebrity Tree Park",
+   "lat": -15.78495,
+   "lon": 128.7374,
+   "category": "park",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "在莉莉溪潟湖边，来过的名人会在这里种一棵树。"
+  },
+  {
+   "id": "wd-q7493667",
+   "loc": "kalbarri",
+   "name": "贝壳屋海崖 Shell House",
+   "lat": -27.802,
+   "lon": 114.118,
+   "category": "lookout",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "卡尔巴里国家公园的海边悬崖，从海上看像一座贝壳砌的房子。"
+  },
+  {
+   "id": "wd-q66976369",
+   "loc": "port-hedland",
+   "name": "圣马太教堂旧址 St Matthew's Anglican Church (site)",
+   "lat": -20.311952,
+   "lon": 118.576849,
+   "category": "heritage",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "1918 年重建的教堂，因白蚁在 2003 年拆掉，后面的牧师住宅还列入遗产。"
+  },
+  {
+   "id": "wd-q23641155",
+   "loc": "albany",
+   "name": "奥尔巴尼历史捕鲸站 Albany's Historic Whaling Station",
+   "lat": -35.094722,
+   "lon": 117.959722,
+   "category": "heritage",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "1978 年停业，现在是博物馆。旧名 Cheynes Beach 捕鲸站。"
+  },
+  {
+   "id": "wd-q105319541",
+   "loc": "kalgoorlie",
+   "name": "卡尔古利邮局 Kalgoorlie Post Office",
+   "lat": -30.7465,
+   "lon": 121.4731,
+   "category": "heritage",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "汉南街上列入遗产的旧邮局，现在是法院。"
+  },
+  {
+   "id": "wd-q105257140",
+   "loc": "bunbury",
+   "name": "惠灵顿酒店 Wellington Hotel, Bunbury",
+   "lat": -33.322764,
+   "lon": 115.637061,
+   "category": "heritage",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "班伯里列入遗产的老酒店，现在的招牌是 Trafalgars。"
+  },
+  {
+   "id": "wd-q21936400",
+   "loc": "port-hedland",
+   "name": "黑德兰港社区公园 Port Hedland Community Park",
+   "lat": -20.308056,
+   "lon": 118.605556,
+   "category": "park",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "黑德兰港海边的公园，现在叫 Cemetery Beach Park。"
+  },
+  {
+   "id": "wd-q21972258",
+   "loc": "port-hedland",
+   "name": "库姆巴纳公园 Koombana Park",
+   "lat": -20.42028,
+   "lon": 118.6094,
+   "category": "park",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "南黑德兰的公园，名字取自 1912 年沉没的客轮库姆巴纳号。"
+  },
+  {
+   "id": "wd-q21937311",
+   "loc": "pinnacles",
+   "name": "韦斯顿街冒险游乐场 Weston Street Adventure Playground",
+   "lat": -30.502778,
+   "lon": 115.065556,
+   "category": "park",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "瑟万提斯镇上的小公园，由当地居民建起来。"
+  },
+  {
+   "id": "wd-q135653605",
+   "loc": "mandurah",
+   "name": "曼杜拉运河区 Mandurah canals",
+   "lat": -32.54455,
+   "lon": 115.713085,
+   "category": "park",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "曼杜拉住宅区里的人工运河。打卡点在 Samphire Cove 木栈道旁。"
+  },
+  {
+   "id": "wd-q17008192",
+   "loc": "fremantle",
+   "name": "J 号仓库艺术工作室 J Shed",
+   "lat": -32.055953,
+   "lon": 115.740629,
+   "category": "landmark",
+   "source": "wikidata",
+   "license": "CC0",
+   "blurb": "1913年建的港口仓库，后来迁到浴者海滩，1992 年改成艺术工作室。"
+  }
+ ]
+}

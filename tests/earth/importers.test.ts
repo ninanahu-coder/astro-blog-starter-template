@@ -6,13 +6,16 @@ import { WA } from '../../src/game/data/wa.ts';
 import venuesData from '../../src/game/data/wa.venues.json' with { type: 'json' };
 import saVenuesData from '../../src/game/data/sa.venues.json' with { type: 'json' };
 import poisData from '../../src/game/data/wa.pois.json' with { type: 'json' };
-import { readdirSync } from 'node:fs';
-import { checkPoi, checkVenue, dedupeVenues, isPoiBatchFile } from '../../tools/earth/openclaw/checks.mjs';
+import saPoisData from '../../src/game/data/sa.pois.json' with { type: 'json' };
+import { readdirSync, readFileSync } from 'node:fs';
+import { areaOf } from '../../src/game/data/areas-base.ts';
+import { HELD_MAX } from '../../src/game/core/held.ts';
+import { checkPoi, checkVenue, dedupeVenues, isPoiBatchFile, isStrayPoiBatch, poiBatchRegion } from '../../tools/earth/openclaw/checks.mjs';
 import excludeData from '../../tools/earth/openclaw/venue-exclude.json' with { type: 'json' };
 
 const fre = WA.locations.find((l) => l.id === 'fremantle')!;
 const venue = (over = {}) => ({ id: 'osm-node-1', loc: 'fremantle', name: '测试咖啡馆', lat: fre.lat, lon: fre.lon, type: 'cafe', source: 'osm', ...over });
-const poi = (over = {}) => ({ id: 'test-poi', loc: 'fremantle', name: '测试打卡点', lat: fre.lat, lon: fre.lon, category: 'landmark', source: 'seed', ...over });
+const poi = (over = {}) => ({ id: 'seed-test', loc: 'fremantle', name: '测试打卡点', lat: fre.lat, lon: fre.lon, category: 'landmark', source: 'seed', ...over });
 
 test('导入器：地点归属必须和运行时判定一致（半径重叠时按最近的地点）', () => {
 	assert.equal(checkVenue(venue()), null);
@@ -34,6 +37,33 @@ test('导入器：地点归属必须和运行时判定一致（半径重叠时�
 	assert.match(checkPoi(poi({ blurb: 1 })) ?? '', /blurb/);
 });
 
+test('导入器：打卡点的 id、来源、许可要对得上（打卡记录永久按 id 存，写错了以后改不了）', () => {
+	const osm = { id: 'osm-node-123', source: 'osm', license: 'ODbL' };
+	const wd = { id: 'wd-q123', source: 'wikidata', license: 'CC0' };
+	for (const ok of [osm, { ...osm, id: 'osm-way-1' }, { ...osm, id: 'osm-relation-9' }, wd]) assert.equal(checkPoi(poi(ok)), null, JSON.stringify(ok));
+	for (const id of ['osm-n123', 'osm-w123', 'osm-node-', 'osm-node-12a', 'wd-q123', 'xosm-node-123', 'osm-node-123-x']) assert.match(checkPoi(poi({ ...osm, id })) ?? '', /id/, id);
+	for (const id of ['wd-123', 'q123', 'osm-node-123', 'wd-q12x', 'wd-q123-b']) assert.match(checkPoi(poi({ ...wd, id })) ?? '', /id/, id);
+	for (const license of ['CC0', 'odbl', '', undefined]) assert.match(checkPoi(poi({ ...osm, license })) ?? '', /license/, String(license));
+	for (const license of ['ODbL', 'CC BY-SA', undefined]) assert.match(checkPoi(poi({ ...wd, license })) ?? '', /license/, String(license));
+	// 别的来源标成 seed 就不用写许可、页面也不署名，所以种子的 id 也要对得上
+	for (const id of ['osm-node-123', 'wd-q123', 'test-poi', 'seed-', 'xseed-a']) assert.match(checkPoi(poi({ id })) ?? '', /id/, id);
+});
+
+test('导入器：打卡点周围 400 米要整圈归本镇，贴着判定圈边的不收', () => {
+	const south = (km: number) => checkPoi(poi({ lat: fre.lat - km / 111.195 }));
+	assert.equal(south(fre.radiusKm - 0.45), null);
+	assert.match(south(fre.radiusKm - 0.2) ?? '', /400 米/, '坐标在圈里，往外走两百米就不归这个镇了');
+	assert.match(south(fre.radiusKm + 0.1) ?? '', /超出打卡半径|更近/);
+});
+
+test('导入器：经纬度都落在整分上的坐标不收（只精确到一两公里，人到了现场打不上）', () => {
+	const nancy = { id: 'wd-q21887013', source: 'wikidata', license: 'CC0', loc: 'kalbarri', category: 'beach' };
+	assert.match(checkPoi(poi({ ...nancy, lat: -27.8, lon: 114.116667 })) ?? '', /整分/); // 南纬 27°48′、东经 114°07′
+	assert.match(checkPoi(poi({ ...nancy, lat: -27.8, lon: 114.1167 })) ?? '', /整分/, '四舍五入到四位小数也认得出');
+	assert.equal(checkPoi(poi({ ...nancy, lat: -27.8, lon: 114.1182 })), null, '只有一个落在整分上是碰巧');
+	assert.equal(checkPoi(poi({ ...nancy, lat: -27.802, lon: 114.118 })), null);
+});
+
 test('导入器：仓库里现有的地点和打卡点全部通过校验', () => {
 	const venues = (venuesData as { venues: unknown[] }).venues;
 	const pois = (poisData as { pois: unknown[] }).pois;
@@ -53,6 +83,44 @@ test('导入器：仓库里现有的地点和打卡点全部通过校验', () =>
 	assert.deepEqual(dedupeVenues(sa.venues).dropped, [], '南澳地点没有重复记录');
 	const waIds = new Set((venues as { id: string }[]).map((v) => v.id));
 	assert.deepEqual(sa.venues.filter((v) => waIds.has(v.id)), [], '南澳和西澳的 id 不撞');
+	// 南澳打卡点（v199）
+	const saPois = saPoisData as { region: string; attribution: string; pois: { id: string; loc: string; blurb?: string }[] };
+	assert.equal(saPois.region, 'sa');
+	assert.match(saPois.attribution, /OpenStreetMap/);
+	assert.equal(saPois.pois.length, 60);
+	for (const p of saPois.pois) {
+		assert.equal(checkPoi(p), null, JSON.stringify(p));
+		assert.equal(areaOf(p.loc)?.id, 'sa', `${p.id} 不在南澳`);
+		assert.ok(p.blurb, `${p.id} 没有简介：页面只会显示一个类别`);
+	}
+});
+
+test('导入器：仓库里的打卡点就是 inbox 批次的内容，没有手改过（要改先改批次再重跑导入）', () => {
+	const inbox = new URL('../../tools/earth/openclaw/inbox/', import.meta.url);
+	const want = new Map<string, unknown>();
+	const twice: string[] = [];
+	for (const f of readdirSync(inbox).filter(isPoiBatchFile).sort()) for (const p of JSON.parse(readFileSync(new URL(f, inbox), 'utf8')).pois) {
+		if (want.has(p.id)) twice.push(`${f} ${p.id}`);
+		want.set(p.id, p);
+	}
+	assert.deepEqual(twice, [], '一个点只写在一个批次里：不然改了旧批次那条，导入后不起作用');
+	const have = [...(poisData as { pois: { id: string; source: string }[] }).pois, ...(saPoisData as { pois: { id: string; source: string }[] }).pois];
+	assert.ok(want.size >= 180);
+	for (const p of have) if (p.source !== 'seed') assert.deepEqual(p, want.get(p.id), p.id);
+	assert.deepEqual([...want.keys()].filter((id) => !have.some((p) => p.id === id)), [], '批次里的都导进来了');
+});
+
+test('导入器：装着打卡点的文件名字都要合约定（不合的会被跳过）；一批不超过存档的寄存上限', () => {
+	const inbox = new URL('../../tools/earth/openclaw/inbox/', import.meta.url);
+	for (const f of readdirSync(inbox).filter((f) => f.endsWith('.json'))) {
+		const doc = JSON.parse(readFileSync(new URL(f, inbox), 'utf8'));
+		assert.equal(isStrayPoiBatch(f, doc), false, `${f} 里是打卡点，名字不合约定`);
+		// 线上切回旧代码时，它不认识的打卡点寄存在存档的 held 里，每个清单最多 HELD_MAX 个，超出的记录会丢（core/held.ts）
+		if (isPoiBatchFile(f)) assert.ok(doc.pois.length <= HELD_MAX, `${f} 有 ${doc.pois.length} 个，超过寄存上限 ${HELD_MAX}`);
+	}
+	assert.equal(isStrayPoiBatch('sa-2026-12-25b.json', { pois: [] }), true);
+	assert.equal(isStrayPoiBatch('sa-2026-12-25.json', { pois: [] }), false);
+	for (const doc of [null, 5, [], {}, { pois: 'x' }, { venues: [] }]) assert.equal(isStrayPoiBatch('venues-x.json', doc), false, JSON.stringify(doc));
 });
 
 test('导入器：排除名单（抽查确认关门、私人场所）每条有理由和来源，且不在任何区域的数据里', () => {
@@ -83,17 +151,23 @@ test('导入器：同一场所的重复记录只留一条，不同的场所不�
 	assert.equal(input.length, 6, '不修改入参');
 });
 
-test('导入器：打卡点只读 inbox/wa-*.json，同目录别的原始数据不会被当成打卡点', () => {
+test('导入器：打卡点只读 inbox/<区域>-<日期>.json，同目录别的原始数据不会被当成打卡点', () => {
 	const files = readdirSync(new URL('../../tools/earth/openclaw/inbox/', import.meta.url)).filter((f) => f.endsWith('.json'));
 	const picked = files.filter(isPoiBatchFile);
 	assert.ok(picked.includes('wa-2026-12-20.json'), '西澳地标批次要被读到');
-	for (const f of picked) assert.match(f, /^wa-/);
+	assert.ok(picked.includes('sa-2026-12-25.json'), '南澳批次要被读到');
+	for (const f of picked) assert.match(f, /^(wa|sa)-\d{4}-\d{2}-\d{2}\.json$/);
 	// 12-07 的体验原始数据、自然现象、南澳地点、真实地点、小知识都在同一个目录里
 	for (const prefix of ['things-to-do-', 'nature-', 'sa-locations-', 'venues-', 'facts-']) {
 		const same = files.filter((f) => f.startsWith(prefix));
 		assert.ok(same.length > 0, `inbox 里应该有 ${prefix} 文件，测试才有意义`);
 		for (const f of same) assert.equal(isPoiBatchFile(f), false, `${f} 不能当打卡点批次`);
 	}
-	assert.equal(isPoiBatchFile('wa-2026-12-20.json.bak'), false);
-	assert.equal(isPoiBatchFile('sa-2026-12-20.json'), false);
+	assert.equal(poiBatchRegion('wa-2026-12-20.json'), 'wa');
+	assert.equal(poiBatchRegion('sa-2026-12-20.json'), 'sa');
+	// 没注册的区域、原型上的名字、日期写错、备份文件都不认
+	for (const f of ['wa-2026-12-20.json.bak', 'xwa-2026-12-20.json', 'vic-2026-12-20.json', 'constructor-2026-12-20.json', 'wa-latest.json', 'sa-locations-2026-12-20.json', 'WA-2026-12-20.json']) {
+		assert.equal(poiBatchRegion(f), null, f);
+		assert.equal(isPoiBatchFile(f), false, f);
+	}
 });

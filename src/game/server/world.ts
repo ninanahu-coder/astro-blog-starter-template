@@ -21,6 +21,7 @@ import { refreshWishes } from '../core/wishes.ts';
 import { AVATARS, checkedName, cleanName, createCharacter, renamePlayer, sanitizeState } from '../core/character.ts';
 import { RNG_KEY_RE } from '../core/prf.ts';
 import { carryUnknown, SAVE_VERSION } from '../core/save.ts';
+import { cameBack } from '../core/held.ts';
 import {
 	addTitles, cleanLbEntry, cleanPref, LB_PREF_DEFAULT, cleanSeason, cleanTitles, contestPoints, lbAwards, lbEntry, lbSeasonRec, lbSort, lbView, parseQuery, patchPref,
 	seasonDaysLeft, seasonLabel, seasonOfDay, seasonStartDay, titleText, type LbItem, type LbQuery, type LbRanked,
@@ -777,11 +778,13 @@ export class EarthWorld {
 			// 在线状态里的 id 哈希 -> 真实 id：送礼时按哈希找到收件人。只存在服务端存储里，从不发给客户端
 			entries['h:' + h] = x.id;
 			// 榜单数值由服务端从刚结算完的存档算；涨得不正常就挂起复核（lbEntry 里的 lbAnomaly）
-			const entry = lbEntry(x.state, x.at, prev, { places: WORLD.pois.length }, parked.get(x.id) ?? 0);
+			// 线上切到旧代码再切回来：认回来的打卡点、图鉴不算这一下新增的，也不算进这一季
+			const back = cameBack(x.raw, x.state);
+			const entry = lbEntry(x.state, x.at, prev, { places: WORLD.pois.length }, parked.get(x.id) ?? 0, back);
 			// 旧格式的 rank: 记录（排行榜之前的代码或别的分支部署写的）没有 stats：只有净资产可信，打卡、图鉴、声望按现在的值当赛季起点，
 			// 不然终身成绩会整个算进这一季（合并 main 后复核）
 			const pe = cleanLbEntry(prev);
-			const legacy = !!pe && !(prev && typeof prev === 'object' && typeof (prev as { stats?: unknown }).stats === 'object' && (prev as { stats?: unknown }).stats !== null);
+			const legacy = !!pe && (back || !(prev && typeof prev === 'object' && typeof (prev as { stats?: unknown }).stats === 'object' && (prev as { stats?: unknown }).stats !== null));
 			const before = pe ? (legacy ? { ...entry.stats, worth: pe.stats.worth } : pe.stats) : null;
 			const rec = lbSeasonRec(prevSea, { stats: entry.stats, before, region: x.state.region, now: x.at, realDay: realDayOf(x.at), contest: x.contest });
 			entries[rankKey] = entry;

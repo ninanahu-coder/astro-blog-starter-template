@@ -15,14 +15,14 @@
 | 角色 | 工具 | 负责什么 | 产物落在哪里 | 不做什么 |
 | --- | --- | --- | --- | --- |
 | 逻辑 + 前端 | **Claude Code** | 类型、规则引擎、Durable Object、`/earth` 页面、测试；按 Codex 的分析报告实施调参 | `src/game/`、`src/pages/earth.astro`、`tests/earth/` | 不手写大批量数据、不生成图片、不自己下平衡分析结论 |
-| 数据采集 | **OpenClaw** | 按任务书采集 POI、地点和节日的真实资料（OSM / Wikidata） | `tools/earth/openclaw/inbox/*.json` → `src/game/data/wa.pois.json` | 不改代码；只交 JSON |
+| 数据采集 | **OpenClaw** | 按任务书采集 POI、地点和节日的真实资料（OSM / Wikidata） | `tools/earth/openclaw/inbox/*.json` → `src/game/data/<区域>.pois.json` | 不改代码；只交 JSON |
 | 检查与分析 | **Codex** | 审 PR（规则正确性、安全、数据许可）；跑数值模拟并写平衡分析；分析 OpenClaw 的数据。任务书 [codex-tasks.md](codex-tasks.md) | PR 审查评论；`docs/earth-game/balance.md` 的分析小节 | 不写逻辑和前端；调参只提建议 |
 | CGI 素材 | **GPT image 2**（备选远程 ComfyUI） | 35 个地点主视觉、157 个事件插图、17 个 NPC 头像 | `public/earth/cgi/*.webp` + `manifest.json` | 不参与逻辑；缺图时前端自动用占位图 |
 
 四者之间只通过**仓库里的文件**交接，互不依赖对方在线：
 
 ```
-OpenClaw ──inbox/*.json──▶ npm run earth:pois ──▶ wa.pois.json ─┐
+OpenClaw ──inbox/*.json──▶ npm run earth:pois ──▶ *.pois.json ──┐
                                                                ├─▶ PR ──▶ Codex 审查 ──▶ 合并 ──▶ 部署
 Claude Code ──▶ src/game/** + earth.astro + tests ─────────────┤
                                     Codex 跑 earth:sim ──▶ balance.md 分析 ──▶ Claude Code 按报告调参
@@ -81,7 +81,8 @@ src/game/
   data/wa.ts          完整版：WA / WORLD（含真实地点，服务器和测试用）
   data/volunteer.ts   志愿活动表、真实组织（带来源）、防刷与推荐信数值（待平衡）
   data/changelog.ts   游戏内更新日志（「我 · 更新」页）
-  data/wa.pois.json   打卡点（OpenClaw 写入；v195 起 8 个种子 + 120 个 Wikidata 地标，可带一句 blurb 简介；批次 inbox/wa-2026-12-20.json、wa-2026-12-23.json，导入只读 inbox/wa-*.json）
+  data/wa.pois.json   西澳打卡点（OpenClaw 写入；v195 起 8 个种子 + 120 个 Wikidata 地标，可带一句 blurb 简介；批次 inbox/wa-2026-12-20.json、wa-2026-12-23.json、wa-2026-12-25.json，最后一批是 v199 改过的 27 个：挪位置 15 个、换掉 2 个、改名字 3 个、只改简介 7 个，依据见同名 .meta.txt；种子点直接改这个文件，v199 挪了 3 个）
+  data/sa.pois.json   南澳打卡点（v199；13 个地点 60 个，Wikidata 29 个、OSM 31 个；批次和逐条依据 inbox/sa-2026-12-25.json、.meta.txt）。导入只读 inbox/<区域>-<日期>.json
   data/venues.ts      真实地点的类型、动作和定位规则
   data/wa.venues.json 真实地点（OpenClaw 从 OSM 采集写入）
   data/activities.ts  地点互动表（数值调参都在这里）
@@ -151,7 +152,7 @@ tests/earth/          引擎与数据自洽性测试
 - 深色模式跟随系统；颜色都是变量，深浅两套一一对应（`tests/earth/contrast.test.ts` 检查对比度）。
 - **可添加到主屏幕**：`public/earth/manifest.webmanifest` 和离线外壳 `public/earth/sw.js`（作用域 `/earth/`）。外壳安装时从首页 HTML 解析并预缓存构建文件，联网打开首页时更新、清理旧文件；`/api/` 从不缓存。断网时可以查看，联网后才能行动。
 - **多区域（第 41 轮起）**：游戏世界由几个区域（西澳、南澳……）拼成，注册表在 `src/game/data/areas-base.ts`（`AREAS`、跨区域路线 `CROSS_ROUTES`）。规则层（引擎、服务器、存档清洗）用合并后的世界 `WORLD`（`mergeAreas`：地点、路线、打卡点、真实地点拼在一起；地点 id 必须全世界唯一，跨区域路线两端必须在不同区域，违反就启动报错）；存档里的 `region` 由所在地点决定。画面层按所在地点的区域（`areaOf`）画：手绘地图、真实底图、轮廓、在线频道都按区域分，跨区域后底图重建、在线频道重连。
-- **南澳（第 42 轮起）**：`src/game/data/sa-base.ts`，13 个地点（阿德莱德、格莱内尔格、汉多夫、巴罗萨谷、麦克拉伦谷、维克多港、杰维斯角、袋鼠岛、林肯港、库伯佩迪、弗林德斯山脉、甘比尔山、锡杜纳；杰维斯角是第 9 批审查后补的，去袋鼠岛的渡轮从这里开，不经维克多港）。坐标、类型、标签、简介和小知识由 OpenClaw 从 Wikidata / OSM / 维基百科采集（原始结果 `tools/earth/openclaw/inbox/sa-locations-2026-11-18.json`），Claude 核对后改正了几条不存在的路线和几条小知识；州界轮廓是手工简化的种子数据。「我」页足迹按区域分组。真实地点（餐馆等）2026-11-19 从 OSM 采集，抽查后留 897 个（`data/sa.venues.json`，打开南澳的「附近」时才下载，见 [real-places.md](real-places.md)）；打卡点还没采集。
+- **南澳（第 42 轮起）**：`src/game/data/sa-base.ts`，13 个地点（阿德莱德、格莱内尔格、汉多夫、巴罗萨谷、麦克拉伦谷、维克多港、杰维斯角、袋鼠岛、林肯港、库伯佩迪、弗林德斯山脉、甘比尔山、锡杜纳；杰维斯角是第 9 批审查后补的，去袋鼠岛的渡轮从这里开，不经维克多港）。坐标、类型、标签、简介和小知识由 OpenClaw 从 Wikidata / OSM / 维基百科采集（原始结果 `tools/earth/openclaw/inbox/sa-locations-2026-11-18.json`），Claude 核对后改正了几条不存在的路线和几条小知识；州界轮廓是手工简化的种子数据。「我」页足迹按区域分组。真实地点（餐馆等）2026-11-19 从 OSM 采集，抽查后留 897 个（`data/sa.venues.json`，打开南澳的「附近」时才下载，见 [real-places.md](real-places.md)）；打卡点 v199 起有 60 个，每个地点 4–5 个（`data/sa.pois.json`）。
 - **跨区域出行（第 43 轮）**：`CROSS_ROUTES` 里两条——珀斯—阿德莱德航班、卡尔古利—锡杜纳公路（横穿纳拉伯平原的艾尔公路）。价格和时间照旧按出行公式算，没有新数值。地图上从本区域的那一头画一小段通往另一个区域的出口（✈️ / 🛣️ + 目的地和区域名），点它出目的地卡片；出行列表里跨区域的路线标「去某某区域」。到了以后存档区域跟着变，地图换成那个区域，在线频道换到那个区域。印度洋—太平洋号火车要新的出行方式和价格，留到以后。
 - **南澳事件与 NPC（第 44 轮）**：`src/game/data/events-sa.ts` 每个南澳地点一条签名事件（中央市场、格莱内尔格电车、汉多夫面包房、巴罗萨酒窖、维克多港马拉电车、袋鼠岛神奇岩石和海豹湾、林肯港金枪鱼码头、库伯佩迪翻矿渣找欧泊、威尔佩纳的黄脚岩袋鼠、蓝湖、锡杜纳生蚝等）；三位原创 NPC：巴罗萨的酿酒师葛蕾塔、库伯佩迪的欧泊矿工凯文、袋鼠岛的护林员艾拉。事件选项和 NPC 剧情的效果数值照西澳同类写，**待平衡**。
 - **南澳职业与住处（第 45 轮）**：职业和租房按地点类型 / 标签匹配，南澳每个地点自动都有工作和住处（测试检查）。新增南澳特色：库伯佩迪的「地下屋」租房（新标签 `opal`，租金 140、舒适度 4，**待平衡**）；三套可买房产——阿德莱德青石小屋、格莱内尔格海滨公寓、库伯佩迪地下屋，价格、物业费、租金照搬西澳同档（珀斯公寓、弗里曼特尔联排、卡尔古利小屋），**待平衡**。海景小屋的说明从「推开门就是印度洋」改成「推开门就是大海」。
@@ -201,10 +202,10 @@ tests/earth/          引擎与数据自洽性测试
 ```bash
 # OpenClaw 把批次放进 tools/earth/openclaw/inbox/ 之后：
 npm run earth:pois -- --dry-run   # 只校验
-npm run earth:pois                # 校验并合并进 wa.pois.json
+npm run earth:pois                # 校验并按区域合并进 <区域>.pois.json
 ```
 
-校验内容：字段白名单、类别枚举、坐标必须落在所属地点的打卡半径内、id 规范。任何一条不合格整批不写入。
+校验内容：字段白名单、类别枚举、坐标必须落在所属地点的打卡半径内、id 和许可跟来源对得上（`osm-<类型>-<数字>` + ODbL，`wd-q<数字>` + CC0，人工录入的写 `seed-<英文名>`）、以打卡点为圆心 400 米整圈都归本镇、文件名的区域和每条的地点一致。任何一条不合格整批不写入；里面是打卡点、文件名却不合约定的也报错，不会悄悄跳过。打卡记录永久按 id 存，上线后 id 不能再改。
 
 ## 7. CGI 素材（GPT image 2 / 远程 ComfyUI）
 
@@ -275,7 +276,7 @@ AIGC 短片和 NPC 语音（第 1 轮试点，远程 H3 + MiniMax TTS）另见 [
 下一步的待办（按建议顺序，详见 [summary-50.md](summary-50.md)）：
 
 1. **待平衡的数值**交给 Codex 平衡分析：南澳事件、NPC、地下屋、南澳房产；第 46 轮报告里的共同事件叠做、酒保和农场工收入差（[balance.md](balance.md)）；第 23 批的健康自然恢复、麻烦值冷却和需求 / 能力 / 奖罚提议（[activity-attributes.md](activity-attributes.md)）。
-2. **南澳真实地点和打卡点**由 OpenClaw 采集（OSM）。
+2. ~~南澳真实地点和打卡点由 OpenClaw 采集~~（已完成：897 个真实地点、60 个打卡点）。
 3. **全服周目标**的数值和领奖资格要用户定。
 4. **印度洋—太平洋号火车**：真实班次和票价已查（[transport-design.md](transport-design.md) §3），还要先做「车上包吃包住」的机制。
 5. **真机检查**：手机上实际玩一遍，看场景画面、字号、地图。
@@ -286,7 +287,7 @@ AIGC 短片和 NPC 语音（第 1 轮试点，远程 H3 + MiniMax TTS）另见 [
 - 所有存档在同一个 Durable Object 实例里，适合当前规模；玩家多了要按 id 分片。
 - 地图是手工简化的示意轮廓，不是测绘级数据。
 - ComfyUI 脚本已对照 API 协议用模拟服务验证过流程，尚未连真实出图机跑过；首次使用请先 `--only=perth` 试一张。现有图片走的是 GPT image 2。
-- 南澳的事件、NPC、房产、地下屋数值照西澳同类写，**待平衡**；南澳还没有真实地点和打卡点。
+- 南澳的事件、NPC、房产、地下屋数值照西澳同类写，**待平衡**。
 - 南澳夏令时用固定日期近似，起止日和现实每年差几天。
 - 野生动物和鱼的分布按常识写，还没让 OpenClaw 逐条核实。
 

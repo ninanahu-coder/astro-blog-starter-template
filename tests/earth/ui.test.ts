@@ -1524,6 +1524,45 @@ test('界面：跨区域出行（第 43 轮）——西澳地图上有通往南�
 	assert.match(afterList, /去西澳大利亚 · /);
 });
 
+test('界面：在南澳实地打卡——点「真实定位打卡」，400 米内的几个一次打上，存档、城市抽屉、附近页都对得上（v199）', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'sa-poi-a', '南澳甲'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'adelaide';
+	rec.state.region = 'sa';
+	data.set('save:' + a.cred.id, rec);
+	// 站在南澳博物馆门口：隔壁的南澳美术馆也在 400 米内，动物园、植物园和中央市场不在
+	const spot = WORLD.pois.find((p) => p.id === 'wd-q2546445')!;
+	let before = '', after = '', near = '', nearNoFix = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		geo: { lat: spot.lat, lon: spot.lon, acc: 10 },
+		after: async ({ click, el }) => {
+			const drawer = async () => { await click({ tab: 'place' }); await click({ drawer: 'place' }); await pause(60); const h = el('modal').innerHTML; await click({ drawerClose: '' }); return h; };
+			before = await drawer();
+			await click({ tab: 'near' });
+			for (let i = 0; i < 100 && /正在载入/.test(el('panel').innerHTML); i++) await pause(20);
+			nearNoFix = el('panel').innerHTML;
+			await click({ tab: 'place' });
+			await click({ gps: '' });
+			for (let i = 0; i < 100 && !(data.get('save:' + a.cred.id) as any).state.checkins.length; i++) await pause(20);
+			await pause(60);
+			after = await drawer();
+			await click({ tab: 'near' });
+			for (let i = 0; i < 100 && !/ 米<\/span><\/h3>/.test(el('panel').innerHTML); i++) await pause(20);
+			near = el('panel').innerHTML;
+		},
+	});
+	assert.match(before, /打卡点<\/h3><p>[^<]*（0\/5）/);
+	assert.deepEqual([...(data.get('save:' + a.cred.id) as any).state.checkins].sort(), ['wd-q2546445', 'wd-q705557']);
+	assert.match(after, /（2\/5）/);
+	assert.match(after, /✅<\/span><span class="body">南澳博物馆 South Australian Museum<small>1856年创立/);
+	assert.match(after, /📌<\/span><span class="body">阿德莱德动物园 Adelaide Zoo/);
+	assert.match(near, / 米<\/span><\/h3>/, '附近页列出了真实地点');
+	assert.match(nearNoFix, /主要路线/, '还没定位，路线卡已经列出 OpenStreetMap 来的站');
+	assert.doesNotMatch(nearNoFix, / 米<\/span><\/h3>/);
+	for (const html of [near, nearNoFix]) assert.equal(html.split('https://www.openstreetmap.org/copyright').length - 1, 1, '附近页的真实地点和路线站来自 OpenStreetMap，不管定没定位都写一次署名');
+});
+
 test('界面：跨区域换在线频道（第 9 批审查问题 1）——旧区域连接还在路上的进出和聊天不混进新区域，旧区域的聊天记录清掉', async () => {
 	const { data, world } = makeWorld();
 	const a = await makeChar(world, 'cross-ws-a', '换频道甲');
@@ -1696,7 +1735,8 @@ test('界面：没有存档时显示创建页，选完四步能创建角色并�
 		el('c-name').ls.input({});
 		assert.equal(el('c-name-hint').classList.contains('bad'), false);
 		el('c-start').ls.click({});
-		await pause(80);
+		// 等服务器建好角色、页面切进游戏（机器忙时 80 毫秒不够）；一直进不去才算失败
+		for (const from = Date.now(); el('game').classList.contains('hidden') && Date.now() - from < 20_000;) await pause(10);
 		assert.equal(el('game').classList.contains('hidden'), false, '创建后进入游戏');
 		const cred = JSON.parse(store.get('earth.cred.v1') ?? 'null');
 		assert.ok(cred?.id && cred?.key, '凭证存到本机');
@@ -3201,11 +3241,11 @@ test('界面：衔接顺手（v128）——系统返回先关抽屉；切标签�
 	rec.state.cash = 500;
 	data.set('save:' + a.cred.id, rec);
 	const g = globalThis as any;
-	const seen = { pushed: 0, backs: 0, scrolls: [] as number[], openAfterBack: true, openAfterBtn: true, reopened: false, fast: '', slow: '', done: '', ariaSlow: '' };
-	let delay = 0;
+	const seen = { pushed: 0, backs: 0, scrolls: [] as number[], openAfterBack: true, openAfterBtn: true, reopened: false, fast: '', slow: '', slowMs: 0, done: '', ariaSlow: '' };
+	let hold: Promise<void> | null = null; // 有它时，动作的回包等测试放行才回来
 	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
-		reply: async (body, res) => { if (body.action === 'act' && delay) await pause(delay); return res(); },
-		after: async ({ click, el, win }) => {
+		reply: async (body, res) => { if (body.action === 'act' && hold) await hold; return res(); },
+		after: async ({ click, el, win, idle }) => {
 			g.history.pushState = () => { seen.pushed++; };
 			g.history.back = () => { seen.backs++; setTimeout(() => win.popstate?.({}), 60); }; // 真浏览器的 back() 也是异步的：popstate 晚一点才到
 			g.window.scrollTo = (o: { top: number }) => seen.scrolls.push(o.top);
@@ -3234,15 +3274,23 @@ test('界面：衔接顺手（v128）——系统返回先关抽屉；切标签�
 			g.window.scrollY = 0;
 			await click({ tab: 'place' });
 			await click({ tab: 'place' });
-			// 提交：300ms 内回来的不压暗；慢了才压暗、顶上走进度线，读屏知道在忙
-			delay = 500;
-			await click({ act: 'eat' });
-			seen.fast = [...g.document.body.classList.set].join(' ');
-			await pause(380);
-			seen.slow = [...g.document.body.classList.set].join(' ');
+			// 提交：300ms 内回来的不压暗；慢了才压暗、顶上走进度线，读屏知道在忙。
+			// 回包由测试放行，不掐毫秒：机器忙时「500ms 后回包」会抢在「380ms 后检查」前面，误报没压暗
+			const cls = () => [...g.document.body.classList.set].join(' ');
+			let release = () => {};
+			hold = new Promise<void>((ok) => { release = ok; });
+			const from = Date.now();
+			const clicking = click({ act: 'eat' });
+			seen.fast = cls();
+			await clicking;
+			while (!cls().includes('busy-slow') && Date.now() - from < 20_000) await pause(10);
+			seen.slowMs = Date.now() - from;
+			seen.slow = cls();
 			seen.ariaSlow = el('panel').attrs['aria-busy'];
-			await pause(400);
-			seen.done = [...g.document.body.classList.set].join(' ');
+			release();
+			await pause(30);
+			await idle();
+			seen.done = cls();
 		},
 	});
 	assert.equal(seen.openAfterBack, false, '系统返回关掉抽屉，不离开游戏');
@@ -3251,7 +3299,8 @@ test('界面：衔接顺手（v128）——系统返回先关抽屉；切标签�
 	assert.deepEqual(seen.scrolls, [0, 640, 0], '去出行回到顶部；切回今天页回到 640；再点今天页回到顶部');
 	assert.match(seen.fast, /\bbusy\b/);
 	assert.doesNotMatch(seen.fast, /busy-slow/, '刚点下去不压暗');
-	assert.match(seen.slow, /busy-slow/, '超过 300ms 才压暗');
+	assert.match(seen.slow, /busy-slow/, '一直没回来就压暗');
+	assert.ok(seen.slowMs >= 290, `超过 300ms 才压暗，实际 ${seen.slowMs}ms`);
 	assert.equal(seen.ariaSlow, 'true');
 	assert.doesNotMatch(seen.done, /busy/, '回来后全部撤掉');
 

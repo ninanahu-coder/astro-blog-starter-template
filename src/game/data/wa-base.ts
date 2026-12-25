@@ -1,5 +1,6 @@
 // 第一阶段区域：西澳大利亚州（Western Australia）。
 // 地点坐标为城镇/地标的近似经纬度；海岸线为手工简化多边形，仅用于示意地图。
+// 曼杜拉半径 12.5（v199 前是 12）：黄金湾阶梯观景点贴着原来的圈边，站在它北侧哪个镇都不算，打不上。
 // 更精细的 POI 由 OpenClaw 采集后写入 wa.pois.json（见 tools/earth/openclaw/）。
 // 第 34 轮：这里是不含真实地点（venues）的区域，页面首屏只加载它；真实地点数据较大，在 wa.ts 里合上（服务器、测试用），页面打开「附近」时再下载。
 import type { GameLocation, Poi, Region, Route } from '../core/types.ts';
@@ -37,7 +38,7 @@ const locations: GameLocation[] = [
 	L('broome', '布鲁姆', 'Broome', -17.96, 122.24, 'coast', ['beach', 'airport', 'pearl', 'pub', 'hospital'], 20, '珍珠之乡，凯布尔海滩上的骆驼与落日。'),
 	L('kununurra', '库努纳拉', 'Kununurra', -15.77, 128.74, 'outback', ['airport', 'gorge'], 25, '金伯利东端，通往邦格尔邦格尔山脉。'),
 	// 第 16 轮新增（坐标、类型、标签由 OpenClaw 采集，Claude 按维基百科核对；无法证实的标签已去掉）
-	L('mandurah', '曼杜拉', 'Mandurah', -32.529, 115.723, 'city', ['hospital', 'pub', 'beach', 'dolphin'], 12, '珀斯以南的河口城市，运河里常见海豚，夏天满城捉蓝花蟹。'),
+	L('mandurah', '曼杜拉', 'Mandurah', -32.529, 115.723, 'city', ['hospital', 'pub', 'beach', 'dolphin'], 12.5, '珀斯以南的河口城市，运河里常见海豚，夏天满城捉蓝花蟹。'),
 	L('busselton', '巴瑟尔顿', 'Busselton', -33.648, 115.346, 'town', ['hospital', 'pub', 'beach', 'whale', 'wine'], 15, '海滨度假小城，一条木栈桥伸进海湾快两公里。'),
 	L('pemberton', '彭伯顿', 'Pemberton', -34.445, 116.034, 'town', ['pub', 'wine'], 10, '卡里树林里的小镇，能爬上当年的防火瞭望树。'),
 	L('coral-bay', '珊瑚湾', 'Coral Bay', -23.145, 113.776, 'coast', ['beach', 'reef', 'whale'], 15, '宁格鲁礁就长在岸边，走下沙滩就能浮潜。'),

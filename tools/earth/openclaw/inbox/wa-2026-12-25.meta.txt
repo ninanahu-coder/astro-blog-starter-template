@@ -1,0 +1,62 @@
+西澳打卡点修正批次 wa-2026-12-25.json 的说明（格式同 sa-2026-12-25.meta.txt）
+来源：条目和名字来自 Wikidata（https://www.wikidata.org/ ，CC0）；坐标按下面的官方资料人工定，不再照抄 Wikidata；站位用 OpenStreetMap 核对（© OpenStreetMap contributors，ODbL）
+官方地名册：西澳 Landgate GEONOMA（LGATE-013），https://public-services.slip.wa.gov.au/public/rest/services/SLIP_Public_Services/Places_and_Addresses/MapServer ，下面简称“地名册”
+查询日期：2026-12-25
+原始批次：wa-2026-12-20.json、wa-2026-12-23.json（OpenClaw market-intel 采集，v192、v195 上线）；被改的条目已从那两批里删掉，只留在这一批
+
+为什么改
+打卡只认 400 米以内。坐标有的抄自地名册的范围中心、湖心、栈桥中段，有的只精确到分，有的落在海滩、峡谷没人去的那一段，人站在主停车场、入口、观景台打不上。
+查法（三轮，前两轮都有漏）：先看坐标附近有没有路和停车场；再对地图上的同名地物和地名册；最后由独立检查员逐个看主停车场、厕所、观景台在不在范围里，提的每一条都回到来源核实过才改。南澳 60 个走了前两轮，其中 45 个户外点又按主设施的远近筛了一遍，没有同类问题。
+一共改 30 个点：挪位置 18 个（15 个在这一批；国王公园、凯布尔海滩、尖峰石阵观景台是种子点，直接改 wa.pois.json），换掉 2 个，改名字 3 个，只改简介 7 个。
+
+挪了位置的（id 不变，打过的记录还在）
+- 国王公园（seed-kings-park）：原 -31.9609, 115.832 在园子中间的树林里，离州战争纪念碑 1184 米、问讯处 1084 米。改到纪念碑旁 -31.9608, 115.8442，停车场、问讯处、两河观景台都在 350 米内。依据 https://www.wikidata.org/wiki/Q107340969 （纪念碑坐标）、地名册 Floral Clock Kings Park、Jewish War Memorial。实地路线「上山看城」的这一站用同一个坐标（到站半径只有 80 米），一起改
+- 巴瑟尔顿栈桥（wd-q5002024）：原 -33.637433, 115.340785 在离岸约 900 米的桥面上。改到岸边的解说中心 -33.6439, 115.3447，售票在这里。依据地名册 Busselton Jetty（-33.64389, 115.34417）、https://en.wikipedia.org/wiki/Busselton_Jetty
+- 南邦国家公园（wd-q1362815）：原 -30.576111, 115.17 离最近的路 3.3 公里。改到游客中心 -30.6035, 115.156，坐标是公园局网页上的。依据 https://exploreparks.dbca.wa.gov.au/site/pinnacles-desert-discovery
+- 比尔斯湾（wd-q21951076）：原 -23.12927, 113.7705 是地名册标海湾的点，在镇子以北，离镇前的海滩 1.5 公里，附近没有停车场。改到镇前海滩 -23.142, 113.7695。依据 https://www.australiascoralcoast.com/products/bills-bay 、https://www.carnarvon.wa.gov.au/community/about-coral-bay
+- 格洛斯特树（wd-q257151）：原 -34.444444, 116.058611 离树 385 米、离停车场 380 米，定位差一点就打不上。改到树旁 -34.4477, 116.0571。依据地名册 Gloucester Tree Firetower（-34.4477, 116.05708）、https://exploreparks.dbca.wa.gov.au/site/gloucester-tree
+- 彭伯顿森林公园（wd-q21936423）：原 -34.44408, 116.0218 和地名册一样，是保护地的标注点，离游客去的泳池 717 米（1928 年集资、在 Lefroy Brook 上筑坝建的，见 https://inherit.dplh.wa.gov.au/Public/Inventory/PrintSingleRecord/ad2f79d1-6420-4058-a299-1c580551820c ）。官网写步道从泳池出发、停车场也在那里。改到泳池和步道网站给的导航坐标（-34.44345, 116.02708）之间 -34.4436, 116.0285。依据 https://southernforestsandvalleys.com/trail/pemberton-forest-park-walk-trails/ 、https://trailswa.com.au/trails/trail-networks/pemberton-mountain-bike-park
+- 总督府湖（wd-q21896302）：原 -32.002778, 115.538056 在湖心，湖东岸的公路离它 452 米。改到东北岸 -32.0008, 115.5406，靠近定居点。依据地名册 Government House Lake（湖的位置）、https://www.wikidata.org/wiki/Q53085473 （定居点火车站）
+- 约翰·法伊尔公园（wd-q21931350）：原 -15.844167, 128.792778 和地名册一样，但在公园外面，离路 307 米、离公园东头 418 米。地名册写公园在 Crossing Falls Road 和 Fish Farm Road 路口，地图上的公园沿着 Crossing Falls Road；改到园子中间 -15.8417, 128.7925。依据地名册 John File Park 的说明、https://www.openstreetmap.org/way/1216185986
+- 纳拉巴普海滩（wd-q21955706）：原 -33.98437, 114.9899 在海滩北段，离主停车场 601 米、船坡道 649 米、厕所 697 米。改到地名册的海滩点（-33.98833, 114.99111）和船坡道（-33.99028, 114.99111）之间 -33.9893, 114.9914。北段的小停车场改完是 545 米，不在范围里。依据地名册 Gnarabup Beach、Gnarabup Boat Ramp、Gnarabup Lookout Car Park，https://www.openstreetmap.org/way/438316837
+- 暮光海滩（wd-q21955614）：原 -33.892222, 121.824167 和地名册一样，靠东北头的小停车场，离主停车场 389–509 米、厕所 410 米。改到 -33.8945, 121.8224，三处都在 320 米内。依据 https://www.openstreetmap.org/way/261951521
+- 沃纳普海滩（wd-q21955601）：原 -33.6225, 115.406111 和地名册一样，附近没有停车场，离船坡道旁的停车场 715 米。改到船坡道旁 -33.6194, 115.4126。依据市政府海岸规划 Node 5（Layman Road – Boat Ramp，停车场、厕所都在这里）https://www.busselton.wa.gov.au/documents/889/wonnerup-coastal-management-plan 、https://www.openstreetmap.org/way/640038228
+- 海伊街（wd-q29026435）：街长约 2.1 公里，原 -30.7548, 121.4624 在西南的住宅段，离市中心那头 730 米。改到街上离东北头 200 米的 -30.75131, 121.46617。依据 OpenStreetMap 上 Hay Street 的走向
+- 戴尔斯峡谷（wd-q98073244）：原 -22.478812, 118.561377 在峡谷里，离停车场 536 米、圆形池观景台 367 米。改到 -22.4758, 118.5612，野餐区、停车场和三个观景台都在 300 米内；福蒂斯丘瀑布在一公里外，简介写明。依据地名册 Dales Gorge Lookout（-22.47644, 118.56163）、https://exploreparks.dbca.wa.gov.au/site/dales-recreation-area （步道从野餐区和瀑布停车场出发）
+- 克里里湿地（wd-q112243503）：原 -32.555827, 115.731443 离官方步道起点 378 米。改到起点和观鸟台之间 -32.555, 115.7333。依据 https://trailswa.com.au/trails/trail/mariners-cove-trail （起点 -32.55322, 115.73403）
+- 沃纳普故居（wd-q12073126）：原 -33.6276, 115.433 离主屋 147 米，离停车场 534 米。改到两处之间 -33.629, 115.431。依据地名册 Wonnerup House（-33.62908, 115.42985）、https://inherit.dplh.wa.gov.au/public/p/424
+- 格诺卡杜普海滩（wd-q21955705）：原 -33.92826, 114.991 离下海滩的台阶 382 米、四驱车路尽头 391 米，定位差一点就打不上。改用地名册 Gnoocardup Beach 的坐标 -33.92972, 114.99167
+- 凯布尔海滩（seed-cable-beach）：原 -17.9318, 122.208 在沙滩上，离主停车场 312–414 米。往岸上挪到 -17.9313, 122.2095，沙滩、观景点、两个停车场都在 260 米内。依据地名册 Cable Beach Reserve（-17.93083, 122.20972）
+- 尖峰石阵观景台（seed-pinnacles）：原 -30.6058, 115.1575 离东边的观景台 506 米。改到东西两个观景台中间 -30.603, 115.159。依据 OpenStreetMap 上的 Pinnacles View Lookout、Desert View Lookout
+
+换掉的（打过的人打卡数少 1 个，记录寄存在存档里）
+- 麦奎公园（wd-q21970827，-15.7944, 128.7304）：地名册上确有其名（1986-11-12 批准，纪念在库努纳拉湖开游船的 Gregor McQuie），但周围只有林地、湿地和 200 米外的土路，市政府 2017 年的公园规划里没有它。换成名人树公园（wd-q21972669）：市政府规划里用得最多的公园，1984 年开放，停车场离坐标 77 米。依据 https://www.visitkununurra.com/kununurra/celebrity-tree-park 、https://www.swek.wa.gov.au/documents/880/recreation-space-action-plan-2017-adopted 、https://www.wikidata.org/wiki/Q21972669
+- 南希海滩（wd-q21887013，-27.8, 114.116667）：地名册 Red Bluff Beach 条目写它 1978 年以“Nancys Beach”批准，1980-04-10 改成现名，就是已经收了的红崖海滩（wd-q21955647）；原坐标只精确到分，离真正的海滩 6.9 公里，落在一段海崖上。换成就在那里的贝壳屋海崖（wd-q7493667），坐标取两个观景台之间 -27.802, 114.118。依据地名册 Shell House（-27.80042, 114.11726，写着从海上看像贝壳砌的房子）、https://exploreparks.dbca.wa.gov.au/site/shell-house-and-grandstand-rock-gorge 、https://en.wikipedia.org/wiki/Shell_House_(Western_Australia) 、https://beachsafe.org.au/beach/wa/northampton/kalbarri/red-bluff-nancy
+
+改了名字
+- 卡拉米纳峡谷 Kalamina Gorge（wd-q98073384）：原来少写一个 a（Kalmina）。地名册和 OpenStreetMap 都写 Kalamina；坐标不变，在步道旁，离停车场 121 米
+- 圣马太教堂旧址（wd-q66976369）：教堂 2003 年底因白蚁拆除，后面的牧师住宅和场地还在遗产名录里，所以留着这个点，写明是旧址。依据 https://inherit.dplh.wa.gov.au/Public/Inventory/PrintSingleRecord/df39044b-dbe3-4d21-bc8c-9b16084c73ea
+- 奥尔巴尼历史捕鲸站（wd-q23641155）：原名“切恩海滩捕鲸站”会把人带到几十公里外的 Cheynes Beach。依据 https://en.wikipedia.org/wiki/Cheyne_Beach_Whaling_Station 、https://inherit.dplh.wa.gov.au/public/p/3644
+
+只改简介的（位置没问题）
+- 卡尔古利邮局（wd-q105319541）：旧邮局部分现在是法院。依据 https://www.australiasgoldenoutback.com/products/kalgoorlie-courthouse
+- 惠灵顿酒店（wd-q105257140）：现在叫 Trafalgars。依据 https://inherit.dplh.wa.gov.au/public/p/372
+- 黑德兰港社区公园（wd-q21936400）：市政府和地图上都叫 Cemetery Beach Park。依据 https://porthedland.wa.gov.au/facilities/cemetery-beach-park 、https://www.openstreetmap.org/way/565049833
+- 库姆巴纳公园（wd-q21972258）：在南黑德兰，不在港口那边。依据地名册 Koombana Park（Reserve 51073）
+- 韦斯顿街冒险游乐场（wd-q21937311）：在瑟万提斯镇里，离尖峰石阵十几公里，原来写“附近”会误导。依据地名册同名条目（Reserve 39194，1986 年批准）；没有查到游乐设施现在还在不在，简介只写是小公园
+- 曼杜拉运河区（wd-q135653605）：坐标离 Port Mandurah 运河水边 26 米、离 Samphire Cove 木栈道 50 米，位置不动，简介写明打卡点在哪。依据 https://www.openstreetmap.org/relation/8489313
+- J 号仓库（wd-q17008192）：改成艺术工作室的年份补上（1992）。市政府 2026 年 6 月通知原来的艺术家年底前搬走，在招新租户，所以不写“现在是”。依据 https://en.wikipedia.org/wiki/J_Shed
+
+看过、没有改的
+- 曼杜拉河口：长条形，坐标在有观景台的那一段，简介没有写明是哪一段
+- 彭伯顿游泳池：离泳池 77 米、最近的停车场 249 米，打得上
+- 海登狮子会公园：地图上没有标，但 Wikidata 有 2020 年 10 月的照片，坐标在镇中心路口
+- 草莓山农场：官方现名 Strawberry Hill at Barmup，老屋在维修、不开放，园子开放。依据 https://www.nationaltrust.org.au/places/strawberry-hill/
+
+关闭公告（2026-12-25 查）
+- 格洛斯特树：公园局网页写着现在可以爬，同一时间最多 15 人；简介没有写可以爬
+- 戴尔斯峡谷：地图上把这一带的步道标成不开放，公园局网页没有写关闭，仍列着连接圆形池观景台和瀑布观景台的崖顶步道
+- 尖峰石阵游客中心圣诞节当天闭馆，在门口也打得上
+- busseltonjetty.com.au 不让程序读，没有核对它的公告
+
+没有核实：没有到现场打过卡，也没有看卫星图；公园局的实时关闭公告网站复核时打不开，多数地点当天开不开放没查；没有查有多少玩家打过麦奎公园和南希海滩（这两个 2026-12-24 随 v195 上线）

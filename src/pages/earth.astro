@@ -1496,6 +1496,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 			import { getNature, moonLine } from '../game/core/nature.ts';
 			import { VISA_ROUTES } from '../game/data/visas.ts';
 			import { newSayKeys, npcAbsentHtml, npcCardHtml } from '../game/ui/npc-card.ts';
+			import { osmCreditHtml, poiCardHtml } from '../game/ui/poi-card.ts';
 			import { coopBlocked, coopCost, coopCostLabel, coopsAt } from '../game/core/coop.ts';
 			import { getCoop } from '../game/data/coop.ts';
 			import { giveBlocked, saleRange, takeBlocked } from '../game/core/trade.ts';
@@ -3692,9 +3693,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				const allActs = activitiesAt(s, region);
 				const openActs = allActs.filter((x) => !x.blocked);
 				const laterActs = allActs.filter((x) => x.blocked);
-				const pois = region.pois.filter((p) => p.loc === loc.id);
-				const poiHtml = pois.length ? `<div class="card"><h3>打卡点</h3><p>人到现场、打开定位即可打卡（${pois.filter((p) => s.checkins.includes(p.id)).length}/${pois.length}）</p>
-					<div class="list" style="margin-top:8px">${pois.map((p) => `<div class="row"><span class="ico">${s.checkins.includes(p.id) ? '✅' : '📌'}</span><span class="body">${esc(p.name)}<small>${esc(p.blurb ?? p.category)}</small></span></div>`).join('')}</div></div>` : '';
+				const poiHtml = poiCardHtml(region.pois.filter((p) => p.loc === loc.id), s.checkins, curArea().id, esc);
 				const people = npcsAt(s, region);
 				const absent = NPCS.filter((n) => !people.some((a) => a.npc.id === n.id)).map((n) => ({ n, plan: npcStatus(n, s.clock).plan }))
 					.filter(({ n, plan }) => plan.loc === loc.id || n.loc === loc.id);
@@ -4731,7 +4730,7 @@ const cardLines = guilloche(400, 260, 14, 9);
 				slipOnPage = tab !== 'place' && !!tipSlip(page);
 				// 需求环只在今天页：在别的页做的事不留到以后回今天页时再飘
 				if (tab !== 'place') ringFx = {};
-				const html = { place: panelPlace, near: () => goSeg() + tipSlip('near') + banner('banner:near') + panelNear(), go: () => goSeg() + tipSlip('go') + panelGo(), grow: () => tipSlip('grow') + panelMe('grow'), me: () => tipSlip(page) + panelMe(), social: () => tipSlip('social') + panelSocial() }[tab]!();
+				const html = { place: panelPlace, near: () => goSeg() + tipSlip('near') + banner('banner:near') + panelNear() + osmCreditHtml, go: () => goSeg() + tipSlip('go') + panelGo(), grow: () => tipSlip('grow') + panelMe('grow'), me: () => tipSlip(page) + panelMe(), social: () => tipSlip('social') + panelSocial() }[tab]!();
 				const prevClip = typeof document.querySelector === 'function' ? document.querySelector<HTMLVideoElement>('#panel video.loc-clip') : null;
 				// 重画前记下焦点和没发出去的字、聊天看到哪了（v144）：后台同步、有人说话时整块重画，不再把正在打的字和焦点弄丢
 				const panelEl = $('panel');

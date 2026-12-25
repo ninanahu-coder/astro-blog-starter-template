@@ -104,7 +104,7 @@ export const TRAILS: TrailDef[] = [
 		outro: '从山上看下去，你上班的那条街、住的那片区都能指出来。这座城开始有你的位置了。',
 		stops: [
 			{ ref: 'osm-way-4957439', name: 'Supreme Court Gardens', lat: -31.958151, lon: 115.860116, text: '河边的花园，周末常有人在这里办活动。', fx: { needs: { fun: 4 } } },
-			{ ref: 'seed-kings-park', name: '国王公园 Kings Park', lat: -31.9609, lon: 115.832, text: '爬上山坡，整个市中心和天鹅河都在脚下。', fx: { needs: { fun: 8 }, skills: { stamina: 0.5 } }, event: 'trail-city-view', along: 'trail-along-stairs' },
+			{ ref: 'seed-kings-park', name: '国王公园 Kings Park', lat: -31.9608, lon: 115.8442, text: '爬上山坡，整个市中心和天鹅河都在脚下。', fx: { needs: { fun: 8 }, skills: { stamina: 0.5 } }, event: 'trail-city-view', along: 'trail-along-stairs' },
 			{ ref: 'osm-way-151266667', name: 'Western Australian Botanic Garden', lat: -31.964206, lon: 115.840175, text: '植物园里种满了本地植物，牌子上写着它们的名字。', fx: { needs: { fun: 6, energy: 3 } } },
 		],
 		reward: { cash: 60, respect: 3, moodlet: 'wish-done' },

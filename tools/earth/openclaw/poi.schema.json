@@ -1,27 +1,29 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Terra Life POI batch",
-  "description": "OpenClaw 采集产物格式。一个文件一批，放到 tools/earth/openclaw/inbox/*.json，再运行 npm run earth:pois 校验并合并。",
+  "description": "OpenClaw 采集产物格式。一个区域一个文件，命名为 tools/earth/openclaw/inbox/<区域>-<日期>.json，再运行 npm run earth:pois 校验并合并。",
   "type": "object",
   "required": ["region", "generatedBy", "pois"],
   "properties": {
-    "region": { "const": "wa" },
+    "region": { "enum": ["wa", "sa"], "description": "和文件名开头的区域一致；每条的 loc 都要属于这个区域" },
     "generatedBy": { "type": "string", "description": "采集代理/任务标识，如 openclaw:2026-11-12" },
     "pois": {
       "type": "array",
       "items": {
         "type": "object",
         "required": ["id", "loc", "name", "lat", "lon", "category", "source"],
+        "if": { "properties": { "source": { "const": "seed" } } },
+        "else": { "required": ["license"] },
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}$", "description": "稳定 id，建议 osm-node-123 / wd-q123" },
-          "loc": { "type": "string", "description": "所属游戏地点 id（见 src/game/data/wa-base.ts），POI 必须落在该地点打卡半径内" },
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}$", "description": "稳定 id：source 是 osm 时必须是 osm-<node|way|relation>-<数字>，是 wikidata 时必须是 wd-q<数字>；人工录入的 seed 写 seed-<英文名>。上线后不能再改：玩家的打卡记录按 id 存" },
+          "loc": { "type": "string", "description": "所属游戏地点 id（见 src/game/data/wa-base.ts、sa-base.ts），POI 必须落在该地点打卡半径内，离它比离别的地点近，四周 400 米也要整圈归它" },
           "name": { "type": "string", "maxLength": 60, "description": "中文名 + 英文原名" },
-          "lat": { "type": "number", "minimum": -35.6, "maximum": -13.4 },
-          "lon": { "type": "number", "minimum": 112.3, "maximum": 129.7 },
+          "lat": { "type": "number", "minimum": -38.3, "maximum": -13.4, "description": "人真正能站到的位置：观景台、入口、停车场；大公园和湖不要用中心点" },
+          "lon": { "type": "number", "minimum": 112.3, "maximum": 141.3 },
           "category": { "enum": ["park", "beach", "landmark", "heritage", "market", "museum", "lookout", "food", "pub", "wildlife", "trail"] },
           "source": { "enum": ["osm", "wikidata", "seed"] },
-          "license": { "type": "string" },
+          "license": { "type": "string", "description": "osm 写 ODbL，wikidata 写 CC0" },
           "blurb": { "type": "string", "maxLength": 40, "description": "一句话简介，按维基百科或官网写，打卡点列表里显示" }
         }
       }

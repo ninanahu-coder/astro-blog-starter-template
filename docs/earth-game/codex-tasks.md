@@ -13,7 +13,7 @@
 
 - 按仓库根 `AGENTS.md` 的「Review guidelines」逐条检查，按严重程度排序。
 - 先跑 `npm test` 和 `npm run check`，失败的直接指出。
-- 数据类 PR（OpenClaw 产出的 `wa.pois.json` 等）：再跑 `npm run earth:pois -- --dry-run`，抽查 5 条坐标是否真在所写的地点、来源和许可是否写全。
+- 数据类 PR（OpenClaw 产出的 `*.pois.json` 等）：再跑 `npm run earth:pois -- --dry-run`，抽查 5 条坐标是否真在所写的地点、来源和许可是否写全。
 
 ## 任务二：数值平衡分析
 
