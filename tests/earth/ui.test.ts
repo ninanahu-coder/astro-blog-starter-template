@@ -1735,7 +1735,8 @@ test('界面：没有存档时显示创建页，选完四步能创建角色并�
 		el('c-name').ls.input({});
 		assert.equal(el('c-name-hint').classList.contains('bad'), false);
 		el('c-start').ls.click({});
-		await pause(80);
+		// 等服务器建好角色、页面切进游戏（机器忙时 80 毫秒不够）；一直进不去才算失败
+		for (const from = Date.now(); el('game').classList.contains('hidden') && Date.now() - from < 20_000;) await pause(10);
 		assert.equal(el('game').classList.contains('hidden'), false, '创建后进入游戏');
 		const cred = JSON.parse(store.get('earth.cred.v1') ?? 'null');
 		assert.ok(cred?.id && cred?.key, '凭证存到本机');
