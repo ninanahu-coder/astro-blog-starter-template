@@ -1357,7 +1357,8 @@ function applyJobFx(state: PlayerState, fx: JobFx): string {
 	if (fx.good) job.good = Math.max(0, Math.min(job.shifts, job.good + fx.good));
 	let out = '';
 	if (fx.raise && raisesOf(state) < PAY_REVIEW.max) {
-		state.payTalk = { career: job.career, loc: job.loc, good: job.good, shifts: job.shifts, ...talkOf(state), raise: raisesOf(state) + 1 };
+		const t = talkOf(state);
+		state.payTalk = { career: job.career, loc: job.loc, raise: raisesOf(state) + 1, good: t?.good ?? job.good, shifts: t?.shifts ?? job.shifts };
 		out = ` 每班工资涨到 $${careerPay(state, job.career, job.level)}。`;
 	}
 	return out + tryPromote(state);

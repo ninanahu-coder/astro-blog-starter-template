@@ -7,7 +7,7 @@ import { bankCapacity, bankIncome, shopWeekly } from '../../src/game/core/bank.t
 import { shopDailyCost } from '../../src/game/core/business.ts';
 import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import {
-	afterShift, applyJob, careerPay, careersAt, eventMatches, getPendingEvent, pickArrivalEvent, pickShiftEvent, pickVenueEvent, quitJob, resolveEvent, roll, startEvent, workShift,
+	afterShift, applyJob, careerPay, careersAt, eventMatches, getPendingEvent, pickArrivalEvent, pickShiftEvent, pickVenueEvent, quitJob, resolveEvent, roll, startEvent, tryPromote, workShift,
 } from '../../src/game/core/engine.ts';
 import { validateEvents } from '../../src/game/core/event-rules.ts';
 import { unstash } from '../../src/game/core/held.ts';
@@ -113,6 +113,17 @@ test('做到最高职位的人能遇到的事，不写「主管」「队长」�
 		else if (BOSS.test(words(e))) low++;
 	}
 	assert.ok(low >= 2, '只在低等级出的事可以这么写（当众挨说、按筐算钱）');
+});
+
+test('危险、违规的选项做成了也不给工作上的好处：不多记表现好、不加薪、不多拿工资', () => {
+	let n = 0;
+	for (const e of WORK_EVENTS) for (const c of e.choices) {
+		if (c.risk === undefined) continue;
+		n++;
+		const j = c.ok.job ?? {};
+		assert.ok(!(j.good! > 0) && !j.raise && !j.overtime && !(j.wageHours! > 0) && !(c.ok.rel && c.ok.rel.n > 0), `${e.id}：${c.label}`);
+	}
+	assert.ok(n >= 15, `${n}`);
 });
 
 test('风暴天不出海滩上有人下水的事；急救课不排在后半夜', () => {
@@ -340,6 +351,9 @@ test('夜班跨过午夜：看的是收工那一刻他在哪，不是那天日�
 	assert.ok(out.length >= 3 && home.length >= 10, `${out.length} / ${home.length}`);
 	assert.equal(out.slice(0, 3).reduce((n, c) => n + draw(c), 0), 0, '还在外地就碰不上');
 	assert.ok(home.slice(0, 3).reduce((n, c) => n + draw(c), 0) > 5);
+	// 下了班也算在城里：清晨六点他已经收工，卸完货照样碰得上
+	const asleep = Array.from({ length: 60 }, (_, d) => at(6, d)).filter((c) => where(c).kind === 'off' && where(c).loc === 'port-hedland');
+	assert.ok(asleep.length >= 3 && asleep.slice(0, 3).reduce((n, c) => n + draw(c), 0) > 5, `${asleep.length}`);
 });
 
 // ---------- 结果：表现、加班、关系 ----------
@@ -517,6 +531,11 @@ test('谈薪：做到最高职位，每多 20 个好班次谈一次，每次 +2%
 	assert.match(won.msg, new RegExp(`每班工资涨到 \\$${after}`));
 	assert.equal(reviewLeft(won.state), PAY_REVIEW.good, '要再攒 20 个');
 	assert.equal(raiseRate(won.state, 'lifeguard'), 0, '只对现在这份工作有效');
+	// 职业表以后加了更高一级：升上去以后，在旧职级谈成的加薪作废，不会等班次攒够了又冒出来
+	const below = talked(worker('barista', { level: lv - 1, shifts: PROMOTE_SHIFTS, good: PROMOTE_GOOD }, { respect: 90, skills: { ...make().skills, charisma: 100 } }), { raise: 4 });
+	assert.equal(raisesOf(below), 4);
+	assert.match(tryPromote(below), /升职为/);
+	assert.equal(below.payTalk, null);
 	// 谈完以后有个班被记了一次不好：加薪还在，只是要多攒一个
 	const slip = { ...won.state, job: { ...won.state.job!, good: won.state.job!.good - 1 } };
 	assert.equal(raisesOf(slip), 1);

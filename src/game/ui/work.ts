@@ -64,9 +64,9 @@ export function raiseLost(s: PlayerState): string {
 	return n ? `\n谈成的 ${n} 次加薪（每班 +${pct(n * PAY_REVIEW.step)}）也没有了，以后回来要重新谈。` : '';
 }
 
-/** 「表现好」的班次在动作前后多了还是少了（同一份工作、同一职级）；没变、升了职、换了工作为 null */
+/** 「表现好」的班次在动作前后多了还是少了；没变为 null。升职、换工作、重新应聘都会把班次清零，那不算少了 */
 export function goodDelta(a: PlayerState, b: PlayerState): { text: string; up: boolean } | null {
-	if (!a.job || !b.job || a.job.career !== b.job.career || a.job.loc !== b.job.loc || a.job.level !== b.job.level || b.job.shifts < a.job.shifts) return null;
+	if (!a.job || !b.job || b.job.shifts < a.job.shifts) return null;
 	const d = b.job.good - a.job.good;
 	return d ? { text: `表现好 ${d > 0 ? '+' : '−'}${Math.abs(d)} 班`, up: d > 0 } : null;
 }
