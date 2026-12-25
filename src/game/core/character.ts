@@ -14,7 +14,7 @@ import { hasVisible, nameContactError, stripForDisplay } from './notes.ts';
 import { ITEMS } from '../data/items.ts';
 import { MAX_TRAITS } from '../data/traits.ts';
 import { NPCS } from '../data/npcs.ts';
-import { CAREERS } from '../data/careers.ts';
+import { CAREERS, PAY_REVIEW } from '../data/careers.ts';
 import { BOND_WEEKS, HOMES } from '../data/housing.ts';
 import { CAR_KM_MAX, VEHICLES } from '../data/vehicles.ts';
 import { FURNITURE } from '../data/furniture.ts';
@@ -888,7 +888,15 @@ function cleanJob(raw: any, knownLocs?: Set<string>): Job | null {
 		good: Math.floor(num(raw.good, 0, 1e6, 0)),
 		lastDay: Math.floor(num(raw.lastDay, -1, 1e7, -1)),
 		...(raw.leave && typeof raw.leave === 'object' && Number.isInteger(raw.leave.y) && raw.leave.y >= 0 && raw.leave.y < 1e5 ? { leave: { y: raw.leave.y, d: Math.floor(num(raw.leave.d, 0, 365, 0)) } } : {}),
+		...cleanRaise(raw),
 	};
+}
+
+/** 谈薪记录（第三十一轮）：没谈过就不写这两个键，旧存档清洗前后完全一样 */
+function cleanRaise(raw: any): Pick<Job, 'raise' | 'rvAt'> {
+	const raise = Math.floor(num(raw.raise, 0, PAY_REVIEW.max, 0));
+	const rvAt = Math.floor(num(raw.rvAt, 0, 1e6, 0));
+	return { ...(raise ? { raise } : {}), ...(rvAt ? { rvAt } : {}) };
 }
 
 /** 旧存档没有职业履历时，至少从当前工作恢复已做到的等级。 */
@@ -997,7 +1005,7 @@ function cleanRelations(raw: unknown): Record<string, Relation> {
 		const r = (raw as Record<string, any>)[npc.id];
 		if (!r || typeof r !== 'object') continue;
 		const last: Relation['last'] = {};
-		for (const k of ['chat', 'gift', 'help', 'perk', 'favor', 'bond', 'unbond', 'host', 'hobby', 'vol'] as const) {
+		for (const k of ['chat', 'gift', 'help', 'perk', 'favor', 'bond', 'unbond', 'host', 'hobby', 'vol', 'event'] as const) {
 			const d = r.last?.[k];
 			if (typeof d === 'number' && Number.isFinite(d) && d >= 0) last[k] = Math.floor(d);
 		}

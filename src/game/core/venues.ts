@@ -5,7 +5,7 @@ import { canWork, logWork, visaBlocked, VISA_EXPIRED_MSG, workMinutesLeft } from
 import { workStopped } from './disasters.ts';
 import { noteDrink } from './law.ts';
 import { realDayOf } from './daily.ts';
-import { addMoodlet, applyEffect, certBonus, clone, collapsedResult, fail, getCareer, getLocation, log, pickVenueEvent, startEvent, tryPromote } from './engine.ts';
+import { addMoodlet, afterShift, applyEffect, certBonus, clone, collapsedResult, fail, getCareer, getLocation, log, pickVenueEvent, startEvent, tryPromote } from './engine.ts';
 import {
 	drinkOutcome, exerciseOutcome, groceriesOutcome, healOutcome, mealOutcome, relaxOutcome, studyOutcome, trainOutcome, workPay,
 	type OpOutcome,
@@ -15,6 +15,7 @@ import { fixProblem, roundFix } from './fix.ts';
 export { fixProblem } from './fix.ts';
 import { dayOf } from './time.ts';
 import { recordWage, wageSplit } from './tax.ts';
+import { raiseRate } from './work.ts';
 import { FIX_RULES, VENUE_OPS, VENUE_TYPES, type VenueOpDef } from '../data/venues.ts';
 import { illnessBlock } from './health.ts';
 import type { Load } from '../data/health.ts';
@@ -50,7 +51,7 @@ export function workTerms(state: PlayerState, type: VenueTypeDef, venue: Venue):
 	if (job && job.loc === venue.loc && c?.venues?.includes(type.id)) {
 		// 先和零工时薪取高，再乘证书加成：持证在哪家店打卡都是完整的加成（和游戏内上班一致）
 		// 世界事件：矿业景气系数乘在职业时薪上（和游戏内上班 careerPay 一致），零工时薪不受影响
-		const base = Math.max((c.levels[job.level].pay / (c.minutes / 60)) * careerPayMult(c.id, dayOf(state.clock)), type.gigRate ?? 0) * (1 + certBonus(state, c.id));
+		const base = Math.max((c.levels[job.level].pay / (c.minutes / 60)) * careerPayMult(c.id, dayOf(state.clock)), type.gigRate ?? 0) * (1 + certBonus(state, c.id) + raiseRate(job, c.id));
 		return { hourly: Math.round(base * ON_SITE_BONUS * 10) / 10, skill: c.skill, career: true };
 	}
 	return gigTerms(type);
@@ -319,7 +320,11 @@ function work(prev: PlayerState, region: Region, venue: Venue, type: VenueTypeDe
 		job.shifts++;
 		if (w.perf >= 1) job.good++;
 		job.lastDay = state.workDay = state.shiftDay = dayOf(prev.clock);
-		msg += ` 算作一个班次${w.perf >= 1 ? '（表现出色）' : ''}。` + tryPromote(state);
+		const up = tryPromote(state);
+		msg += ` 算作一个班次${w.perf >= 1 ? '（表现出色）' : ''}。${up}`;
+		log(state, msg);
+		// 第一个班、谈薪这两种必出的在这里也算数（第三十一轮）；没有才轮到真实地点事件
+		return { ok: true, state, msg: msg + ((up ? '' : afterShift(state, false)) || venueEvent(state, type, now)) };
 	}
 	log(state, msg);
 	return { ok: true, state, msg: msg + venueEvent(state, type, now) };

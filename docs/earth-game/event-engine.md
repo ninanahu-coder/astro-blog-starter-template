@@ -5,8 +5,8 @@
 代码位置：
 
 - 规则层（纯函数）：`src/game/core/event-rules.ts`
-- 抽取和结算：`src/game/core/engine.ts` 的 `pickArrivalEvent`、`pickVenueEvent`、`startEvent`、`resolveEvent`
-- 数据：`src/game/data/events.ts`（到达事件，末尾合入 `VENUE_EVENTS`、`SA_EVENTS`、`TRAIL_EVENTS`）、`events-sa.ts`、`venue-events.ts`、`trail-events.ts`（实地路线的到站和沿途事件，合并 main 后加入）
+- 抽取和结算：`src/game/core/engine.ts` 的 `pickArrivalEvent`、`pickVenueEvent`、`pickShiftEvent`（下班后，第三十一轮）、`startEvent`、`resolveEvent`
+- 数据：`src/game/data/events.ts`（到达事件，末尾合入 `VENUE_EVENTS`、`SA_EVENTS`、`TRAIL_EVENTS`）、`events-sa.ts`、`venue-events.ts`、`trail-events.ts`（实地路线的到站和沿途事件，合并 main 后加入）、`events-chains.ts`（链式事件，v193）、`work-events.ts`（上班事件，第三十一轮，说明见 [work-events.md](work-events.md)）。现在一共 157 个
 - 测试：`tests/earth/event-engine.test.ts`
 
 ---
@@ -95,6 +95,7 @@
 | `max` | 正整数 | 每个角色一共最多出现几次（`once` 是 1 次**且首次到访必出**；`max` 只限次数） |
 | `locked` | `true` | 链式事件：要被某个结果解锁才会出现，见 §3.3 |
 | `unlockDays` | 游戏日 | 链式事件解锁后这么多天内没出现就作废；不写不过期 |
+| `shift` | `{ careers?, levels?, npc?, first?, review? }` | 上班事件（第三十一轮）：只在上完一个班之后抽，见 [work-events.md](work-events.md)。没有条件写 `{}` |
 
 ### 3.2 结果字段
 
@@ -102,6 +103,8 @@
 | --- | --- | --- |
 | `unlocks` | `string[]` | 结算到这个结果时解锁这些 `locked` 事件 |
 | `then` | `string` | 结算完立刻接着弹出这个事件（同一场景的下一幕） |
+| `rel` | `{ npc, n }` | 和这位 NPC 的关系加减 n（−20 到 20，不为 0），哪种事件都能写。算一次来往；没认识过的从 0 算起（第三十一轮） |
+| `job` | `{ good?, overtime?, raise? }` | 对这份工作的影响，只能写在上班事件里（第三十一轮），见 [work-events.md](work-events.md) |
 
 `unlocks`、`then` 写在**结果**（`ok` / `fail`）上而不是选项上，所以检定成功和失败可以走向不同的后续。
 
@@ -144,6 +147,7 @@
 - 选项：有 `fail` 必须有 `check` 或 `risk`；`check.skill` 是七项能力之一；不能所有选项都下海；
 - 保险（第 43 批，v78）的 `exposure` 只能写 `home`，不能配 `venueTypes`；这种事件只在回到自己住处所在地点时进抽取池（`engine.ts` `atOwnHome()`）。
 - 法律（第 43 批）带来的三个字段：事件 `driving` 只能写 `true`，不能配 `venueTypes`；选项 `risk` 是 0 到 1 之间（不含两端）的几率，必须配 `fail`；结果 `law` 是违章 id 或 `breath`（取值由测试按 `data/law.ts` 另查）；
+- 上班事件（`shift`）不能写只有「到达」「在路上」「在真实地点」才有的字段；`first`、`review` 的 `weight` 必须是 0；`job.raise` 只能写在 `review` 事件里；
 - `unlocks` 指向存在的 `locked` 事件；`locked` 事件必须有人解锁；`then` 指向存在的事件且不能绕成圈。
 
 地点、真实地点类型、NPC、物品、心情等**外部 id** 在测试里按世界数据另查（`event-engine.test.ts` 第一条），不在加载时查——那需要把地图数据拉进首屏。
@@ -169,6 +173,8 @@
 池 = 条件匹配 + `once` 没出过 + **新**：`need` 满足、冷却已过、每日和总次数没满、（链式）已解锁未过期、不在最近 `repeatGap` 个里。`weight > 0` 的要求对链式事件不适用。
 
 真实地点：同样走 4–7（几率用 `FIX_RULES.eventChance`）。**新**：除季节外也看 `periods`、`hours`，以及所在城镇当天的 `weather`。现有 20 个到店事件都没写这三项，所以结果不变。
+
+上完班（第三十一轮，`pickShiftEvent`）：第一个班 → 谈薪（都是 `forced`）→ 同样走 4–7（几率 `SHIFT_EVENT_CHANCE`）。真实地点打卡算成一个班次时只看前两种。到达和真实地点的池子里没有上班事件，所以那两边的抽取结果不变。
 
 没有链式事件、全局规则关着时，第 1–7 步掷骰的次数和顺序与第一版之前**逐次一致**：测试「向后兼容」在 4000 个随机局面里把新实现和原样搬过来的旧实现对照，事件 id 和最终种子都相同。
 
@@ -254,4 +260,4 @@ evMem: {
 | 给现有高权重事件加 `cooldown` | 会改变现有抽取结果，需要和平衡一起做 | 同上 |
 | ~~界面提示「有后续」~~ | **v156 已做**：结果页「这件事还没完」+ 今天页「还没完的事」卡片，只说地点、时段、期限，不剧透标题；`then` 的下一幕上方显示上一幕结果；结果页写检定成功 / 没过（`src/game/ui/event-flow.ts`） | Claude |
 | 主线剧情、任务分支接事件链 | `story.ts` 的目标可以写成「某个链式事件出现过」；等任务分支（`claude/earth-quests`）定了目标格式再接 | 待定 |
-| 条件里加「去过某地」「做过某职业」「有房 / 有车」 | 现在 `need` 只能比数值、关系、物品；按需要再加，加之前先确认没有别的分支在做 | 待定 |
+| 条件里加「去过某地」「做过某职业」「有房 / 有车」 | 上班事件已经能按现在的职业和等级挑（`shift`）；其余的 `need` 只能比数值、关系、物品；按需要再加，加之前先确认没有别的分支在做 | 待定 |

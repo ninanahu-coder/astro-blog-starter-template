@@ -108,3 +108,16 @@ export const PROMOTE_GOOD = 5;
 export const SHIFT_DC = [55, 70, 85];
 /** 表现好时的奖金比例 */
 export const GOOD_BONUS = 0.2;
+
+// ---------- 第三十一轮（docs/earth-game/work-events.md）：下班前的事、状态、谈薪 ----------
+/** 上完一个班后遇到事的几率 */
+export const SHIFT_EVENT_CHANCE = 0.25; // 待平衡（交 Codex）
+/** 身体状态扣多少检定分：（1 − 健康系数 × 疲劳系数）× body；饱食低于 hungryBelow 再扣 hungry。健康满、精力 40 以上、没饿着就不扣 */
+export const SHIFT_FORM = { body: 40, hungryBelow: 25, hungry: 6 }; // 待平衡（交 Codex）
+/**
+ * 加班费是平时时薪的几倍。来源：Hospitality Industry (General) Award 2020（MA000009，2026-07-01 版）第 28.4 条——
+ * 周一到周五头两个小时 150%，再往后和周末 200%。各行业的裁定略有不同，游戏统一按 1.5 倍
+ */
+export const OVERTIME_MULT = 1.5;
+/** 做到最高职位后，每多 good 个表现好的班可以谈一次薪；谈成每班工资加 step，最多 max 次 */
+export const PAY_REVIEW = { good: 20, step: 0.02, max: 5 }; // 待平衡（交 Codex）

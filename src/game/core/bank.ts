@@ -10,7 +10,8 @@ import { buyTerms, visaLendBlocked } from './estate.ts';
 import { dayOf } from './time.ts';
 import { loanRateMult, rentOn } from './world.ts';
 import { leaseOwed } from './rental.ts';
-import { shopDailyCost } from './business.ts';
+import { getShopType, shopDailyCost } from './business.ts';
+import { SHOP_RULES } from '../data/business.ts';
 import { TAX_GAME } from '../data/tax.ts';
 import type { ActionResult, PlayerState, Region } from './types.ts';
 
@@ -44,13 +45,27 @@ export function weeklyDue(s: PlayerState) {
 	return { ...wc, bank, tax, arrears, total: wc.total + bank + tax + arrears };
 }
 
+/**
+ * 自己开的店每周对还款能力的影响（第三十一轮 D9）：正数是算进去的收入，负数是开销。
+ * 有满 SHOP_RULES.histDays 天账：按这些天的平均净额（营业额 − 固定开销 − GST，再减掉卖出的货的进价）算一周，赚的打 BANK.bizShade 折，亏的全额算；
+ * 账还不满：和以前一样，只把固定开销当成负担
+ */
+export function shopWeekly(s: PlayerState): number {
+	const shop = s.biz?.shop;
+	if (!shop) return 0;
+	if (shop.hist.length < SHOP_RULES.histDays) return -shopDailyCost(shop).total * 7;
+	const unit = getShopType(shop.type)?.unitCost ?? 0;
+	const day = shop.hist.reduce((n, h) => n + h.net - h.sold * unit, 0) / shop.hist.length;
+	return Math.round(day * 7 * (day > 0 ? BANK.bizShade : 1));
+}
+
 export function bankCapacity(s: PlayerState, dropRent = false, extraRent = 0): number {
 	const wc = weeklyCosts(s);
-	// 合并 main 后：自己开的店每周的固定开销、欠 ATO 的税每周分期也算已有开销（复核）
-	const shop = s.biz?.shop ? shopDailyCost(s.biz.shop).total * 7 : 0;
+	// 合并 main 后：自己开的店、欠 ATO 的税每周分期也要算进来（复核）
+	const shop = shopWeekly(s);
 	const taxPlan = taxPlanWeekly(s);
-	const commitments = wc.total - (dropRent ? wc.rent : 0) + bankWeekly(s.bank) + Math.round((s.bank.card?.limit ?? 0) * BANK.cardCommit) + shop + taxPlan;
-	return capacity(bankIncome(s), rentIncome(s) + extraRent, commitments);
+	const commitments = wc.total - (dropRent ? wc.rent : 0) + bankWeekly(s.bank) + Math.round((s.bank.card?.limit ?? 0) * BANK.cardCommit) + Math.max(0, -shop) + taxPlan;
+	return capacity(bankIncome(s) + Math.max(0, shop), rentIncome(s) + extraRent, commitments);
 }
 
 const done = (state: PlayerState, msg: string): ActionResult => {

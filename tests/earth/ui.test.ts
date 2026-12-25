@@ -1352,6 +1352,46 @@ test('界面：事件第一项不能选时（钱不够），高亮顺延到第�
 	if (focusedChoice !== undefined) assert.equal(focusedChoice, '1', '键盘焦点和高亮是同一个选项');
 });
 
+test('界面：上完班遇到事（第三十一轮）——工资写在弹窗上半截，不弹提示；选完看结果，点继续接着玩；工作卡写几率和应聘工资', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'after-shift-a', '上班甲'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	// 咖啡店入职第一天，早上九点；第一个班必出「第一天」
+	Object.assign(rec.state, { loc: 'perth', clock: 3 * 1440 + 9 * 60, cash: 500, health: 100, workDay: -1, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 }, job: { career: 'barista', loc: 'perth', level: 0, shifts: 0, good: 0, lastDay: -1 } });
+	data.set('save:' + a.cred.id, rec);
+	const before = structuredClone(rec.state);
+	const pages: Record<string, string> = {};
+	const { store } = await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ drawer: 'work' });
+			pages.work = el('modal').innerHTML;
+			await click({ drawerClose: '' });
+			await click({ job: 'work' });
+			pages.event = el('modal').innerHTML;
+			pages.toast = el('toast').textContent + el('toast').innerHTML;
+			await click({ choice: '0' });
+			pages.result = el('modal').innerHTML;
+			await click({ resultClose: '' });
+			pages.hidden = String(el('modal').classList.contains('hidden'));
+		},
+	});
+	assert.match(pages.work, /表现好的几率约 \d+%/, '工作抽屉写明现在去上班的几率');
+	assert.match(pages.work, /招[^<]+<small>[^<]*每班 \$\d+，最高可升到/, '别的工作写明录用后的工资');
+	assert.match(pages.event, /收工前/, '弹窗说明是下班前的事');
+	assert.match(pages.event, /刚才 · 上班/);
+	assert.match(pages.event, /data-choice="0"/);
+	assert.match(pages.event, /\+\$\d+/, '工资写在弹窗上半截');
+	assert.doesNotMatch(pages.toast, /收工前/, '同一件事不再弹一遍提示');
+	assert.match(pages.result, /data-result-close/);
+	assert.match(pages.result, /你选了/);
+	assert.equal(pages.hidden, 'true', '点继续后弹窗收起');
+	const cloud = (data.get('save:' + a.cred.id) as any).state;
+	assert.equal(cloud.pending, null);
+	assert.equal(cloud.job.shifts, 1);
+	assert.ok(cloud.cash > before.cash, '工资到账');
+	assert.equal(JSON.parse(store.get('earth.save.v1')!).job.shifts, 1);
+});
+
 test('界面：跨区域出行（第 43 轮）——西澳地图上有通往南澳的出口；飞到阿德莱德后地图换成南澳，出行列表标出回西澳的航班', async () => {
 	const { data, world } = makeWorld();
 	const a = await makeChar(world, 'cross-ui-a', '跨区甲');

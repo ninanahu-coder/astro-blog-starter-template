@@ -22,7 +22,8 @@ import { GIFT_GAIN, NPC_ACT_COST, RELATION_GAIN, RELATION_TIERS } from '../data/
 import { bondBlocked, confideDue, confideLine, favorToday, isConfidant, isFading } from './relations.ts';
 import { CONFIDANT } from '../data/relations.ts';
 import type { NpcFavor } from '../data/npc-favors.ts';
-import { CAREERS, GOOD_BONUS, PROMOTE_GOOD, PROMOTE_SHIFTS, SHIFT_DC } from '../data/careers.ts';
+import { CAREERS, GOOD_BONUS, PAY_REVIEW, PROMOTE_GOOD, PROMOTE_SHIFTS, SHIFT_EVENT_CHANCE } from '../data/careers.ts';
+import { addRelation, needsOvertime, overtimeOf, raiseRate, reviewLeft, shiftFits, shiftOdds } from './work.ts';
 import { BOND_WEEKS, HOMES } from '../data/housing.ts';
 import { areaOf } from '../data/areas-base.ts';
 import { ODDS, RENTAL, RENTAL_BODIES, SCAM_TIP } from '../data/rental.ts';
@@ -69,7 +70,7 @@ import { activeMates, afterSleepFlat, emptyFlatshare, fillAutoMates, flatRentDue
 import { activityIncome, hasAbn, hobbyIncome, recordBiz, recordRent, recordRentCost, recordWage, taxTick, wageSplit } from './tax.ts';
 import { dailyFull, eventReady, memoryOn, needMet, noteResolved, noteTriggered, pickChain, weightedPick, weightOf, type EventSource } from './event-rules.ts';
 import type {
-	ActionResult, Activity, CareerDef, CareerLevel, CertDef, Effect, GameEvent, GiftReaction, GameLocation, HomeDef, ItemDef, NpcAction, SkillKey, VehicleDef, CourseDef, ExperienceDef, FestivalDef, FurnitureDef, OwnedProperty, PropertyDef, NpcDef, PlayerState, Region, Relation, Route, TravelMode, Where,
+	ActionResult, Activity, CareerDef, CareerLevel, CertDef, Effect, GameEvent, GiftReaction, GameLocation, HomeDef, ItemDef, JobFx, NpcAction, SkillKey, VehicleDef, CourseDef, ExperienceDef, FestivalDef, FurnitureDef, OwnedProperty, PropertyDef, NpcDef, PlayerState, Region, Relation, Route, TravelMode, Where,
 } from './types.ts';
 
 // ---------- 调参常量 ----------
@@ -557,7 +558,7 @@ export function dexProgress(state: PlayerState): { group: string; name: string; 
 }
 
 export function eventMatches(ev: GameEvent, loc: GameLocation, mode: TravelMode | null, clock: number): boolean {
-	if (ev.venueTypes) return false; // 真实地点事件只由 pickVenueEvent 抽
+	if (ev.venueTypes || ev.shift) return false; // 真实地点事件只由 pickVenueEvent 抽，上班事件只由 pickShiftEvent 抽
 	if (ev.seasons && !ev.seasons.includes(dateOf(clock).season)) return false;
 	if (ev.weather && !ev.weather.includes(weatherOn(loc.id, dayOf(clock)).id)) return false;
 	if (ev.periods && !ev.periods.includes(period(clock).id)) return false;
@@ -621,7 +622,42 @@ export function pickVenueEvent(state: PlayerState, venueType: string, chance: nu
 	const pool = EVENTS.filter((e) => e.venueTypes?.includes(venueType) && venueMatches(e, state) && drawable(state, e));
 	return pickFrom(state, pool, chance);
 }
-/** 真实地点事件的时间条件：季节（第一版之前就有），以及时段、整点、所在城镇当天的天气 */
+
+/**
+ * 上完一个班后抽一个事件（第三十一轮）：新工作的第一个班 → 谈薪 → 解锁了的后续 → 按 SHIFT_EVENT_CHANCE 随机。
+ * random 为 false 时只看前两种必出的（真实地点打卡算成一个班次时用，随机的那份由真实地点事件负责）。
+ */
+export function pickShiftEvent(state: PlayerState, random = true): { ev: GameEvent; src: EventSource } | null {
+	const job = state.job;
+	if (!job) return null;
+	state.evMem = memoryOn(state.evMem, state.clock);
+	const pool = EVENTS.filter((e) => e.shift && shiftFits(e.shift, job) && (!e.locs || e.locs.includes(state.loc)) && npcInTown(e.shift.npc, state) && venueMatches(e, state) && needMet(e, state) && eventReady(e, state.evMem, state.clock));
+	// 「第一个班」只认入门那一级：升职后班次从 0 重数，不能再当成刚入职
+	const sure = (job.shifts === 1 && job.level === 0 ? pool.find((e) => e.shift!.first) : undefined) ?? (reviewLeft(job) === 0 ? pool.find((e) => e.shift!.review) : undefined);
+	if (sure) return { ev: sure, src: 'forced' };
+	// 签证工时不够加班的（学生），不出要加班的事件：选了等于绕过每两周的上限
+	return random ? pickFrom(state, pool.filter((e) => (e.locked || e.weight > 0) && !(needsOvertime(e) && visaBlocked(state, needsOvertime(e)))), SHIFT_EVENT_CHANCE) : null;
+}
+
+/** 这位 NPC 今天在不在玩家所在的城镇：出差、休假、生病的日子碰不到 */
+function npcInTown(npcId: string | undefined, state: PlayerState): boolean {
+	if (!npcId) return true;
+	const npc = NPCS.find((n) => n.id === npcId);
+	const plan = npc && planFor(npc, state.clock);
+	return !!plan && !plan.away && plan.loc === state.loc;
+}
+
+/** 上完班接着挂上事件，返回接在工资后面的一句（没遇到为空串）。谈薪在这里记下「谈到第几个好班次了」，谈成没谈成都从这里重新攒 */
+export function afterShift(state: PlayerState, random = true): string {
+	if (state.pending) return '';
+	const picked = pickShiftEvent(state, random);
+	if (!picked) return '';
+	if (picked.ev.shift?.review) state.job!.rvAt = state.job!.good;
+	startEvent(state, picked.ev, picked.src);
+	return ` 收工前：${picked.ev.icon} ${picked.ev.title}。`;
+}
+
+/** 真实地点和上班事件的时间条件：季节（第一版之前就有），以及时段、整点、所在城镇当天的天气 */
 function venueMatches(e: GameEvent, state: PlayerState): boolean {
 	if (e.seasons && !e.seasons.includes(dateOf(state.clock).season)) return false;
 	if (e.periods && !e.periods.includes(period(state.clock).id)) return false;
@@ -667,10 +703,20 @@ export function resolveEvent(prev: PlayerState, region: Region, choiceIdx: numbe
 	state.evMem = noteResolved(state.evMem, outcome, state.clock, EVENTS);
 	// 法律后果在晕倒之前记下：拒绝吹气、逃跑时正好晕倒，罚款、停驾、定罪照样算（合并 main 后复核）
 	const claims: string[] = [];
-	const collapsed = applyEffect(state, outcome.fx, region, claims);
+	// 加班和事件自带的用时、花费一起结算：途中晕倒就没上完，不发加班费（和正常上班一样）
+	const ot = outcome.job?.overtime ? overtimeOf(state, outcome.job.overtime, careerPay) : null;
+	const collapsed = applyEffect(state, ot ? { ...outcome.fx, minutes: (outcome.fx.minutes ?? 0) + ot.minutes, cash: (outcome.fx.cash ?? 0) + ot.net } : outcome.fx, region, claims);
 	const law = outcome.law ? applyLawOutcome(state, outcome.law) : '';
 	if (collapsed) return collapsedResult(state);
-	const text = law ? `${outcome.text}${law}` : outcome.text;
+	let work = '';
+	if (ot) {
+		recordWage(state, ot.pay, ot.withheld);
+		logWork(state, ot.minutes, prev.clock);
+		work += ` 加班 ${Math.round(ot.minutes / 6) / 10} 小时，加班费 $${ot.pay}${ot.withheld ? `，预扣税 $${ot.withheld}，到手 $${ot.net}` : ''}。`;
+	}
+	if (outcome.job && state.job) work += applyJobFx(state, outcome.job);
+	if (outcome.rel) addRelation(state, outcome.rel.npc, outcome.rel.n);
+	const text = `${outcome.text}${law}${work}`;
 	log(state, `【${ev.title}】${text}`);
 	// 事件链：同一场景的下一幕，立刻接上
 	const next = outcome.then ? EVENTS.find((e) => e.id === outcome.then) : undefined;
@@ -1164,10 +1210,10 @@ export function certBonus(state: PlayerState, careerId: string): number {
 	return CERTS.filter((c) => c.career === careerId && state.certs.includes(c.id)).reduce((sum, c) => sum + c.payBonus, 0);
 }
 
-/** 这份职业某个等级的每班工资（含证书加薪，不含表现奖金） */
+/** 这份职业某个等级的每班工资（含证书加薪；是现在这份工作时含谈成的加薪；不含表现奖金） */
 export function careerPay(state: PlayerState, careerId: string, level: number): number {
 	const lv = getCareer(careerId)?.levels[level];
-	return lv ? Math.round(lv.pay * (1 + certBonus(state, careerId)) * careerPayMult(careerId, dayOf(state.clock))) : 0; // 世界事件：矿业景气
+	return lv ? Math.round(lv.pay * (1 + certBonus(state, careerId) + raiseRate(state.job, careerId)) * careerPayMult(careerId, dayOf(state.clock))) : 0; // 世界事件：矿业景气
 }
 
 /** 当前工作能否上班；可以返回 undefined。传了 region 时还看工作地点今天是否因灾害停工（第 43 批） */
@@ -1262,7 +1308,8 @@ export function workShift(prev: PlayerState, region: Region): ActionResult {
 	const job = state.job!;
 	const c = getCareer(job.career)!;
 	const lv = c.levels[job.level];
-	const good = checkScore(state, c.skill).total + roll(state) * 60 >= SHIFT_DC[Math.min(job.level, SHIFT_DC.length - 1)];
+	const odds = shiftOdds(state, c.skill, job.level); // 能力 + 特质 + 装备 + 心情 + 身体状态，和工作卡上写的几率是同一个算法
+	const good = odds.total + roll(state) * 60 >= odds.dc;
 	const pay = Math.round(careerPay(state, job.career, job.level) * (good ? 1 + GOOD_BONUS : 1));
 	const w = wageSplit(state, pay);
 	job.lastDay = state.workDay = dayOf(state.clock);
@@ -1272,9 +1319,23 @@ export function workShift(prev: PlayerState, region: Region): ActionResult {
 	job.shifts++;
 	state.shiftDay = state.workDay; // 上完了才记（晕倒在上面已经返回）：新手指南和漏斗看这个
 	if (good) job.good++;
-	const msg = `${lv.title}上班 ${Math.round(c.minutes / 60)} 小时，收入 $${pay}${good ? '（表现出色，有奖金）' : ''}${w.withheld ? `，预扣税 $${w.withheld}，到手 $${w.net}` : ''}。` + tryPromote(state);
+	const up = tryPromote(state);
+	const msg = `${lv.title}上班 ${Math.round(c.minutes / 60)} 小时，收入 $${pay}${good ? '（表现出色，有奖金）' : ''}${w.withheld ? `，预扣税 $${w.withheld}，到手 $${w.net}` : ''}。${up}`;
 	log(state, msg);
-	return { ok: true, state, msg };
+	// 升职的那一班不再叠别的事
+	return { ok: true, state, msg: up ? msg : msg + afterShift(state) };
+}
+
+/** 事件结果对工作的影响（加班在 resolveEvent 里和用时一起结算）。原地修改，返回要接在结果后面的话 */
+function applyJobFx(state: PlayerState, fx: JobFx): string {
+	const job = state.job!;
+	if (fx.good) job.good = Math.max(0, Math.min(job.shifts, job.good + fx.good));
+	let out = '';
+	if (fx.raise && (job.raise ?? 0) < PAY_REVIEW.max) {
+		job.raise = (job.raise ?? 0) + 1;
+		out = ` 每班工资涨到 $${careerPay(state, job.career, job.level)}。`;
+	}
+	return out + tryPromote(state);
 }
 
 /** 班次和表现够了、下一级要求也满足时升职。原地修改，返回要追加的提示（没升职为空串） */

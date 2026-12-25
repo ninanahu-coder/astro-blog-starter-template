@@ -208,7 +208,7 @@ npm run earth:pois                # 校验并合并进 wa.pois.json
 
 ## 7. CGI 素材（GPT image 2 / 远程 ComfyUI）
 
-当前的 238 张图由 GPT image 2 生成：35 个地点主视觉 + 84 张事件插图 + 17 张 NPC 头像（2026-11-19），以及 102 张界面配图（2026-11-20，体验、摄影任务、节日、车辆、房产、住处、职业、课程、证书、鱼获、页头横幅、空状态；设计清单见 [`cg-screens.md`](cg-screens.md)）：
+除了 42 张上班事件（见下面「事件插图的远程版」），图都由 GPT image 2 生成，最早的 238 张是：35 个地点主视觉 + 84 张事件插图 + 17 张 NPC 头像（2026-11-19），以及 102 张界面配图（2026-11-20，体验、摄影任务、节日、车辆、房产、住处、职业、课程、证书、鱼获、页头横幅、空状态；设计清单见 [`cg-screens.md`](cg-screens.md)）：
 
 ```bash
 npm run earth:cgi:gpti -- --dry-run                  # 只看提示词
@@ -222,6 +222,17 @@ npm run earth:cgi:gpti -- --only=perth,event:whale-shark --force
 - 界面配图分两种尺寸：行内缩略图和图鉴格子用方形任务（`size: 1024x1024`，`width: 256`，原图按实际宽高居中裁正方形，每张约 10–20KB），封面、横幅和空状态用宽图（960 或 640 宽）。键名带类别前缀（`exp:` `photo:` `fest:` `veh:` `prop:` `home:` `career:` `course:` `cert:` `fish:` `banner:` `empty:`），页面用 `thumb()` `cover()` `banner()` `emptyArt()` 读图，没图时退回原来的 emoji 方块或不占位。新增这些数据时在 `prompts.mjs` 对应的 `*_SCENE` 表补一句画面，否则 `cgi.test.ts` 会报「没有图」。
 - NPC 头像按 `NPC_LOOK` 写年龄、职业、穿着和常驻地点背景，不写族裔（由纪按角色设定写日裔澳洲人）；提示词固定带「虚构原创角色、不像任何真人或名人」。方形 1024 原图，压成 256 宽，页面里 56px 显示；没有图时退回按 id 画的 SVG 立绘。
 - 新增事件或 NPC 要在 `EVENT_SCENE` / `NPC_LOOK` 补一句画面描述再跑脚本，否则 `cgi.test.ts` 会报「没有插图」或「没有头像」。南澳事件的地名自动写成 South Australia；店铺通用事件两州都会触发，写「普通澳洲郊区、不要地标」，只写 Australia 时画出了悉尼歌剧院和乌鲁鲁。
+
+事件插图的远程版（2026-12-25 起，42 张上班事件都是它出的）：
+
+```bash
+npm run earth:cgi:events -- --dry-run --only=w-swap         # 只看提示词
+npm run earth:cgi:events -- --only=w-swap,w-tips --force    # 重出；--seed=N 换种子，--repack 只重新裁剪压缩
+```
+
+- 远程 ComfyUI 上的 Qwen-Rapid-AIO，每张约 12 秒；先 `cloudflared access login` 登录一次（和 `earth:cgi:ui` 共用 `tools/earth/comfyui/remote.mjs`）。原图存在仓库外，每张的种子和参数记在 `tools/earth/comfyui/event-art.log.json`。
+- 场景照旧写在 `prompts.mjs` 的 `EVENT_SCENE`。这个模型的脾气：写了什么就一定画什么，所以不要写「空白招牌」（会到处立广告牌）、户外夜景不要写「灯」（矿坑边上会长出台灯）、州名会被写到牌子上（脚本已去掉）；不想要的只放负面词。
+- 出完必须一张张看过再提交：看招牌字、手指、衣着，还有画面和事件是不是一回事。
 
 远程 ComfyUI 版（原有脚本，暂时没有可用的 SDXL 模型）：
 
@@ -247,6 +258,7 @@ AIGC 短片和 NPC 语音（第 1 轮试点，远程 H3 + MiniMax TTS）另见 [
 
 玩家之间的交易所、拍卖、面交（托管、并发、防重放、防刷和 RMT 红线）见 [`player-trade.md`](player-trade.md)（v69）。
 留学生的签证路线（学生签、485、雇主担保、技术移民打分、偏远地区，以官方为准、游戏简化）见 [`visa.md`](visa.md)（v70）。
+上班这条线（下班前的事、身体状态、加班、谈薪）见 [`work-events.md`](work-events.md)（第三十一轮）。
 全服共享的宏观指标（利率、油价、矿业景气、房价、租金、汇率）和游戏内新闻见 [`world-events.md`](world-events.md)（v71），模拟见 [`world-events-sim.md`](world-events-sim.md)。
 
 ## 9. 路线图
