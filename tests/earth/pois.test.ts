@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { achievementMetric } from '../../src/game/core/achievements.ts';
 import { applyAction } from '../../src/game/core/actions.ts';
-import { createCharacter } from '../../src/game/core/character.ts';
+import { createCharacter, sanitizeState } from '../../src/game/core/character.ts';
 import { haversineKm, locateInRegion, POI_RADIUS_KM } from '../../src/game/core/geo.ts';
 import { lbEntry, lbHeld } from '../../src/game/core/leaderboard.ts';
 import { ACHIEVEMENTS } from '../../src/game/data/achievements.ts';
@@ -73,6 +73,60 @@ test('打卡点：人站在打卡点上、或者离它 390 米，在哪个方向
 		if (!r.ok || !r.state.checkins.includes(p.id)) misses.push(`${p.id} ${p.name} ${i ? `方向 ${(i - 1) * 45}°` : '正中间'}：${r.msg}`);
 	}
 	assert.deepEqual(misses, []);
+});
+
+/**
+ * 游客真正会站的地方：停车场、入口、观景台、厕所。2026-12-25 在 OpenStreetMap（© OpenStreetMap contributors，ODbL）上查的，
+ * 每个点为什么放在那里见 tools/earth/openclaw/inbox/wa-2026-12-25.meta.txt。这几个点原来在湖心、海上、树林里，或者离主停车场太远，站在这些地方打不上。
+ */
+const VISITOR_SPOTS: Record<string, [name: string, lat: number, lon: number][]> = {
+	'seed-kings-park': [['战争纪念碑', -31.96088, 115.84455], ['问讯处', -31.96001, 115.84344], ['Wadjuk 停车场', -31.96008, 115.84127], ['Forrest 停车场', -31.96187, 115.84121]],
+	'wd-q5002024': [['桥头平台', -33.644105, 115.344701], ['游客中心', -33.64519, 115.345691], ['停车场', -33.644951, 115.346183]],
+	'wd-q1362815': [['游客中心', -30.603077, 115.155613], ['观景台', -30.603062, 115.15681], ['收费亭', -30.603163, 115.154699], ['停车场', -30.604612, 115.155505]],
+	'wd-q21951076': [['西停车场', -23.142882, 113.76805], ['观景点', -23.143403, 113.767393], ['东停车场', -23.142297, 113.771555]],
+	'wd-q257151': [['树下', -34.447782, 116.05748], ['停车场', -34.447382, 116.056492]],
+	'wd-q21936423': [['泳池停车场', -34.44404, 116.02973], ['厕所', -34.44446, 116.02699], ['房车营地', -34.44399, 116.02546]],
+	'wd-q21896302': [['湖东岸的公路', -32.00325, 115.54282], ['北岸的小路', -32.00032, 115.54067], ['定居点火车站', -31.999644, 115.541522]],
+	'wd-q21931350': [['西头', -15.842471, 128.791006], ['东头', -15.840681, 128.794235], ['路边', -15.84127, 128.79252]],
+	'seed-cable-beach': [['观景点', -17.93161, 122.21011], ['主停车场', -17.93201, 122.21127], ['北停车场', -17.93063, 122.21183], ['沙滩上', -17.9318, 122.208]],
+	'seed-pinnacles': [['西边的观景台', -30.60306, 115.15681], ['东边的观景台', -30.60275, 115.16142], ['西边的停车处', -30.60238, 115.15726], ['东边的停车处', -30.60252, 115.16177]],
+	'wd-q21955706': [['主停车场', -33.98976, 114.99202], ['船坡道', -33.9902, 114.99102], ['厕所', -33.99054, 114.99126], ['观景台停车场', -33.99118, 114.99123]],
+	'wd-q21955614': [['主停车场', -33.89576, 121.82176], ['厕所', -33.89521, 121.82157], ['东北头的小停车场', -33.89185, 121.82373]],
+	'wd-q21955601': [['停车场', -33.61928, 115.41314], ['厕所', -33.61904, 115.41356], ['四驱车下海滩的口子', -33.61883, 115.41303]],
+	'wd-q29026435': [['街的东北头', -30.75006, 121.46769], ['市中心这头的停车场', -30.74938, 121.46891]],
+	'wd-q98073244': [['野餐区', -22.47425, 118.55957], ['停车场', -22.47412, 118.55896], ['圆形池观景台', -22.47554, 118.56182], ['三岔峡谷观景台', -22.47737, 118.56189], ['地名册的峡谷观景台', -22.47644, 118.56163]],
+	'wd-q112243503': [['步道起点', -32.55322, 115.73403], ['观景平台', -32.55459, 115.7335], ['观鸟台', -32.55739, 115.73185], ['凉亭', -32.55568, 115.73556]],
+	'wd-q12073126': [['主屋', -33.62877, 115.43226], ['停车场', -33.63149, 115.42963]],
+	'wd-q21955705': [['下海滩的台阶', -33.93149, 114.99242], ['四驱车路的尽头', -33.93141, 114.99288]],
+	'wd-q21972669': [['停车场', -15.785587, 128.737122], ['厕所', -15.785498, 128.737033]],
+	'wd-q7493667': [['贝壳屋观景台', -27.80137, 114.11845], ['看台岩观景台', -27.8032, 114.11721], ['停车场', -27.80321, 114.11808]],
+};
+
+test('西澳：站在停车场、入口、观景台这些游客真正会站的地方打得上，还留 50 米给定位误差', () => {
+	const misses: string[] = [];
+	for (const [id, spots] of Object.entries(VISITOR_SPOTS)) {
+		const p = WORLD.pois.find((x) => x.id === id);
+		if (!p) { misses.push(`${id} 不在数据里`); continue; }
+		for (const [name, lat, lon] of spots) {
+			const m = Math.round(haversineKm(lat, lon, p.lat, p.lon) * 1000);
+			const r = applyAction(at(p.loc), WORLD, gps({ lat, lon }), T);
+			if (m > POI_RADIUS_KM * 1000 - 50 || !r.state.checkins.includes(id)) misses.push(`${p.name}，站在${name}：离打卡点 ${m} 米`);
+		}
+	}
+	assert.deepEqual(misses, []);
+});
+
+test('去掉的打卡点：以前打过的记录留在存档里（以后加回来还认），只是不算数；榜单不会因此停榜', () => {
+	const gone = ['wd-q21970827', 'wd-q21887013']; // 麦奎公园（只有土路、没有设施）、南希海滩（红崖海滩的旧名）
+	assert.deepEqual(gone.filter((id) => WORLD.pois.some((p) => p.id === id)), []);
+	const old = { ...at('kalbarri'), checkins: [...gone, 'wd-q21955647'] };
+	const s = sanitizeState(JSON.parse(JSON.stringify(old)))!;
+	assert.deepEqual(s.checkins, ['wd-q21955647']);
+	assert.deepEqual(s.held.lists?.checkins, gone);
+	const caps = { places: WORLD.pois.length };
+	const after = lbEntry({ ...s, rev: old.rev + 1 }, T + HOUR, lbEntry(old, T, undefined, caps), caps);
+	assert.equal(after.hold, null, after.hold?.why);
+	assert.equal(after.stats.places, 1);
 });
 
 test('南澳：不去西澳也能拿到「打卡达人」（GEO-5）', () => {

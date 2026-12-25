@@ -58,17 +58,6 @@
    "blurb": "最早的灯塔 1849 年建成，是西澳第一座石砌灯塔。"
   },
   {
-   "id": "wd-q21896302",
-   "loc": "rottnest",
-   "name": "总督府湖 Government House Lake",
-   "lat": -32.002778,
-   "lon": 115.538056,
-   "category": "park",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "罗特尼斯岛上的咸水湖，南岸有一部分填成了机场。"
-  },
-  {
    "id": "wd-q5647591",
    "loc": "bunbury",
    "name": "汉兹椭圆球场 Hands Oval",
@@ -190,17 +179,6 @@
    "blurb": "1897 年落成，原为教区礼堂，为纪念维多利亚女王登基六十年改名。"
   },
   {
-   "id": "wd-q1362815",
-   "loc": "pinnacles",
-   "name": "南邦国家公园 Nambung National Park",
-   "lat": -30.576111,
-   "lon": 115.17,
-   "category": "park",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "尖峰石阵所在的国家公园，沙地上立着上千根石灰岩柱。"
-  },
-  {
    "id": "wd-q6478020",
    "loc": "pinnacles",
    "name": "塞提斯湖 Lake Thetis",
@@ -210,17 +188,6 @@
    "source": "wikidata",
    "license": "CC0",
    "blurb": "瑟万提斯镇东边的咸水湖，离印度洋约 2 公里。"
-  },
-  {
-   "id": "wd-q29026435",
-   "loc": "kalgoorlie",
-   "name": "海伊街 Hay Street",
-   "lat": -30.7548,
-   "lon": 121.4624,
-   "category": "landmark",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "卡尔古利的一条老街。"
   },
   {
    "id": "wd-q5293392",
@@ -289,28 +256,6 @@
    "blurb": "曼杜拉路跨过皮尔湾口的大桥。"
   },
   {
-   "id": "wd-q135653605",
-   "loc": "mandurah",
-   "name": "曼杜拉运河区 Mandurah canals",
-   "lat": -32.54455,
-   "lon": 115.713085,
-   "category": "park",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "曼杜拉住宅区里的一片人工小水道。"
-  },
-  {
-   "id": "wd-q5002024",
-   "loc": "busselton",
-   "name": "巴瑟尔顿栈桥 Busselton Jetty",
-   "lat": -33.637433,
-   "lon": 115.340785,
-   "category": "landmark",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "长 1841 米，南半球最长的木桩栈桥。"
-  },
-  {
    "id": "wd-q53433815",
    "loc": "busselton",
    "name": "圣玛丽圣公会教堂（巴瑟尔顿） St Mary's Church",
@@ -320,28 +265,6 @@
    "source": "wikidata",
    "license": "CC0",
    "blurb": "1845 年启用，可能是西澳最古老的石砌教堂。"
-  },
-  {
-   "id": "wd-q12073126",
-   "loc": "busselton",
-   "name": "沃纳普故居 Wonnerup House",
-   "lat": -33.6276,
-   "lon": 115.433,
-   "category": "heritage",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "遗产农场建筑群，现在的主屋建于 1859 年。"
-  },
-  {
-   "id": "wd-q257151",
-   "loc": "pemberton",
-   "name": "格洛斯特树 Gloucester Tree",
-   "lat": -34.444444,
-   "lon": 116.058611,
-   "category": "park",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "高 61 米的卡里巨树，曾用作防火瞭望树。"
   },
   {
    "id": "wd-q1173194",
@@ -364,17 +287,6 @@
    "source": "wikidata",
    "license": "CC0",
    "blurb": "珊瑚湾以北约 3 公里的老海滩，绿海龟和蠵龟在这里筑巢。"
-  },
-  {
-   "id": "wd-q21951076",
-   "loc": "coral-bay",
-   "name": "比尔斯湾 Bills Bay",
-   "lat": -23.12927,
-   "lon": 113.7705,
-   "category": "beach",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "珊瑚湾镇前的海湾。"
   }
  ],
  "note": "OpenClaw market-intel 从 Wikidata 采集；Claude 用 Wikidata API 逐条复核 QID 和坐标，简介按英文维基百科摘要改写（没有维基条目的只按 Wikidata 描述写短句）。原始采集与复核记录在仓库外：/Users/ppa/earth-game-collect/20261220/。 去掉了 6 个坐标 400 米内没有道路或步道、玩家到不了的（海湾、海洋公园、湖、国家公园的中心点）。"

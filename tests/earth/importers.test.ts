@@ -56,6 +56,14 @@ test('导入器：打卡点周围 400 米要整圈归本镇，贴着判定圈边
 	assert.match(south(fre.radiusKm + 0.1) ?? '', /超出打卡半径|更近/);
 });
 
+test('导入器：经纬度都落在整分上的坐标不收（只精确到一两公里，人到了现场打不上）', () => {
+	const nancy = { id: 'wd-q21887013', source: 'wikidata', license: 'CC0', loc: 'kalbarri', category: 'beach' };
+	assert.match(checkPoi(poi({ ...nancy, lat: -27.8, lon: 114.116667 })) ?? '', /整分/); // 南纬 27°48′、东经 114°07′
+	assert.match(checkPoi(poi({ ...nancy, lat: -27.8, lon: 114.1167 })) ?? '', /整分/, '四舍五入到四位小数也认得出');
+	assert.equal(checkPoi(poi({ ...nancy, lat: -27.8, lon: 114.1182 })), null, '只有一个落在整分上是碰巧');
+	assert.equal(checkPoi(poi({ ...nancy, lat: -27.802, lon: 114.118 })), null);
+});
+
 test('导入器：仓库里现有的地点和打卡点全部通过校验', () => {
 	const venues = (venuesData as { venues: unknown[] }).venues;
 	const pois = (poisData as { pois: unknown[] }).pois;
@@ -90,7 +98,12 @@ test('导入器：仓库里现有的地点和打卡点全部通过校验', () =>
 test('导入器：仓库里的打卡点就是 inbox 批次的内容，没有手改过（要改先改批次再重跑导入）', () => {
 	const inbox = new URL('../../tools/earth/openclaw/inbox/', import.meta.url);
 	const want = new Map<string, unknown>();
-	for (const f of readdirSync(inbox).filter(isPoiBatchFile).sort()) for (const p of JSON.parse(readFileSync(new URL(f, inbox), 'utf8')).pois) want.set(p.id, p);
+	const twice: string[] = [];
+	for (const f of readdirSync(inbox).filter(isPoiBatchFile).sort()) for (const p of JSON.parse(readFileSync(new URL(f, inbox), 'utf8')).pois) {
+		if (want.has(p.id)) twice.push(`${f} ${p.id}`);
+		want.set(p.id, p);
+	}
+	assert.deepEqual(twice, [], '一个点只写在一个批次里：不然改了旧批次那条，导入后不起作用');
 	const have = [...(poisData as { pois: { id: string; source: string }[] }).pois, ...(saPoisData as { pois: { id: string; source: string }[] }).pois];
 	assert.ok(want.size >= 180);
 	for (const p of have) if (p.source !== 'seed') assert.deepEqual(p, want.get(p.id), p.id);

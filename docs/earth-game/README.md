@@ -81,7 +81,7 @@ src/game/
   data/wa.ts          完整版：WA / WORLD（含真实地点，服务器和测试用）
   data/volunteer.ts   志愿活动表、真实组织（带来源）、防刷与推荐信数值（待平衡）
   data/changelog.ts   游戏内更新日志（「我 · 更新」页）
-  data/wa.pois.json   西澳打卡点（OpenClaw 写入；v195 起 8 个种子 + 120 个 Wikidata 地标，可带一句 blurb 简介；批次 inbox/wa-2026-12-20.json、wa-2026-12-23.json）
+  data/wa.pois.json   西澳打卡点（OpenClaw 写入；v195 起 8 个种子 + 120 个 Wikidata 地标，可带一句 blurb 简介；批次 inbox/wa-2026-12-20.json、wa-2026-12-23.json、wa-2026-12-25.json，最后一批是 v199 改过的 27 个：挪位置 15 个、换掉 2 个、改名字 3 个、只改简介 7 个，依据见同名 .meta.txt；种子点直接改这个文件，v199 挪了 3 个）
   data/sa.pois.json   南澳打卡点（v199；13 个地点 60 个，Wikidata 29 个、OSM 31 个；批次和逐条依据 inbox/sa-2026-12-25.json、.meta.txt）。导入只读 inbox/<区域>-<日期>.json
   data/venues.ts      真实地点的类型、动作和定位规则
   data/wa.venues.json 真实地点（OpenClaw 从 OSM 采集写入）

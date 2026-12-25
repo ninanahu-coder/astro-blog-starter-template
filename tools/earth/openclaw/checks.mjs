@@ -66,6 +66,9 @@ function ringMisses(p) {
 	return n;
 }
 
+/** 落在整分上（1′ 约 1.8 公里；容差放到四位小数的四舍五入） */
+const wholeMinute = (deg) => Math.abs(deg * 60 - Math.round(deg * 60)) < 0.0031;
+
 /** 打卡点（POI）：返回错误信息；合法返回 null */
 export function checkPoi(p) {
 	if (!p || typeof p !== 'object') return '不是对象';
@@ -88,6 +91,8 @@ export function checkPoi(p) {
 	// 半径会重叠：游戏运行时把人归到最近的地点，标成别的地点的话这个打卡点永远领不到
 	const near = locateInRegion(WORLD, p.lat, p.lon);
 	if (near?.id !== loc.id) return `坐标离 ${near?.id} 更近，运行时会归到那里，不能标成 ${loc.id}`;
+	// 两个都落在整分上几乎不会是碰巧：是从只精确到分的旧资料抄来的，离真正的地方可以差一公里以上
+	if (wholeMinute(p.lat) && wholeMinute(p.lon)) return '坐标只精确到整分，到现场打不上：换成观景台、入口或停车场的坐标';
 	const miss = ringMisses(p);
 	if (miss) return `四周 400 米有 ${miss}/36 个方向不归 ${loc.id}，人站在那边打不上：把点往里挪，或把 ${loc.id} 的半径放大一点`;
 	return null;

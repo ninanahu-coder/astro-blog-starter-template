@@ -91,17 +91,6 @@
    "blurb": "俯瞰弗里曼特尔港城的小山丘，过去主要作军事用途。"
   },
   {
-   "id": "wd-q17008192",
-   "loc": "fremantle",
-   "name": "J 号仓库艺术工作室 J Shed",
-   "lat": -32.055953,
-   "lon": 115.740629,
-   "category": "landmark",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "1913年建的港口仓库，后来迁到浴者海滩，改成艺术家工作室。"
-  },
-  {
    "id": "wd-q510611",
    "loc": "fremantle",
    "name": "圣帕特里克圣殿 St Patrick's Basilica, Fremantle",
@@ -168,17 +157,6 @@
    "blurb": "罗特尼斯岛上的旧兵营。"
   },
   {
-   "id": "wd-q21937311",
-   "loc": "pinnacles",
-   "name": "韦斯顿街冒险游乐场 Weston Street Adventure Playground",
-   "lat": -30.502778,
-   "lon": 115.065556,
-   "category": "park",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "尖峰石阵附近的公园和冒险游乐场。"
-  },
-  {
    "id": "wd-q105224066",
    "loc": "bunbury",
    "name": "马尔斯顿山观景台 Marlston Hill Lookout",
@@ -223,17 +201,6 @@
    "blurb": "班伯里的老酒店，1882年开业，列入遗产。"
   },
   {
-   "id": "wd-q105257140",
-   "loc": "bunbury",
-   "name": "惠灵顿酒店 Wellington Hotel, Bunbury",
-   "lat": -33.322764,
-   "lon": 115.637061,
-   "category": "heritage",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "班伯里列入遗产的老酒店。"
-  },
-  {
    "id": "wd-q14935814",
    "loc": "margaret-river",
    "name": "霍姆斯阿科特美术馆 Holmes à Court Gallery",
@@ -245,28 +212,6 @@
    "blurb": "考拉马普的美术馆，设在瓦塞费利克斯酒庄的旧址里。"
   },
   {
-   "id": "wd-q21955706",
-   "loc": "margaret-river",
-   "name": "纳拉巴普海滩 Gnarabup Beach",
-   "lat": -33.98437,
-   "lon": 114.9899,
-   "category": "beach",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "玛格丽特河一带的海滩。"
-  },
-  {
-   "id": "wd-q21955705",
-   "loc": "margaret-river",
-   "name": "格诺卡杜普海滩 Gnoocardup Beach",
-   "lat": -33.92826,
-   "lon": 114.991,
-   "category": "beach",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "玛格丽特河一带的海滩。"
-  },
-  {
    "id": "wd-q71088383",
    "loc": "margaret-river",
    "name": "玛格丽特河酒店 Margaret River Hotel",
@@ -276,17 +221,6 @@
    "source": "wikidata",
    "license": "CC0",
    "blurb": "玛格丽特河镇的老酒店，列入州遗产名录。"
-  },
-  {
-   "id": "wd-q23641155",
-   "loc": "albany",
-   "name": "切恩海滩捕鲸站 Cheyne Beach Whaling Station",
-   "lat": -35.094722,
-   "lon": 117.959722,
-   "category": "heritage",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "奥尔巴尼的旧捕鲸站，现在是旅游景点。"
   },
   {
    "id": "wd-q24185471",
@@ -342,17 +276,6 @@
    "source": "wikidata",
    "license": "CC0",
    "blurb": "埃斯佩兰斯的博物馆和历史村。"
-  },
-  {
-   "id": "wd-q21955614",
-   "loc": "esperance",
-   "name": "暮光海滩 Twilight Beach",
-   "lat": -33.892222,
-   "lon": 121.824167,
-   "category": "beach",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "埃斯佩兰斯的海滩。"
   },
   {
    "id": "wd-q124504882",
@@ -454,17 +377,6 @@
    "blurb": "卡尔古利汉南街上的老酒店。"
   },
   {
-   "id": "wd-q105319541",
-   "loc": "kalgoorlie",
-   "name": "卡尔古利邮局 Kalgoorlie Post Office",
-   "lat": -30.7465,
-   "lon": 121.4731,
-   "category": "heritage",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "卡尔古利的邮局建筑，列入遗产。"
-  },
-  {
    "id": "wd-q45919937",
    "loc": "kalgoorlie",
    "name": "卡尔古利市政厅 Kalgoorlie Town Hall",
@@ -564,17 +476,6 @@
    "blurb": "卡尔巴里以南的海滩。"
   },
   {
-   "id": "wd-q21887013",
-   "loc": "kalbarri",
-   "name": "南希海滩 Nancy Beach",
-   "lat": -27.8,
-   "lon": 114.116667,
-   "category": "beach",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "卡尔巴里的海滩。"
-  },
-  {
    "id": "wd-q21933865",
    "loc": "kalbarri",
    "name": "马拉德公园 Mallard Park",
@@ -595,17 +496,6 @@
    "source": "wikidata",
    "license": "CC0",
    "blurb": "埃克斯茅斯以北17公里，同一处能看日出和日落。"
-  },
-  {
-   "id": "wd-q98073244",
-   "loc": "karijini",
-   "name": "戴尔斯峡谷 Dales Gorge",
-   "lat": -22.478812,
-   "lon": 118.561377,
-   "category": "landmark",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "卡瑞吉尼的峡谷。"
   },
   {
    "id": "wd-q98073292",
@@ -641,17 +531,6 @@
    "blurb": "卡瑞吉尼的峡谷。"
   },
   {
-   "id": "wd-q98073384",
-   "loc": "karijini",
-   "name": "卡尔米纳峡谷 Kalmina Gorge",
-   "lat": -22.416728,
-   "lon": 118.40285,
-   "category": "landmark",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "卡瑞吉尼的峡谷。"
-  },
-  {
    "id": "wd-q66975047",
    "loc": "port-hedland",
    "name": "达尔盖蒂之家 Dalgety House",
@@ -661,39 +540,6 @@
    "source": "wikidata",
    "license": "CC0",
    "blurb": "黑德兰港列入遗产的老建筑。"
-  },
-  {
-   "id": "wd-q66976369",
-   "loc": "port-hedland",
-   "name": "圣马太圣公会教堂 St Matthew's Anglican Church",
-   "lat": -20.311952,
-   "lon": 118.576849,
-   "category": "heritage",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "黑德兰港的圣公会教堂。"
-  },
-  {
-   "id": "wd-q21972258",
-   "loc": "port-hedland",
-   "name": "库姆巴纳公园 Koombana Park",
-   "lat": -20.42028,
-   "lon": 118.6094,
-   "category": "park",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "黑德兰港的公园。"
-  },
-  {
-   "id": "wd-q21936400",
-   "loc": "port-hedland",
-   "name": "黑德兰港社区公园 Port Hedland Community Park",
-   "lat": -20.308056,
-   "lon": 118.605556,
-   "category": "park",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "黑德兰港的社区公园。"
   },
   {
    "id": "wd-q21929237",
@@ -795,17 +641,6 @@
    "blurb": "曼杜拉的战争纪念碑。"
   },
   {
-   "id": "wd-q112243503",
-   "loc": "mandurah",
-   "name": "克里里湿地保护区 Creery Wetlands Reserve",
-   "lat": -32.555827,
-   "lon": 115.731443,
-   "category": "park",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "曼杜拉的湿地保护区。"
-  },
-  {
    "id": "wd-q108866656",
    "loc": "mandurah",
    "name": "曼杜拉基督堂 Christ’s Church Anglican Church, Mandurah",
@@ -837,17 +672,6 @@
    "source": "wikidata",
    "license": "CC0",
    "blurb": "巴瑟尔顿的法院和警察局建筑群，列入遗产。"
-  },
-  {
-   "id": "wd-q21955601",
-   "loc": "busselton",
-   "name": "沃纳普海滩 Wonnerup Beach",
-   "lat": -33.6225,
-   "lon": 115.406111,
-   "category": "beach",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "巴瑟尔顿一带的海滩。"
   },
   {
    "id": "wd-q66976616",
@@ -905,17 +729,6 @@
    "blurb": "彭伯顿的教堂，列入遗产。"
   },
   {
-   "id": "wd-q21936423",
-   "loc": "pemberton",
-   "name": "彭伯顿森林公园 Pemberton Forest Park",
-   "lat": -34.44408,
-   "lon": 116.0218,
-   "category": "park",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "彭伯顿的公园。"
-  },
-  {
    "id": "wd-q66975546",
    "loc": "kununurra",
    "name": "库努纳拉主泵站 Main Pump Station, Kununurra",
@@ -925,28 +738,6 @@
    "source": "wikidata",
    "license": "CC0",
    "blurb": "库努纳拉的泵站，列入遗产。"
-  },
-  {
-   "id": "wd-q21931350",
-   "loc": "kununurra",
-   "name": "约翰·法伊尔公园 John File Park",
-   "lat": -15.844167,
-   "lon": 128.792778,
-   "category": "park",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "库努纳拉的公园。"
-  },
-  {
-   "id": "wd-q21970827",
-   "loc": "kununurra",
-   "name": "麦奎公园 McQuie Park",
-   "lat": -15.7944,
-   "lon": 128.7304,
-   "category": "park",
-   "source": "wikidata",
-   "license": "CC0",
-   "blurb": "库努纳拉的公园。"
   }
  ]
 }
