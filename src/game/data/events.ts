@@ -7,6 +7,7 @@ import { SA_EVENTS } from './events-sa.ts';
 import { TRAIL_EVENTS } from './trail-events.ts';
 import { TRIP_EVENTS } from './trip-events.ts';
 import { CHAIN_EVENTS } from './events-chains.ts';
+import { WORK_EVENTS } from './work-events.ts';
 
 export const EVENTS: GameEvent[] = [
 	{
@@ -507,6 +508,7 @@ export const EVENTS: GameEvent[] = [
 	...TRAIL_EVENTS,
 	...TRIP_EVENTS,
 	...CHAIN_EVENTS,
+	...WORK_EVENTS,
 ];
 
 // 加载时校验：字段拼错、引用不存在的后续事件、链式事件没人解锁……直接报错（写法见 docs/earth-game/event-engine.md §5）

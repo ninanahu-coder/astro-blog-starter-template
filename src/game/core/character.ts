@@ -14,7 +14,7 @@ import { hasVisible, nameContactError, stripForDisplay } from './notes.ts';
 import { ITEMS } from '../data/items.ts';
 import { MAX_TRAITS } from '../data/traits.ts';
 import { NPCS } from '../data/npcs.ts';
-import { CAREERS } from '../data/careers.ts';
+import { CAREERS, PAY_REVIEW } from '../data/careers.ts';
 import { BOND_WEEKS, HOMES } from '../data/housing.ts';
 import { CAR_KM_MAX, VEHICLES } from '../data/vehicles.ts';
 import { FURNITURE } from '../data/furniture.ts';
@@ -191,6 +191,7 @@ export function createCharacter(opts: {
 		relations: {},
 		job: null,
 		careerLevels: {},
+		payTalk: null,
 		home: null,
 		rental: emptyRental(),
 		properties: [],
@@ -437,6 +438,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 		inventory: cleanInventory(r.inventory),
 		relations: cleanRelations(r.relations),
 		job,
+		payTalk: null, // 清洗完再算：要对着清洗后的工作核对（见函数末尾）
 		careerLevels: cleanCareerLevels(r.careerLevels, r.job, knownLocs),
 		// 旧存档没有这个字段：用当前工作的 lastDay 补上
 		workDay: wd,
@@ -664,6 +666,7 @@ export function sanitizeState(raw: unknown, knownLocs?: Set<string>, opts: Sanit
 	Object.assign(out, bindVisaCourse(r.visaCourseEnd, out, today));
 	// 被数据表筛掉的成就、打卡、物品、工作等 id 寄存起来，不丢（core/held.ts）
 	out.held = stash(r, out, (id) => knownCareers.has(id));
+	out.payTalk = cleanPayTalk(r.payTalk, out.job ?? out.held.job);
 	// 成长单（v122）：两份快照跟着上面的记号走；放在寄存之后，补记的快照才带得上寄存的证书和工作
 	Object.assign(out, cleanGrow(r.growMark, r.growPrev, out, CAPS.respect));
 	return out;
@@ -891,6 +894,18 @@ function cleanJob(raw: any, knownLocs?: Set<string>): Job | null {
 	};
 }
 
+/**
+ * 谈薪记录（第三十一轮）：对不上这份工作（职业、地点不同，或者现在上过的班比谈的时候还少，说明重新应聘过）就作废。
+ * job 是清洗后的工作；这版不认识那份职业时传寄存的工作，记录跟着一起留
+ */
+function cleanPayTalk(raw: any, job: { career?: unknown; loc?: unknown; shifts?: unknown } | null | undefined): PlayerState['payTalk'] {
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !job || typeof job.career !== 'string' || typeof job.loc !== 'string') return null;
+	if (raw.career !== job.career || raw.loc !== job.loc) return null;
+	const n = (v: unknown, hi: number) => Math.floor(num(v, 0, hi, 0));
+	const talk = { career: job.career, loc: job.loc, raise: n(raw.raise, PAY_REVIEW.max), good: n(raw.good, 1e6), shifts: n(raw.shifts, 1e6) };
+	return talk.shifts >= 1 && talk.shifts <= Number(job.shifts) ? talk : null;
+}
+
 /** 旧存档没有职业履历时，至少从当前工作恢复已做到的等级。 */
 function cleanCareerLevels(raw: unknown, currentRaw?: unknown, knownLocs?: Set<string>): Record<string, number> {
 	const out: Record<string, number> = {};
@@ -997,7 +1012,7 @@ function cleanRelations(raw: unknown): Record<string, Relation> {
 		const r = (raw as Record<string, any>)[npc.id];
 		if (!r || typeof r !== 'object') continue;
 		const last: Relation['last'] = {};
-		for (const k of ['chat', 'gift', 'help', 'perk', 'favor', 'bond', 'unbond', 'host', 'hobby', 'vol'] as const) {
+		for (const k of ['chat', 'gift', 'help', 'perk', 'favor', 'bond', 'unbond', 'host', 'hobby', 'vol', 'event'] as const) {
 			const d = r.last?.[k];
 			if (typeof d === 'number' && Number.isFinite(d) && d >= 0) last[k] = Math.floor(d);
 		}

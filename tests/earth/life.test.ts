@@ -71,7 +71,7 @@ test('升职：上满班次、表现好、满足下一级要求', () => {
 		s = rested({ ...s, clock: at(7, day) });
 		const r = workShift(s, WA);
 		assert.ok(r.ok, r.msg);
-		s = r.state;
+		s = { ...r.state, pending: null }; // 下班前弹出的事不在这条测试里管（第三十一轮）
 	}
 	assert.equal(s.job!.level, 1, '升到咖啡师');
 	assert.equal(s.job!.shifts, 0, '新等级重新计数');

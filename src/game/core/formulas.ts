@@ -30,7 +30,10 @@ export interface Efficiency {
 	total: number; // 连乘，钳制在 0.3–1.5
 }
 
-/** 状态系数：心情、健康、疲劳连乘。所有产出（训练收益、工作表现）都乘它 */
+/**
+ * 状态系数：心情、健康、疲劳连乘。训练收益、真实地点打工的表现乘它；
+ * 游戏内上班不乘工资，而是用其中的健康、疲劳两项扣表现检定分（core/work.ts 的 shiftForm，第三十一轮 D16）
+ */
 export function efficiency(state: PlayerState): Efficiency {
 	const m = 0.7 + (0.6 * mood(state)) / 100;
 	const h = 0.6 + (0.4 * state.health) / 100;

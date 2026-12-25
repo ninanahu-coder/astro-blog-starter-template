@@ -17,6 +17,8 @@ import { achievements, achReward } from '../../src/game/core/achievements.ts';
 import { SEASON_DAYS } from '../../src/game/core/time.ts';
 import { weatherOn } from '../../src/game/core/weather.ts';
 import { npcsAt } from '../../src/game/core/engine.ts';
+import { venueAction } from '../../src/game/core/venues.ts';
+import { PAY_REVIEW } from '../../src/game/data/careers.ts';
 import { NPCS } from '../../src/game/data/npcs.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -895,13 +897,15 @@ type HashOpts = {
 	/** prompt() 的回答（默认 null，等于点了取消）；问过的话记进 seen.prompts */
 	prompt?: string | null;
 	/** 页面启动完、清理之前再做点什么（点按钮、触发联网事件） */
-	after?: (ctx: { click: (d: Record<string, string>) => Promise<void>; win: Record<string, (e: unknown) => void>; doc: Record<string, (e: unknown) => void>; el: (id: string) => El; show: () => void; hide: () => void; idle: () => Promise<void> }) => Promise<void>;
+	after?: (ctx: { click: (d: Record<string, string>) => Promise<void>; win: Record<string, (e: unknown) => void>; doc: Record<string, (e: unknown) => void>; el: (id: string) => El; show: () => void; hide: () => void; idle: () => Promise<void>; seen: { asked: string[] } }) => Promise<void>;
 	/** 页面能用的 AudioContext（不给就是没有 Web Audio 的浏览器） */
 	audio?: unknown;
 	/** AIGC 媒体清单（/earth/media/manifest.json）；不给时 404 */
 	media?: unknown;
 	/** 系统开了省流量（navigator.connection.saveData，体验改造 P3） */
 	saveData?: boolean;
+	/** 手机定位：给了就能定位，一问就回这个点；不给时没有定位功能 */
+	geo?: { lat: number; lon: number; acc: number };
 };
 /**
  * 体验改造 P1：今天页的分组收进了底部抽屉（做事、买东西、工作、住处、这里的人、体验和爱好……）。
@@ -977,7 +981,8 @@ async function openWithHash(hash: string, local: { cred: unknown; state: unknown
 	g.setTimeout = (f: () => void, ms?: number) => { const id = realSetTimeout(f, ms); timers.add(id); return id; };
 	// connection.change：页面注册的「省流量变了」回调，测试里改 saveData 后手动触发
 	const connection = opts.saveData === undefined ? undefined : { saveData: opts.saveData, change: null as null | (() => void), addEventListener(t: string, f: () => void) { if (t === 'change') this.change = f; } };
-	Object.defineProperty(g, 'navigator', { value: { geolocation: null, clipboard: null, ...(connection ? { connection } : {}) }, configurable: true });
+	const geolocation = opts.geo ? { getCurrentPosition: (ok: (p: unknown) => void) => ok({ coords: { latitude: opts.geo!.lat, longitude: opts.geo!.lon, accuracy: opts.geo!.acc } }) } : null;
+	Object.defineProperty(g, 'navigator', { value: { geolocation, clipboard: null, ...(connection ? { connection } : {}) }, configurable: true });
 	const dir = mkdtempSync(join(tmpdir(), 'earth-ui-'));
 	try {
 		const file = join(dir, 'page.mjs');
@@ -986,7 +991,7 @@ async function openWithHash(hash: string, local: { cred: unknown; state: unknown
 		for (let i = 0; i < 50; i++) await pause(10);
 		await idle();
 		const click = async (dataset: Record<string, string>) => { docLs.click({ target: { dataset, disabled: false, classList: { contains: () => false }, closest: fakeClosest } }); await pause(30); await idle(); };
-		await opts.after?.({ click, win: winLs, doc: docLs, el, show: () => { g.document.hidden = false; }, hide: () => { g.document.hidden = true; }, idle });
+		await opts.after?.({ click, win: winLs, doc: docLs, el, show: () => { g.document.hidden = false; }, hide: () => { g.document.hidden = true; }, idle, seen });
 		await idle();
 		return { el, store, seen, root };
 	} finally {
@@ -1364,6 +1369,123 @@ test('界面：事件第一项不能选时（钱不够），高亮顺延到第�
 	assert.match(modal, /<button class="row choice first" data-choice="1">/, '高亮顺延到第二项');
 	assert.equal((modal.match(/choice first/g) ?? []).length, 1);
 	if (focusedChoice !== undefined) assert.equal(focusedChoice, '1', '键盘焦点和高亮是同一个选项');
+});
+
+test('界面：上完班遇到事（第三十一轮）——工资写在弹窗上半截，不弹提示；选完看结果，点继续接着玩；工作卡写几率和应聘工资', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'after-shift-a', '上班甲'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	// 咖啡店入职第一天，早上九点；第一个班必出「第一天」
+	Object.assign(rec.state, { loc: 'perth', clock: 3 * 1440 + 9 * 60, cash: 500, health: 100, workDay: -1, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 }, job: { career: 'barista', loc: 'perth', level: 0, shifts: 0, good: 0, lastDay: -1 } });
+	// 今天的心愿正好是「好好上个班」；能力够高，这一班必记「表现好」
+	Object.assign(rec.state, { wishes: ['work'], wishDay: 3, skills: { ...rec.state.skills, charisma: 100 } });
+	data.set('save:' + a.cred.id, rec);
+	const before = structuredClone(rec.state);
+	const pages: Record<string, string> = {};
+	const { store } = await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		after: async ({ click, el }) => {
+			await click({ drawer: 'work' });
+			pages.work = el('modal').innerHTML;
+			await click({ drawerClose: '' });
+			await click({ job: 'work' });
+			pages.event = el('modal').innerHTML;
+			pages.toast = el('toast').textContent + el('toast').innerHTML;
+			await click({ choice: '0' });
+			pages.result = el('modal').innerHTML;
+			await click({ resultClose: '' });
+			pages.hidden = String(el('modal').classList.contains('hidden'));
+		},
+	});
+	assert.match(pages.work, /表现好的几率约 \d+%/, '工作抽屉写明现在去上班的几率');
+	assert.match(pages.work, /招[^<]+<small>[^<]*每班 \$\d+，最高可升到/, '别的工作写明录用后的工资');
+	assert.match(pages.event, /收工前/, '弹窗说明是下班前的事');
+	assert.match(pages.event, /刚才 · 上班/);
+	assert.match(pages.event, /data-choice="0"/);
+	assert.match(pages.event, /\+\$\d+/, '工资写在弹窗上半截');
+	assert.doesNotMatch(pages.toast, /收工前/, '同一件事不再弹一遍提示');
+	const prev = pages.event.match(/<div class="ev-prev">[\s\S]*?<\/div><\/div>/)![0];
+	assert.doesNotMatch(prev, /收工前/, '上半截只写刚才那一班');
+	assert.match(prev, /心愿达成/, '写在「收工前」后面的心愿没有跟着去掉');
+	assert.match(prev, /表现好 \+1 班/, '这一班记了一次表现好，看得见');
+	assert.match(pages.result, /data-result-close/);
+	assert.match(pages.result, /你选了/);
+	assert.equal(pages.hidden, 'true', '点继续后弹窗收起');
+	const cloud = (data.get('save:' + a.cred.id) as any).state;
+	assert.equal(cloud.pending, null);
+	assert.equal(cloud.job.shifts, 1);
+	assert.ok(cloud.cash > before.cash, '工资到账');
+	assert.equal(JSON.parse(store.get('earth.save.v1')!).job.shifts, 1);
+});
+
+test('界面：谈薪（第三十一轮）——弹窗写明选哪一项都算谈过一次；谈成以后辞职，确认框写明加薪也没有了', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'pay-review-a', '谈薪甲'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	// 做到店长、攒够了表现好的班；魅力高，谈薪必成
+	Object.assign(rec.state, { loc: 'perth', clock: 3 * 1440 + 9 * 60, cash: 500, health: 100, workDay: -1, wishes: [], wishDay: 3, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 }, skills: { ...rec.state.skills, charisma: 100 }, job: { career: 'barista', loc: 'perth', level: 2, shifts: 40, good: PAY_REVIEW.good, lastDay: -1 } });
+	data.set('save:' + a.cred.id, rec);
+	let modal = '';
+	const asked: string[] = [];
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, false, {
+		after: async ({ click, el, seen }) => {
+			await click({ job: 'quit' });
+			asked.push(seen.asked.at(-1)!);
+			await click({ job: 'work' });
+			modal = el('modal').innerHTML;
+			await click({ choice: '0' });
+			await click({ resultClose: '' });
+			await click({ job: 'quit' });
+			asked.push(seen.asked.at(-1)!);
+		},
+	});
+	assert.doesNotMatch(asked[0], /加薪/, '没谈成过就不提');
+	assert.match(modal, /老板约你谈谈/);
+	assert.match(modal, new RegExp(`选哪一项都算谈过一次：再攒 ${PAY_REVIEW.good} 个表现好的班`));
+	const cloud = (data.get('save:' + a.cred.id) as any).state;
+	assert.equal(cloud.payTalk?.raise, 1, '谈成了，记在云端');
+	assert.equal(cloud.job?.career, 'barista', '确认框点了取消，工作还在');
+	assert.match(asked[1], /谈成的 1 次加薪（每班 \+2%）也没有了/);
+});
+
+test('界面：在真实地点打下班卡遇到第一个班的事（第三十一轮）——和在游戏里上班一样，工资写在弹窗上半截，选完回「附近」', async () => {
+	const { data, world } = makeWorld();
+	const a = asVeteran(data, await makeChar(world, 'venue-shift-a', '打卡甲'));
+	const rec = data.get('save:' + a.cred.id) as any;
+	const cafe = WA.venues.find((v) => v.type === 'cafe' && v.loc === 'perth')!;
+	const fix = { lat: cafe.lat, lon: cafe.lon, acc: 12 };
+	Object.assign(rec.state, { loc: 'perth', clock: 3 * 1440 + 9 * 60, cash: 500, health: 100, workDay: -1, needs: { hunger: 90, energy: 90, hygiene: 90, fun: 90, social: 90 }, job: { career: 'barista', loc: 'perth', level: 0, shifts: 0, good: 0, lastDay: -1 } });
+	const inn = venueAction(rec.state, WA, { op: 'work', venue: cafe.id, ...fix }, Date.now() - 200 * 60_000);
+	assert.ok(inn.ok, inn.msg);
+	rec.state = inn.state;
+	data.set('save:' + a.cred.id, rec);
+	let modal = '', toast = '', back = '';
+	await openWithHash('', { cred: a.cred, state: rec.state }, world, true, {
+		geo: fix,
+		after: async ({ click, el }) => {
+			await click({ tab: 'near' });
+			await waitFor(() => /data-venue=/.test(el('panel').innerHTML) || /打下班卡/.test(el('panel').innerHTML));
+			await click({ venue: cafe.id, venueOp: 'work' });
+			await waitFor(() => !el('modal').classList.contains('hidden'));
+			modal = el('modal').innerHTML;
+			toast = el('toast').textContent + el('toast').innerHTML;
+			await click({ choice: '0' });
+			await click({ resultClose: '' });
+			await waitFor(() => el('modal').classList.contains('hidden'));
+			back = el('panel').innerHTML;
+		},
+	});
+	assert.match(modal, /第一个班上完了/);
+	const prev = modal.match(/<div class="ev-prev">[\s\S]*?<\/div><\/div>/)?.[0] ?? '';
+	assert.match(prev, /刚才 · 上班/);
+	assert.match(prev, /算作一个班次/);
+	assert.match(prev, /\+\$\d+/, '工资写在弹窗上半截');
+	assert.doesNotMatch(prev, /收工前/);
+	assert.doesNotMatch(toast, /收工前/, '不再弹一条转眼就没的提示');
+	assert.match(back, /data-venue|附近/, '处理完回到「附近」');
+	const cloud = (data.get('save:' + a.cred.id) as any).state;
+	assert.equal(cloud.job.shifts, 1);
+	assert.equal(cloud.clockIn, null);
+	assert.equal(cloud.pending, null);
 });
 
 test('界面：跨区域出行（第 43 轮）——西澳地图上有通往南澳的出口；飞到阿德莱德后地图换成南澳，出行列表标出回西澳的航班', async () => {

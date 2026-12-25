@@ -7,11 +7,13 @@
 //   --current=x.json      不跑模拟，直接用一份已经生成的快照（CI 里跑一次、比两回）
 //   --write-current=x.json  把这次的快照写出来
 //   --summary=FILE        把对比结果追加到这个文件（CI 里传 $GITHUB_STEP_SUMMARY）
+//   --jobs=4              几条策略同时跑（默认 CPU 核数的三分之一）；结果和一条条跑一样，只是快
 //
 // 口径固定为 60 天 × 每种策略 20 个种子、全部系统打开；改口径就要 --update 重写。
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { runSim } from './ab.ts';
+import { planIds, runSimSplit } from './ab.ts';
 import { diffBaseline, diffMarkdown, toBaseline, type Baseline } from './report.ts';
 
 export const BASELINE_DAYS = 60;
@@ -23,7 +25,8 @@ const read = (p: string) => JSON.parse(readFileSync(p, 'utf8')) as Baseline;
 const write = (p: string, b: Baseline) => writeFileSync(p, JSON.stringify(b, null, '\t') + '\n');
 
 const currentPath = flag('current');
-const current = currentPath ? read(currentPath) : toBaseline(runSim([`--days=${BASELINE_DAYS}`, `--runs=${BASELINE_RUNS}`]));
+const jobs = Math.floor(Number(flag('jobs') ?? availableParallelism() / 3)) || 1;
+const current = currentPath ? read(currentPath) : toBaseline(await runSimSplit([`--days=${BASELINE_DAYS}`, `--runs=${BASELINE_RUNS}`], planIds(), jobs));
 const wc = flag('write-current');
 if (wc) write(wc, current);
 

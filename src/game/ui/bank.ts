@@ -2,7 +2,7 @@
 // 取现、借款、还款、车贷、先买后付不再用浏览器的 prompt/confirm：点按钮在原地展开一个面板，选金额、看测算，再确认。
 // 面板里的数字只是测算，真正能不能批、扣多少都由服务端按同一套规则结算（core/bank.ts）。
 // 规则见 core/credit.ts、core/bank.ts；设计见 docs/earth-game/banking.md。
-import { bankCapacity, homeLoanOffer } from '../core/bank.ts';
+import { bankCapacity, homeLoanOffer, shopWeekly } from '../core/bank.ts';
 import type { GameAction } from '../core/actions.ts';
 import { bankDebt, bankWeekly, bnplBlocked, bnplSplit, cardMinPay, cardOffer, carOffer, cashFee, creditScore, personalOffer, scoreBand, scoreParts } from '../core/credit.ts';
 import { dayOf } from '../core/time.ts';
@@ -366,7 +366,7 @@ export function bankCardHtml(s: PlayerState, esc: Esc, form: BankForm | null = n
 	if (!b.loans.some((l) => l.kind === 'personal')) {
 		const o = personalFor(s, day, cap, BANK.personal.min);
 		const top = 'blocked' in o ? 0 : maxPersonal(s);
-		rows.push(`<div class="row" style="margin-top:8px"><span class="body">💵 个人贷款（无抵押）<small>${esc('blocked' in o ? o.blocked : `最多能借 ${money(top)}，${BANK.personal.weeks} 周还清；每周还款能力 ${money(cap)}`)}</small></span><button ${formAttrs(form, 'loan')} ${'blocked' in o ? 'disabled' : ''}>申请</button></div>${panel('loan')}`);
+		rows.push(`<div class="row" style="margin-top:8px"><span class="body">💵 个人贷款（无抵押）<small>${esc('blocked' in o ? o.blocked : `最多能借 ${money(top)}，${BANK.personal.weeks} 周还清；每周还款能力 ${money(cap)}${shopWeekly(s) > 0 ? `，店铺收入按 ${Math.round(BANK.bizShade * 100)}% 算进了 ${money(shopWeekly(s))}` : ''}`)}</small></span><button ${formAttrs(form, 'loan')} ${'blocked' in o ? 'disabled' : ''}>申请</button></div>${panel('loan')}`);
 	}
 	for (const p of b.bnpl) {
 		const name = FURNITURE.find((f) => f.id === p.item)?.name ?? '家具';

@@ -38,7 +38,7 @@ test('矿工上完班才得到公司餐，辞职立即退回床位', () => {
 	assert.ok(worked.ok, worked.msg);
 	assert.ok(worked.state.needs.hunger > s.needs.hunger, '实际完成班次后才补公司餐');
 	assert.ok(worked.state.needs.hygiene >= 60, '矿区洗浴减少清洁损耗');
-	const left = quitJob(worked.state);
+	const left = quitJob({ ...worked.state, pending: null }); // 第一个班上完会弹「第一个班上完了」（第三十一轮）
 	assert.ok(left.ok, left.msg);
 	assert.equal(left.state.home, null);
 	assert.match(left.msg, /公司床位已退回/);

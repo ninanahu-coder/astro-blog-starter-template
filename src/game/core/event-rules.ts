@@ -186,10 +186,15 @@ const EVENT_KEYS = new Set([
 	'once', 'animal', 'breakdown', 'need', 'cooldown', 'daily', 'max', 'locked', 'unlockDays',
 	'driving', // 法律（第 43 批）：只在自己开车抵达时出现
 	'exposure', // 保险（第 43 批）：'home' 只在回到自己住处时出现
+	'shift', // 上班事件（第三十一轮）：只在上完一个班之后出现
 ]);
 // risk（选项按几率出 fail）、law（结果带法律后果）来自法律（第 43 批，core/law.ts）
 const CHOICE_KEYS = new Set(['label', 'cost', 'check', 'risk', 'exposed', 'ok', 'fail']);
-const OUTCOME_KEYS = new Set(['text', 'fx', 'unlocks', 'then', 'law']);
+const OUTCOME_KEYS = new Set(['text', 'fx', 'unlocks', 'then', 'law', 'job', 'rel']);
+const SHIFT_KEYS = new Set(['careers', 'levels', 'npc', 'first', 'review']);
+const JOB_KEYS = new Set(['good', 'overtime', 'wageHours', 'raise']);
+/** 上班事件不能写的字段：它们说的是「到达时」「在路上」「在真实地点」，下班时没有这些 */
+const NOT_ON_SHIFT = ['tags', 'kinds', 'arrivedBy', 'venueTypes', 'once', 'driving', 'breakdown', 'exposure', 'fullMoon', 'months'] as const;
 const NEED_FIELDS = new Set(['min', 'max', 'rel', 'items']);
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 const PERIODS = ['dawn', 'day', 'dusk', 'night'];
@@ -235,6 +240,20 @@ export function validateEvents(list: readonly GameEvent[]): string[] {
 		if (ev.driving && ev.venueTypes) e('driving 事件是开车抵达城镇时的事，不能写 venueTypes');
 		if (ev.exposure !== undefined && ev.exposure !== 'home') e('exposure 只能写 home');
 		if (ev.exposure && ev.venueTypes) e('exposure 事件是回到自己住处时的事，不能写 venueTypes');
+		if (ev.shift !== undefined) {
+			const s = ev.shift;
+			if (!isObj(s as unknown)) e('shift 必须是对象（没有条件写 {}）');
+			else {
+				for (const k of Object.keys(s)) if (!SHIFT_KEYS.has(k)) e(`shift 里不认识的字段「${k}」`);
+				if (s.careers !== undefined && !strList(s.careers)) e('shift.careers 必须是非空字符串数组');
+				if (s.levels !== undefined && !(Array.isArray(s.levels) && s.levels.length > 0 && s.levels.every((n) => Number.isInteger(n) && n >= 0))) e('shift.levels 必须是 ≥ 0 的整数数组');
+				if (s.npc !== undefined && !nonEmpty(s.npc)) e('shift.npc 必须是 NPC 的 id');
+				for (const k of ['first', 'review'] as const) if (s[k] !== undefined && s[k] !== true) e(`shift.${k} 只能写 true`);
+				if (s.first && s.review) e('shift.first 和 shift.review 不能同时写');
+				if ((s.first || s.review) && (ev.weight !== 0 || ev.locked)) e('必出的上班事件（first / review）weight 写 0、不写 locked');
+			}
+			for (const k of NOT_ON_SHIFT) if (ev[k] !== undefined) e(`上班事件不能写 ${k}（下班时用不上，要限地点写 locs）`);
+		}
 		if (ev.once && ev.locked) e('once 和 locked 不能同时写：签名事件首次到访必出，链式事件要解锁才出');
 		if (ev.unlockDays !== undefined && !ev.locked) e('unlockDays 只对 locked 事件有意义');
 		if (ev.cooldown !== undefined && !posNum(ev.cooldown)) e('cooldown（游戏小时）必须 > 0');
@@ -289,6 +308,20 @@ export function validateEvents(list: readonly GameEvent[]): string[] {
 				if (!isObj(o.fx)) ce(`${name} 缺少 fx（没有效果写 {}）`);
 				// law 的取值（违章 id 或 breath）由测试按 data/law.ts 另查，和地点、NPC 一样
 				if (o.law !== undefined && !nonEmpty(o.law)) ce(`${name}.law 必须是违章 id 或 breath`);
+				if (o.job !== undefined) {
+					if (!isObj(o.job as unknown) || !Object.keys(o.job).length) ce(`${name}.job 必须是写了内容的对象`);
+					else {
+						for (const k of Object.keys(o.job)) if (!JOB_KEYS.has(k)) ce(`${name}.job 里不认识的字段「${k}」`);
+						if (o.job.good !== undefined && o.job.good !== 1 && o.job.good !== -1) ce(`${name}.job.good 只能是 1 或 -1`);
+						if (o.job.overtime !== undefined && !posInt(o.job.overtime)) ce(`${name}.job.overtime 必须是正整数分钟`);
+						if (o.job.wageHours !== undefined && !(typeof o.job.wageHours === 'number' && Math.abs(o.job.wageHours) > 0 && Math.abs(o.job.wageHours) <= 4)) ce(`${name}.job.wageHours 必须是 −4 到 4 之间的小时数，不为 0`);
+						if (o.job.raise !== undefined && o.job.raise !== true) ce(`${name}.job.raise 只能写 true`);
+						if (!ev.shift) ce(`${name}.job 只能写在上班事件里（别的事件弹出来时不一定有工作）`);
+						if (o.job.raise && !ev.shift?.review) ce(`${name}.job.raise 只能写在谈薪事件（shift.review）里`);
+					}
+				}
+				// rel 里的 NPC 是否存在由测试按 data/npcs.ts 另查
+				if (o.rel !== undefined && !(isObj(o.rel as unknown) && nonEmpty(o.rel.npc) && Number.isInteger(o.rel.n) && o.rel.n !== 0 && Math.abs(o.rel.n) <= 20)) ce(`${name}.rel 要写 npc 和 n（−20 到 20 的整数，不为 0）`);
 				if (o.unlocks !== undefined) {
 					if (!strList(o.unlocks)) ce(`${name}.unlocks 必须是非空字符串数组`);
 					else for (const id of o.unlocks) {

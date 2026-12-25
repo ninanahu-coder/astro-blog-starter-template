@@ -2131,6 +2131,10 @@ if (ONLY.length) {
 	PLANS.push(...DIAG_PLANS); // 诊断路线只在 --only 点名时跑
 	for (const list of [PLANS, ORIGIN_PLANS, MATRIX_PLANS, SWITCH_PLANS, EDU_PLANS, HOUSING_PLANS]) list.splice(0, list.length, ...list.filter((p) => ONLY.includes(p.id)));
 }
+if (process.argv.includes('--list-plans')) {
+	for (const p of PLANS) console.log(p.id); // 给 baseline.ts 拆进程用（ab.ts 的 planIds）
+	process.exit(0);
+}
 const results: PlanResult[] = [];
 const getNpcPerk = (id: string) => NPCS.find((x) => x.id === id)?.perk;
 const pct = (xs: number[], p: number) => {

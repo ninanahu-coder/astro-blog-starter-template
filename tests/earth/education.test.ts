@@ -135,7 +135,7 @@ test('签证工时：留学生在读时每两周最多 48 小时，第 9 个 6 �
 		if (shiftBlocked(s)) break;
 		const r = workShift(s, WA);
 		assert.ok(r.ok, r.msg);
-		s = r.state;
+		s = { ...r.state, pending: null }; // 下班前弹出的事不在这条测试里管（第三十一轮）
 		worked++;
 	}
 	assert.equal(worked, Math.floor((VISA.capHours * 60) / shift), '48 小时正好 8 个 6 小时班');

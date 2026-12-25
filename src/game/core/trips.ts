@@ -2,7 +2,7 @@
 // 设计见 docs/earth-game/travel.md。
 import { AWAY_DESTS, FARE_SEASONS, JETLAG_TZ, JOB_LEAVE_DAYS, PACKING, PACKING_REMINDERS, RETURN_EVENTS, RETURN_NEEDS, ROAD_TRIP_DRIVE_MIN_PER_DAY, TRIP_DAY_MIN, TRIP_DAYS, type AwayDest, type FareSeason, type TripFare, type TripKind } from '../data/trips.ts';
 import { EVENTS } from '../data/events.ts';
-import { addMoodlet, awayTime, clone, fail, getLocation, log, releaseEmployerHome, roll, startEvent, travelOptions } from './engine.ts';
+import { addMoodlet, awayTime, clone, fail, getLocation, leaveJob, log, releaseEmployerHome, roll, startEvent, travelOptions } from './engine.ts';
 import { petTravelBlocked } from './pets.ts';
 import { PET } from '../data/pets.ts';
 import { bankWeekly } from './credit.ts';
@@ -261,6 +261,7 @@ export function takeTrip(prev: PlayerState, region: Region, destId: string, days
 	}
 	let lostJob = false, lostHome = '', keptLeft = -1;
 	if (state.job && days > leaveLeft(state)) {
+		leaveJob(state);
 		state.job = null;
 		lostHome = releaseEmployerHome(state);
 		lostJob = true;
