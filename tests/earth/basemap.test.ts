@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { t, TABLES, type Locale } from '../../src/game/i18n/index.ts';
 import { readFileSync } from 'node:fs';
-import { basemapBounds, BASEMAP_STYLE, canUseBasemap, createBasemap, exitPoint, mapLabel, pinClass, pinHtml, pinLabel, routesGeoJson, webglSupported, type MapLib, type Pin } from '../../src/game/ui/basemap.ts';
+import { basemapBounds, BASEMAP_STYLE, canUseBasemap, createBasemap, exitPoint, keepLibClass, labelBox, placeLabels, pinLabelWidth, mapLabel, pinClass, pinHtml, pinLabel, routesGeoJson, webglSupported, type MapLib, type Pin, type PinSide } from '../../src/game/ui/basemap.ts';
 import { DEFAULT_PREFS, parsePrefs } from '../../src/game/ui/prefs.ts';
 import { WA } from '../../src/game/data/wa.ts';
 import { AREAS, exitsOf, WORLD_BASE } from '../../src/game/data/areas-base.ts';
@@ -67,7 +67,8 @@ function fakeLib() {
 	}
 	class FakeMarker {
 		rec: { el: any; ll: [number, number]; removed: boolean };
-		constructor(o: { element: unknown }) { this.rec = { el: o.element, ll: [0, 0], removed: false }; log.markers.push(this.rec); }
+		// 和真的地图库一样：建标记时往元素上加自己的样式类（定位靠它）
+		constructor(o: { element: unknown }) { const e = o.element as { className: string }; e.className = `${e.className} maplibregl-marker maplibregl-marker-anchor-left`.trim(); this.rec = { el: o.element, ll: [0, 0], removed: false }; log.markers.push(this.rec); }
 		setLngLat(ll: [number, number]) { this.rec.ll = ll; return this; }
 		addTo() { return this; }
 		remove() { this.rec.removed = true; }
@@ -213,7 +214,7 @@ test('出口标记：图标 + 目的地（区域），名字转义，读屏念�
 	assert.equal(pinClass(pin({ visited: false, selected: true })), 'pin new sel');
 });
 
-test('出口标记在地图上：带 data-loc（点它出目的地卡片），往东的锚在右边', async () => {
+test('出口标记在地图上：带 data-loc（点它出目的地卡片），往东的名字默认往左排', async () => {
 	const { lib, log, handlers, doc } = fakeLib();
 	const anchors: string[] = [];
 	const Marker = (lib as unknown as { Marker: new (o: { element: unknown; anchor?: string }) => unknown }).Marker;
@@ -224,7 +225,8 @@ test('出口标记在地图上：带 data-loc（点它出目的地卡片），�
 	await tick();
 	handlers.load();
 	bm.update({ pins: [pin(), pin({ id: 'adelaide', name: '阿德莱德', exit: { mode: 'air', area: '南澳大利亚', end: true } }), pin({ id: 'x', exit: { mode: 'road', area: '西澳', end: false } })], routes: [] });
-	assert.deepEqual(anchors, ['left', 'right', 'left']);
+	assert.deepEqual(anchors, ['center', 'center', 'center'], '标记中心就是地点');
+	assert.deepEqual(log.markers.map((m) => /at-(\w+)/.exec(m.el.className)?.[1]), ['right', 'left', 'right'], '量不到屏幕位置时用默认的一边');
 	assert.equal(log.markers[1].el.dataset.loc, 'adelaide');
 	assert.equal(log.markers[1].el.attrs['aria-label'], '去阿德莱德（南澳大利亚）的航线');
 	bm.destroy();
@@ -358,4 +360,102 @@ test('审查 12-18：Google 来源不收起版权角标，视野变了重新取�
 	o.handlers.load();
 	assert.deepEqual(removed, ['maplibregl-compact-show']);
 	bm2.destroy();
+});
+
+test('标记换样式时留住地图库的定位类：第一次画、换状态、出口标记都不丢（v197）', async () => {
+	const { lib, log, handlers, doc } = fakeLib();
+	const bm = createBasemap({ container: {}, bounds: [[0, 0], [1, 1]], doc, routeColor: '#000', onState: () => {}, load: async () => lib });
+	const out = pin({ id: 'adelaide', name: '阿德莱德', exit: { area: '南澳大利亚', mode: 'air', end: true } } as Partial<Pin>);
+	bm.update({ pins: [pin({ visited: false }), pin({ id: 'broome', name: '布鲁姆' }), out], routes: [] });
+	await tick();
+	handlers.load();
+	const has = (i: number) => (log.markers[i].el.className as string).split(' ');
+	assert.equal(log.markers.length, 3);
+	for (const i of [0, 1, 2]) assert.ok(has(i).includes('maplibregl-marker') && has(i).includes('maplibregl-marker-anchor-left') && has(i).includes('pin'), String(i));
+	assert.ok(has(0).includes('new'));
+	bm.update({ pins: [pin({ here: true }), pin({ id: 'broome', name: '布鲁姆', selected: true }), out], routes: [] });
+	assert.deepEqual(has(0), ['maplibregl-marker', 'maplibregl-marker-anchor-left', 'pin', 'here', 'at-right'], '旧的状态类（new）要去掉，地图库的类只留一份');
+	assert.ok(has(1).includes('maplibregl-marker') && has(1).includes('sel'));
+	assert.equal(keepLibClass('', 'pin'), 'pin');
+	// 前提：地图库确实把定位写在这个类上，页面样式也没有另外改标记的定位
+	const css = readFileSync(new URL('../../node_modules/maplibre-gl/dist/maplibre-gl.css', import.meta.url), 'utf8');
+	assert.match(css, /\.maplibregl-marker\{[^}]*position:absolute/);
+	const astro = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	const rules = [...astro.matchAll(/#basemap \.pin(?![-\w])[^\s{]*\s*\{([^}]*)\}/g)];
+	assert.ok(rules.length >= 3);
+	for (const r of rules) assert.doesNotMatch(r[1], /position\s*:/, r[0]);
+});
+
+/** 按墨卡托把区域铺进手机上的地图框（356×304，四周留 16），和 MapLibre fitBounds 同样的算法 */
+function screenOf(area: (typeof AREAS)[number], size = { w: 356, h: 304 }) {
+	const bounds = basemapBounds(area.locations);
+	const my = (lat: number) => (Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * 180) / Math.PI;
+	const [[w, s], [e, n]] = bounds;
+	const k = Math.min((size.w - 32) / (e - w), (size.h - 32) / (my(n) - my(s)));
+	const at = (p: { lon: number; lat: number }) => ({ x: size.w / 2 + (p.lon - (w + e) / 2) * k, y: size.h / 2 - (my(p.lat) - (my(s) + my(n)) / 2) * k });
+	return { at, bounds, size };
+}
+type R4 = [number, number, number, number];
+const boxOf = (p: Pin, side: PinSide, c: { x: number; y: number }): R4 => labelBox(side as Exclude<PinSide, 'none'>, c.x, c.y, pinLabelWidth(p));
+const cross = (a: R4, b: R4) => a[0] < b[2] - 0.01 && b[0] < a[2] - 0.01 && a[1] < b[3] - 0.01 && b[1] < a[3] - 0.01;
+
+test('地名避让（v197）：西澳、南澳站在任何一个地方，名字都不互相压、不出地图，别人的圆点最多蹭掉四分之一', () => {
+	for (const area of AREAS) {
+		const { at, bounds, size } = screenOf(area);
+		for (const me of area.locations) {
+			const exits: Pin[] = exitsOf(area).map((r) => {
+				const all = AREAS.flatMap((a) => a.locations);
+				const mine = area.locations.find((l) => l.id === r.a || l.id === r.b)!;
+				const far = all.find((l) => l.id === (mine.id === r.a ? r.b : r.a))!;
+				const [lon, lat] = exitPoint([mine.lon, mine.lat], [far.lon, far.lat], bounds);
+				return pin({ id: far.id, name: far.name, lon, lat, wx: '', exit: { mode: r.mode, area: AREAS.find((a) => a.locations.includes(far))!.name, end: far.lon > mine.lon } });
+			});
+			const pins = [...area.locations.map((l) => pin({ id: l.id, name: l.name, lon: l.lon, lat: l.lat, here: l.id === me.id })), ...exits];
+			const sides = placeLabels(pins, at, size);
+			assert.equal(sides.size, pins.length);
+			assert.notEqual(sides.get(me.id), 'none', `${me.id}：你在这里一定有名字`);
+			for (const x of exits) assert.notEqual(sides.get(x.id), 'none', `${x.id}：出口一定有名字`);
+			const shown = pins.filter((p) => sides.get(p.id) !== 'none').map((p) => ({ p, b: boxOf(p, sides.get(p.id)!, at(p)) }));
+			for (const [i, a] of shown.entries()) {
+				assert.ok(a.b[0] >= 0 && a.b[1] >= 0 && a.b[2] <= size.w && a.b[3] <= size.h, `${me.id}：${a.p.id} 出边`);
+				for (const c of shown.slice(i + 1)) assert.ok(!cross(a.b, c.b), `${me.id}：${a.p.id} 压 ${c.p.id}`);
+				for (const o of pins) if (o !== a.p) { const q = at(o); const c = Math.max(0, Math.min(a.b[2], q.x + 5) - Math.max(a.b[0], q.x - 5)) * Math.max(0, Math.min(a.b[3], q.y + 5) - Math.max(a.b[1], q.y - 5)); assert.ok(c <= 25, `${me.id}：${a.p.id} 盖住 ${o.id} 的圆点 ${c}`); }
+			}
+			assert.ok(shown.length >= pins.length * 0.5, `${me.id}：至少一半有名字，实际 ${shown.length}/${pins.length}`);
+		}
+	}
+});
+
+test('地名避让：放不下的先不写，放大后再排一次就有；选中的一定有名字', async () => {
+	const a = pin(), near = [1, 2, 3, 4, 5].map((i) => pin({ id: 'n' + i, name: '邻居' + i }));
+	const at = () => ({ x: 150, y: 150 });
+	const s = placeLabels([a, ...near], at, { w: 300, h: 300 });
+	assert.ok([...s.values()].includes('none'));
+	assert.notEqual(placeLabels([a, ...near.slice(0, 4), { ...near[4], selected: true }], at, { w: 300, h: 300 }).get('n5'), 'none');
+	// 接到地图上：moveend 之后按新的屏幕位置重排
+	const { lib, log, handlers, doc } = fakeLib();
+	let zoom = 1;
+	(lib.Map as unknown as { prototype: Record<string, unknown> }).prototype.project = ([lon]: [number, number]) => ({ x: 20 + lon * zoom, y: 100 });
+	const bm = createBasemap({ container: { clientWidth: 2000, clientHeight: 200 }, bounds: [[0, 0], [1, 1]], doc, routeColor: '#000', onState: () => {}, load: async () => lib });
+	bm.update({ pins: near.map((p, i) => ({ ...p, lon: i })), routes: [] });
+	await tick();
+	handlers.load();
+	const none = () => log.markers.filter((m) => /at-none/.test(m.el.className)).length;
+	assert.ok(none() > 0);
+	zoom = 200;
+	handlers.moveend();
+	assert.equal(none(), 0, '放大后名字都出来');
+	bm.destroy();
+	handlers.moveend();
+});
+
+test('地名避让：页面样式里每一边的偏移和 labelBox 对得上（按钮 24px，中心是地点）', () => {
+	const astro = readFileSync(new URL('../../src/pages/earth.astro', import.meta.url), 'utf8');
+	assert.match(astro, /#basemap \.pin \{[^}]*width: 24px; height: 24px;/);
+	assert.match(astro, /#basemap \.pin-label \{[^}]*left: 22px;[^}]*height: 22px;/);
+	for (const side of ['left', 'top', 'bottom', 'tr', 'tl', 'br', 'bl', 'none']) assert.ok(astro.includes(`#basemap .pin.at-${side}`), side);
+	// 12（按钮中心）+ 10（间隔）= 22；斜角从按钮边缘（12px）开始
+	assert.deepEqual(labelBox('right', 12, 12, 50), [22, 1, 72, 23]);
+	assert.deepEqual(labelBox('bl', 12, 12, 50), [-26, 22, 24, 44]);
+	assert.deepEqual(labelBox('tr', 12, 12, 50), [0, -20, 50, 2]);
 });

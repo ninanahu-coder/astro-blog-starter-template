@@ -132,6 +132,87 @@ export const pinClass = (p: Pin) =>
 		? `pin exit${p.exit.end ? ' end' : ''}${p.selected ? ' sel' : ''}${p.goal ? ' goal' : ''}`
 		: `pin${p.here ? ' here' : p.visited ? '' : ' new'}${p.selected ? ' sel' : ''}${p.goal ? ' goal' : ''}`;
 
+/**
+ * 换样式类时留住地图库自己加的 maplibregl-*：定位（position: absolute）写在它的 .maplibregl-marker 上，
+ * 整个覆盖掉的话标记会按文档流从上往下排成一列，每个比前一个多偏 44px（v197 修）。
+ */
+export const keepLibClass = (cur: string, cls: string) => [...cur.split(/\s+/).filter((c) => c.startsWith('maplibregl-')), cls].join(' ');
+
+/** 名字放在圆点的哪一边；none = 放不下，只留圆点（放大地图后再排一次就有了） */
+export type PinSide = 'right' | 'left' | 'top' | 'bottom' | 'tr' | 'tl' | 'br' | 'bl' | 'none';
+/** 标签 12px 字的估宽：汉字 12、表情 15、其余 7，加左右内边距；高度固定 */
+const LABEL_H = 22, DOT_GAP = 10, DOT_R = 5, CORNER = 12;
+export function labelWidth(text: string): number {
+	let w = 10;
+	for (const c of text) {
+		const n = c.codePointAt(0)!;
+		if (n === 0xfe0f) continue;
+		w += n > 0xffff ? 15 : n >= 0x2600 && n < 0x2e80 ? 15 : n >= 0x2e80 ? 12 : 7;
+	}
+	return w;
+}
+const labelText = (p: Pin) => `${p.goal ? '🚩' : ''}${p.exit ? `${EXIT_ICON(p.exit.mode)} ${p.name}（${p.exit.area}）` : `${p.name}${p.wx}${p.count ? ` 👥${p.count}` : ''}`}`;
+
+/** 名字放在某一边时占的方框 [左, 上, 右, 下]；页面样式 .at-* 按同样的数摆（tr = 上方、从圆点往右伸，其余类推） */
+export function labelBox(side: Exclude<PinSide, 'none'>, x: number, y: number, w: number): [number, number, number, number] {
+	const h = LABEL_H;
+	if (side === 'right') return [x + DOT_GAP, y - h / 2, x + DOT_GAP + w, y + h / 2];
+	if (side === 'left') return [x - DOT_GAP - w, y - h / 2, x - DOT_GAP, y + h / 2];
+	const l = side === 'top' || side === 'bottom' ? x - w / 2 : side === 'tr' || side === 'br' ? x - CORNER : x + CORNER - w;
+	const t = side === 'top' || side === 'tr' || side === 'tl' ? y - DOT_GAP - h : y + DOT_GAP;
+	return [l, t, l + w, t + h];
+}
+/** 地点名连天气、旗子、人数一起算宽 */
+export const pinLabelWidth = (p: Pin) => labelWidth(labelText(p));
+const SIDES = ['right', 'left', 'top', 'bottom', 'tr', 'tl', 'br', 'bl'] as const;
+
+/**
+ * 给每个标记的名字挑一边（v197）：不压别的名字、不盖别人的圆点、不出地图边。
+ * 你在这里、选中的、钉住的目标、跨区域出口一定有名字（都不合适时挑压得最少的摆法）；其余放不下就先不写。
+ */
+export function placeLabels(pins: Pin[], at: (p: Pin) => { x: number; y: number }, size: { w: number; h: number }): Map<string, PinSide> {
+	type Box = [number, number, number, number];
+	const hit = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+	const rank = (p: Pin) => (p.here ? 0 : p.selected ? 1 : p.goal ? 2 : p.exit ? 3 : 4);
+	const pts = pins.map((p) => ({ p, ...at(p) }));
+	const list = pts.map((q, i) => {
+		const w = pinLabelWidth(q.p);
+		// 拖到地图外面的标记不用管出不出边
+		const inside = q.x >= 0 && q.y >= 0 && q.x <= size.w && q.y <= size.h;
+		return {
+			id: q.p.id, i, rank: rank(q.p),
+			opts: SIDES.map((side) => {
+				const box = labelBox(side, q.x, q.y, w);
+				let cost = 0;
+				pts.forEach((o, k) => { if (k !== i) cost += hit(box, [o.x - DOT_R, o.y - DOT_R, o.x + DOT_R, o.y + DOT_R]); });
+				// 出了边的部分看不见，比压到别人更糟
+				if (inside) cost += 4 * (w * LABEL_H - hit(box, [0, 0, size.w, size.h]));
+				return { side, box, cost };
+			}),
+		};
+	}).sort((a, b) => a.rank - b.rank || a.i - b.i);
+	type Opt = (typeof list)[number]['opts'][number];
+	const over = (o: Opt, by: Opt[]) => by.reduce((n, t) => n + hit(o.box, t.box), o.cost);
+	// 一定有名字的（最多五个左右）放在一起找总共压得最少的摆法：一个个摆的话，先摆的会把后面的挤没地方
+	const must = list.filter((l) => l.rank < 4);
+	let best: Opt[] = [], bestCost = Infinity;
+	const walk = (k: number, picked: Opt[], cost: number) => {
+		if (cost >= bestCost) return;
+		if (k === must.length) { best = picked; bestCost = cost; return; }
+		for (const o of must[k].opts) walk(k + 1, [...picked, o], cost + over(o, picked));
+	};
+	walk(0, [], 0);
+	const out = new Map<string, PinSide>(must.map((l, k) => [l.id, best[k].side]));
+	const taken = [...best];
+	// 其余的：找得到完全不压的位置才写
+	for (const l of list.slice(must.length)) {
+		const o = l.opts.find((x) => over(x, taken) < 0.5);
+		out.set(l.id, o?.side ?? 'none');
+		if (o) taken.push(o);
+	}
+	return out;
+}
+
 /** 路标：只画给眼睛看，读屏靠 pinLabel 里的那句 */
 const FLAG = (p: Pin) => (p.goal ? '<span class="pin-flag" aria-hidden="true">🚩</span>' : '');
 
@@ -189,6 +270,7 @@ export interface MapLike {
 	getSource(id: string): { setData(d: unknown): unknown } | undefined;
 	getBounds?(): { getWest(): number; getSouth(): number; getEast(): number; getNorth(): number };
 	getZoom?(): number;
+	project?(ll: [number, number]): { x: number; y: number };
 	resize(): unknown;
 	remove(): unknown;
 	touchZoomRotate?: { disableRotation(): unknown };
@@ -306,24 +388,33 @@ export function createBasemap(o: {
 	};
 	const apply = (v: BasemapView) => {
 		if (!map || !lib || !ready) return;
+		drawPins(v);
+		map.getSource('game-routes')?.setData(routesGeoJson(v.routes));
+	};
+	/** 画标记；拖动、缩放停下来之后也会再排一次名字 */
+	const drawPins = (v: BasemapView) => {
+		if (!map || !lib || !ready) return;
+		const m0 = map;
+		const { clientWidth: w = 0, clientHeight: h = 0 } = o.container as { clientWidth?: number; clientHeight?: number };
+		const sides = m0.project && w && h ? placeLabels(v.pins, (p) => m0.project!([p.lon, p.lat]), { w, h }) : null;
 		for (const p of v.pins) {
 			let hit = pins.get(p.id);
 			if (!hit) {
 				const el = o.doc.createElement('button') as PinEl;
 				el.dataset.loc = p.id;
-				hit = { el, m: new lib.Marker({ element: el, anchor: p.exit?.end ? 'right' : 'left' }).setLngLat([p.lon, p.lat]).addTo(map), key: '' };
+				hit = { el, m: new lib.Marker({ element: el, anchor: 'center' }).setLngLat([p.lon, p.lat]).addTo(map), key: '' };
 				pins.set(p.id, hit);
 			}
 			// 内容没变就不碰 DOM：在线人数一变就会整体更新，几十个标记每次都重写会卡（第 35 轮）
-			const cls = pinClass(p), html = pinHtml(p), label = pinLabel(p);
+			const side = sides?.get(p.id) ?? (p.exit?.end ? 'left' : 'right');
+			const cls = `${pinClass(p)} at-${side}`, html = pinHtml(p), label = pinLabel(p);
 			const key = `${cls}|${html}|${label}`;
 			if (hit.key === key) continue;
 			hit.key = key;
-			hit.el.className = cls;
+			hit.el.className = keepLibClass(hit.el.className, cls);
 			hit.el.innerHTML = html;
 			hit.el.setAttribute('aria-label', label);
 		}
-		map.getSource('game-routes')?.setData(routesGeoJson(v.routes));
 	};
 	let tries = 0;
 	const next = () => {
@@ -372,6 +463,8 @@ export function createBasemap(o: {
 				// OpenFreeMap：版权角标收起成一个「i」（MapLibre 窄屏下默认展开，会盖住地图下沿三分之一），点它照样能展开。
 				// Google：条款要求标志和当前视野的版权一直看得见，不收起；视野变了重新取版权（审查 12-18）
 				if (name === 'openfreemap') collapseAttribution(o.container);
+				let moved = () => {};
+				map.on('moveend', () => { if (last) drawPins(last); moved(); });
 				if (src.credit && map.getBounds && map.getZoom) {
 					const m2 = map;
 					const refresh = () => {
@@ -384,7 +477,7 @@ export function createBasemap(o: {
 						}, () => {});
 					};
 					let timer: ReturnType<typeof setTimeout> | undefined;
-					m2.on('moveend', () => { clearTimeout(timer); timer = setTimeout(refresh, 400); });
+					moved = () => { clearTimeout(timer); timer = setTimeout(refresh, 400); };
 				}
 				if (last) apply(last);
 				o.onSource?.(name);
