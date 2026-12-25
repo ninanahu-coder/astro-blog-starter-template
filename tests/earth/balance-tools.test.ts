@@ -11,7 +11,7 @@ import { CAREERS } from '../../src/game/data/careers.ts';
 import { CERTS } from '../../src/game/data/certs.ts';
 import { COURSES } from '../../src/game/data/courses.ts';
 import { PROGRAMS } from '../../src/game/data/education.ts';
-import { runSim } from '../../tools/earth/balance/ab.ts';
+import { planIds, runSim, runSimSplit } from '../../tools/earth/balance/ab.ts';
 import { abRows, diffBaseline, toBaseline, toCsv, toJson, variantName, type Baseline, type SimResult } from '../../tools/earth/balance/report.ts';
 import { GIGS, parseSystems, SYSTEM_IDS, SYSTEMS, systemOf } from '../../tools/earth/balance/systems.ts';
 import { MARKER, scanText, scanTuning, systemOf as tuningSystem, tuningCsv, tuningMarkdown } from '../../tools/earth/balance/tuning-lib.ts';
@@ -174,6 +174,16 @@ test('基线：四舍五入到 4 位；任何变化都报出来，容差内的�
 	assert.equal(diffBaseline(b, tiny, 0.001).length, 0);
 	assert.throws(() => diffBaseline(b, { ...b, runs: 99 }), /口径不同/);
 	for (const row of Object.values(b.plans)) for (const v of Object.values(row)) if (typeof v === 'number') assert.equal(v, Math.round(v * 1e4) / 1e4);
+});
+
+test('基线拆进程跑：和一个进程跑的逐字一致，顺序按 sim.ts 里的', async () => {
+	assert.deepEqual(planIds(), PLAN_IDS);
+	const args = ['--days=21', '--runs=2'];
+	const split = await runSimSplit(args, ['drifter', 'barista'], 2);
+	assert.deepEqual(split.plans.map((p) => p.id), ['drifter', 'barista']);
+	assert.deepEqual(toBaseline(split).plans, { drifter: toBaseline(base).plans.drifter, barista: toBaseline(base).plans.barista });
+	assert.deepEqual([split.days, split.runs], [base.days, base.runs]);
+	await assert.rejects(runSimSplit(args, ['no-such-plan'], 1), /no-such-plan/);
 });
 
 test('提交的 baseline.json：口径是 60 天 × 20 种子，覆盖全部策略', () => {

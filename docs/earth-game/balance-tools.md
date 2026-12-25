@@ -186,6 +186,7 @@ npm run earth:gm -- --list-events
 ```bash
 npm run earth:baseline                     # 跑 60 天 × 20 种子，和 baseline.json 比；有差异退出码 1
 npm run earth:baseline -- --update         # 确认是有意改数值：重写基线并一起提交
+npm run earth:baseline -- --jobs=6         # 几条策略同时跑（默认 CPU 核数的三分之一）；结果和一条条跑逐字一致
 ```
 
 - `tools/earth/balance/baseline.json`：每种策略一行，存核心指标（现金、净资产、心情、晕倒、升职、破产占比、事件、共同事件、投放和回收合计），以及按类型的 `eco.in.*`、`eco.out.*`。数值四舍五入到 4 位小数，避免不同 Node 版本的浮点尾数造成误报。整次运行约 15 秒。
