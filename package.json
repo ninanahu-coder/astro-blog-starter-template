@@ -37,6 +37,7 @@
 		"dev": "astro dev",
 		"preview": "astro build && wrangler dev",
 		"test": "node --test \"tests/**/*.test.ts\"",
+		"earth:events": "node tools/earth/events-index.mjs",
 		"earth:pois": "node tools/earth/openclaw/import-pois.mjs",
 		"earth:venues": "node tools/earth/openclaw/import-venues.mjs",
 		"earth:fetch-venues": "node tools/earth/openclaw/fetch-venues.mjs",

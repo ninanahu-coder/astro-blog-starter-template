@@ -54,7 +54,7 @@ import { CONFIDANT } from '../data/relations.ts';
 import { NATURE, NATURE_GROUPS } from '../data/nature.ts';
 import { AREA_HISTORY, AREAS, EXPERIENCES } from '../data/experiences.ts';
 import { COOP_EVENTS } from '../data/coop.ts';
-import { EVENTS } from '../data/events.ts';
+import { EVENTS } from '../data/event-book.ts';
 import { cleanEvMem, emptyMemory } from './event-rules.ts';
 import { validTraits } from './attributes.ts';
 import { cleanPapers } from './paper-clean.ts';
