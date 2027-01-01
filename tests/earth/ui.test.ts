@@ -46,12 +46,19 @@ function makeWorld() {
 	return { data, world: new EarthWorld({ storage } as never, {}) };
 }
 
-async function bundlePage(opts: { venuesFail?: boolean } = {}): Promise<string> {
+async function bundlePage(opts: { venuesFail?: boolean; eventText?: boolean } = {}): Promise<string> {
 	const astro = readFileSync(join(ROOT, 'src/pages/earth.astro'), 'utf8');
 	const start = astro.indexOf('<script>') + '<script>'.length;
 	const end = astro.indexOf('</script>', start);
+	let page = astro.slice(start, end);
+	// eventText：事件正文的下载交给测试控制（放慢、失败），见 HashOpts.eventText
+	if (opts.eventText) {
+		const load = "import('../game/data/events.ts')";
+		assert.equal(page.split(load).length, 2, '页面里只有一处下载事件正文');
+		page = page.replace(load, `globalThis.__eventText(() => ${load})`);
+	}
 	const out = await build({
-		stdin: { contents: astro.slice(start, end), resolveDir: join(ROOT, 'src/pages'), loader: 'ts', sourcefile: 'earth-page.ts' },
+		stdin: { contents: page, resolveDir: join(ROOT, 'src/pages'), loader: 'ts', sourcefile: 'earth-page.ts' },
 		bundle: true, format: 'esm', platform: 'neutral', write: false, logLevel: 'silent',
 		// 真实底图的地图库是动态加载的：测试环境没有 WebGL，走手绘地图，不需要把它打进来
 		external: ['maplibre-gl', 'maplibre-gl/*'],
@@ -882,7 +889,7 @@ test('界面：五个标签、子栏、下一步、事件弹窗和转义', async
 
 /** 扫码打开页面（第 32 轮）：地址栏带 #sync=；本机已有存档 local 时按情况处理。返回页面元素、本机存储和地址栏的变化 */
 type LiveWs = { url: string; closed: boolean; say: (m: unknown) => void };
-type HashOpts = {
+type HashOpts = { eventText?: (load: () => Promise<unknown>) => Promise<unknown>;
 	/** 本机存储里预先放的其他键（比如排队） */
 	extra?: Record<string, string>;
 	/** 改写服务器的回复（模拟慢、坏响应）：返回 undefined 用原回复 */
@@ -975,6 +982,7 @@ async function openWithHash(hash: string, local: { cred: unknown; state: unknown
 			constructor(url: string) { const self = this; live.push({ url, closed: false, say: (m) => self.onmessage?.({ data: JSON.stringify(m) }) }); this.idx = live.length - 1; }
 			idx = 0; send() {} close() { live[this.idx].closed = true; this.readyState = 3; } }
 		: class { static OPEN = 1; readyState = 0; send() {} close() {} };
+	g.__eventText = opts.eventText;
 	g.setInterval = () => 0;
 	const timers = new Set<ReturnType<typeof setTimeout>>();
 	const realSetTimeout = saved.setTimeout;
@@ -986,7 +994,7 @@ async function openWithHash(hash: string, local: { cred: unknown; state: unknown
 	const dir = mkdtempSync(join(tmpdir(), 'earth-ui-'));
 	try {
 		const file = join(dir, 'page.mjs');
-		writeFileSync(file, await bundlePage({ venuesFail: opts.venuesFail }));
+		writeFileSync(file, await bundlePage({ venuesFail: opts.venuesFail, eventText: !!opts.eventText }));
 		await import(pathToFileURL(file).href);
 		for (let i = 0; i < 50; i++) await pause(10);
 		await idle();
@@ -1369,6 +1377,79 @@ test('界面：事件第一项不能选时（钱不够），高亮顺延到第�
 	assert.match(modal, /<button class="row choice first" data-choice="1">/, '高亮顺延到第二项');
 	assert.equal((modal.match(/choice first/g) ?? []).length, 1);
 	if (focusedChoice !== undefined) assert.equal(focusedChoice, '1', '键盘焦点和高亮是同一个选项');
+});
+
+/** 在埃克斯茅斯遇到鲸鲨、页面刚打开的角色 */
+async function atWhaleShark(id: string) {
+	const { data, world } = makeWorld();
+	const a = await makeChar(world, id, '等正文');
+	const rec = data.get('save:' + a.cred.id) as any;
+	rec.state.loc = 'exmouth';
+	rec.state.cash = 500;
+	rec.state.pending = { eventId: 'whale-shark' };
+	data.set('save:' + a.cred.id, rec);
+	return { data, world, local: { cred: a.cred, state: rec.state } };
+}
+/** 等到条件成立，最多 20 秒 */
+async function until(ok: () => boolean, what: string) {
+	for (const from = Date.now(); !ok(); await pause(10)) if (Date.now() - from > 20_000) assert.fail(`等不到：${what}`);
+}
+
+test('界面：事件正文还在下载时先显示标题，下好自动换成选项，选完照常结算（P1）', async () => {
+	const { data, world, local } = await atWhaleShark('event-text-slow');
+	let release = () => {};
+	const gate = new Promise<void>((ok) => { release = ok; });
+	let loads = 0;
+	await openWithHash('', local, world, true, {
+		eventText: async (load) => { loads++; await gate; return load(); },
+		after: async ({ el, click }) => {
+			const wait = el('modal').innerHTML;
+			assert.match(wait, /鲸鲨/, '先显示标题');
+			assert.match(wait, /正在打开/);
+			assert.doesNotMatch(wait, /data-choice|data-text-retry/, '正文没到：没有选项，也不当成失败');
+			assert.equal(el('modal').classList.contains('hidden'), false);
+			assert.equal(el('game').inert, true, '背后的页面照样锁住');
+			assert.deepEqual(a11yIssues(wait), []);
+			release();
+			await until(() => /data-choice="0"/.test(el('modal').innerHTML), '正文下好后出现选项');
+			assert.match(el('modal').innerHTML, /船长喊/, '正文也换上了');
+			assert.equal(loads, 1, '只下载一次');
+			await click({ choice: '1' });
+			await until(() => /data-result-close/.test(el('modal').innerHTML), '选完显示结果');
+			assert.match(el('modal').innerHTML, /隔着水面也足够震撼/);
+		},
+	});
+	assert.equal((data.get('save:' + local.cred.id) as any).state.pending, null, '服务器已经结算');
+});
+
+test('界面：事件正文下载失败时给重试和刷新，不会反复重下；点重试或重新联网都能恢复（P1）', async () => {
+	for (const how of ['点重试', '重新联网'] as const) {
+		const { world, local } = await atWhaleShark(how === '点重试' ? 'event-text-retry' : 'event-text-online');
+		let loads = 0, broken = true;
+		await openWithHash('', local, world, true, {
+			eventText: async (load) => { loads++; if (broken) throw new TypeError('offline'); return load(); },
+			after: async ({ el, click, win }) => {
+				await until(() => /data-text-retry/.test(el('modal').innerHTML), '失败后出现重试');
+				const failed = el('modal').innerHTML;
+				assert.match(failed, /没下载下来/);
+				assert.match(failed, /data-stale-reload/);
+				assert.doesNotMatch(failed, /data-choice/);
+				assert.deepEqual(a11yIssues(failed), []);
+				// 空闲时的预取最多再试一次，之后要等玩家点或联网
+				await pause(1800);
+				const settled = loads;
+				assert.ok(settled <= 2, `没有人点就下了 ${settled} 次`);
+				await pause(200);
+				assert.equal(loads, settled, '不会自己反复重下');
+				// 还是没网：再点一次仍然回到失败页，不会卡在「正在打开」
+				await click({ textRetry: '' });
+				await until(() => loads === settled + 1 && /data-text-retry/.test(el('modal').innerHTML), '再失败一次');
+				broken = false;
+				if (how === '点重试') await click({ textRetry: '' }); else win.online?.({});
+				await until(() => /data-choice="0"/.test(el('modal').innerHTML), `${how}后出现选项`);
+			},
+		});
+	}
 });
 
 test('界面：上完班遇到事（第三十一轮）——工资写在弹窗上半截，不弹提示；选完看结果，点继续接着玩；工作卡写几率和应聘工资', async () => {

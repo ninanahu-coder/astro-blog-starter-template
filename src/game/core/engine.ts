@@ -12,7 +12,7 @@ import { NPC_DUOS, type NpcDuo } from '../data/npc-duos.ts';
 import { PHOTO_CHAIN_BONUS, PHOTO_MINUTES, PHOTO_QUESTS, type PhotoQuest } from '../data/photo-quests.ts';
 import { PHOTO_WORK } from '../data/hobbies.ts';
 import { ACTIVITIES } from '../data/activities.ts';
-import { EVENTS } from '../data/events.ts';
+import { EVENTS } from '../data/event-book.ts';
 import { ITEMS } from '../data/items.ts';
 import { SHOP_RULES } from '../data/shops.ts';
 import { buyPrice, markdownNow, sellItemBlocked, sellPrice } from './shop.ts';

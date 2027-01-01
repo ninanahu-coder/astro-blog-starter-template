@@ -4,7 +4,7 @@
 import { addLog, addMoodlet, applyEffect, clone, collapsedResult, fail, getLocation, startEvent } from './engine.ts';
 import { haversineKm, locateInRegion } from './geo.ts';
 import { fixProblem } from './venues.ts';
-import { EVENTS } from '../data/events.ts';
+import { EVENTS } from '../data/event-book.ts';
 import { FIX_RULES } from '../data/venues.ts';
 import { TRAIL_RULES, TRAILS, type TrailDef, type TrailStop } from '../data/trails.ts';
 import type { ActionResult, PlayerState, Region } from './types.ts';

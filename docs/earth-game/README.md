@@ -86,7 +86,9 @@ src/game/
   data/venues.ts      真实地点的类型、动作和定位规则
   data/wa.venues.json 真实地点（OpenClaw 从 OSM 采集写入）
   data/activities.ts  地点互动表（数值调参都在这里）
-  data/events.ts      到达事件表（加事件只加数据，不写逻辑）
+  data/events.ts      到达事件表（加事件只加数据，不写逻辑；加完跑 npm run earth:events）
+  data/event-book.ts  事件目录（v200）：首屏只带标题和条件（events-index.json，自动生成），正文用到时再加载
+  core/action-parse.ts 校验动作（页面和服务器都用）；结算在 core/actions.ts，只有服务器用
   data/venue-events.ts 到店事件表：真实地点做完事后按地点类型触发（见 real-places.md §5）
   server/world.ts     Durable Object：在线位置、同地点聊天/表情、云存档、排行榜
 src/game/ui/           页面用的纯函数：场景画面 scene.ts、设置 prefs.ts、离线排队 queue.ts、提示去重 alerts.ts、更新已读 news.ts 等

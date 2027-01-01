@@ -2,7 +2,7 @@
 // 补交时每个动作照常用最新存档版本提交，哪个没通过（钱不够、出了事件要先处理、时间不对……）就停下，后面的全部取消并告诉玩家。
 // 只排「自己一个人、不看真实位置和真实时间、不是大笔买卖」的动作；看真实位置的、跟别的玩家有关的、买房买车这类大决定不排。
 
-import { parseAction, type GameAction } from '../core/actions.ts';
+import { parseAction, type GameAction } from '../core/action-parse.ts';
 
 export const QUEUE_KEY = 'earth.queue.v1';
 /** 最多排几个：断网时连点一串，补交时前面一个失败后面全取消，排太多没意义 */

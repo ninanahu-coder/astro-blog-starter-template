@@ -1,7 +1,7 @@
 // 离开地图的旅行（第 43 批）：跨州、回国探亲，以及州内自驾游规划。纯函数，不改入参。
 // 设计见 docs/earth-game/travel.md。
 import { AWAY_DESTS, FARE_SEASONS, JETLAG_TZ, JOB_LEAVE_DAYS, PACKING, PACKING_REMINDERS, RETURN_EVENTS, RETURN_NEEDS, ROAD_TRIP_DRIVE_MIN_PER_DAY, TRIP_DAY_MIN, TRIP_DAYS, type AwayDest, type FareSeason, type TripFare, type TripKind } from '../data/trips.ts';
-import { EVENTS } from '../data/events.ts';
+import { EVENTS } from '../data/event-book.ts';
 import { addMoodlet, awayTime, clone, fail, getLocation, leaveJob, log, releaseEmployerHome, roll, startEvent, travelOptions } from './engine.ts';
 import { petTravelBlocked } from './pets.ts';
 import { PET } from '../data/pets.ts';
